@@ -59,10 +59,8 @@ Lisensi yang disertakan dalam arsip adalah **CC0 1.0**; salinannya disimpan di
 menjadi GLB mandiri dan tekstur diturunkan maksimal 512×512 untuk mengurangi
 ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.
 
-## Karakter prototipe orang ketiga
+## Karakter dan animasi
 
-`game/game/characters/traveller.glb` adalah `Mage.glb` dari
-**KayKit: Adventurers Character Pack 1.0** karya Kay Lousberg, CC0 1.0.
-Sumber: [repositori KayKit](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0).
-Lisensi paket disertakan sebagai `game/game/characters/LICENSE.txt`.
-Karakter ini adalah model sementara untuk prototipe, bukan desain final.
+`game/game/characters/traveller.glb` berasal dari **Universal Animation Library 2 (Standard)** karya Quaternius, CC0 1.0. Menggunakan `Unreal-Godot/UAL2_Standard.glb` (tanpa root motion) dari arsip yang diberikan pengguna. Lisensi disertakan sebagai `game/game/characters/LICENSE.txt`.
+
+Paket ini memuat mannequin dan 43 klip; tidak ada klip lari atau sihir khusus. Gerak menggunakan `Walk_Carry_Loop` dan aksi sihir sementara menggunakan `OverhandThrow`.
