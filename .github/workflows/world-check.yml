@@ -21,6 +21,7 @@ jobs:
       - name: Verify actual mounted game packs
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           {
             python3 -m unittest discover -s tests -v &&
@@ -51,5 +52,7 @@ jobs:
           im.thumbnail((640, 360))
           b = io.BytesIO()
           im.save(b, 'JPEG', quality=55, optimize=True)
-          print('::warning::SCREENSHOT:' + base64.b64encode(b.getvalue()).decode())
+          encoded = base64.b64encode(b.getvalue()).decode()
+          for i in range(0, len(encoded), 3500):
+              print('::warning::SHOT_%03d:' % (i // 3500) + encoded[i:i + 3500])
           PY
