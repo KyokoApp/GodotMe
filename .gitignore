@@ -1,29 +1,11 @@
-# Godot 4 cache / import artefacts
 .godot/
 **/.godot/
-*.translation
-
-# build outputs
-dist/
-build/
-*.apk
-# APK BlockZone adalah satu-satunya salinan yang tersisa (bukan hasil build)
-!blockzone/BlockZone.apk
-*.aab
-*.pck
-*.zip
-!assets_src/*.zip
-
-# OS noise
-.DS_Store
-Thumbs.db
 __pycache__/
 *.pyc
-
-# manifest signing - never commit private keys
-*_private.pem
+build/
+*.apk
+*.aab
+*.pck
+app/bundled/*.json
 *.keystore
-launcher/signing/public_key.pem
-
-# Kunci publik untuk build dev saja, bukan kunci produksi.
-!phase0/launcher/dev.keystore
+!app/dev.keystore

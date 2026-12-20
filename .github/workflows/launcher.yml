@@ -1,0 +1,174 @@
+name: Build launcher dan konten
+
+on:
+  push:
+    branches:
+      - 'arena/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yuka-stage-feed
+  cancel-in-progress: false
+
+jobs:
+  launcher:
+    name: Launcher dan PCK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    container:
+      image: barichello/godot-ci:4.8@sha256:e46abf1c5785e8da3fabb63388fddabeb01618be6e098c44d002d99e8cd003f2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Uji launcher dan format
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tools/tests -v
+          GODOT=godot python3 app/tests/test_redirects.py
+          work="$RUNNER_TEMP/launcher-test"
+          mkdir -p "$work/bundled" "$work/data"
+          cp -a app/launcher app/tests app/assets app/project.godot "$work/"
+          godot --headless --path "$work" --import
+          printf test > "$work/bundled/game.pck"
+          python3 tools/bundled_metadata.py "$work/bundled/game.pck" 1 "$work/bundled/game.json"
+          XDG_DATA_HOME="$work/data" timeout 60 godot --headless --path "$work" res://tests/bundled_test.tscn
+          XDG_DATA_HOME="$work/data" timeout 60 godot --headless --path "$work" res://tests/ui_test.tscn
+      - name: Ekspor konten PCK
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/content-build.log"
+          : > "$log"
+          report_failure() {
+            local text
+            text=$(tail -c 3500 "$log")
+            text="${text//'%'/'%25'}"
+            text="${text//$'\n'/'%0A'}"
+            text="${text//$'\r'/'%0D'}"
+            echo "::error title=Konten build::$text"
+          }
+          trap report_failure ERR
+          mkdir -p "$GITHUB_WORKSPACE/app/bundled" "$GITHUB_WORKSPACE/build" "$RUNNER_TEMP/empty-host"
+          godot --headless --path content --import 2>&1 | tee -a "$log"
+          godot --headless --path content --export-pack Android "$GITHUB_WORKSPACE/app/bundled/game.pck" 2>&1 | tee -a "$log"
+          version=$((1000000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          python3 tools/bundled_metadata.py app/bundled/game.pck "$version" app/bundled/game.json
+          printf 'config_version=5\n' > "$RUNNER_TEMP/empty-host/project.godot"
+          timeout 60 godot --headless --path "$RUNNER_TEMP/empty-host" --script "$GITHUB_WORKSPACE/content/tests/pck_test.gd" -- "$GITHUB_WORKSPACE/app/bundled/game.pck" 2>&1 | tee -a "$log"
+      - name: Siapkan konfigurasi update jika key tersedia
+        id: signing
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          MANIFEST_SIGNING_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SIGNING_KEY_BASE64" ]; then
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::Feed update belum aktif; APK ini memakai konten bawaan offline.'
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/manifest-private.pem"
+          openssl pkey -in "$RUNNER_TEMP/manifest-private.pem" -passin env:MANIFEST_SIGNING_PASSWORD -pubout -out "$RUNNER_TEMP/manifest-public.pem"
+          python3 tools/configure_dev_updates.py app/launcher/launcher.gd "$RUNNER_TEMP/manifest-public.pem" "$GITHUB_REPOSITORY"
+          echo 'enabled=true' >> "$GITHUB_OUTPUT"
+      - name: Ekspor APK
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/launcher-build.log"
+          : > "$log"
+          report_failure() {
+            local text
+            text=$(tail -c 3500 "$log")
+            text="${text//'%'/'%25'}"
+            text="${text//$'\n'/'%0A'}"
+            text="${text//$'\r'/'%0D'}"
+            echo "::error title=Launcher build::$text"
+          }
+          trap report_failure ERR
+          sed -i "s/^version\/code=.*/version\/code=$((100000 + GITHUB_RUN_NUMBER))/" app/export_presets.cfg
+          godot --headless --path app --import 2>&1 | tee -a "$log"
+          godot --headless --path app --export-release Android "$GITHUB_WORKSPACE/build/yuka-launcher.apk" 2>&1 | tee -a "$log"
+          test -s build/yuka-launcher.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/yuka-launcher.apk 2>&1 | tee -a "$log"
+          grep -F 'Signer #1 certificate SHA-256 digest: a9f790bde987b2a9621abf18923e697b0957f876f69c2c28a9ad5b983a7d91b7' "$log"
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('build/yuka-launcher.apk') as apk:
+              for asset in ('assets/bundled/game.pck', 'assets/bundled/game.json'):
+                  assert asset in apk.namelist(), asset
+              manifest = apk.read('AndroidManifest.xml')
+              assert 'com.yuka.NAMAGAME'.encode('utf-16le') in manifest or b'com.yuka.NAMAGAME' in manifest
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: yuka-launcher-apk
+          path: build/yuka-launcher.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Siapkan GitHub CLI
+        if: steps.signing.outputs.enabled == 'true' || contains(github.event.head_commit.message, '[launcher-release]')
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq gh
+      - name: Publikasikan PCK bertanda tangan
+        if: steps.signing.outputs.enabled == 'true' && github.ref == 'refs/heads/arena/9c2822a5-godotme'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANIFEST_SIGNING_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tag="yuka-content-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          version=$((1000000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          cp app/bundled/game.pck build/game.pck
+          python3 tools/manifest.py create build/game.pck "$version" "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/game.pck" > build/version.json
+          python3 tools/manifest.py sign "$RUNNER_TEMP/manifest-private.pem" build/version.json build/version.json.sig
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/manifest-public.pem" -signature build/version.json.sig build/version.json
+          gh release create "$tag" build/game.pck --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Konten dev $version" --notes 'Paket game untuk launcher dev.'
+          feed=yuka-stage-feed
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$feed" > "$RUNNER_TEMP/feed-view.txt" 2> "$RUNNER_TEMP/feed-error.txt"; then
+            mkdir -p "$RUNNER_TEMP/old-feed"
+            gh release download "$feed" --repo "$GITHUB_REPOSITORY" --pattern 'version.json' --pattern 'version.json.sig' --dir "$RUNNER_TEMP/old-feed"
+            openssl dgst -sha256 -verify "$RUNNER_TEMP/manifest-public.pem" -signature "$RUNNER_TEMP/old-feed/version.json.sig" "$RUNNER_TEMP/old-feed/version.json"
+            python3 - "$RUNNER_TEMP/old-feed/version.json" "$version" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as source:
+              old = json.load(source)
+          if type(old.get('version')) is not int or not 0 < old['version'] < int(sys.argv[2]):
+              sys.exit('Versi feed harus meningkat; tidak akan menimpa feed.')
+          PY
+            gh release upload "$feed" build/version.json build/version.json.sig --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            if ! grep -q 'HTTP 404' "$RUNNER_TEMP/feed-error.txt"; then
+              cat "$RUNNER_TEMP/feed-error.txt" >&2
+              exit 1
+            fi
+            gh release create "$feed" build/version.json build/version.json.sig --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Feed konten dev' --notes 'Metadata update bertanda tangan.'
+          fi
+          mkdir -p "$RUNNER_TEMP/published-feed"
+          gh release download "$feed" --repo "$GITHUB_REPOSITORY" --pattern 'version.json' --pattern 'version.json.sig' --dir "$RUNNER_TEMP/published-feed"
+          cmp build/version.json "$RUNNER_TEMP/published-feed/version.json"
+          cmp build/version.json.sig "$RUNNER_TEMP/published-feed/version.json.sig"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/manifest-public.pem" -signature "$RUNNER_TEMP/published-feed/version.json.sig" "$RUNNER_TEMP/published-feed/version.json"
+      - name: Hapus private key sementara
+        if: always()
+        run: rm -f "$RUNNER_TEMP/manifest-private.pem"
+      - name: Sediakan APK langsung di HP
+        if: contains(github.event.head_commit.message, '[launcher-release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_ENABLED: ${{ steps.signing.outputs.enabled }}
+        run: |
+          set -euo pipefail
+          tag="yuka-launcher-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" "$GITHUB_WORKSPACE/build/yuka-launcher.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'Yuka Launcher - tahap awal' \
+            --notes "APK dev tahap awal. Konten masih placeholder. Update online aktif: $UPDATE_ENABLED. Bukan untuk rilis produksi."
+          echo "APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/yuka-launcher.apk" >> "$GITHUB_STEP_SUMMARY"
