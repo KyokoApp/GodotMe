@@ -46,6 +46,29 @@ func _run() -> void:
 	if visuals.is_empty() or visuals[0].find_children("*", "MeshInstance3D", true, false).is_empty():
 		_fail("3D character did not load")
 		return
+	# Send real multitouch events through the viewport, not only direct calls.
+	var view_size := root.get_visible_rect().size
+	var down := InputEventScreenTouch.new()
+	down.index = 3
+	down.position = Vector2(view_size.x * 0.2, view_size.y * 0.75)
+	down.pressed = true
+	root.push_input(down)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 3
+	drag.position = down.position + Vector2(0, -50)
+	drag.relative = Vector2(0, -50)
+	root.push_input(drag)
+	if player.move_input.y > -0.3:
+		_fail("Touch joystick did not respond")
+		return
+	var up := InputEventScreenTouch.new()
+	up.index = 3
+	up.position = drag.position
+	up.pressed = false
+	root.push_input(up)
+	if player.move_input.length() > 0.01:
+		_fail("Touch joystick did not reset")
+		return
 	for i in range(10):
 		await physics_frame
 	var start: Vector3 = player.global_position
