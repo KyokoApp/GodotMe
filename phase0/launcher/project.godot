@@ -1,0 +1,20 @@
+; Proyek launcher Tahap 0. Namespace res://launcher/ milik launcher.
+config_version=5
+
+[application]
+config/name="Yuka Game"
+run/main_scene="res://launcher/launcher.tscn"
+config/features=PackedStringArray("4.8", "Mobile")
+
+[autoload]
+BootGuard="*res://launcher/boot_guard.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/handheld/orientation=0
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"

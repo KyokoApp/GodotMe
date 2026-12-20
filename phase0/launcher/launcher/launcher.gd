@@ -1,0 +1,237 @@
+extends Control
+
+# Ganti dengan URL HTTPS manifest yang Anda kontrol sebelum membangun APK.
+const VERSION_URL := "https://github.com/KyokoApp/GodotMe/releases/latest/download/version.json"
+const RedirectPolicy = preload("res://launcher/redirect_policy.gd")
+const MAX_REDIRECTS := 5
+# Kunci publik contoh tidak memiliki private key. WAJIB ganti sebelum ekspor.
+const PUBLIC_KEY_PEM := """-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAutoQ4umT9fcLHMSdMqgu
+SeMTHibEMGGBmZx+zojSb4m7bxcSTQE/ffPe0q8CnHYaC6T1pMcpobT5ju2J5SnK
+QGe1neC/4aX7Ha+Xl04gcuIaq/+hIBIMRS2TYlJYP/O57rKpa3XJlpTRyK1Jvo3l
+Il5GICgCh0WRb+JYVjnKyJa2yasNEarmsMOKdHiN6W4hZVNHylroQ3ly+RUZqPy6
+GkSINe8EDSV+D1nBS8fcxRmuabqK0EAbD7yo6SorObVHstWf2nWhwuUp4cv6MU0H
+m5dgsiciiWQRT/rd0cfC7QrQ1Worfg2q1QpS+oQahrFLHQtZswyaRviFlqL1VIE1
+gQIDAQAB
+-----END PUBLIC KEY-----
+"""
+const PACK := "user://game.pck"
+const TEMP := "user://game_tmp.pck"
+const STATE := "user://game_version.json"
+const ENTRY := "res://game/main.tscn"
+
+@onready var progress: ProgressBar = $Center/Content/Progress
+@onready var status: Label = $Center/Content/Status
+@onready var retry: Button = $Center/Content/Retry
+var download: HTTPRequest
+var expected_size: int = 0
+var busy := false
+
+func _ready() -> void:
+	retry.pressed.connect(_check)
+	_check()
+
+func _process(_delta: float) -> void:
+	if download != null and expected_size > 0:
+		var percent := clampi(int(download.get_downloaded_bytes() * 100.0 / expected_size), 0, 100)
+		progress.value = percent
+		status.text = "Mengunduh %d%%" % percent
+
+func _check() -> void:
+	if busy:
+		return
+	busy = true
+	retry.hide()
+	progress.value = 0
+	if BootGuard.recovery_failed:
+		BootGuard.recovery_failed = not BootGuard.rollback()
+		if not BootGuard.recovery_failed:
+			BootGuard.recovered = true
+			busy = false
+			_check()
+			return
+		busy = false
+		status.text = "Pemulihan paket gagal. Periksa ruang penyimpanan lalu coba lagi."
+		retry.show()
+		return
+	if BootGuard.recovered:
+		# Do not immediately reinstall the failed version during the same launch.
+		BootGuard.recovered = false
+		_fallback("Paket baru gagal; paket sebelumnya dipulihkan.")
+		return
+	status.text = "Memeriksa pembaruan"
+	if not VERSION_URL.begins_with("https://"):
+		_fallback("URL manifest harus HTTPS.")
+		return
+	var response: Array = await _get_bytes(VERSION_URL, 65536)
+	if response.is_empty() or response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
+		_fallback("Tidak dapat memeriksa pembaruan.")
+		return
+	var bytes: PackedByteArray = response[3]
+	var signature: Array = await _get_bytes(VERSION_URL + ".sig", 8192)
+	if signature.is_empty() or signature[0] != HTTPRequest.RESULT_SUCCESS or signature[1] != 200:
+		_fallback("Tanda tangan manifest tidak tersedia.")
+		return
+	if not _verify_manifest(bytes, signature[3]):
+		_fallback("Tanda tangan manifest tidak valid.")
+		return
+	# Parse only after authenticating the exact bytes received.
+	var manifest: Variant = JSON.parse_string(bytes.get_string_from_utf8())
+	if not _valid_manifest(manifest):
+		_fallback("Data pembaruan tidak valid.")
+		return
+	if FileAccess.file_exists(PACK) and int(manifest.version) <= BootGuard.local_version():
+		_start_game()
+		return
+	await _download_pack(manifest)
+
+func _get_bytes(url: String, limit: int) -> Array:
+	return await _request_following_redirects(url, limit, false)
+
+func _request_following_redirects(url: String, limit: int, to_file: bool) -> Array:
+	var current := url
+	for redirect_count in range(MAX_REDIRECTS + 1):
+		# Tidak pernah menyerahkan URL non-HTTPS kepada HTTPRequest.
+		current = RedirectPolicy.normalize(current)
+		if current.is_empty():
+			return []
+		var request := HTTPRequest.new()
+		request.timeout = 120.0 if to_file else 30.0
+		# Godot mengembalikan RESULT_REDIRECT_LIMIT_REACHED untuk 3xx di sini.
+		request.max_redirects = 0
+		if to_file:
+			_remove_temp()
+			request.download_file = TEMP
+			download = request
+		else:
+			request.body_size_limit = limit
+		add_child(request)
+		if request.request(current) != OK:
+			request.queue_free()
+			if to_file:
+				download = null
+			return []
+		var response: Array = await request.request_completed
+		request.queue_free()
+		if to_file:
+			download = null
+		if response[0] == HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED and response[1] in [301, 302, 303, 307, 308]:
+			if redirect_count == MAX_REDIRECTS:
+				return []
+			var location := RedirectPolicy.location_header(response[2])
+			current = RedirectPolicy.resolve(current, location)
+			if current.is_empty():
+				return []
+			continue
+		return response
+	return []
+
+func _verify_manifest(bytes: PackedByteArray, signature: PackedByteArray) -> bool:
+	var key := CryptoKey.new()
+	if key.load_from_string(PUBLIC_KEY_PEM, true) != OK:
+		return false
+	var hash := HashingContext.new()
+	if hash.start(HashingContext.HASH_SHA256) != OK or hash.update(bytes) != OK:
+		return false
+	return Crypto.new().verify(HashingContext.HASH_SHA256, hash.finish(), signature, key)
+
+func _valid_manifest(m: Variant) -> bool:
+	if not m is Dictionary:
+		return false
+	if not m.has_all(["version", "url", "size", "sha256"]):
+		return false
+	if not (typeof(m.version) in [TYPE_INT, TYPE_FLOAT] and typeof(m.size) in [TYPE_INT, TYPE_FLOAT]):
+		return false
+	if m.version < 1 or m.version != floor(m.version) or m.version > 2147483647:
+		return false
+	if m.size < 1 or m.size != floor(m.size) or m.size > 2147483647:
+		return false
+	if not m.url is String or not RedirectPolicy.is_https(m.url):
+		return false
+	if not m.sha256 is String or m.sha256.length() != 64:
+		return false
+	for c in m.sha256.to_lower():
+		if not c in "0123456789abcdef":
+			return false
+	return true
+
+func _download_pack(m: Dictionary) -> void:
+	# HTTPRequest.download_file memulai ulang unduhan; file parsial lama dibuang.
+	_remove_temp()
+	expected_size = int(m.size)
+	status.text = "Mengunduh 0%"
+	var response: Array = await _request_following_redirects(m.url, 0, true)
+	if response.is_empty() or response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
+		_remove_temp()
+		_fallback("Unduhan terputus, redirect tidak aman, atau gagal.")
+		return
+	status.text = "Memverifikasi"
+	await get_tree().process_frame
+	var file := FileAccess.open(TEMP, FileAccess.READ)
+	if file == null:
+		_remove_temp()
+		_fallback("File unduhan tidak dapat dibaca.")
+		return
+	var actual_size := file.get_length()
+	file.close()
+	if actual_size != int(m.size) or FileAccess.get_sha256(TEMP).to_lower() != m.sha256.to_lower():
+		_remove_temp()
+		_fallback("Verifikasi gagal; paket lama dipertahankan.")
+		return
+	if not BootGuard.install(int(m.version)):
+		_remove_temp()
+		if FileAccess.file_exists(BootGuard.JOURNAL):
+			busy = false
+			status.text = "Pemulihan paket gagal. Mulai ulang aplikasi."
+			return
+		_fallback("Paket tidak dapat dipasang; paket lama dipertahankan.")
+		return
+	_start_game(true)
+
+func _remove_temp() -> void:
+	if FileAccess.file_exists(TEMP):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMP))
+
+func _fallback(message: String) -> void:
+	if FileAccess.file_exists(PACK):
+		_start_game()
+	else:
+		busy = false
+		status.text = message + " Periksa koneksi, lalu coba lagi."
+		retry.show()
+
+func _start_game(is_update := false) -> void:
+	status.text = "Memulai game"
+	progress.value = 100
+	await get_tree().process_frame
+	var scene := _load_scene(PACK, false)
+	if scene == null and is_update:
+		if BootGuard.rollback() and FileAccess.file_exists(PACK):
+			# The failed pack is already mounted. Replacement is necessary because
+			# Godot has no API to unmount it in this process.
+			scene = _load_scene(PACK, true)
+	if scene == null:
+		busy = false
+		status.text = "Paket game tidak dapat dimuat. Periksa pembaruan dan coba lagi."
+		retry.show()
+		return
+	if is_update and FileAccess.file_exists(BootGuard.JOURNAL):
+		BootGuard.watch_first_boot()
+	var err := get_tree().change_scene_to_packed(scene)
+	if err != OK:
+		if is_update and FileAccess.file_exists(BootGuard.JOURNAL):
+			if BootGuard.rollback() and FileAccess.file_exists(PACK):
+				var previous := _load_scene(PACK, true)
+				if previous != null and get_tree().change_scene_to_packed(previous) == OK:
+					return
+		busy = false
+		status.text = "Scene game tidak dapat dibuka. Mulai ulang aplikasi."
+		retry.show()
+
+func _load_scene(path: String, replace: bool) -> PackedScene:
+	if not ProjectSettings.load_resource_pack(path, replace):
+		return null
+	if not ResourceLoader.exists(ENTRY, "PackedScene"):
+		return null
+	var resource := ResourceLoader.load(ENTRY, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	return resource as PackedScene

@@ -1,0 +1,57 @@
+name: Phase0 - APK playtest mandiri
+
+# Build hanya branch sesi ini. APK demo tidak memakai launcher atau server update.
+on:
+  push:
+    branches:
+      - arena/9c2822a5-godotme
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: barichello/godot-ci:4.8@sha256:e46abf1c5785e8da3fabb63388fddabeb01618be6e098c44d002d99e8cd003f2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/phase0-setup
+      - name: Atur identitas dan penandatanganan demo
+        run: |
+          set -euo pipefail
+          # Package terpisah agar tidak menimpa launcher produksi.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('phase0/game/export_presets.cfg')
+          content = path.read_text()
+          assert 'package/unique_name="com.yuka.namagame"' in content
+          content = content.replace('package/unique_name="com.yuka.namagame"', 'package/unique_name="com.yuka.namagame.playtest"')
+          content = content.replace('package/name="Yuka Game Content"', 'package/name="Yuka Playtest"')
+          path.write_text(content)
+          PY
+          test -f /root/debug.keystore
+          echo 'GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/root/debug.keystore' >> "$GITHUB_ENV"
+          echo 'GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey' >> "$GITHUB_ENV"
+          echo 'GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android' >> "$GITHUB_ENV"
+      - name: Impor dan ekspor APK debug
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build/playtest"
+          godot --headless --path phase0/game --import
+          godot --headless --path phase0/game --export-debug Android "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk"
+          test -s "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: yuka-playtest-apk
+          path: build/playtest/yuka-playtest.apk
+          if-no-files-found: error
+          retention-days: 7

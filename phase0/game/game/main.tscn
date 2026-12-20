@@ -1,0 +1,88 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://game/scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://game/scenes/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://game/scripts/camera_follow.gd" id="3_camera"]
+[ext_resource type="Script" path="res://game/scripts/floor_texture.gd" id="4_floor"]
+[ext_resource type="Script" path="res://game/ui/joystick.gd" id="5_joystick"]
+[ext_resource type="Script" path="res://game/ui/debug_hud.gd" id="6_debug"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.012, 0.05, 0.055, 1)
+sky_horizon_color = Color(0.035, 0.12, 0.12, 1)
+ground_bottom_color = Color(0.01, 0.028, 0.03, 1)
+ground_horizon_color = Color(0.035, 0.09, 0.085, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.42, 0.62, 0.6, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+
+[sub_resource type="PlaneMesh" id="FloorMesh"]
+size = Vector2(120, 120)
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(120, 0.2, 120)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -35, 0)
+light_color = Color(0.74, 0.9, 0.84, 1)
+light_energy = 0.8
+shadow_enabled = false
+
+[node name="Ground" type="StaticBody3D" parent="."]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("FloorMesh")
+script = ExtResource("4_floor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+position = Vector3(0, -0.1, 0)
+shape = SubResource("FloorShape")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 10.8, 7.6)
+rotation_degrees = Vector3(-55, 0, 0)
+current = true
+script = ExtResource("3_camera")
+target_path = NodePath("../Player")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Joystick" type="Control" parent="HUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -270.0
+offset_right = 270.0
+offset_bottom = -30.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_joystick")
+
+[node name="Debug" type="Label" parent="HUD"]
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 240.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(0.85, 0.95, 0.89, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "FPS: --\nNode: --"
+script = ExtResource("6_debug")

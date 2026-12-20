@@ -1,0 +1,41 @@
+name: Siapkan Godot 4.8 dan Android SDK
+description: Melengkapi Android SDK untuk image godot-ci 4.8
+runs:
+  using: composite
+  steps:
+    - name: Periksa Godot, template, dan siapkan alat
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(godot --version | cut -d. -f1-3)" = "4.8.stable"
+        test -f /root/.local/share/godot/export_templates/4.8.stable/android_release.apk
+        apt-get update -qq
+        apt-get install -y -qq python3 openssl ca-certificates
+        if [ "$HOME" != /root ]; then
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          cp -a /root/.local/share/godot/export_templates/4.8.stable "$HOME/.local/share/godot/export_templates/"
+        fi
+        mkdir -p "$HOME/.config/godot"
+        cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<'SETTINGS'
+        [gd_resource type="EditorSettings" format=3]
+        [resource]
+        export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+        export/android/android_sdk_path = "/usr/lib/android-sdk"
+        SETTINGS
+        echo 'JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64' >> "$GITHUB_ENV"
+        echo 'ANDROID_HOME=/usr/lib/android-sdk' >> "$GITHUB_ENV"
+    - name: Pasang komponen Android SDK Godot 4.8
+      shell: bash
+      env:
+        JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+        ANDROID_HOME: /usr/lib/android-sdk
+      run: |
+        set -euo pipefail
+        sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        test -x "$sdk"
+        set +o pipefail
+        yes | "$sdk" --licenses > /dev/null
+        license_status=${PIPESTATUS[1]}
+        set -o pipefail
+        test "$license_status" -eq 0
+        "$sdk" 'platform-tools' 'build-tools;36.1.0' 'platforms;android-36' 'cmdline-tools;latest'

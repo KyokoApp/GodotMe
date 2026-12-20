@@ -1,0 +1,220 @@
+name: Phase0 - build launcher dan game
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag yang sudah ada, misalnya v3'
+        required: true
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase0-release-publish
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: Validasi tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - id: tag
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v([1-9][0-9]{0,9})$ ]]; then
+            echo 'Tag harus v diikuti integer positif tanpa nol di depan, contoh v3.' >&2
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          if (( version > 2147483647 )); then
+            echo 'Versi melebihi batas launcher.' >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  launcher:
+    name: launcher
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: barichello/godot-ci:4.8@sha256:e46abf1c5785e8da3fabb63388fddabeb01618be6e098c44d002d99e8cd003f2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - uses: ./.github/actions/phase0-setup
+      - name: Periksa URL launcher
+        env:
+          PUBLIC_BASE_URL: https://github.com/${{ github.repository }}/releases/latest/download
+        run: python3 phase0/tools/check_ci_config.py
+      - name: Siapkan keystore sementara
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?KEYSTORE_BASE64 belum diisi}"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/phase0-release.keystore"
+          test -s "$RUNNER_TEMP/phase0-release.keystore"
+      - name: Impor dan ekspor APK release
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/phase0-release.keystore"
+          : "${GODOT_ANDROID_KEYSTORE_RELEASE_USER:?KEY_ALIAS belum diisi}"
+          : "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:?KEYSTORE_PASSWORD belum diisi}"
+          mkdir -p "$GITHUB_WORKSPACE/build/phase0"
+          godot --headless --path phase0/launcher --import
+          godot --headless --path phase0/launcher --export-release Android "$GITHUB_WORKSPACE/build/phase0/launcher-release.apk"
+          test -s build/phase0/launcher-release.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/launcher-release.apk
+      - name: Hapus keystore sementara
+        if: always()
+        run: rm -f "$RUNNER_TEMP/phase0-release.keystore"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: launcher-${{ needs.prepare.outputs.tag }}
+          path: build/phase0/launcher-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  game:
+    name: game
+    needs: [prepare, launcher]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    container:
+      image: barichello/godot-ci:4.8@sha256:e46abf1c5785e8da3fabb63388fddabeb01618be6e098c44d002d99e8cd003f2
+    env:
+      PUBLIC_BASE_URL: https://github.com/${{ github.repository }}/releases/latest/download
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+      GAME_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - uses: ./.github/actions/phase0-setup
+      - name: Tolak release yang sudah ada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, urllib.error, urllib.request
+          base = 'https://api.github.com/repos/' + os.environ['REPOSITORY'] + '/releases'
+          headers = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'phase0-build'}
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as response:
+                  return json.load(response)
+          try:
+              get(base + '/tags/' + os.environ['RELEASE_TAG'])
+          except urllib.error.HTTPError as exc:
+              if exc.code != 404:
+                  raise
+          else:
+              sys.exit('Release untuk tag ini sudah ada; jangan menimpa paket yang pernah diterbitkan.')
+          page = 1
+          while True:
+              releases = get(base + '?per_page=100&page=' + str(page))
+              for release in releases:
+                  match = re.fullmatch(r'v([1-9][0-9]*)', release['tag_name'])
+                  if match and not release['draft'] and not release['prerelease'] and int(match.group(1)) >= int(os.environ['GAME_VERSION']):
+                      sys.exit('Gunakan nomor tag lebih besar daripada semua release vN yang dipublikasikan.')
+              if len(releases) < 100:
+                  break
+              page += 1
+          PY
+      - name: Uji pembentukan URL dan verifikasi release
+        run: python3 -m unittest discover -s phase0/tools/tests -v
+      - name: Periksa URL dan ambil kunci publik launcher
+        run: python3 phase0/tools/check_ci_config.py "$RUNNER_TEMP/phase0-public.pem"
+      - name: Impor aset dan ekspor PCK resmi Godot
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build/phase0"
+          godot --headless --path phase0/game --import
+          godot --headless --path phase0/game --export-pack Android "$GITHUB_WORKSPACE/build/phase0/game.pck"
+          test -s build/phase0/game.pck
+          size=$(stat -c %s build/phase0/game.pck)
+          (( size <= 2147483647 )) || { echo 'PCK melebihi batas launcher.' >&2; exit 1; }
+      - name: Muat PCK dan uji scene dalam host terisolasi
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/phase0-empty-host"
+          printf 'config_version=5\n' > "$RUNNER_TEMP/phase0-empty-host/project.godot"
+          godot --headless --path "$RUNNER_TEMP/phase0-empty-host" --script "$GITHUB_WORKSPACE/phase0/game/tests/pck_smoke.gd" -- "$GITHUB_WORKSPACE/build/phase0/game.pck"
+      - name: Buat dan tandatangani manifest
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          MANIFEST_SIGNING_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${SIGNING_KEY_BASE64:?SIGNING_KEY_BASE64 belum diisi}"
+          umask 077
+          printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/phase0-manifest-private.pem"
+          test -s "$RUNNER_TEMP/phase0-manifest-private.pem"
+          python3 phase0/tools/manifest.py create-github build/phase0/game.pck "$GITHUB_REPOSITORY" "$RELEASE_TAG" > build/phase0/version.json
+          python3 phase0/tools/manifest.py sign "$RUNNER_TEMP/phase0-manifest-private.pem" build/phase0/version.json build/phase0/version.json.sig
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/phase0-public.pem" -signature build/phase0/version.json.sig build/phase0/version.json
+      - name: Hapus private key sementara
+        if: always()
+        run: rm -f "$RUNNER_TEMP/phase0-manifest-private.pem"
+      - name: Buat draft release beserta semua aset
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: ${{ needs.prepare.outputs.tag }}
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+          overwrite_files: false
+          fail_on_unmatched_files: true
+          files: |
+            build/phase0/game.pck
+            build/phase0/version.json
+            build/phase0/version.json.sig
+      - name: Publikasikan release setelah semua aset terunggah
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          draft: false
+          prerelease: false
+          make_latest: true
+      - name: Verifikasi release terbaru dan unduhan publik
+        run: |
+          set -euo pipefail
+          # GitHub dapat memerlukan waktu sebelum alias latest tersedia di publik.
+          for attempt in 1 2 3 4 5 6; do
+            if python3 phase0/tools/manifest.py verify-github "$GITHUB_REPOSITORY" "$RELEASE_TAG" \
+              build/phase0/version.json build/phase0/version.json.sig "$RUNNER_TEMP/phase0-public.pem"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 6 ]; then
+              echo "Verifikasi belum berhasil, percobaan $attempt dari 6."
+              sleep 10
+            fi
+          done
+          echo 'Verifikasi publik gagal. Release mungkin sudah terpublikasi; segera periksa.' >&2
+          exit 1
