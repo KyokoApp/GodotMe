@@ -28,3 +28,4 @@
 # UAL1 locomotion and magic animations merged with UAL2.
 
 # Verify wardrobe and supplied base characters.
+# Avoid duplicate node names while swapping skins.

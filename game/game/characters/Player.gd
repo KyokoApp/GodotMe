@@ -124,10 +124,12 @@ func set_skin(skin: String, save: bool = true) -> bool:
 			new_model.free()
 			return false
 		new_rig = rigs[0] as Skeleton3D
+	if _skin_model != null:
+		_visual.remove_child(_skin_model)
+		_skin_model.queue_free()
+	if new_model != null:
 		new_model.name = "SelectedSkin"
 		_visual.add_child(new_model)
-	if _skin_model != null:
-		_skin_model.queue_free()
 	_skin_model = new_model
 	_skin_skeleton = new_rig
 	_skin_bones.clear()
