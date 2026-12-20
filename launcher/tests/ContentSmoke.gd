@@ -224,6 +224,37 @@ func _run() -> void:
 	if environments[0].environment.background_mode != Environment.BG_SKY or not FileAccess.file_exists("res://game/world/night_sky.gdshader"):
 		_fail("Moonlit sky missing")
 		return
+	# Exercise the actual menu, both packaged bodies, retarget mapping and return.
+	var menus := root.find_children("Wardrobe", "Control", true, false)
+	if menus.size() != 1:
+		_fail("Wardrobe missing")
+		return
+	var menu = menus[0]
+	menu.open_wardrobe()
+	await create_timer(0.8).timeout
+	if not player.wardrobe_open or not menu.get_node("CharacterScreen").visible:
+		_fail("Wardrobe did not open")
+		return
+	for skin in ["male", "female"]:
+		menu._select_skin(skin)
+		await process_frame
+		await process_frame
+		if player.selected_skin != skin or player.get("_skin_bones").size() < 60:
+			_fail("Failed to load or map skin: " + skin)
+			return
+		if player.find_children("SelectedSkin", "Node3D", true, false).is_empty():
+			_fail("Selected body not visible: " + skin)
+			return
+	var cfg := ConfigFile.new()
+	if cfg.load("user://retraveller/appearance.cfg") != OK or cfg.get_value("appearance", "skin") != "female":
+		_fail("Selected skin not persisted")
+		return
+	menu._select_skin("mannequin")
+	menu.close_wardrobe()
+	await create_timer(0.7).timeout
+	if player.wardrobe_open or not cameras[0].get_node("SpringArm/Camera3D").current:
+		_fail("Wardrobe did not restore gameplay camera")
+		return
 	print("CONTENT_SMOKE_OK cameras=%d circular_world=true nature_removed=true player_moved=true player_jumped=true" % cameras.size())
 	game.queue_free()
 	await process_frame

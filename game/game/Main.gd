@@ -139,6 +139,13 @@ func _build_hud() -> void:
 	tw.tween_interval(5.0)
 	tw.tween_property(_hint, "modulate:a", 0.0, 1.2)
 
+	# Character button and wardrobe live above the exploration HUD.
+	if _diorama != null:
+		var wardrobe := Control.new()
+		wardrobe.set_script(load("res://game/characters/Wardrobe.gd"))
+		wardrobe.set("player", _diorama.get("player"))
+		root.add_child(wardrobe)
+		root.move_child(wardrobe, root.get_child_count() - 1)
 
 func _on_back_pressed() -> void:
 	var tree := get_tree()

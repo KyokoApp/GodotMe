@@ -64,3 +64,7 @@ ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.
 `game/game/characters/traveller.glb` berasal dari **Universal Animation Library 2 (Standard)** karya Quaternius, CC0 1.0. Menggunakan `Unreal-Godot/UAL2_Standard.glb` (tanpa root motion) dari arsip yang diberikan pengguna. Lisensi disertakan sebagai `game/game/characters/LICENSE.txt`.
 
 Paket kedua yang diberikan pengguna, **Universal Animation Library (Standard)**, juga karya Quaternius dan berlisensi CC0 1.0. Klip non-root-motion digabungkan ke mannequin yang sama: 85 klip unik dari kedua paket. `Walk_Loop`, `Jog_Fwd_Loop`, `Jump_*`, dan `Spell_Simple_Shoot` dipakai untuk kontrol saat ini.
+
+## Base karakter
+
+Model `male.glb` dan `female.glb` dari **Universal Base Characters (Standard)** karya Quaternius, diberikan pengguna, CC0 1.0. Lisensi: `game/game/characters/skins/LICENSE.txt`. Model dibundel sebagai GLB mandiri; animasi UAL dipetakan berdasarkan nama dan rest pose tulang.

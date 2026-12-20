@@ -29,6 +29,13 @@ var _landing_time := 0.0
 var _shot_timer := 0.0
 var _spell_fired := false
 var _shot_direction := Vector3.FORWARD
+var wardrobe_open := false
+var _source_model: Node3D
+var _source_skeleton: Skeleton3D
+var _skin_model: Node3D
+var _skin_skeleton: Skeleton3D
+var _skin_bones: Array[Vector2i] = []
+var selected_skin := "mannequin"
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -50,11 +57,15 @@ func _ready() -> void:
 		var model := doc.generate_scene(state) as Node3D
 		if model != null:
 			model.name = "TravellerModel"
+			_source_model = model
 			_visual.add_child(model)
 			var players := model.find_children("*", "AnimationPlayer", true, false)
 			if not players.is_empty():
 				_animation = players[0] as AnimationPlayer
 				_play_animation("Idle_Loop")
+			var rigs := model.find_children("*", "Skeleton3D", true, false)
+			if not rigs.is_empty():
+				_source_skeleton = rigs[0] as Skeleton3D
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
 
@@ -75,15 +86,87 @@ func _ready() -> void:
 	camera.current = true
 	spring.add_child(camera)
 	_update_camera()
+	process_priority = 100
+	var config := ConfigFile.new()
+	if config.load("user://retraveller/appearance.cfg") == OK:
+		set_skin(str(config.get_value("appearance", "skin", "mannequin")), false)
+
+# The base bodies share bone names with UAL, but have different rest poses.
+# Transfer local rotation deltas instead of substituting animation tracks directly.
+func _process(_delta: float) -> void:
+	if _source_skeleton == null or _skin_skeleton == null:
+		return
+	for pair in _skin_bones:
+		var source_rest := _source_skeleton.get_bone_rest(pair.x)
+		var target_rest := _skin_skeleton.get_bone_rest(pair.y)
+		var delta_rotation := source_rest.basis.get_rotation_quaternion().inverse() * _source_skeleton.get_bone_pose_rotation(pair.x)
+		_skin_skeleton.set_bone_pose_rotation(pair.y, target_rest.basis.get_rotation_quaternion() * delta_rotation)
+		if _source_skeleton.get_bone_name(pair.x) == "root" or _source_skeleton.get_bone_name(pair.x) == "pelvis":
+			var delta_position := _source_skeleton.get_bone_pose_position(pair.x) - source_rest.origin
+			_skin_skeleton.set_bone_pose_position(pair.y, target_rest.origin + delta_position)
+
+func set_skin(skin: String, save: bool = true) -> bool:
+	if skin not in ["mannequin", "male", "female"] or _source_model == null or _source_skeleton == null:
+		return false
+	var new_model: Node3D
+	var new_rig: Skeleton3D
+	if skin != "mannequin":
+		var path := "res://game/characters/skins/%s.glb" % skin
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if not FileAccess.file_exists(path) or doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state) != OK:
+			return false
+		new_model = doc.generate_scene(state) as Node3D
+		if new_model == null:
+			return false
+		var rigs := new_model.find_children("*", "Skeleton3D", true, false)
+		if rigs.is_empty():
+			new_model.free()
+			return false
+		new_rig = rigs[0] as Skeleton3D
+		new_model.name = "SelectedSkin"
+		_visual.add_child(new_model)
+	if _skin_model != null:
+		_skin_model.queue_free()
+	_skin_model = new_model
+	_skin_skeleton = new_rig
+	_skin_bones.clear()
+	if new_rig != null:
+		for i in range(_source_skeleton.get_bone_count()):
+			var target_index := new_rig.find_bone(_source_skeleton.get_bone_name(i))
+			if target_index >= 0:
+				_skin_bones.append(Vector2i(i, target_index))
+	_source_model.visible = skin == "mannequin"
+	selected_skin = skin
+	if save:
+		DirAccess.make_dir_recursive_absolute("user://retraveller")
+		var config := ConfigFile.new()
+		config.set_value("appearance", "skin", skin)
+		if config.save("user://retraveller/appearance.cfg") != OK:
+			push_warning("Pilihan skin tidak dapat disimpan")
+	return true
+
+func set_wardrobe_open(value: bool) -> void:
+	wardrobe_open = value
+	stick_touch = -1
+	look_touch = -1
+	_mouse_looking = false
+	move_input = Vector2.ZERO
+	_jump_requested = false
+	if value:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_shot_timer = 0.0
 
 func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)
 
 func request_jump() -> void:
-	_jump_requested = true
+	if not wardrobe_open:
+		_jump_requested = true
 
 func request_shot() -> void:
-	if _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Spell_Simple_Shoot"):
+	if wardrobe_open or _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Spell_Simple_Shoot"):
 		return
 	_shot_timer = 0.50
 	_spell_fired = false
@@ -95,7 +178,7 @@ func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	var input := keyboard.normalized() if keyboard.length() > 0.0 else move_input
+	var input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
 		if not _spell_fired and _shot_timer <= 0.24:
@@ -144,6 +227,8 @@ func _play_animation(anim_name: String, looping: bool = true) -> void:
 		_active_animation = anim_name
 
 func _input(event: InputEvent) -> void:
+	if wardrobe_open:
+		return
 	var viewport_size := get_viewport().get_visible_rect().size
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
