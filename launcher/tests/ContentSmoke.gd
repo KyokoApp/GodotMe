@@ -139,6 +139,28 @@ func _run() -> void:
 	if animator.current_animation != "Idle":
 		_fail("Character did not return to idle after landing; current=%s" % animator.current_animation)
 		return
+	# Fire using the actual mobile button; verify pose, bow and projectile lifecycle.
+	var fire := InputEventScreenTouch.new()
+	fire.index = 9
+	fire.position = Vector2(view_size.x - 195, view_size.y - 185)
+	fire.pressed = true
+	root.push_input(fire, true)
+	for i in range(8):
+		await physics_frame
+	var bows := visuals[0].find_children("PrototypeBow", "Node3D", true, false)
+	if animator.current_animation != "2H_Ranged_Shoot" or bows.is_empty() or not bows[0].visible:
+		_fail("Bow shot animation or bow is missing: %s" % animator.current_animation)
+		return
+	for i in range(35):
+		await physics_frame
+	if root.find_children("ShotArrow", "Node3D", true, false).is_empty():
+		_fail("Firing did not spawn an arrow")
+		return
+	for i in range(90):
+		await physics_frame
+	if not root.find_children("ShotArrow", "Node3D", true, false).is_empty() or bows[0].visible or animator.current_animation != "Idle":
+		_fail("Bow shot did not clean up or return to idle")
+		return
 	var capes := visuals[0].find_children("Rogue_Cape", "Node3D", true, false)
 	if capes.is_empty() or capes[0].visible:
 		_fail("Cape still obscures the leg animations")

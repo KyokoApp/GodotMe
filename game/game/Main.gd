@@ -112,7 +112,7 @@ func _build_hud() -> void:
 
 	# --- one-time control hint near the bottom centre
 	_hint = Label.new()
-	_hint.text = "Kiri: bergerak · kanan: putar kamera · tombol kanan: lompat"
+	_hint.text = "Kiri: gerak · kanan: kamera · tombol: panah dan lompat"
 	_hint.add_theme_font_override("font", _font_body)
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", CREAM)
