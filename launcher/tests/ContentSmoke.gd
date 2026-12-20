@@ -100,6 +100,17 @@ func _run() -> void:
 		_fail("Player did not jump")
 		return
 	# The ground and collision grow together, and the old movement boundary is gone.
+	var visual_ground := root.find_children("LowerMeadow", "MeshInstance3D", true, false)
+	if visual_ground.size() != 1 or (visual_ground[0].mesh as PlaneMesh).size.x < 700.0:
+		_fail("Visual ground does not extend beyond the playable map")
+		return
+	if not FileAccess.file_exists("res://game/world/textures/stone_anime.png"):
+		_fail("Stone ground texture missing from package")
+		return
+	var environments := root.find_children("NightEnvironment", "WorldEnvironment", true, false)
+	if environments.size() != 1 or not environments[0].environment.fog_enabled:
+		_fail("Horizon fog is missing")
+		return
 	var grounds := root.find_children("GroundCollision", "StaticBody3D", true, false)
 	if grounds.size() != 1:
 		_fail("Ground collision missing")
@@ -114,6 +125,13 @@ func _run() -> void:
 		await physics_frame
 	if player.global_position.x < 29.0 or player.global_position.y < -0.1:
 		_fail("Player cannot stand beyond the old world boundary")
+		return
+	# The expanded visual horizon must not extend the playable map.
+	player.global_position = Vector3(shape.size.x, 0.05, 0.0)
+	await physics_frame
+	await physics_frame
+	if player.global_position.x > shape.size.x * 0.5:
+		_fail("Player escaped the existing world boundary")
 		return
 	print("CONTENT_SMOKE_OK cameras=%d world_area=20x nature_removed=true player_moved=true player_jumped=true" % cameras.size())
 	game.queue_free()

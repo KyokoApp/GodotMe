@@ -71,7 +71,7 @@ func _ready() -> void:
 	camera.name = "Camera3D"
 	camera.fov = 60.0
 	camera.near = 0.1
-	camera.far = 100.0
+	camera.far = 180.0
 	camera.current = true
 	spring.add_child(camera)
 	_update_camera()

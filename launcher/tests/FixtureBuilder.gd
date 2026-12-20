@@ -61,6 +61,7 @@ const PACK_FILES := {
 			"game/world/textures/bush.png",
 			"game/world/textures/rock.png",
 			"game/world/textures/grass_tile.png",
+			"game/world/textures/stone_anime.png",
 			"game/world/textures/path_tile.png",
 		],
 	},

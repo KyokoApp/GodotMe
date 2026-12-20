@@ -22,7 +22,7 @@ func world_to_map(point: Vector2) -> Vector2:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.12, 0.10, 0.88))
-	draw_rect(Rect2(Vector2(4, 4), size - Vector2(8, 8)), Color(0.27, 0.36, 0.27, 0.95))
+	draw_rect(Rect2(Vector2(4, 4), size - Vector2(8, 8)), Color(0.36, 0.39, 0.43, 0.95))
 	draw_rect(Rect2(Vector2(4, 4), size - Vector2(8, 8)), Color(0.88, 0.79, 0.56), false, 2.0)
 	for i in range(path_points.size() - 1):
 		draw_line(world_to_map(path_points[i]), world_to_map(path_points[i + 1]), Color(0.77, 0.67, 0.46), 2.5, true)

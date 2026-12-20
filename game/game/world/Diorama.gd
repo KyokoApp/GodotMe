@@ -39,7 +39,7 @@ func _exit_tree() -> void:
 func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.055, 0.075, 0.10)
+	env.background_color = Color(0.30, 0.35, 0.40)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.61, 0.69, 0.72)
 	env.ambient_light_energy = 0.62
@@ -47,9 +47,9 @@ func _build_environment() -> void:
 	env.tonemap_exposure = 1.15
 	env.tonemap_white = 6.0
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.25, 0.31, 0.34)
-	env.fog_light_energy = 0.55
-	env.fog_density = 0.003
+	env.fog_light_color = Color(0.30, 0.35, 0.40)
+	env.fog_light_energy = 1.0
+	env.fog_density = 0.035
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
@@ -73,14 +73,18 @@ func _build_environment() -> void:
 	add_child(moon)
 
 func _build_terrain() -> void:
-	var grass := WorldArtwork.tex(TEX_DIR + "grass_tile.png")
-	var grass_mat := WorldArtwork.ground_material(grass, 98, 80, Color(0.74, 0.84, 0.70))
+	# The visible plane extends beyond the playable collision. Its edge is past
+	# the camera's far clip even from the map boundary, fading into the fog.
+	var visual_size := Vector2(800.0, 800.0)
+	var stone := WorldArtwork.tex(TEX_DIR + "stone_anime.png")
+	var stone_mat := WorldArtwork.ground_material(stone, 160, 160, Color(0.92, 0.95, 1.0))
+	stone_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var meadow := MeshInstance3D.new()
 	meadow.name = "LowerMeadow"
 	var plane := PlaneMesh.new()
-	plane.size = GROUND_SIZE
+	plane.size = visual_size
 	meadow.mesh = plane
-	meadow.material_override = grass_mat
+	meadow.material_override = stone_mat
 	add_child(meadow)
 
 	# Physics floor for the third-person prototype.
@@ -101,10 +105,10 @@ func _build_path() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load(WORLD_DIR + "path.gdshader")
 	mat.set_shader_parameter("dirt_tex", WorldArtwork.tex(TEX_DIR + "path_tile.png"))
-	mat.set_shader_parameter("grass_tex", WorldArtwork.tex(TEX_DIR + "grass_tile.png"))
+	mat.set_shader_parameter("grass_tex", WorldArtwork.tex(TEX_DIR + "stone_anime.png"))
 	mat.set_shader_parameter("half_width", PATH_WIDTH * 0.5)
 	mat.set_shader_parameter("feather", 0.26)
-	mat.set_shader_parameter("dirt_tint", Color(0.92, 0.86, 0.75))
+	mat.set_shader_parameter("dirt_tint", Color(0.86, 0.89, 0.93))
 	for i in range(PATH.size() - 1):
 		var a: Vector2 = PATH[i]
 		var b: Vector2 = PATH[i + 1]
