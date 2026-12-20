@@ -1,6 +1,7 @@
 # CREDITS — Re - Traveller
 
-Semua aset di proyek ini **orisinil** atau berlisensi bebas. Tidak ada aset,
+Aset di proyek ini adalah aset orisinal atau aset pihak ketiga dengan lisensi
+yang dicatat di bawah. Tidak ada aset,
 karakter, nama, atau UI dari Octopath Traveler (atau game lain) yang disalin.
 
 ## Font
@@ -45,3 +46,13 @@ polygon, gradient prosedural) — kode hanya memuat PNG dan menempatkannya.
 Aset pihak ketiga lain: tidak ada. Jika nanti memakai pack karakter dari
 itch.io/OpenGameArt, tambahkan barisnya di sini **sebelum** dipakai, lengkap
 dengan nama pack, penulis, lisensi, dan URL.
+
+## Pohon 3D — Stylized Nature MegaKit
+
+Model `CommonTree_1`, `CommonTree_2`, `Pine_1`, dan `Pine_2` beserta
+teksturnya berasal dari **Stylized Nature MegaKit (Standard)** karya
+[Quaternius](https://quaternius.com), paket yang diberikan pemilik proyek.
+Lisensi yang disertakan dalam arsip adalah **CC0 1.0**; salinannya disimpan di
+`game/game/world/models/LICENSE_Quaternius.txt`. Model glTF dikemas ulang
+menjadi GLB mandiri dan tekstur diturunkan maksimal 512×512 untuk mengurangi
+ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.

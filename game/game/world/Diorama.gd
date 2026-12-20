@@ -11,6 +11,10 @@ extends Node3D
 
 const WORLD_DIR := "res://game/world/"
 const TEX_DIR := WORLD_DIR + "textures/"
+# Game scripts must resolve inside a mounted PCK, without relying on the
+# launcher's editor-generated global class cache.
+const WorldArtwork = preload("res://game/world/WorldArt.gd")
+const CameraRig = preload("res://game/world/DioramaCamera.gd")
 
 const AREA_NAME := "Lembah Senja"
 const AREA_SUBTITLE := "Yaros, awal perjalanan"
@@ -91,10 +95,18 @@ const PATH := [
 ]
 const PATH_WIDTH := 1.6
 
-const GROUND_SIZE := Vector2(26.0, 20.0)
+# One compact clearing for the first map. Keep path and prop layout in the
+# same coordinate system as the original composition, then scale it together.
+const MAP_SCALE := 0.68
+const GROUND_SIZE := Vector2(26.0, 20.0) * MAP_SCALE
+const TREE_MODELS := {
+	"pine": ["Pine_1.glb", "Pine_2.glb"],
+	"oak": ["CommonTree_1.glb", "CommonTree_2.glb"],
+}
+var _tree_templates: Dictionary = {}
 
 var _sun: DirectionalLight3D
-var _camera: DioramaCamera
+var _camera
 
 
 func _ready() -> void:
@@ -106,20 +118,28 @@ func _ready() -> void:
 
 
 # --------------------------------------------------------------- lighting ----
+func _exit_tree() -> void:
+	# Templates are intentionally kept out of the scene tree for duplication.
+	for template in _tree_templates.values():
+		if is_instance_valid(template):
+			template.free()
+	_tree_templates.clear()
+
+
 func _build_environment() -> void:
 	print("[WORLD] renderer=%s diorama building" % RenderingServer.get_video_adapter_name())
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.42, 0.35, 0.30)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.50, 0.56, 0.72)
+	env.ambient_light_color = Color(0.58, 0.62, 0.49)
 	env.ambient_light_energy = 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0
 	env.tonemap_white = 6.0
 	# warm afternoon haze -> depth without a depth-of-field pass
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.74, 0.68, 0.62)
+	env.fog_light_color = Color(0.66, 0.70, 0.56)
 	env.fog_light_energy = 0.55
 	env.fog_density = 0.0045
 	env.fog_sky_affect = 0.0
@@ -129,7 +149,7 @@ func _build_environment() -> void:
 	env.glow_hdr_threshold = 1.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.04
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -158,9 +178,9 @@ func _build_ground() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Ground"
 	mi.mesh = plane
-	var grass := WorldArt.tex(TEX_DIR + "grass_tile.png")
-	mi.material_override = WorldArt.ground_material(
-		grass, GROUND_SIZE.x / 2.0, GROUND_SIZE.y / 2.0)
+	var grass := WorldArtwork.tex(TEX_DIR + "grass_tile.png")
+	mi.material_override = WorldArtwork.ground_material(
+		grass, GROUND_SIZE.x / 2.0, GROUND_SIZE.y / 2.0, Color(0.82, 0.88, 0.68))
 	add_child(mi)
 
 	# A darker skirt around the meadow so the world does not end in mid-air.
@@ -170,7 +190,7 @@ func _build_ground() -> void:
 	base.name = "Skirt"
 	base.mesh = skirt
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.16, 0.20, 0.14)
+	m.albedo_color = Color(0.18, 0.23, 0.13)
 	m.roughness = 1.0
 	base.material_override = m
 	base.position.y = -0.35
@@ -184,8 +204,8 @@ func _build_path() -> void:
 	var root := Node3D.new()
 	root.name = "Path"
 	add_child(root)
-	var dirt := WorldArt.tex(TEX_DIR + "path_tile.png")
-	var grass_tex := WorldArt.tex(TEX_DIR + "grass_tile.png")
+	var dirt := WorldArtwork.tex(TEX_DIR + "path_tile.png")
+	var grass_tex := WorldArtwork.tex(TEX_DIR + "grass_tile.png")
 	var mat := ShaderMaterial.new()
 	var shader_ok := ResourceLoader.exists(WORLD_DIR + "path.gdshader")
 	if shader_ok:
@@ -201,8 +221,8 @@ func _build_path() -> void:
 
 	var run := 0.0
 	for i in range(PATH.size() - 1):
-		var a: Vector2 = PATH[i]
-		var b: Vector2 = PATH[i + 1]
+		var a: Vector2 = PATH[i] * MAP_SCALE
+		var b: Vector2 = PATH[i + 1] * MAP_SCALE
 		var leg := a.distance_to(b)
 		var quad := QuadMesh.new()
 		# a little longer than the leg so the joints overlap instead of gapping
@@ -220,7 +240,7 @@ func _build_path() -> void:
 		root.add_child(mi)
 		run += leg
 	# a soft patch of bare earth in front of the door
-	_add_dirt_patch(root, mat, Vector2(-2.2, 0.4), 2.6)
+	_add_dirt_patch(root, mat, Vector2(-2.2, 0.4) * MAP_SCALE, 2.6 * MAP_SCALE)
 
 
 func _add_dirt_patch(parent: Node3D, mat: ShaderMaterial, at: Vector2, size: float) -> void:
@@ -241,28 +261,70 @@ func _build_props() -> void:
 	var root := Node3D.new()
 	root.name = "Props"
 	add_child(root)
-	for entry in LAYOUT:
+	for i in range(LAYOUT.size()):
+		var entry: Array = LAYOUT[i]
 		var kind := String(entry[0])
 		var x: float = entry[1]
 		var z: float = entry[2]
 		var s: float = entry[3]
 		var flip: bool = entry[4]
-		var node := _make_prop(kind, s, flip)
+		var node: Node3D
+		if TREE_MODELS.has(kind):
+			# Leave breathing room between the larger 3D crowns.
+			if i in [6, 10, 13, 18, 20]:
+				continue
+			node = _make_tree(kind, i, s)
+			if node == null:
+				# Keep the clearing usable even if a world asset is missing.
+				node = _make_prop(kind, s * MAP_SCALE, flip)
+		else:
+			node = _make_prop(kind, s * MAP_SCALE, flip)
 		if node == null:
 			continue
 		# only X/Z: node.position.y already lifts the quad so its bottom edge
 		# sits on the ground. Overwriting y buried the lower half of every prop
 		# (the first capture showed roofs growing out of the grass).
-		node.position.x = x
-		node.position.z = z
+		node.position.x = x * MAP_SCALE
+		node.position.z = z * MAP_SCALE
 		root.add_child(node)
-	# painter's order for the shadow caster list; billboards still face the camera
-	root.sort_children = true
+
+
+# The downloadable packs contain raw files, not Godot's imported .scn files.
+# Parse self-contained GLB bytes at runtime, then reuse one template per model.
+func _make_tree(kind: String, index: int, size: float) -> Node3D:
+	var variants: Array = TREE_MODELS[kind]
+	var model_name: String = variants[index % variants.size()]
+	if not _tree_templates.has(model_name):
+		var path := WORLD_DIR + "models/" + model_name
+		if not FileAccess.file_exists(path):
+			push_error("Model pohon tidak ditemukan: %s" % path)
+			return null
+		var document := GLTFDocument.new()
+		var state := GLTFState.new()
+		var error := document.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state)
+		if error != OK:
+			push_error("Model pohon gagal dimuat: %s (%d)" % [path, error])
+			return null
+		var template := document.generate_scene(state)
+		if template == null:
+			push_error("Scene pohon gagal dibuat: %s" % path)
+			return null
+		_tree_templates[model_name] = template
+	var tree := (_tree_templates[model_name] as Node).duplicate() as Node3D
+	if tree == null:
+		return null
+	tree.name = "Tree3D_%s_%d" % [kind, index]
+	# Original models are roughly seven metres tall. Keep the trees in scale
+	# with the compact clearing; the original trunk extends below its origin.
+	var tree_scale := size * 0.56
+	tree.scale = Vector3.ONE * tree_scale
+	tree.rotation.y = float((index * 73) % 360) * PI / 180.0
+	return tree
 
 
 func _make_prop(kind: String, s: float, flip: bool) -> Node3D:
 	var size: Vector2 = PROP_SIZE[kind]
-	var texture := WorldArt.tex(TEX_DIR + String(PROP_TEXTURE[kind]))
+	var texture := WorldArtwork.tex(TEX_DIR + String(PROP_TEXTURE[kind]))
 	if texture == null:
 		return null
 	var quad := QuadMesh.new()
@@ -273,9 +335,9 @@ func _make_prop(kind: String, s: float, flip: bool) -> Node3D:
 	var tint := Color.WHITE
 	if kind == "tuft":
 		tint = Color(0.92, 0.98, 0.88)
-	mi.material_override = WorldArt.sprite_material(texture, tint)
+	mi.material_override = WorldArtwork.sprite_material(texture, tint)
 	# stand the sprite on the ground: the quad is centred on its origin
-	mi.position.y = size.y * 0.5
+	mi.position.y = size.y * s * 0.5
 	mi.scale = Vector3(s * (-1.0 if flip else 1.0), s, s)
 	mi.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kind == "tuft"
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
@@ -287,10 +349,10 @@ func _build_camera() -> void:
 	# Build the rig as a self-contained scene: the camera must be a child BEFORE
 	# the rig enters the tree, otherwise its @onready lookup runs too early and
 	# pan/zoom silently do nothing (this happened, and only the log showed it).
-	_camera = DioramaCamera.new()
+	_camera = CameraRig.new()
 	_camera.name = "CameraRig"
 	_camera.bounds = Vector2(GROUND_SIZE.x * 0.5 - 4.0, GROUND_SIZE.y * 0.5 - 3.5)
-	_camera.start_zoom = 19.0
+	_camera.start_zoom = 15.0
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
 	cam.fov = 30.0

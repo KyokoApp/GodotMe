@@ -11,6 +11,7 @@ extends Control
 ## with people in it.
 
 const DIORAMA := "res://game/world/Diorama.tscn"
+const WORLD_SCRIPT = preload("res://game/world/Diorama.gd")
 const TILT_SHIFT := "res://game/world/tiltshift.gdshader"
 
 const FONT_BODY := "res://game/assets/PixelifySans.woff2"
@@ -99,14 +100,14 @@ func _build_hud() -> void:
 	plaque.add_child(box)
 
 	var name_label := Label.new()
-	name_label.text = Diorama.AREA_NAME if _diorama != null else "Dunia tidak termuat"
+	name_label.text = WORLD_SCRIPT.AREA_NAME if _diorama != null else "Dunia tidak termuat"
 	name_label.add_theme_font_override("font", _font_title)
 	name_label.add_theme_font_size_override("font_size", 30)
 	name_label.add_theme_color_override("font_color", INK)
 	box.add_child(name_label)
 
 	var sub_label := Label.new()
-	sub_label.text = (Diorama.AREA_SUBTITLE if _diorama != null
+	sub_label.text = (WORLD_SCRIPT.AREA_SUBTITLE if _diorama != null
 		else "Paket dunia tidak ditemukan — kembali dan periksa pembaruan.")
 	sub_label.add_theme_font_override("font", _font_body)
 	sub_label.add_theme_font_size_override("font_size", 16)
@@ -142,7 +143,7 @@ func _build_hud() -> void:
 	note_box.add_child(crest)
 
 	var note_label := Label.new()
-	note_label.text = "Fase 2 · tahap 1: mesin diorama.\nKamera, cahaya, bayangan, dan kabut sudah hidup — belum ada penghuni."
+	note_label.text = "Fase 2 · tahap 1: mesin diorama.\nPohon 3D, cahaya, dan kabut di satu area kecil — belum ada penghuni."
 	note_label.add_theme_font_override("font", _font_body)
 	note_label.add_theme_font_size_override("font_size", 15)
 	note_label.add_theme_color_override("font_color", INK_SOFT)
