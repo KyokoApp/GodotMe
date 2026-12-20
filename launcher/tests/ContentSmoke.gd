@@ -142,7 +142,7 @@ func _run() -> void:
 	# The touch overlay must fill the viewport, otherwise controls are invisible.
 	var overlays := root.find_children("TouchOverlay", "Control", true, false)
 	if overlays.size() != 1 or overlays[0].size.x < 400 or overlays[0].size.y < 300:
-		_fail("Touch controls are missing or have zero size")
+		_fail("Touch controls are missing or have zero size: %s" % (str(overlays[0].size) if not overlays.is_empty() else "missing"))
 		return
 	var capes := visuals[0].find_children("Mage_Cape", "Node3D", true, false)
 	var staffs := visuals[0].find_children("2H_Staff", "Node3D", true, false)

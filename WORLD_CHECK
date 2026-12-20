@@ -20,3 +20,4 @@
 # Mobile bow attack, animation and projectile.
 # Inspect bow animation visually.
 # Mage staff, cape, magic cast and visible touch overlay.
+# Size HUD root from viewport so controls are visible.

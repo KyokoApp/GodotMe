@@ -65,7 +65,12 @@ func _build_hud() -> void:
 	root.name = "HUDRoot"
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# CanvasLayer has no Control parent to size against: use the viewport,
+	# and keep the overlay aligned when the device rotates/resizes.
+	root.size = get_viewport().get_visible_rect().size
+	get_viewport().size_changed.connect(func() -> void:
+		if is_instance_valid(root):
+			root.size = get_viewport().get_visible_rect().size)
 
 	# North-up minimap replaces the old area title plaque.
 	if _diorama != null:
