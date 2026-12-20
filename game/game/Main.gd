@@ -218,7 +218,13 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-wardrobe" in OS.get_cmdline_user_args() and _diorama != null:
+				var wardrobe := _hud.find_child("Wardrobe", true, false)
+				wardrobe.open_wardrobe()
+				await get_tree().create_timer(0.8).timeout
+				wardrobe._select_skin("female")
+				await get_tree().create_timer(0.8).timeout
+			elif "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").request_shot()
 				await get_tree().create_timer(0.70).timeout

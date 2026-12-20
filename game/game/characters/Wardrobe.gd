@@ -18,6 +18,7 @@ var _world_camera: Camera3D
 var _transitioning := false
 var _opened := false
 var _tween: Tween
+var _hud_visibility: Dictionary = {}
 
 func _ready() -> void:
 	name = "Wardrobe"
@@ -123,6 +124,11 @@ func open_wardrobe() -> void:
 	_transitioning = true
 	_opened = true
 	player.set_wardrobe_open(true)
+	_hud_visibility.clear()
+	for sibling in get_parent().get_children():
+		if sibling != self and sibling is CanvasItem:
+			_hud_visibility[sibling] = sibling.visible
+			sibling.visible = false
 	_panel.visible = true
 	_panel.modulate.a = 0.0
 	_button.visible = false
@@ -157,6 +163,10 @@ func close_wardrobe() -> void:
 	_camera.queue_free()
 	_panel.visible = false
 	_button.visible = true
+	for sibling in _hud_visibility:
+		if is_instance_valid(sibling):
+			sibling.visible = _hud_visibility[sibling]
+	_hud_visibility.clear()
 	player.set_wardrobe_open(false)
 	_opened = false
 	_transitioning = false
