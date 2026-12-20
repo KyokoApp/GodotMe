@@ -61,10 +61,8 @@ ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.
 
 ## Karakter prototipe orang ketiga
 
-`game/game/characters/traveller.glb` adalah model laki-laki dari **Universal Base
-Characters Kit** karya Quaternius, CC0 1.0, diperoleh dari
-[repositori bloodrite](https://github.com/xDi8blox/bloodrite/tree/main/public/assets).
-Lisensi paket disertakan sebagai `game/game/characters/LICENSE.txt`. File
-dikonversi dari meshopt/WebP menjadi GLB tanpa ekstensi kompresi dan tekstur
-PNG maksimal 512 piksel agar dapat dimuat langsung dari PCK oleh Godot.
-Model ini bersifat sementara dan belum memiliki animasi karakter final.
+`game/game/characters/traveller.glb` adalah `Rogue_Hooded.glb` dari
+**KayKit: Adventurers Character Pack 1.0** karya Kay Lousberg, CC0 1.0.
+Sumber: [repositori KayKit](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0).
+Lisensi paket disertakan sebagai `game/game/characters/LICENSE.txt`.
+Karakter ini adalah model sementara untuk prototipe, bukan desain final.

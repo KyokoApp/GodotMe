@@ -21,6 +21,8 @@ var _yaw := 0.0
 var _pitch := -0.20
 var _pivot: Node3D
 var _visual: Node3D
+var _animation: AnimationPlayer
+var _active_animation := ""
 var _walk_clock := 0.0
 
 func _ready() -> void:
@@ -34,6 +36,7 @@ func _ready() -> void:
 
 	_visual = Node3D.new()
 	_visual.name = "CharacterVisual"
+	_visual.rotation.y = PI
 	add_child(_visual)
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
@@ -42,9 +45,15 @@ func _ready() -> void:
 		var model := doc.generate_scene(state) as Node3D
 		if model != null:
 			model.name = "TravellerModel"
-			# The supplied humanoid is centred on the origin, rather than feet.
-			model.position.y = 0.98
 			_visual.add_child(model)
+			# KayKit packs every weapon on the rig, visible by default.
+			for item in ["Knife", "Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]:
+				for node in model.find_children(item, "Node3D", true, false):
+					node.visible = false
+			var players := model.find_children("*", "AnimationPlayer", true, false)
+			if not players.is_empty():
+				_animation = players[0] as AnimationPlayer
+				_play_animation("Idle")
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
 
@@ -89,11 +98,22 @@ func _physics_process(delta: float) -> void:
 	position.x = clampf(position.x, -21.2, 21.2)
 	position.z = clampf(position.z, -17.2, 17.2)
 	if direction.length_squared() > 0.01:
+		_play_animation("Running_A")
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 12.0))
 		_walk_clock += delta * 9.0
 		_visual.position.y = absf(sin(_walk_clock)) * 0.05 if is_on_floor() else 0.0
 	else:
+		_play_animation("Idle")
 		_visual.position.y = move_toward(_visual.position.y, 0.0, delta)
+
+func _play_animation(anim_name: String) -> void:
+	if _animation == null or anim_name == _active_animation:
+		return
+	if _animation.has_animation(anim_name):
+		var animation := _animation.get_animation(anim_name)
+		animation.loop_mode = Animation.LOOP_LINEAR
+		_animation.play(anim_name, 0.15)
+		_active_animation = anim_name
 
 func _input(event: InputEvent) -> void:
 	var viewport_size := get_viewport().get_visible_rect().size

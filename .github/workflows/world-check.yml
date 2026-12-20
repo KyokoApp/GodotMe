@@ -33,7 +33,7 @@ jobs:
           code=$?
           cat /tmp/world-check.log
           if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/world-check.log || ! grep -q CONTENT_SMOKE_OK /tmp/world-check.log; then
-            tail -60 /tmp/world-check.log | while IFS= read -r line; do echo "::error::$line"; done
+            python3 -c 'p=open("/tmp/world-check.log", errors="replace").read(); print("::error::LOGTAIL " + p[-3500:].replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D"))'
             exit 1
           fi
       - name: Capture visual preview for review
