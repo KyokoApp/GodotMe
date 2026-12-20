@@ -57,13 +57,13 @@ func _run() -> void:
 		_fail("Character rig/animator missing")
 		return
 	var animator := animators[0] as AnimationPlayer
-	if not animator.has_animation("Idle_FoldArms_Loop") or not animator.has_animation("Walk_Carry_Loop") or not animator.has_animation("NinjaJump_Start") or not animator.has_animation("NinjaJump_Land"):
+	if not animator.has_animation("Idle_Loop") or not animator.has_animation("Jog_Fwd_Loop") or not animator.has_animation("Jump_Start") or not animator.has_animation("Jump_Land"):
 		_fail("Missing locomotion clips; found %s" % str(animator.get_animation_list()))
 		return
 	# Allow spawn fall and landing transition to finish first.
 	for i in range(35):
 		await physics_frame
-	if animator.current_animation != "Idle_FoldArms_Loop" or not animator.is_playing():
+	if animator.current_animation != "Idle_Loop" or not animator.is_playing():
 		_fail("Idle not playing; current=%s active=%s playing=%s" % [animator.current_animation, player.get("_active_animation"), animator.is_playing()])
 		return
 	# Send real multitouch events through the viewport, not only direct calls.
@@ -95,7 +95,7 @@ func _run() -> void:
 	player.set_move_input(Vector2(0, -1))
 	for i in range(15):
 		await physics_frame
-	if animator.current_animation != "Walk_Carry_Loop" or not animator.is_playing():
+	if animator.current_animation != "Jog_Fwd_Loop" or not animator.is_playing():
 		_fail("Run not playing; current=%s active=%s playing=%s" % [animator.current_animation, player.get("_active_animation"), animator.is_playing()])
 		return
 	var skeleton := skeletons[0] as Skeleton3D
@@ -131,12 +131,12 @@ func _run() -> void:
 	if player.global_position.y < before_jump + 0.05:
 		_fail("Player did not jump")
 		return
-	if animator.current_animation not in ["NinjaJump_Start", "NinjaJump_Idle_Loop"]:
+	if animator.current_animation not in ["Jump_Start", "Jump_Loop"]:
 		_fail("Jump animation did not play; current=%s" % animator.current_animation)
 		return
 	for i in range(90):
 		await physics_frame
-	if animator.current_animation != "Idle_FoldArms_Loop":
+	if animator.current_animation != "Idle_Loop":
 		_fail("Character did not return to idle after landing; current=%s" % animator.current_animation)
 		return
 	# The touch overlay must fill the viewport, otherwise controls are invisible.
@@ -159,7 +159,7 @@ func _run() -> void:
 	if root.find_children("MagicCastRing", "MeshInstance3D", true, false).is_empty():
 		_fail("Magic cast anticipation effect is missing")
 		return
-	if animator.current_animation != "OverhandThrow":
+	if animator.current_animation != "Spell_Simple_Shoot":
 		_fail("Magic cast animation missing: %s" % animator.current_animation)
 		return
 	for i in range(35):
@@ -169,7 +169,7 @@ func _run() -> void:
 		return
 	for i in range(90):
 		await physics_frame
-	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_FoldArms_Loop":
+	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop":
 		_fail("Magic did not clean up or return to idle")
 		return
 	# The ground and collision grow together, and the old movement boundary is gone.

@@ -54,7 +54,7 @@ func _ready() -> void:
 			var players := model.find_children("*", "AnimationPlayer", true, false)
 			if not players.is_empty():
 				_animation = players[0] as AnimationPlayer
-				_play_animation("Idle_FoldArms_Loop")
+				_play_animation("Idle_Loop")
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
 
@@ -83,9 +83,9 @@ func request_jump() -> void:
 	_jump_requested = true
 
 func request_shot() -> void:
-	if _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("OverhandThrow"):
+	if _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Spell_Simple_Shoot"):
 		return
-	_shot_timer = 1.34
+	_shot_timer = 0.50
 	_spell_fired = false
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
@@ -98,7 +98,7 @@ func _physics_process(delta: float) -> void:
 	var input := keyboard.normalized() if keyboard.length() > 0.0 else move_input
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
-		if not _spell_fired and _shot_timer <= 0.68:
+		if not _spell_fired and _shot_timer <= 0.24:
 			_spell_fired = true
 			_spawn_spell()
 		input = Vector2.ZERO
@@ -122,17 +122,17 @@ func _physics_process(delta: float) -> void:
 		_landing_time = 0.22
 	_was_on_floor = grounded
 	if _shot_timer > 0.0:
-		_play_animation("OverhandThrow", false)
+		_play_animation("Spell_Simple_Shoot", false)
 	elif not grounded:
 		_landing_time = 0.0
-		_play_animation("NinjaJump_Start" if velocity.y > 0.0 else "NinjaJump_Idle_Loop", velocity.y <= 0.0)
+		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Loop", velocity.y <= 0.0)
 	elif _landing_time > 0.0:
 		_landing_time -= delta
-		_play_animation("NinjaJump_Land", false)
+		_play_animation("Jump_Land", false)
 	elif direction.length_squared() > 0.01:
-		_play_animation("Walk_Carry_Loop")
+		_play_animation("Walk_Loop" if input.length() < 0.55 else "Jog_Fwd_Loop")
 	else:
-		_play_animation("Idle_FoldArms_Loop")
+		_play_animation("Idle_Loop")
 
 func _play_animation(anim_name: String, looping: bool = true) -> void:
 	if _animation == null or anim_name == _active_animation:
