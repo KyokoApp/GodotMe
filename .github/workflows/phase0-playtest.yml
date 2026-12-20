@@ -48,7 +48,7 @@ jobs:
           : > "$log"
           report_failure() {
             local text
-            text=$(grep -Ei 'error|failed|missing|invalid' "$log" | tail -25 | tail -c 3000 || tail -c 3000 "$log")
+            text=$(tail -c 3000 "$log")
             text="${text//'%'/'%25'}"
             text="${text//$'\n'/'%0A'}"
             text="${text//$'\r'/'%0D'}"
