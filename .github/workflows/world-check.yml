@@ -32,10 +32,11 @@ jobs:
           code=$?
           cat /tmp/world-check.log
           if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/world-check.log || ! grep -q CONTENT_SMOKE_OK /tmp/world-check.log; then
-            grep -E -A 3 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/world-check.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -60 /tmp/world-check.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           fi
       - name: Capture visual preview for review
+        if: always()
         run: |
           set -euo pipefail
           sudo apt-get update -qq
