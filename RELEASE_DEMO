@@ -42,3 +42,4 @@
 # 0.4.6: stylized stone ground and foggy visual horizon
 # 0.4.7: circular map and moonlit night
 # Retry 0.4.7 build after Godot import crash.
+# 0.4.8: visible locomotion and jump animations
