@@ -79,6 +79,14 @@ func _run() -> void:
 	if player.global_position.distance_to(start) < 0.2:
 		_fail("Player did not move")
 		return
+	# The avatar's local +Z is its facing direction; it must follow motion,
+	# not point back towards the camera while moving forward.
+	var visual := player.get_node("CharacterVisual") as Node3D
+	var facing := visual.global_transform.basis.z.normalized()
+	var travelled: Vector3 = (player.global_position - start).normalized()
+	if facing.dot(travelled) < 0.8:
+		_fail("Character is facing away from its movement direction")
+		return
 	var before_jump: float = player.global_position.y
 	player.request_jump()
 	for i in range(12):
