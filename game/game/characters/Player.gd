@@ -55,6 +55,9 @@ func _ready() -> void:
 			for item in ["Spellbook", "Spellbook_open", "1H_Wand"]:
 				for node in model.find_children(item, "Node3D", true, false):
 					node.visible = false
+			# A smaller hat keeps the casting pose readable from behind.
+			for hat in model.find_children("Mage_Hat", "Node3D", true, false):
+				hat.scale *= 0.78
 			var players := model.find_children("*", "AnimationPlayer", true, false)
 			if not players.is_empty():
 				_animation = players[0] as AnimationPlayer
@@ -93,6 +96,7 @@ func request_shot() -> void:
 	_spell_fired = false
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
+	_spawn_cast_ring()
 
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
@@ -188,6 +192,29 @@ func _input(event: InputEvent) -> void:
 			_mouse_looking = button.pressed and button.position.x > viewport_size.x * 0.46
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
+
+# A short expanding circle gives the cast a readable anticipation beat.
+func _spawn_cast_ring() -> void:
+	var ring := MeshInstance3D.new()
+	ring.name = "MagicCastRing"
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = 0.55
+	mesh.outer_radius = 0.59
+	mesh.rings = 24
+	mesh.ring_segments = 6
+	ring.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.45, 0.8, 1.0)
+	ring.material_override = material
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(ring)
+	ring.global_position = global_position + Vector3.UP * 0.04
+	ring.scale = Vector3.ONE * 0.35
+	var tween := ring.create_tween()
+	tween.tween_property(ring, "scale", Vector3.ONE * 1.4, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(ring, "scale", Vector3.ONE * 0.01, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(ring.queue_free)
 
 # A lightweight spell prototype: brief charge, luminous projectile and fade.
 # Visuals are independent of hit/damage logic, which is not implemented yet.

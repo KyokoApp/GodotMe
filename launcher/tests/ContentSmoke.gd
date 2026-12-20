@@ -157,6 +157,9 @@ func _run() -> void:
 	root.push_input(fire, true)
 	for i in range(8):
 		await physics_frame
+	if root.find_children("MagicCastRing", "MeshInstance3D", true, false).is_empty():
+		_fail("Magic cast anticipation effect is missing")
+		return
 	if animator.current_animation != "Spellcast_Shoot":
 		_fail("Magic cast animation missing: %s" % animator.current_animation)
 		return
@@ -167,7 +170,7 @@ func _run() -> void:
 		return
 	for i in range(90):
 		await physics_frame
-	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or animator.current_animation != "Idle":
+	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or animator.current_animation != "Idle":
 		_fail("Magic did not clean up or return to idle")
 		return
 	# The ground and collision grow together, and the old movement boundary is gone.
