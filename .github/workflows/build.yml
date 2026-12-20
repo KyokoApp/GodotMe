@@ -75,7 +75,9 @@ jobs:
           godot --headless --path phase0/launcher --export-release Android "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-dev.apk" 2>&1 | tee -a "$log"
           test -s build/phase0/yuka-launcher-dev.apk
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/yuka-launcher-dev.apk 2>&1 | tee -a "$log"
-          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging build/phase0/yuka-launcher-dev.apk | tee -a "$log" | grep "package: name='com.yuka.NAMAGAME'"
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging build/phase0/yuka-launcher-dev.apk > "$RUNNER_TEMP/badging.txt"
+          head -n 1 "$RUNNER_TEMP/badging.txt" | tee -a "$log"
+          grep -F "package: name='com.yuka.NAMAGAME'" "$RUNNER_TEMP/badging.txt"
       - uses: actions/upload-artifact@v7
         with:
           name: yuka-launcher-dev-apk
