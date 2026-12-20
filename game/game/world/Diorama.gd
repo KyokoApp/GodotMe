@@ -28,8 +28,6 @@ func _ready() -> void:
 	_build_environment()
 	_build_terrain()
 	_build_path()
-	_build_landmarks()
-	_build_vegetation()
 	_build_player()
 
 func _exit_tree() -> void:

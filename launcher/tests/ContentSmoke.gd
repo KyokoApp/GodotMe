@@ -28,7 +28,7 @@ func _run() -> void:
 	if cameras.size() != 1:
 		_fail("Expected one player camera")
 		return
-	for pattern in ["Tree3D_*", "Grass3D_*", "Rock3D_*"]:
+	for pattern in ["Tree3D_*", "Grass3D_*", "Rock3D_*", "Bush3D_*", "Cottage", "CottageWarmLight", "Nature3D"]:
 		if not root.find_children(pattern, "", true, false).is_empty():
 			_fail("Removed nature object is still present: " + pattern)
 			return
