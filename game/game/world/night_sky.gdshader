@@ -18,7 +18,7 @@ void sky() {
 	color = mix(color, vec3(0.85, 0.89, 0.97), disc * 0.9);
 	vec2 star_uv = vec2(atan(dir.z, dir.x) * 160.0, asin(clamp(dir.y, -1.0, 1.0)) * 160.0);
 	vec2 star_cell = floor(star_uv);
-	float star = step(0.992, hash21(star_cell)) * smoothstep(0.22, 0.02, length(fract(star_uv) - 0.5));
+	float star = step(0.992, hash21(star_cell)) * (1.0 - smoothstep(0.02, 0.22, length(fract(star_uv) - 0.5)));
 	color += vec3(0.45, 0.55, 0.75) * star * smoothstep(0.08, 0.3, height);
 	COLOR = color;
 }
