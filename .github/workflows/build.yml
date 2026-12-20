@@ -30,6 +30,8 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/arena/')
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
     container:
       image: barichello/godot-ci:4.8@sha256:e46abf1c5785e8da3fabb63388fddabeb01618be6e098c44d002d99e8cd003f2
     steps:
@@ -94,6 +96,20 @@ jobs:
           path: build/phase0/yuka-launcher-dev.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Terbitkan APK langsung untuk HP
+        if: contains(github.event.head_commit.message, '[launcher-release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq gh
+          tag="launcher-dev-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-dev.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Yuka Launcher - APK dev Android" \
+            --notes "APK launcher untuk tes, berisi PCK offline dan ditandatangani kunci dev publik. Bukan rilis produksi. Package com.yuka.NAMAGAME; tidak menimpa playtest mandiri."
+          echo "APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/yuka-launcher-dev.apk" >> "$GITHUB_STEP_SUMMARY"
   prepare:
     if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')
     name: Validasi tag
