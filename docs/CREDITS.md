@@ -61,7 +61,7 @@ ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.
 
 ## Karakter prototipe orang ketiga
 
-`game/game/characters/traveller.glb` adalah `Rogue_Hooded.glb` dari
+`game/game/characters/traveller.glb` adalah `Mage.glb` dari
 **KayKit: Adventurers Character Pack 1.0** karya Kay Lousberg, CC0 1.0.
 Sumber: [repositori KayKit](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0).
 Lisensi paket disertakan sebagai `game/game/characters/LICENSE.txt`.

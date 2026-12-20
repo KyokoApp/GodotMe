@@ -28,3 +28,9 @@ ketergantungannya, sertakan atribusi yang diwajibkan di `docs/CREDITS.md`, dan
 pastikan tidak melanggar kontrak paket atau memerlukan GDExtension/native plugin.
 Tes shader dan audio di build launcher/PCK serta di Android sungguhan; pemeriksaan
 headless saja tidak membuktikan kualitas visual, suara, atau performa.
+
+### Riset efek sihir (SFX/VFX)
+
+- [fx-craft — twglhk/gamedev-agent-skills](https://github.com/twglhk/gamedev-agent-skills/tree/main/skills/fx-craft) (MIT): pelajari ritme antisipasi → pelepasan → mereda, bentuk terbaca dari kamera permainan, serta biaya efek/overdraw pada perangkat. Diadaptasi untuk efek sihir prototipe kecil; tidak menyalin kodenya.
+- [audio-design — awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/main/skills/disciplines/audio-design) dan [godot-audio](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/main/skills/godot/godot-audio) (Apache-2.0): pertimbangkan pemisahan bus SFX, headroom, dan sinkronisasi bunyi dengan pelepasan; tes playback tidak menggantikan mendengar di perangkat. Belum ada SFX final pada sihir ini.
+- [KayKit Adventurers 1.0](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0): Mage.glb CC0 berisi tongkat, jubah, dan klip `Spellcast_Shoot`. Lisensi disertakan bersama model.

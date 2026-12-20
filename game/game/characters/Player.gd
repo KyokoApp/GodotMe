@@ -26,9 +26,8 @@ var _animation: AnimationPlayer
 var _active_animation := ""
 var _was_on_floor := false
 var _landing_time := 0.0
-var _bow: Node3D
 var _shot_timer := 0.0
-var _arrow_fired := false
+var _spell_fired := false
 var _shot_direction := Vector3.FORWARD
 
 func _ready() -> void:
@@ -52,19 +51,10 @@ func _ready() -> void:
 		if model != null:
 			model.name = "TravellerModel"
 			_visual.add_child(model)
-			# KayKit packs every weapon on the rig, visible by default.
-			for item in ["Knife", "Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable", "Rogue_Cape"]:
+			# Keep the mage's staff, hat and cape; hide the extra book and wand.
+			for item in ["Spellbook", "Spellbook_open", "1H_Wand"]:
 				for node in model.find_children(item, "Node3D", true, false):
 					node.visible = false
-			var weapon_slots := model.find_children("2H_Crossbow", "Node3D", true, false)
-			if not weapon_slots.is_empty():
-				var crossbow := weapon_slots[0] as Node3D
-				_bow = Node3D.new()
-				_bow.name = "PrototypeBow"
-				crossbow.get_parent().add_child(_bow)
-				_bow.transform = crossbow.transform
-				_create_bow(_bow)
-				_bow.visible = false
 			var players := model.find_children("*", "AnimationPlayer", true, false)
 			if not players.is_empty():
 				_animation = players[0] as AnimationPlayer
@@ -97,14 +87,12 @@ func request_jump() -> void:
 	_jump_requested = true
 
 func request_shot() -> void:
-	if _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("2H_Ranged_Shoot"):
+	if _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Spellcast_Shoot"):
 		return
-	_shot_timer = 1.07
-	_arrow_fired = false
+	_shot_timer = 0.94
+	_spell_fired = false
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
-	if _bow != null:
-		_bow.visible = true
 
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
@@ -113,11 +101,9 @@ func _physics_process(delta: float) -> void:
 	var input := keyboard.normalized() if keyboard.length() > 0.0 else move_input
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
-		if not _arrow_fired and _shot_timer <= 0.58:
-			_arrow_fired = true
-			_spawn_arrow()
-		if _shot_timer <= 0.0 and _bow != null:
-			_bow.visible = false
+		if not _spell_fired and _shot_timer <= 0.49:
+			_spell_fired = true
+			_spawn_spell()
 		input = Vector2.ZERO
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	velocity.x = move_toward(velocity.x, direction.x * SPEED, ACCEL * delta)
@@ -139,7 +125,7 @@ func _physics_process(delta: float) -> void:
 		_landing_time = 0.22
 	_was_on_floor = grounded
 	if _shot_timer > 0.0:
-		_play_animation("2H_Ranged_Shoot", false)
+		_play_animation("Spellcast_Shoot", false)
 	elif not grounded:
 		_landing_time = 0.0
 		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Idle", false)
@@ -203,47 +189,47 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
-# The included rig has ranged clips but no bow, so the prototype bow is
-# assembled from simple geometry and attached to its existing hand slot.
-func _create_bow(bow: Node3D) -> void:
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.48, 0.27, 0.12)
-	wood.roughness = 0.9
-	var string_mat := StandardMaterial3D.new()
-	string_mat.albedo_color = Color(0.93, 0.84, 0.64)
-	var points := [Vector3(0, -0.62, 0.14), Vector3(0, -0.35, 0.02), Vector3.ZERO, Vector3(0, 0.35, 0.02), Vector3(0, 0.62, 0.14)]
-	for i in range(points.size() - 1):
-		_add_rod(bow, points[i], points[i + 1], 0.028, wood)
-	_add_rod(bow, points[0], points[4], 0.006, string_mat)
-
-func _add_rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, material: Material) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = a.distance_to(b)
-	mesh.radial_segments = 6
-	var rod := MeshInstance3D.new()
-	rod.mesh = mesh
-	rod.material_override = material
-	rod.position = (a + b) * 0.5
-	rod.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
-	parent.add_child(rod)
-
-func _spawn_arrow() -> void:
-	var arrow := Node3D.new()
-	arrow.name = "ShotArrow"
-	get_parent().add_child(arrow)
-	arrow.global_position = global_position + Vector3.UP * 1.05 + _shot_direction * 0.65
-	arrow.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.67, 0.49, 0.29)
-	_add_rod(arrow, Vector3(0, 0, -0.38), Vector3(0, 0, 0.38), 0.018, wood)
-	var point_mat := StandardMaterial3D.new()
-	point_mat.albedo_color = Color(0.78, 0.83, 0.91)
-	_add_rod(arrow, Vector3(0, 0, 0.37), Vector3(0, 0, 0.52), 0.035, point_mat)
-	var tween := arrow.create_tween()
-	tween.tween_property(arrow, "global_position", arrow.global_position + _shot_direction * 22.0, 1.1)
-	tween.tween_callback(arrow.queue_free)
+# A lightweight spell prototype: brief charge, luminous projectile and fade.
+# Visuals are independent of hit/damage logic, which is not implemented yet.
+func _spawn_spell() -> void:
+	var orb := Node3D.new()
+	orb.name = "MagicProjectile"
+	get_parent().add_child(orb)
+	orb.global_position = global_position + Vector3.UP * 1.3 + _shot_direction * 0.85
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.72, 0.91, 1.0)
+	material.emission_enabled = true
+	material.emission = Color(0.25, 0.65, 1.0)
+	material.emission_energy_multiplier = 1.2
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.19
+	sphere.height = 0.38
+	var core := MeshInstance3D.new()
+	core.mesh = sphere
+	core.material_override = material
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	orb.add_child(core)
+	var halo_mat := StandardMaterial3D.new()
+	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_mat.albedo_color = Color(0.25, 0.62, 1.0, 0.28)
+	var halo_mesh := SphereMesh.new()
+	halo_mesh.radius = 0.34
+	halo_mesh.height = 0.68
+	var halo := MeshInstance3D.new()
+	halo.mesh = halo_mesh
+	halo.material_override = halo_mat
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	orb.add_child(halo)
+	orb.scale = Vector3.ONE * 0.35
+	var size_tween := orb.create_tween()
+	size_tween.tween_property(orb, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	size_tween.tween_interval(0.73)
+	size_tween.tween_property(orb, "scale", Vector3.ZERO, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var travel := orb.create_tween()
+	travel.tween_property(orb, "global_position", orb.global_position + _shot_direction * 20.0, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	travel.tween_callback(orb.queue_free)
 
 func _orbit(delta: Vector2) -> void:
 	_yaw -= delta.x * 0.004

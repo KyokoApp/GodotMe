@@ -139,7 +139,17 @@ func _run() -> void:
 	if animator.current_animation != "Idle":
 		_fail("Character did not return to idle after landing; current=%s" % animator.current_animation)
 		return
-	# Fire using the actual mobile button; verify pose, bow and projectile lifecycle.
+	# The touch overlay must fill the viewport, otherwise controls are invisible.
+	var overlays := root.find_children("TouchOverlay", "Control", true, false)
+	if overlays.size() != 1 or overlays[0].size.x < 400 or overlays[0].size.y < 300:
+		_fail("Touch controls are missing or have zero size")
+		return
+	var capes := visuals[0].find_children("Mage_Cape", "Node3D", true, false)
+	var staffs := visuals[0].find_children("2H_Staff", "Node3D", true, false)
+	if capes.is_empty() or not capes[0].visible or staffs.is_empty() or not staffs[0].visible:
+		_fail("Mage cape or staff missing")
+		return
+	# Fire via the mobile button, checking casting animation and VFX lifecycle.
 	var fire := InputEventScreenTouch.new()
 	fire.index = 9
 	fire.position = Vector2(view_size.x - 195, view_size.y - 185)
@@ -147,23 +157,18 @@ func _run() -> void:
 	root.push_input(fire, true)
 	for i in range(8):
 		await physics_frame
-	var bows := visuals[0].find_children("PrototypeBow", "Node3D", true, false)
-	if animator.current_animation != "2H_Ranged_Shoot" or bows.is_empty() or not bows[0].visible:
-		_fail("Bow shot animation or bow is missing: %s" % animator.current_animation)
+	if animator.current_animation != "Spellcast_Shoot":
+		_fail("Magic cast animation missing: %s" % animator.current_animation)
 		return
 	for i in range(35):
 		await physics_frame
-	if root.find_children("ShotArrow", "Node3D", true, false).is_empty():
-		_fail("Firing did not spawn an arrow")
+	if root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
+		_fail("Casting did not spawn a magic projectile")
 		return
 	for i in range(90):
 		await physics_frame
-	if not root.find_children("ShotArrow", "Node3D", true, false).is_empty() or bows[0].visible or animator.current_animation != "Idle":
-		_fail("Bow shot did not clean up or return to idle")
-		return
-	var capes := visuals[0].find_children("Rogue_Cape", "Node3D", true, false)
-	if capes.is_empty() or capes[0].visible:
-		_fail("Cape still obscures the leg animations")
+	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or animator.current_animation != "Idle":
+		_fail("Magic did not clean up or return to idle")
 		return
 	# The ground and collision grow together, and the old movement boundary is gone.
 	var visual_ground := root.find_children("LowerMeadow", "MeshInstance3D", true, false)

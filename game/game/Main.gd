@@ -62,9 +62,10 @@ func _build_hud() -> void:
 	add_child(_hud)
 
 	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.name = "HUDRoot"
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 
 	# North-up minimap replaces the old area title plaque.
 	if _diorama != null:
@@ -112,7 +113,7 @@ func _build_hud() -> void:
 
 	# --- one-time control hint near the bottom centre
 	_hint = Label.new()
-	_hint.text = "Kiri: gerak · kanan: kamera · tombol: panah dan lompat"
+	_hint.text = "Kiri: gerak · kanan: kamera · tombol: sihir dan lompat"
 	_hint.add_theme_font_override("font", _font_body)
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", CREAM)
@@ -205,7 +206,7 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-bow" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").request_shot()
 				await get_tree().create_timer(0.35).timeout
