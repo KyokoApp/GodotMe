@@ -35,13 +35,35 @@ func _run() -> void:
 	if meshes < trees.size():
 		_fail("Some trees have no 3D meshes")
 		return
-	var cliffs := root.find_children("CliffFace3D", "MeshInstance3D", true, false)
 	var grass := root.find_children("Grass3D_*", "MultiMeshInstance3D", true, false)
 	var rocks := root.find_children("Rock3D_*", "MultiMeshInstance3D", true, false)
-	if cliffs.size() != 1 or grass.size() < 1 or rocks.size() < 1:
-		_fail("Missing 3D landscape: %d cliffs, %d grass batches, %d rock batches" % [cliffs.size(), grass.size(), rocks.size()])
+	var players := root.find_children("Player", "CharacterBody3D", true, false)
+	if grass.is_empty() or rocks.is_empty() or players.size() != 1:
+		_fail("Missing player, 3D grass or rocks")
 		return
-	print("CONTENT_SMOKE_OK cameras=%d trees=%d meshes=%d cliffs=%d grass=%d rocks=%d" % [cameras.size(), trees.size(), meshes, cliffs.size(), grass.size(), rocks.size()])
+	var player = players[0]
+	var visuals := player.find_children("TravellerModel", "Node3D", true, false)
+	if visuals.is_empty() or visuals[0].find_children("*", "MeshInstance3D", true, false).is_empty():
+		_fail("3D character did not load")
+		return
+	for i in range(10):
+		await physics_frame
+	var start: Vector3 = player.global_position
+	player.set_move_input(Vector2(0, -1))
+	for i in range(30):
+		await physics_frame
+	player.set_move_input(Vector2.ZERO)
+	if player.global_position.distance_to(start) < 0.2:
+		_fail("Player did not move")
+		return
+	var before_jump: float = player.global_position.y
+	player.request_jump()
+	for i in range(12):
+		await physics_frame
+	if player.global_position.y < before_jump + 0.05:
+		_fail("Player did not jump")
+		return
+	print("CONTENT_SMOKE_OK cameras=%d trees=%d player_moved=true player_jumped=true" % [cameras.size(), trees.size()])
 	game.queue_free()
 	await process_frame
 	quit(0)

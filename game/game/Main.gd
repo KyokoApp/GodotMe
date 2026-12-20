@@ -54,22 +54,6 @@ func _build_world() -> void:
 		# A missing world pack must not look like a crash: say it plainly.
 		_diorama = null
 
-	var layer := CanvasLayer.new()
-	layer.name = "Post"
-	layer.layer = 1
-	add_child(layer)
-
-	var rect := ColorRect.new()
-	rect.name = "TiltShift"
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mat := ShaderMaterial.new()
-	if ResourceLoader.exists(TILT_SHIFT):
-		mat.shader = load(TILT_SHIFT)
-	rect.material = mat
-	layer.add_child(rect)
-
-
 # -------------------------------------------------------------------- hud ----
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -115,41 +99,13 @@ func _build_hud() -> void:
 	sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(sub_label)
 
-	# --- crest + engine note, bottom left
-	var note := PanelContainer.new()
-	note.theme = _theme()
-	note.add_theme_stylebox_override("panel", _nine(PARCH, 20, 22, 16))
-	note.anchor_left = 0.0
-	note.anchor_right = 0.0
-	note.anchor_top = 1.0
-	note.anchor_bottom = 1.0
-	note.offset_left = 26.0
-	note.offset_right = 452.0
-	note.offset_top = -26.0
-	note.offset_bottom = -26.0
-	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root.add_child(note)
-
-	var note_box := HBoxContainer.new()
-	note_box.add_theme_constant_override("separation", 14)
-	note.add_child(note_box)
-
-	var crest := TextureRect.new()
-	crest.texture = _tex(CREST)
-	crest.custom_minimum_size = Vector2(56, 56)
-	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	note_box.add_child(crest)
-
-	var note_label := Label.new()
-	note_label.text = "Fase 2 · tahap 1: mesin diorama.\nLembah malam dengan tebing dan alam 3D — belum ada penghuni."
-	note_label.add_theme_font_override("font", _font_body)
-	note_label.add_theme_font_size_override("font_size", 15)
-	note_label.add_theme_color_override("font_color", INK_SOFT)
-	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note_label.custom_minimum_size = Vector2(330, 0)
-	note_box.add_child(note_label)
+	# Mouse-transparent controls mirror the touch input owned by the player.
+	if _diorama != null:
+		var overlay_script = load("res://game/characters/TouchOverlay.gd")
+		var overlay := Control.new()
+		overlay.set_script(overlay_script)
+		overlay.set("player", _diorama.get("player"))
+		root.add_child(overlay)
 
 	# --- back to the launcher, top right
 	var back := Button.new()
@@ -175,20 +131,20 @@ func _build_hud() -> void:
 
 	# --- one-time control hint near the bottom centre
 	_hint = Label.new()
-	_hint.text = "Geser untuk melihat sekeliling · cubit atau gulir untuk memperbesar"
+	_hint.text = "Kiri: bergerak · kanan: putar kamera · tombol kanan: lompat"
 	_hint.add_theme_font_override("font", _font_body)
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", CREAM)
 	_hint.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.02, 0.9))
 	_hint.add_theme_constant_override("shadow_offset_y", 2)
 	_hint.add_theme_constant_override("shadow_outline_size", 4)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.anchor_left = 0.0
 	_hint.anchor_right = 1.0
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
-	_hint.offset_left = 470.0
-	_hint.offset_right = -26.0
+	_hint.offset_left = 180.0
+	_hint.offset_right = -180.0
 	_hint.offset_top = -44.0
 	_hint.offset_bottom = -16.0
 	root.add_child(_hint)

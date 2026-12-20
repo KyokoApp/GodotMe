@@ -1,18 +1,14 @@
 class_name Diorama
 extends Node3D
-## Moonlit valley: an open lower meadow, a raised northern shelf and a winding
-## path to the cottage. The terrain has real 3D sides; vegetation and rocks
-## come from the Quaternius nature kit. There is no player or collision yet.
+## Flat moonlit valley for the first third-person exploration prototype.
 
 const WORLD_DIR := "res://game/world/"
 const TEX_DIR := WORLD_DIR + "textures/"
 const WorldArtwork = preload("res://game/world/WorldArt.gd")
-const CameraRig = preload("res://game/world/DioramaCamera.gd")
+const PlayerController = preload("res://game/characters/Player.gd")
 const AREA_NAME := "Lembah Senja"
 const AREA_SUBTITLE := "Jalan di bawah cahaya bulan"
 const GROUND_SIZE := Vector2(44.0, 36.0)
-const CLIFF_Z := -9.0
-const CLIFF_HEIGHT := 3.1
 const PATH_WIDTH := 2.0
 # The approach runs from the south of the map to the cottage clearing.
 const PATH := [Vector2(10, 17), Vector2(7, 12), Vector2(3, 8),
@@ -26,7 +22,7 @@ const MODEL_FILES := {
 }
 
 var _templates: Dictionary = {}
-var _camera
+var player: CharacterBody3D
 
 func _ready() -> void:
 	_build_environment()
@@ -34,7 +30,7 @@ func _ready() -> void:
 	_build_path()
 	_build_landmarks()
 	_build_vegetation()
-	_build_camera()
+	_build_player()
 
 func _exit_tree() -> void:
 	for template in _templates.values():
@@ -89,52 +85,16 @@ func _build_terrain() -> void:
 	meadow.material_override = grass_mat
 	add_child(meadow)
 
-	# Flat top shelf plus a faceted vertical face: unlike the old ground plane,
-	# this silhouette and its shadows have real depth from every camera angle.
-	var shelf := MeshInstance3D.new()
-	shelf.name = "UpperShelf"
-	var shelf_mesh := PlaneMesh.new()
-	shelf_mesh.size = Vector2(44, 9)
-	shelf.mesh = shelf_mesh
-	shelf.position = Vector3(0, CLIFF_HEIGHT, -13.5)
-	shelf.material_override = WorldArtwork.ground_material(grass, 22, 4.5, Color(0.72, 0.82, 0.69))
-	add_child(shelf)
-
-	var cliff_mat := StandardMaterial3D.new()
-	cliff_mat.albedo_texture = WorldArtwork.tex(TEX_DIR + "cliff_rock.png")
-	cliff_mat.albedo_color = Color(0.77, 0.79, 0.72)
-	cliff_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	cliff_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cliff_mat.roughness = 1.0
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Distort the face in depth, keeping its rim at shelf height. Shared top
-	# coordinates make the upper shelf continuous and avoid visual cracks.
-	for i in range(22):
-		var x0 := -22.0 + float(i) * 2.0
-		var x1 := x0 + 2.0
-		var z0 := CLIFF_Z + sin(float(i) * 1.73) * 0.45
-		var z1 := CLIFF_Z + sin(float(i + 1) * 1.73) * 0.45
-		var a := Vector3(x0, 0, z0)
-		var b := Vector3(x1, 0, z1)
-		var c := Vector3(x0, CLIFF_HEIGHT, CLIFF_Z)
-		var d := Vector3(x1, CLIFF_HEIGHT, CLIFF_Z)
-		_add_cliff_vertex(st, a, Vector2(float(i), 1))
-		_add_cliff_vertex(st, c, Vector2(float(i), 0))
-		_add_cliff_vertex(st, b, Vector2(float(i + 1), 1))
-		_add_cliff_vertex(st, b, Vector2(float(i + 1), 1))
-		_add_cliff_vertex(st, c, Vector2(float(i), 0))
-		_add_cliff_vertex(st, d, Vector2(float(i + 1), 0))
-	st.generate_normals()
-	var cliff := MeshInstance3D.new()
-	cliff.name = "CliffFace3D"
-	cliff.mesh = st.commit()
-	cliff.material_override = cliff_mat
-	add_child(cliff)
-
-func _add_cliff_vertex(st: SurfaceTool, point: Vector3, uv: Vector2) -> void:
-	st.set_uv(uv)
-	st.add_vertex(point)
+	# Physics floor for the third-person prototype.
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "GroundCollision"
+	var shape_node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(GROUND_SIZE.x, 0.2, GROUND_SIZE.y)
+	shape_node.shape = shape
+	shape_node.position.y = -0.1
+	floor_body.add_child(shape_node)
+	add_child(floor_body)
 
 func _build_path() -> void:
 	var root := Node3D.new()
@@ -204,7 +164,7 @@ func _build_vegetation() -> void:
 		var scale_value := rng.randf_range(0.60, 0.78)
 		tree.scale = Vector3.ONE * scale_value
 		tree.rotation.y = rng.randf_range(0, TAU)
-		tree.position = Vector3(x, CLIFF_HEIGHT if z < CLIFF_Z - 1.0 else 0.0, z)
+		tree.position = Vector3(x, 0.0, z)
 		root.add_child(tree)
 
 	# Group repeated small meshes into MultiMeshes to avoid one draw call per
@@ -221,22 +181,11 @@ func _build_vegetation() -> void:
 					continue
 				if Vector2(x + 3, z + 3).length() < 4.4:
 					continue
-				var y := CLIFF_HEIGHT if z < CLIFF_Z - 0.7 else 0.0
+				var y := 0.0
 				var factor := rng.randf_range(0.45, 0.9) if kind != "rock" else rng.randf_range(0.4, 1.05)
 				var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * factor)
 				points.append(Transform3D(basis, Vector3(x, y, z)))
 			_add_multimesh(root, kind, variant, points)
-
-	# A natural cluster of 3D rocks breaks up the foot of the cliff.
-	for i in range(9):
-		var rock := _instance_model("rock", i)
-		if rock == null:
-			continue
-		rock.name = "CliffBoulder%d" % i
-		rock.position = Vector3(-19 + i * 4.5, 0, CLIFF_Z + 0.4)
-		rock.rotation.y = rng.randf_range(0, TAU)
-		rock.scale = Vector3.ONE * rng.randf_range(0.85, 1.3)
-		root.add_child(rock)
 
 func _distance_to_path(point: Vector2) -> float:
 	var result := INF
@@ -295,21 +244,8 @@ func _add_multimesh(parent: Node3D, kind: String, variant: int, transforms: Arra
 			batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(batch)
 
-func _build_camera() -> void:
-	_camera = CameraRig.new()
-	_camera.name = "CameraRig"
-	_camera.bounds = Vector2(17.5, 13.0)
-	_camera.start_zoom = 24.0
-	var cam := Camera3D.new()
-	cam.name = "Camera3D"
-	cam.fov = 30.0
-	cam.near = 0.5
-	cam.far = 140.0
-	cam.position = Vector3(0, 0, _camera.start_zoom)
-	cam.current = true
-	_camera.add_child(cam)
-	add_child(_camera)
-
-func reset_view() -> void:
-	if _camera != null:
-		_camera.reset()
+func _build_player() -> void:
+	player = PlayerController.new()
+	player.name = "Player"
+	player.position = Vector3(4.0, 0.05, 8.0)
+	add_child(player)

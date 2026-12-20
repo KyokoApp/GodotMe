@@ -58,3 +58,13 @@ Lisensi yang disertakan dalam arsip adalah **CC0 1.0**; salinannya disimpan di
 `game/game/world/models/LICENSE_Quaternius.txt`. Model glTF dikemas ulang
 menjadi GLB mandiri dan tekstur diturunkan maksimal 512×512 untuk mengurangi
 ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.
+
+## Karakter prototipe orang ketiga
+
+`game/game/characters/traveller.glb` adalah model laki-laki dari **Universal Base
+Characters Kit** karya Quaternius, CC0 1.0, diperoleh dari
+[repositori bloodrite](https://github.com/xDi8blox/bloodrite/tree/main/public/assets).
+Lisensi paket disertakan sebagai `game/game/characters/LICENSE.txt`. File
+dikonversi dari meshopt/WebP menjadi GLB tanpa ekstensi kompresi dan tekstur
+PNG maksimal 512 piksel agar dapat dimuat langsung dari PCK oleh Godot.
+Model ini bersifat sementara dan belum memiliki animasi karakter final.

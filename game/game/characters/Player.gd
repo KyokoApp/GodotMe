@@ -1,0 +1,143 @@
+extends CharacterBody3D
+## Prototype third-person controller. Touch: left stick to move, drag the right
+## half to orbit, tap the lower-right button to jump. Desktop: WASD/arrows,
+## Space, and drag with the left mouse button to orbit.
+
+const MODEL := "res://game/characters/traveller.glb"
+const SPEED := 4.8
+const ACCEL := 18.0
+const GRAVITY := 20.0
+const JUMP_SPEED := 6.5
+const STICK_RADIUS := 65.0
+
+var move_input := Vector2.ZERO
+var stick_center := Vector2.ZERO
+var stick_knob := Vector2.ZERO
+var stick_touch := -1
+var look_touch := -1
+var _jump_requested := false
+var _mouse_looking := false
+var _yaw := 0.0
+var _pitch := -0.20
+var _pivot: Node3D
+var _visual: Node3D
+var _walk_clock := 0.0
+
+func _ready() -> void:
+	var hitbox := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.30
+	capsule.height = 1.65
+	hitbox.shape = capsule
+	hitbox.position.y = 0.825
+	add_child(hitbox)
+
+	_visual = Node3D.new()
+	_visual.name = "CharacterVisual"
+	add_child(_visual)
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var result := doc.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), "", state)
+	if result == OK:
+		var model := doc.generate_scene(state) as Node3D
+		if model != null:
+			model.name = "TravellerModel"
+			# The supplied humanoid is centred on the origin, rather than feet.
+			model.position.y = 0.98
+			_visual.add_child(model)
+	else:
+		push_error("Model karakter gagal dimuat: %d" % result)
+
+	_pivot = Node3D.new()
+	_pivot.name = "CameraRig"
+	_pivot.position.y = 1.35
+	add_child(_pivot)
+	var spring := SpringArm3D.new()
+	spring.name = "SpringArm"
+	spring.spring_length = 5.0
+	spring.margin = 0.15
+	_pivot.add_child(spring)
+	var camera := Camera3D.new()
+	camera.name = "Camera3D"
+	camera.fov = 60.0
+	camera.near = 0.1
+	camera.far = 100.0
+	camera.current = true
+	spring.add_child(camera)
+	_update_camera()
+
+func set_move_input(value: Vector2) -> void:
+	move_input = value.limit_length(1.0)
+
+func request_jump() -> void:
+	_jump_requested = true
+
+func _physics_process(delta: float) -> void:
+	var keyboard := Vector2(
+		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
+		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	var input := keyboard.normalized() if keyboard.length() > 0.0 else move_input
+	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
+	velocity.x = move_toward(velocity.x, direction.x * SPEED, ACCEL * delta)
+	velocity.z = move_toward(velocity.z, direction.z * SPEED, ACCEL * delta)
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	elif _jump_requested:
+		velocity.y = JUMP_SPEED
+	_jump_requested = false
+	move_and_slide()
+	position.x = clampf(position.x, -21.2, 21.2)
+	position.z = clampf(position.z, -17.2, 17.2)
+	if direction.length_squared() > 0.01:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 12.0))
+		_walk_clock += delta * 9.0
+		_visual.position.y = absf(sin(_walk_clock)) * 0.05 if is_on_floor() else 0.0
+	else:
+		_visual.position.y = move_toward(_visual.position.y, 0.0, delta)
+
+func _input(event: InputEvent) -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:
+				stick_touch = touch.index
+				stick_center = touch.position
+				stick_knob = touch.position
+			elif touch.position.x > viewport_size.x * 0.82 and touch.position.y > viewport_size.y * 0.72:
+				request_jump()
+			elif touch.position.x >= viewport_size.x * 0.46 and touch.position.y > 85 and look_touch == -1:
+				look_touch = touch.index
+		else:
+			if touch.index == stick_touch:
+				stick_touch = -1
+				set_move_input(Vector2.ZERO)
+			elif touch.index == look_touch:
+				look_touch = -1
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == stick_touch:
+			var offset := (drag.position - stick_center).limit_length(STICK_RADIUS)
+			stick_knob = stick_center + offset
+			set_move_input(offset / STICK_RADIUS)
+		elif drag.index == look_touch:
+			_orbit(drag.relative)
+	elif event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.keycode == KEY_SPACE:
+			request_jump()
+	elif event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		if button.button_index == MOUSE_BUTTON_LEFT:
+			_mouse_looking = button.pressed and button.position.x > viewport_size.x * 0.46
+	elif event is InputEventMouseMotion and _mouse_looking:
+		_orbit((event as InputEventMouseMotion).relative)
+
+func _orbit(delta: Vector2) -> void:
+	_yaw -= delta.x * 0.004
+	_pitch = clampf(_pitch - delta.y * 0.003, -0.9, 0.25)
+	_update_camera()
+
+func _update_camera() -> void:
+	if _pivot != null:
+		_pivot.rotation = Vector3(_pitch, _yaw, 0.0)

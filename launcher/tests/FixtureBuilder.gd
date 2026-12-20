@@ -19,7 +19,13 @@ const PACK_FILES := {
 	},
 	"characters": {
 		"order": 20,
-		"files": ["game/assets/parchment.png"],
+		"files": [
+			"game/assets/parchment.png",
+			"game/characters/Player.gd",
+			"game/characters/TouchOverlay.gd",
+			"game/characters/traveller.glb",
+			"game/characters/LICENSE.txt",
+		],
 	},
 	"enemies": {
 		"order": 30,
