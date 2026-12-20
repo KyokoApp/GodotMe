@@ -59,7 +59,7 @@ func _run() -> void:
 	drag.relative = Vector2(0, -50)
 	root.push_input(drag)
 	if player.move_input.y > -0.3:
-		_fail("Touch joystick did not respond")
+		_fail("Touch joystick did not respond; viewport=%s pos=%s stick=%d input=%s processing=%s" % [view_size, down.position, player.stick_touch, player.move_input, player.is_processing_input()])
 		return
 	var up := InputEventScreenTouch.new()
 	up.index = 3

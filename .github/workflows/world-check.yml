@@ -48,6 +48,10 @@ jobs:
           python3 - <<'PY'
           import base64, io
           from PIL import Image
+          log = open('/tmp/render.log', errors='replace').read()
+          for line in log.splitlines():
+              if 'SCRIPT ERROR' in line or 'ERROR:' in line:
+                  print('::warning::RENDER_ERROR:' + line)
           im = Image.open('/tmp/world-shot/08_diorama.png').convert('RGB')
           im.thumbnail((640, 360))
           b = io.BytesIO()
