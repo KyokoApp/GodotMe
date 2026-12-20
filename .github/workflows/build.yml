@@ -59,13 +59,23 @@ jobs:
       - name: Ekspor APK dev
         run: |
           set -euo pipefail
-          # Nomor build meningkat agar Android menerima APK dev berikutnya.
+          log="$RUNNER_TEMP/launcher-build.log"
+          : > "$log"
+          report_failure() {
+            local text
+            text=$(tail -c 3500 "$log")
+            text="${text//'%'/'%25'}"
+            text="${text//$'\n'/'%0A'}"
+            text="${text//$'\r'/'%0D'}"
+            echo "::error title=Launcher build::$text"
+          }
+          trap report_failure ERR
           sed -i "s/^version\/code=.*/version\/code=$GITHUB_RUN_NUMBER/" phase0/launcher/export_presets.cfg
-          godot --headless --path phase0/launcher --import
-          godot --headless --path phase0/launcher --export-release Android "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-dev.apk"
+          godot --headless --path phase0/launcher --import 2>&1 | tee -a "$log"
+          godot --headless --path phase0/launcher --export-release Android "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-dev.apk" 2>&1 | tee -a "$log"
           test -s build/phase0/yuka-launcher-dev.apk
-          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/yuka-launcher-dev.apk
-          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging build/phase0/yuka-launcher-dev.apk | grep "package: name='com.yuka.NAMAGAME'"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/yuka-launcher-dev.apk 2>&1 | tee -a "$log"
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging build/phase0/yuka-launcher-dev.apk | tee -a "$log" | grep "package: name='com.yuka.NAMAGAME'"
       - uses: actions/upload-artifact@v7
         with:
           name: yuka-launcher-dev-apk
