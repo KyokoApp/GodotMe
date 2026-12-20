@@ -146,7 +146,7 @@ func _run() -> void:
 		return
 	var capes := visuals[0].find_children("Mage_Cape", "Node3D", true, false)
 	var staffs := visuals[0].find_children("2H_Staff", "Node3D", true, false)
-	if capes.is_empty() or not capes[0].visible or staffs.is_empty() or not staffs[0].visible:
+	if capes.is_empty() or not capes[0].is_visible_in_tree() or staffs.is_empty() or not staffs[0].is_visible_in_tree() or not (staffs[0] is MeshInstance3D) or staffs[0].mesh == null:
 		_fail("Mage cape or staff missing")
 		return
 	# Fire via the mobile button, checking casting animation and VFX lifecycle.

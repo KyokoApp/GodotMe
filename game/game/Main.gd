@@ -214,7 +214,7 @@ func _maybe_capture_or_quit() -> void:
 			if "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").request_shot()
-				await get_tree().create_timer(0.35).timeout
+				await get_tree().create_timer(0.53).timeout
 			else:
 				await get_tree().create_timer(1.8).timeout
 			await RenderingServer.frame_post_draw
