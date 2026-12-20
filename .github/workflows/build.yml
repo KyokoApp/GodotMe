@@ -54,13 +54,24 @@ jobs:
       - name: Ekspor PCK resmi dan metadata
         run: |
           set -euo pipefail
+          log="$RUNNER_TEMP/game-build.log"
+          : > "$log"
+          report_game_failure() {
+            local text
+            text=$(tail -c 3500 "$log")
+            text="${text//'%'/'%25'}"
+            text="${text//$'\n'/'%0A'}"
+            text="${text//$'\r'/'%0D'}"
+            echo "::error title=Game build::$text"
+          }
+          trap report_game_failure ERR
           mkdir -p "$GITHUB_WORKSPACE/phase0/launcher/bundled" "$GITHUB_WORKSPACE/build/phase0"
-          godot --headless --path phase0/game --import
-          godot --headless --path phase0/game --export-pack Android "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck"
+          godot --headless --path phase0/game --import 2>&1 | tee -a "$log"
+          godot --headless --path phase0/game --export-pack Android "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck" 2>&1 | tee -a "$log"
           python3 phase0/tools/bundled_metadata.py phase0/launcher/bundled/game.pck "$GITHUB_RUN_NUMBER" phase0/launcher/bundled/game.json
           mkdir -p "$RUNNER_TEMP/game-empty-host"
           printf 'config_version=5\n' > "$RUNNER_TEMP/game-empty-host/project.godot"
-          timeout 90 godot --headless --path "$RUNNER_TEMP/game-empty-host" --script "$GITHUB_WORKSPACE/phase0/game/tests/pck_smoke.gd" -- "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck"
+          timeout 90 godot --headless --path "$RUNNER_TEMP/game-empty-host" --script "$GITHUB_WORKSPACE/phase0/game/tests/pck_smoke.gd" -- "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck" 2>&1 | tee -a "$log"
       - name: Ekspor APK dev
         run: |
           set -euo pipefail
