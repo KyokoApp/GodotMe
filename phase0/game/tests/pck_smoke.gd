@@ -89,6 +89,7 @@ func _run() -> void:
 	look.pressed = false
 	camera.call("_input", look)
 	await physics_frame
+	await physics_frame
 	var camera_forward := -camera.global_basis.z
 	camera_forward.y = 0
 	camera_forward = camera_forward.normalized()
