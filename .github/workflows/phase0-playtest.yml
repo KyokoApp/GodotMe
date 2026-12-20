@@ -44,9 +44,20 @@ jobs:
       - name: Impor dan ekspor APK debug
         run: |
           set -euo pipefail
+          log="$RUNNER_TEMP/playtest-build.log"
+          : > "$log"
+          report_failure() {
+            local text
+            text=$(tail -c 10000 "$log")
+            text="${text//'%'/'%25'}"
+            text="${text//$'\n'/'%0A'}"
+            text="${text//$'\r'/'%0D'}"
+            echo "::error title=Godot build::$text"
+          }
+          trap report_failure ERR
           mkdir -p "$GITHUB_WORKSPACE/build/playtest"
-          godot --headless --path phase0/game --import
-          godot --headless --path phase0/game --export-debug Android "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk"
+          godot --headless --path phase0/game --import 2>&1 | tee -a "$log"
+          godot --headless --path phase0/game --export-debug Android "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk" 2>&1 | tee -a "$log"
           test -s "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk"
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk"
       - uses: actions/upload-artifact@v7
