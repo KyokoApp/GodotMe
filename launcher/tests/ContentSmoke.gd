@@ -25,21 +25,16 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var cameras := root.find_children("CameraRig", "Node3D", true, false)
-	var trees := root.find_children("Tree3D_*", "Node3D", true, false)
-	if cameras.size() != 1 or trees.size() < 4:
-		_fail("Expected camera and 3D trees; got %d cameras, %d trees" % [cameras.size(), trees.size()])
+	if cameras.size() != 1:
+		_fail("Expected one player camera")
 		return
-	var meshes := 0
-	for tree in trees:
-		meshes += tree.find_children("*", "MeshInstance3D", true, false).size()
-	if meshes < trees.size():
-		_fail("Some trees have no 3D meshes")
-		return
-	var grass := root.find_children("Grass3D_*", "MultiMeshInstance3D", true, false)
-	var rocks := root.find_children("Rock3D_*", "MultiMeshInstance3D", true, false)
+	for pattern in ["Tree3D_*", "Grass3D_*", "Rock3D_*"]:
+		if not root.find_children(pattern, "", true, false).is_empty():
+			_fail("Removed nature object is still present: " + pattern)
+			return
 	var players := root.find_children("Player", "CharacterBody3D", true, false)
-	if grass.is_empty() or rocks.is_empty() or players.size() != 1:
-		_fail("Missing player, 3D grass or rocks")
+	if players.size() != 1:
+		_fail("Missing player")
 		return
 	var player = players[0]
 	var visuals := player.find_children("TravellerModel", "Node3D", true, false)
@@ -94,7 +89,7 @@ func _run() -> void:
 	if player.global_position.y < before_jump + 0.05:
 		_fail("Player did not jump")
 		return
-	print("CONTENT_SMOKE_OK cameras=%d trees=%d player_moved=true player_jumped=true" % [cameras.size(), trees.size()])
+	print("CONTENT_SMOKE_OK cameras=%d nature_removed=true player_moved=true player_jumped=true" % cameras.size())
 	game.queue_free()
 	await process_frame
 	quit(0)

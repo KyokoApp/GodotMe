@@ -148,28 +148,9 @@ func _build_vegetation() -> void:
 	var root := Node3D.new()
 	root.name = "Nature3D"
 	add_child(root)
-	# Trees frame the route, rather than blocking the central clearing.
-	for i in range(30):
-		var x := rng.randf_range(-20, 20)
-		var z := rng.randf_range(-16.3, 16)
-		if absf(x) < 9 and z > -8 and z < 6:
-			continue
-		if _distance_to_path(Vector2(x, z)) < 3.0:
-			continue
-		var kind := "pine" if i % 3 != 0 else "oak"
-		var tree := _instance_model(kind, i)
-		if tree == null:
-			continue
-		tree.name = "Tree3D_%d" % i
-		var scale_value := rng.randf_range(0.60, 0.78)
-		tree.scale = Vector3.ONE * scale_value
-		tree.rotation.y = rng.randf_range(0, TAU)
-		tree.position = Vector3(x, 0.0, z)
-		root.add_child(tree)
-
 	# Group repeated small meshes into MultiMeshes to avoid one draw call per
 	# clump on mobile. Keep the path and cottage entrance clear.
-	for kind in ["rock", "bush", "grass"]:
+	for kind in ["bush"]:
 		var variants: Array = MODEL_FILES[kind]
 		for variant in range(variants.size()):
 			var points: Array[Transform3D] = []
