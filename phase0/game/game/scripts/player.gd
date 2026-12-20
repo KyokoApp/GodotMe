@@ -5,6 +5,7 @@ extends CharacterBody3D
 @export var deceleration := 24.0
 @export var turn_speed := 12.0
 var joystick: Control
+var camera: Camera3D
 
 @onready var visual: Node3D = $Visual
 @onready var animation_tree: AnimationTree = $AnimationTree
@@ -19,7 +20,15 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(joystick):
 		touch = joystick.call("get_direction")
 	var input := (keyboard + touch).limit_length(1.0)
-	var desired := Vector3(input.x, 0.0, input.y) * speed
+	# Gerak mengikuti arah pandang mendatar, bukan kemiringan kamera.
+	var direction := Vector3(input.x, 0.0, input.y)
+	if is_instance_valid(camera):
+		var right := camera.global_basis.x
+		var back := camera.global_basis.z
+		right.y = 0.0
+		back.y = 0.0
+		direction = right.normalized() * input.x + back.normalized() * input.y
+	var desired := direction * speed
 	var rate := acceleration if input.length_squared() > 0.0001 else deceleration
 	velocity.x = move_toward(velocity.x, desired.x, rate * delta)
 	velocity.z = move_toward(velocity.z, desired.z, rate * delta)

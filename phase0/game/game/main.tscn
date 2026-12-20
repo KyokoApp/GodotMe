@@ -55,8 +55,9 @@ shape = SubResource("FloorShape")
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
 [node name="Camera3D" type="Camera3D" parent="."]
-position = Vector3(0, 10.8, 7.6)
-rotation_degrees = Vector3(-55, 0, 0)
+position = Vector3(0, 2.91, 4.54)
+rotation_degrees = Vector3(-19, 0, 0)
+fov = 60.0
 current = true
 script = ExtResource("3_camera")
 target_path = NodePath("../Player")

@@ -76,7 +76,36 @@ func _run() -> void:
 			_fail("Input fisik WASD tidak bergerak sesuai arah")
 			return
 		await create_timer(0.4).timeout
-	print("OK: PCK terisolasi, sinyal siap, kamera, joystick, WASD, idle dan lari")
+	# Jari kamera tidak merebut jari joystick; rotasi mengubah arah gerak.
+	var look := InputEventScreenTouch.new()
+	look.index = 2
+	look.pressed = true
+	look.position = Vector2(root.get_visible_rect().size.x * 0.8, 200)
+	camera.call("_input", look)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 2
+	drag.relative = Vector2(-260, 0)
+	camera.call("_input", drag)
+	look.pressed = false
+	camera.call("_input", look)
+	await physics_frame
+	var camera_forward := -camera.global_basis.z
+	camera_forward.y = 0
+	camera_forward = camera_forward.normalized()
+	if absf(camera_forward.x) < 0.5:
+		_fail("Geseran kanan tidak memutar kamera")
+		return
+	var rotated_start := player.global_position
+	touch.pressed = true
+	joystick.call("_input", touch)
+	await create_timer(0.5).timeout
+	var moved := player.global_position - rotated_start
+	touch.pressed = false
+	joystick.call("_input", touch)
+	if moved.dot(camera_forward) < 0.1:
+		_fail("Joystick tidak mengikuti arah kamera")
+		return
+	print("OK: PCK terisolasi, sinyal siap, kamera putar, joystick relatif, WASD, idle dan lari")
 	quit(0)
 
 func _fail(message: String) -> void:

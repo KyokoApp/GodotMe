@@ -58,6 +58,9 @@ jobs:
           godot --headless --path phase0/game --import
           godot --headless --path phase0/game --export-pack Android "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck"
           python3 phase0/tools/bundled_metadata.py phase0/launcher/bundled/game.pck "$GITHUB_RUN_NUMBER" phase0/launcher/bundled/game.json
+          mkdir -p "$RUNNER_TEMP/game-empty-host"
+          printf 'config_version=5\n' > "$RUNNER_TEMP/game-empty-host/project.godot"
+          timeout 90 godot --headless --path "$RUNNER_TEMP/game-empty-host" --script "$GITHUB_WORKSPACE/phase0/game/tests/pck_smoke.gd" -- "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck"
       - name: Ekspor APK dev
         run: |
           set -euo pipefail

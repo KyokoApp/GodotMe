@@ -1,6 +1,6 @@
 # Tahap 1 — proyek game
 
-Buka `phase0/game/project.godot` dengan Godot 4.8 stable. `res://game/main.tscn` tetap menjadi scene masuk. Di PC gunakan WASD; pada layar sentuh gunakan joystick kiri bawah. Semua resource yang dibutuhkan saat ini berada di `res://game/`; material dan geometri placeholder bawaan tidak membutuhkan aset impor. Dunia tanpa musuh, serangan, XP, menu, atau audio.
+Buka `phase0/game/project.godot` dengan Godot 4.8 stable. `res://game/main.tscn` tetap menjadi scene masuk. Di PC gunakan WASD dan tahan tombol kanan mouse sambil menggeser untuk memutar kamera. Di HP gunakan joystick kiri bawah untuk berjalan dan geser sisi kanan layar untuk memutar kamera. Arah gerak mengikuti pandangan kamera. Semua resource yang dibutuhkan saat ini berada di `res://game/`; material dan geometri placeholder bawaan tidak membutuhkan aset impor. Dunia tanpa musuh, serangan, XP, menu, atau audio.
 
 Untuk **tes lokal saja**, buat PCK dengan `build_pack.gd` (direktori output harus ada; Godot dan launcher harus memakai versi engine yang sama):
 

@@ -7,6 +7,7 @@ extends Node3D
 func _ready() -> void:
 	Engine.max_fps = 60
 	player.set("joystick", joystick)
+	player.set("camera", camera)
 	# Tunggu satu frame fisika dan render agar pemain dan kamera aktif.
 	await get_tree().physics_frame
 	await get_tree().process_frame
