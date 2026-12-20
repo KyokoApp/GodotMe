@@ -75,6 +75,7 @@ jobs:
           godot --headless --path phase0/launcher --export-release Android "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-dev.apk" 2>&1 | tee -a "$log"
           test -s build/phase0/yuka-launcher-dev.apk
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/yuka-launcher-dev.apk 2>&1 | tee -a "$log"
+          grep -F 'Signer #1 certificate SHA-256 digest: a9f790bde987b2a9621abf18923e697b0957f876f69c2c28a9ad5b983a7d91b7' "$log"
           godot --headless --path phase0/launcher --export-debug Android "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-debug.apk" 2>&1 | tee -a "$log"
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/yuka-launcher-debug.apk > "$RUNNER_TEMP/debug-cert.txt"
           grep -F 'Signer #1 certificate SHA-256 digest: a9f790bde987b2a9621abf18923e697b0957f876f69c2c28a9ad5b983a7d91b7' "$RUNNER_TEMP/debug-cert.txt"

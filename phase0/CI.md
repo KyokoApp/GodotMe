@@ -2,7 +2,7 @@
 
 Workflow `.github/workflows/build.yml` membangun APK launcher dan game PCK pada tag **`v` + integer positif**, contohnya `v1`, `v2`, `v3` (bukan `v1.2.3`). Angka tag menjadi integer `version` dalam manifest; rilis `vN` harus lebih besar daripada semua rilis `vN` yang sudah dipublikasikan. Workflow menolak tag yang telah memiliki release agar versi/PCK tidak tertimpa. Publikasi menggunakan draft dahulu dan dilakukan hanya setelah APK, impor, ekspor PCK, uji PCK, dan verifikasi tanda tangan berhasil. APK adalah Actions artifact 30 hari; PCK, JSON, dan signature adalah aset GitHub Release. `game` menunggu `launcher` berhasil.
 
-Workflow menggunakan image `barichello/godot-ci:4.8` yang dipin ke digest, Godot 4.8 stable, export template bawaan, JDK 17, serta memasang paket Android SDK yang diperlukan Godot 4.8. Workflow ini belum pernah dijalankan: ketersediaan image, SDK, template, dan hasil build di runner tetap harus dibuktikan.
+Push ke `arena/**` juga membangun APK launcher dev offline dan mengunggah artifact `yuka-launcher-dev-apk` selama 30 hari. **Semua APK saat ini bertanda tangan keystore dev publik di repo; tidak untuk rilis publik.** Lihat `phase0/launcher/BUILD_OFFLINE.md` untuk identitas, migrasi kunci, dan uji HP. Workflow memakai image `barichello/godot-ci:4.8` yang dipin ke digest dan JDK 17.
 
 ## Siapkan URL GitHub Release sebelum membuat tag
 
@@ -24,29 +24,11 @@ Workflow otomatis membentuk URL PCK bertag dari repository tempat workflow berja
 
 Setelah mengunggah semua aset pada draft, workflow mempublikasikannya sebagai release final, menetapkannya sebagai `latest`, lalu memeriksa API publik serta mengunduh manifest, signature, dan PCK dari URL publik bertag dan `latest`. Signature diverifikasi dengan public key launcher; isi dan URL manifest, ukuran, serta SHA-256 kedua unduhan PCK harus cocok. URL redirect dibatasi HTTPS dan lima hop. Jika verifikasi gagal, job gagal meskipun release **mungkin sudah terpublikasi**: segera periksa release sebelum pengguna mengunduhnya. Workflow mencoba ulang untuk mengantisipasi keterlambatan propagasi GitHub; repository privat tidak didukung karena unduhan publik harus berfungsi tanpa token.
 
-## Mengisi Secrets dari HP
+## Secrets manifest (hanya untuk publikasi tag)
 
-Anda memerlukan akses admin ke repository dan file keystore APK serta private key manifest yang sudah dicadangkan dengan aman. Jangan kirim key atau password lewat chat, commit, issue, atau log. Keystore Android dan key RSA manifest adalah **dua kunci berbeda**. Pertahankan keystore dan alias APK yang sama untuk seluruh pembaruan APK. Password key di dalam keystore harus sama dengan password keystore untuk konfigurasi ini.
+Build APK dev pada push branch **tidak membutuhkan secret keystore**. Keystore dev sudah ada di repo dan tidak aman untuk produksi. Sebelum menerbitkan secara publik, ganti keystore sesuai `phase0/launcher/BUILD_OFFLINE.md` dan siapkan pipeline produksi yang aman.
 
-1. Di HP Android gunakan terminal lokal terpercaya seperti Termux dengan `coreutils` dan `openssl`, atau buat string base64 pada komputer terpercaya. Jangan gunakan situs konversi online. Misalnya dengan file tersimpan di direktori privat Termux:
-
-   ```sh
-   base64 -w 0 ~/yuka-release.keystore; echo
-   base64 -w 0 ~/yuka_manifest_private.pem; echo
-   ```
-
-   Salin setiap hasil satu baris hanya ke form secret yang sesuai. Hapus riwayat tampilan/clipboard sesuai kemampuan perangkat. Base64 **bukan enkripsi**. Private key manifest dapat dibuat sekali lewat `python3 phase0/tools/manifest.py keygen ~/yuka_manifest_private.pem ~/yuka_manifest_public.pem` pada mesin yang memiliki Python dan OpenSSL; perintah ini membuat key terenkripsi dan meminta password. Public key boleh disimpan di launcher. Jika membuatnya di mesin lain, salin private key ke HP hanya melalui kanal aman dan simpan backup aman.
-2. Buka GitHub di browser HP (mode situs desktop bila perlu), repository > **Settings > Secrets and variables > Actions > Secrets > New repository secret**. Tambahkan:
-
-   | Secret | Isi |
-   | --- | --- |
-   | `KEYSTORE_BASE64` | base64 isi file keystore APK |
-   | `KEYSTORE_PASSWORD` | password keystore sekaligus password key APK |
-   | `KEY_ALIAS` | alias key APK |
-   | `SIGNING_KEY_BASE64` | base64 isi PEM **private key manifest** |
-   | `SIGNING_KEY_PASSWORD` | password PEM manifest jika terenkripsi; kosong/tidak dibuat jika key tidak terenkripsi |
-
-   Jangan gunakan public key untuk `SIGNING_KEY_BASE64`. CI menyimpan file key sementara di direktori runner, tidak mengunggahnya sebagai artifact, lalu menghapusnya. Perlakukan runner dan siapa pun yang dapat mengubah workflow/tag sebagai pihak tepercaya; Secrets tidak melindungi terhadap workflow berbahaya. Batasi pembuatan tag dan akses repo.
+Workflow tag juga menandatangani manifest dengan kunci RSA yang **terpisah** dari keystore APK. Untuk publikasi manifest yang sah, pemilik repo harus menyiapkan private key, menyimpan backup aman, memasukkan public key yang cocok ke launcher, lalu mengisi `SIGNING_KEY_BASE64` dan, bila PEM terenkripsi, `SIGNING_KEY_PASSWORD` di GitHub Actions Secrets. Jangan kirim key atau password lewat chat atau Git. Base64 bukan enkripsi. Image dan pihak yang dapat mengubah workflow harus dipercaya; secret tidak melindungi terhadap workflow berbahaya.
 
 ## Jalankan dari aplikasi GitHub di HP
 
