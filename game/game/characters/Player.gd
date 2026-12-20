@@ -99,7 +99,7 @@ func _physics_process(delta: float) -> void:
 	position.z = clampf(position.z, -17.2, 17.2)
 	if direction.length_squared() > 0.01:
 		_play_animation("Running_A")
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 12.0))
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(direction.x, direction.z) + PI, minf(1.0, delta * 12.0))
 		_walk_clock += delta * 9.0
 		_visual.position.y = absf(sin(_walk_clock)) * 0.05 if is_on_floor() else 0.0
 	else:

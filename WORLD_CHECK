@@ -5,3 +5,4 @@
 # Input diagnostics and visual preview.
 # Fantasy avatar and idle/run animations.
 # Touch diagnostics.
+# Viewport-local touch event coordinates.
