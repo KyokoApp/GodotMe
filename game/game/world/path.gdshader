@@ -45,7 +45,7 @@ void fragment() {
 	// patch ends in a hard rectangle where the meadow continues.
 	float edge_fade = smoothstep(0.0, 0.10, min(UV.x, 1.0 - UV.x))
 		* smoothstep(0.0, 0.16, min(UV.y, 1.0 - UV.y));
-	ALPHA = mask * edge_fade;
+	ALPHA = mask * edge_fade * 0.18;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

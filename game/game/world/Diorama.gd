@@ -39,7 +39,7 @@ func _exit_tree() -> void:
 func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.30, 0.35, 0.40)
+	env.background_color = Color(0.62, 0.68, 0.74)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.61, 0.69, 0.72)
 	env.ambient_light_energy = 0.62
@@ -77,7 +77,7 @@ func _build_terrain() -> void:
 	# the camera's far clip even from the map boundary, fading into the fog.
 	var visual_size := Vector2(800.0, 800.0)
 	var stone := WorldArtwork.tex(TEX_DIR + "stone_anime.png")
-	var stone_mat := WorldArtwork.ground_material(stone, 160, 160, Color(0.92, 0.95, 1.0))
+	var stone_mat := WorldArtwork.ground_material(stone, 160, 160, Color(0.78, 0.81, 0.85))
 	stone_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var meadow := MeshInstance3D.new()
 	meadow.name = "LowerMeadow"
