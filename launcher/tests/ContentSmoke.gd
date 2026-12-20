@@ -308,6 +308,44 @@ func _run() -> void:
 	if player.wardrobe_open or not cameras[0].get_node("SpringArm/Camera3D").current:
 		_fail("Wardrobe did not restore gameplay camera")
 		return
+	# Sample every physics frame of the cast exit on all three appearances.
+	# Check for a simultaneous rest-pose reset and gross one-frame arm jumps.
+	player.global_position = Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	for skin in ["mannequin", "male", "female"]:
+		if not player.set_skin(skin, false):
+			_fail("Could not select transition test skin: " + skin)
+			return
+		player.set_move_input(Vector2.ZERO)
+		for i in range(45):
+			await physics_frame
+		var test_rig: Skeleton3D = player.get("_source_skeleton") if skin == "mannequin" else player.get("_skin_skeleton")
+		var left := test_rig.find_bone("upperarm_l")
+		var right := test_rig.find_bone("upperarm_r")
+		if left < 0 or right < 0:
+			_fail("Missing upper arms for " + skin)
+			return
+		var prev_left := test_rig.get_bone_pose_rotation(left)
+		var prev_right := test_rig.get_bone_pose_rotation(right)
+		player.request_shot()
+		if player.get("_shot_timer") <= 0.0:
+			_fail("Could not start transition test shot: " + skin)
+			return
+		for i in range(45):
+			await physics_frame
+			var ql := test_rig.get_bone_pose_rotation(left)
+			var qr := test_rig.get_bone_pose_rotation(right)
+			if absf(prev_left.dot(ql)) < 0.92 or absf(prev_right.dot(qr)) < 0.92:
+				_fail("Large single-frame arm snap on %s frame %d" % [skin, i])
+				return
+			var rest_l := test_rig.get_bone_rest(left).basis.get_rotation_quaternion()
+			var rest_r := test_rig.get_bone_rest(right).basis.get_rotation_quaternion()
+			if i > 2 and absf(ql.dot(rest_l)) > 0.9999999 and absf(qr.dot(rest_r)) > 0.9999999:
+				_fail("Both arms reset to rest pose on %s frame %d" % [skin, i])
+				return
+			prev_left = ql
+			prev_right = qr
+	player.set_skin("mannequin", false)
 	print("CONTENT_SMOKE_OK cameras=%d circular_world=true nature_removed=true player_moved=true player_jumped=true" % cameras.size())
 	game.queue_free()
 	await process_frame
