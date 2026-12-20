@@ -8,6 +8,8 @@ on:
         required: true
         type: string
   push:
+    branches:
+      - 'arena/**'
     tags:
       - 'v*'
 
@@ -23,7 +25,55 @@ defaults:
     shell: bash
 
 jobs:
+  dev-apk:
+    name: APK launcher dev offline
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/arena/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: barichello/godot-ci:4.8@sha256:e46abf1c5785e8da3fabb63388fddabeb01618be6e098c44d002d99e8cd003f2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/phase0-setup
+      - name: Uji launcher dan format UI
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s phase0/tools/tests -v
+          GODOT=godot python3 phase0/launcher/tests/test_redirects.py
+          work="$RUNNER_TEMP/phase0-bundled-test"
+          mkdir -p "$work/bundled" "$work/data"
+          cp -a phase0/launcher/launcher phase0/launcher/tests phase0/launcher/project.godot "$work/"
+          printf test > "$work/bundled/game.pck"
+          python3 phase0/tools/bundled_metadata.py "$work/bundled/game.pck" 1 "$work/bundled/game.json"
+          XDG_DATA_HOME="$work/data" timeout 60 godot --headless --path "$work" res://tests/bundled_test.tscn
+          XDG_DATA_HOME="$work/data" timeout 60 godot --headless --path "$work" res://tests/ui_test.tscn
+      - name: Ekspor PCK resmi dan metadata
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/phase0/launcher/bundled" "$GITHUB_WORKSPACE/build/phase0"
+          godot --headless --path phase0/game --import
+          godot --headless --path phase0/game --export-pack Android "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck"
+          python3 phase0/tools/bundled_metadata.py phase0/launcher/bundled/game.pck "$GITHUB_RUN_NUMBER" phase0/launcher/bundled/game.json
+      - name: Ekspor APK dev
+        run: |
+          set -euo pipefail
+          # Nomor build meningkat agar Android menerima APK dev berikutnya.
+          sed -i "s/^version\/code=.*/version\/code=$GITHUB_RUN_NUMBER/" phase0/launcher/export_presets.cfg
+          godot --headless --path phase0/launcher --import
+          godot --headless --path phase0/launcher --export-release Android "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-dev.apk"
+          test -s build/phase0/yuka-launcher-dev.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/yuka-launcher-dev.apk
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging build/phase0/yuka-launcher-dev.apk | grep "package: name='com.yuka.NAMAGAME'"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: yuka-launcher-dev-apk
+          path: build/phase0/yuka-launcher-dev.apk
+          if-no-files-found: error
+          retention-days: 30
   prepare:
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')
     name: Validasi tag
     runs-on: ubuntu-latest
     outputs:
@@ -64,32 +114,23 @@ jobs:
         env:
           PUBLIC_BASE_URL: https://github.com/${{ github.repository }}/releases/latest/download
         run: python3 phase0/tools/check_ci_config.py
-      - name: Siapkan keystore sementara
+      - name: Siapkan PCK bawaan APK
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          BUNDLED_VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
-          : "${KEYSTORE_BASE64:?KEYSTORE_BASE64 belum diisi}"
-          umask 077
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/phase0-release.keystore"
-          test -s "$RUNNER_TEMP/phase0-release.keystore"
-      - name: Impor dan ekspor APK release
-        env:
-          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.KEY_ALIAS }}
-          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          mkdir -p "$GITHUB_WORKSPACE/phase0/launcher/bundled"
+          godot --headless --path phase0/game --import
+          godot --headless --path phase0/game --export-pack Android "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck"
+          python3 phase0/tools/bundled_metadata.py phase0/launcher/bundled/game.pck "$BUNDLED_VERSION" phase0/launcher/bundled/game.json
+      - name: Impor dan ekspor APK release dev
         run: |
           set -euo pipefail
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/phase0-release.keystore"
-          : "${GODOT_ANDROID_KEYSTORE_RELEASE_USER:?KEY_ALIAS belum diisi}"
-          : "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:?KEYSTORE_PASSWORD belum diisi}"
           mkdir -p "$GITHUB_WORKSPACE/build/phase0"
           godot --headless --path phase0/launcher --import
           godot --headless --path phase0/launcher --export-release Android "$GITHUB_WORKSPACE/build/phase0/launcher-release.apk"
           test -s build/phase0/launcher-release.apk
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/launcher-release.apk
-      - name: Hapus keystore sementara
-        if: always()
-        run: rm -f "$RUNNER_TEMP/phase0-release.keystore"
       - uses: actions/upload-artifact@v7
         with:
           name: launcher-${{ needs.prepare.outputs.tag }}

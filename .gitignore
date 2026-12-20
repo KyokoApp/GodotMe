@@ -24,3 +24,6 @@ __pycache__/
 *_private.pem
 *.keystore
 launcher/signing/public_key.pem
+
+# Kunci publik untuk build dev saja, bukan kunci produksi.
+!phase0/launcher/dev.keystore
