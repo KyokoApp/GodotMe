@@ -15,6 +15,11 @@ const LEAN_MAX := deg_to_rad(5.0)
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
+# The supplied pack has no clip named Fireball; OverhandThrow has a clear
+# throwing gesture. Release at the hand's forward swing, then blend to idle.
+const FIREBALL_ANIMATION := "OverhandThrow"
+const FIREBALL_DURATION := 1.3333333
+const FIREBALL_RELEASE_TIME := 0.38
 
 var world_radius := 17.2
 var move_input := Vector2.ZERO
@@ -203,12 +208,11 @@ func request_jump() -> void:
 		_jump_requested = true
 
 func request_shot() -> void:
-	if wardrobe_open or _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Spell_Simple_Shoot"):
+	if wardrobe_open or _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return
-	_shot_timer = 0.50
+	_shot_timer = FIREBALL_DURATION
 	_spell_fired = false
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
-	_spawn_cast_ring()
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
 
@@ -220,7 +224,7 @@ func _physics_process(delta: float) -> void:
 	var input := requested_input
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
-		if not _spell_fired and _shot_timer <= 0.24:
+		if not _spell_fired and _shot_timer <= FIREBALL_DURATION - FIREBALL_RELEASE_TIME:
 			_spell_fired = true
 			_spawn_spell()
 		input = Vector2.ZERO
@@ -261,7 +265,7 @@ func _physics_process(delta: float) -> void:
 	# Start blending out *before* the non-looping attack ends. If playback
 	# reaches the end first, there is no outgoing animated pose left to blend.
 	if _shot_timer > ANIMATION_BLEND:
-		_play_animation("Spell_Simple_Shoot", false)
+		_play_animation(FIREBALL_ANIMATION, false)
 	elif _shot_timer > 0.0:
 		_play_animation("Jog_Fwd_Loop" if requested_input.length() >= 0.55 else ("Walk_Loop" if requested_input.length() > 0.1 else "Idle_Loop"))
 	elif not grounded:
@@ -339,45 +343,24 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
-# A short expanding circle gives the cast a readable anticipation beat.
-func _spawn_cast_ring() -> void:
-	var ring := MeshInstance3D.new()
-	ring.name = "MagicCastRing"
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = 0.55
-	mesh.outer_radius = 0.59
-	mesh.rings = 24
-	mesh.ring_segments = 6
-	ring.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(0.45, 0.8, 1.0)
-	ring.material_override = material
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	get_parent().add_child(ring)
-	ring.global_position = global_position + Vector3.UP * 0.04
-	ring.scale = Vector3.ONE * 0.35
-	var tween := ring.create_tween()
-	tween.tween_property(ring, "scale", Vector3.ONE * 1.4, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(ring, "scale", Vector3.ONE * 0.01, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_callback(ring.queue_free)
-
-# A lightweight spell prototype: brief charge, luminous projectile and fade.
-# Visuals are independent of hit/damage logic, which is not implemented yet.
+# The fireball starts at the animated throwing hand and travels in physics ticks.
+# Targets can opt into damage through Fireball.gd's documented callback.
 func _spawn_spell() -> void:
 	if _release_audio != null and _release_audio.stream != null:
 		_release_audio.play()
-	var origin := global_position + Vector3.UP * 1.3 + _shot_direction * 0.85
+	var origin := _fireball_hand_position() + _shot_direction * 0.18
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
+	orb.set_script(load("res://game/characters/Fireball.gd"))
 	orb.name = "MagicProjectile"
 	get_parent().add_child(orb)
 	orb.global_position = origin
+	orb.call("launch", _shot_direction, self)
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(0.72, 0.91, 1.0)
+	material.albedo_color = Color(1.0, 0.88, 0.55)
 	material.emission_enabled = true
-	material.emission = Color(0.25, 0.65, 1.0)
+	material.emission = Color(1.0, 0.35, 0.04)
 	material.emission_energy_multiplier = 1.2
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.19
@@ -390,7 +373,7 @@ func _spawn_spell() -> void:
 	var halo_mat := StandardMaterial3D.new()
 	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	halo_mat.albedo_color = Color(0.25, 0.62, 1.0, 0.28)
+	halo_mat.albedo_color = Color(1.0, 0.25, 0.03, 0.28)
 	var halo_mesh := SphereMesh.new()
 	halo_mesh.radius = 0.34
 	halo_mesh.height = 0.68
@@ -402,7 +385,7 @@ func _spawn_spell() -> void:
 	# A small tapered tail conveys travel without GPU particles or extra plugins.
 	var trail_mat := StandardMaterial3D.new()
 	trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	trail_mat.albedo_color = Color(0.20, 0.55, 0.94)
+	trail_mat.albedo_color = Color(1.0, 0.28, 0.04)
 	var streak_mesh := SphereMesh.new()
 	streak_mesh.radius = 0.10
 	streak_mesh.height = 0.20
@@ -418,14 +401,17 @@ func _spawn_spell() -> void:
 	orb.scale = Vector3.ONE * 0.35
 	var size_tween := orb.create_tween()
 	size_tween.tween_property(orb, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	size_tween.tween_interval(0.73)
-	size_tween.tween_property(orb, "scale", Vector3.ZERO, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	var travel := orb.create_tween()
-	travel.tween_property(orb, "global_position", orb.global_position + _shot_direction * 20.0, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	travel.tween_callback(orb.queue_free)
+
+func _fireball_hand_position() -> Vector3:
+	var rig := _skin_skeleton if _skin_skeleton != null else _source_skeleton
+	if rig != null:
+		var hand := rig.find_bone("hand_r")
+		if hand >= 0:
+			return rig.global_transform * rig.get_bone_global_pose(hand).origin
+	return global_position + Vector3.UP * 1.3 + _shot_direction * 0.6
 
 
-# Short release sparks: visual feedback only; no collision or hit is implied.
+# Existing release sparks, not an impact effect.
 func _spawn_release_sparks(origin: Vector3) -> void:
 	var burst := Node3D.new()
 	burst.name = "MagicReleaseSparks"
@@ -433,7 +419,7 @@ func _spawn_release_sparks(origin: Vector3) -> void:
 	burst.global_position = origin
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(0.68, 0.88, 1.0)
+	material.albedo_color = Color(1.0, 0.66, 0.20)
 	var spark_mesh := SphereMesh.new()
 	spark_mesh.radius = 0.035
 	spark_mesh.height = 0.07

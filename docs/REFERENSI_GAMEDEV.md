@@ -61,3 +61,18 @@ horizontal; ini pendekatan, bukan jaminan foot-lock, terutama saat blending,
 berbelok, pada skin dengan proporsi berbeda, atau input analog rendah. Idle
 memakai `Idle_Loop` yang sudah memiliki gerak badan. Blend 0,12 detik dimulai
 sebelum klip sihir non-looping berakhir, tanpa mengubah waktu peluncuran.
+
+### Revisi fireball Tahap 1
+
+Paket UAL tidak memiliki klip bernama Fireball. `OverhandThrow` dipakai sebagai
+lemparan fireball (1,33 detik) karena gerakan tangannya lebih jelas; bola dilepas
+sekitar 0,38 detik dan bersumber dari tulang tangan kanan. Lingkaran di kaki
+dihapus. Proyektil bergerak dalam physics tick dengan kecepatan awal 18 m/dtk,
+gravitasi 2,8 m/dtk² dan umur maksimal 2 detik. Ray sweep per tick mendeteksi
+benturan badan atau area dan mengecualikan pemain. Angka ini adalah parameter
+prototipe untuk ditinjau, bukan simulasi fisika api atau balancing final.
+
+Collider yang mengimplementasikan `receive_fireball_hit(damage, source, point,
+direction)` mendapat satu callback per proyektil; damage contoh 10. Tidak ada
+musuh atau sistem HP di dunia saat ini, sehingga belum ada damage gameplay pada
+musuh, impact VFX, hit-stop, atau sistem combat lengkap.

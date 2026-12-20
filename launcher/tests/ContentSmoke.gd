@@ -1,4 +1,16 @@
 extends SceneTree
+
+class TestTarget extends StaticBody3D:
+	var hit_count := 0
+	var damage_received := 0.0
+	var received_source: Object
+	var hit_point := Vector3.ZERO
+	func receive_fireball_hit(damage: float, source: Object, point: Vector3, _direction: Vector3) -> void:
+		hit_count += 1
+		damage_received += damage
+		received_source = source
+		hit_point = point
+
 ## Load exactly the raw PCKs the installed launcher would mount, then confirm
 ## the actual game scene builds its camera and 3D tree meshes.
 
@@ -183,13 +195,13 @@ func _run() -> void:
 	root.push_input(fire, true)
 	for i in range(8):
 		await physics_frame
-	if root.find_children("MagicCastRing", "MeshInstance3D", true, false).is_empty():
-		_fail("Magic cast anticipation effect is missing")
+	if not root.find_children("MagicCastRing", "MeshInstance3D", true, false).is_empty():
+		_fail("Foot ring should not appear during fireball")
 		return
-	if animator.current_animation != "Spell_Simple_Shoot":
+	if animator.current_animation != "OverhandThrow":
 		_fail("Magic cast animation missing: %s" % animator.current_animation)
 		return
-	for i in range(14):
+	for i in range(19):
 		await physics_frame
 	if root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty():
 		_fail("Release spark burst missing")
@@ -197,7 +209,7 @@ func _run() -> void:
 	if root.find_children("MagicTrail", "MeshInstance3D", true, false).is_empty():
 		_fail("Projectile trail missing")
 		return
-	for i in range(21):
+	for i in range(12):
 		await physics_frame
 	if root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
 		_fail("Casting did not spawn a magic projectile")
@@ -207,6 +219,45 @@ func _run() -> void:
 	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or not root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop":
 		_fail("Magic did not clean up or return to idle")
 		return
+	# Verify the real physics sweep against a temporary damage-capable target.
+	var target := TestTarget.new()
+	target.name = "TestTarget"
+	player.get_parent().add_child(target)
+	target.global_position = player.global_position + Vector3(0, 1.3, -4.0)
+	var target_shape := CollisionShape3D.new()
+	var target_box := BoxShape3D.new()
+	target_box.size = Vector3(4.0, 4.0, 0.2)
+	target_shape.shape = target_box
+	target.add_child(target_shape)
+	await physics_frame
+	player.request_shot()
+	for i in range(75):
+		await physics_frame
+	if target.hit_count != 1 or absf(target.damage_received - 10.0) > 0.01 or target.received_source != player:
+		_fail("Fireball did not hit exactly once with the correct source and damage: hits=%d damage=%f" % [target.hit_count, target.damage_received])
+		return
+	if absf(target.hit_point.z - target.global_position.z) > 0.2:
+		_fail("Fireball collision point does not match target")
+		return
+	for i in range(25):
+		await physics_frame
+	if target.hit_count != 1:
+		_fail("Fireball damaged one target more than once")
+		return
+	target.queue_free()
+	# Free projectile must follow gravity even without a target.
+	var free_ball = Node3D.new()
+	free_ball.set_script(load("res://game/characters/Fireball.gd"))
+	player.get_parent().add_child(free_ball)
+	free_ball.global_position = Vector3(0, 10, 0)
+	free_ball.launch(Vector3.RIGHT, player)
+	var initial_y: float = free_ball.velocity.y
+	for i in range(15):
+		await physics_frame
+	if free_ball.velocity.y >= initial_y - 0.3 or free_ball.global_position.x < 3.0:
+		_fail("Fireball did not advance with gravity")
+		return
+	free_ball.queue_free()
 	# The ground and collision grow together, and the old movement boundary is gone.
 	var visual_ground := root.find_children("LowerMeadow", "MeshInstance3D", true, false)
 	if visual_ground.size() != 1 or (visual_ground[0].mesh as PlaneMesh).size.x < 700.0:
@@ -331,7 +382,7 @@ func _run() -> void:
 		if player.get("_shot_timer") <= 0.0:
 			_fail("Could not start transition test shot: " + skin)
 			return
-		for i in range(45):
+		for i in range(90):
 			await physics_frame
 			var ql := test_rig.get_bone_pose_rotation(left)
 			var qr := test_rig.get_bone_pose_rotation(right)
