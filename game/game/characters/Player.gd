@@ -55,9 +55,6 @@ func _ready() -> void:
 			for item in ["Spellbook", "Spellbook_open", "1H_Wand"]:
 				for node in model.find_children(item, "Node3D", true, false):
 					node.visible = false
-			# A smaller hat keeps the casting pose readable from behind.
-			for hat in model.find_children("Mage_Hat", "Node3D", true, false):
-				hat.scale *= 0.78
 			var players := model.find_children("*", "AnimationPlayer", true, false)
 			if not players.is_empty():
 				_animation = players[0] as AnimationPlayer

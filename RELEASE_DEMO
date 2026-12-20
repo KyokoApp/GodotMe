@@ -44,3 +44,4 @@
 # Retry 0.4.7 build after Godot import crash.
 # 0.4.8: visible locomotion and jump animations
 # 0.4.9: prototype archery action
+# 0.5.0: mage, spell effects and visible mobile controls
