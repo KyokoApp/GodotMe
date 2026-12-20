@@ -10,7 +10,7 @@ runs:
         test "$(godot --version | cut -d. -f1-3)" = "4.8.stable"
         test -f /root/.local/share/godot/export_templates/4.8.stable/android_release.apk
         apt-get update -qq
-        apt-get install -y -qq python3 openssl ca-certificates
+        apt-get install -y -qq python3 openssl ca-certificates libfontconfig1
         if [ "$HOME" != /root ]; then
           mkdir -p "$HOME/.local/share/godot/export_templates"
           cp -a /root/.local/share/godot/export_templates/4.8.stable "$HOME/.local/share/godot/export_templates/"
