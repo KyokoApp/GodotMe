@@ -38,6 +38,7 @@ const PACK_FILES := {
 			"game/assets/bg.png",
 			"game/world/Diorama.tscn",
 			"game/world/Diorama.gd",
+			"game/world/MiniMap.gd",
 			"game/world/DioramaCamera.gd",
 			"game/world/WorldArt.gd",
 			"game/world/tiltshift.gdshader",

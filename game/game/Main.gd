@@ -66,38 +66,19 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
 
-	# --- area plaque, top left
-	var plaque := PanelContainer.new()
-	plaque.theme = _theme()
-	plaque.add_theme_stylebox_override("panel", _nine(PARCH, 20, 26, 18))
-	plaque.anchor_left = 0.0
-	plaque.anchor_top = 0.0
-	plaque.offset_left = 26.0
-	plaque.offset_top = 24.0
-	plaque.offset_right = 366.0
-	plaque.offset_bottom = 24.0
-	plaque.grow_vertical = Control.GROW_DIRECTION_END
-	root.add_child(plaque)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
-	plaque.add_child(box)
-
-	var name_label := Label.new()
-	name_label.text = WORLD_SCRIPT.AREA_NAME if _diorama != null else "Dunia tidak termuat"
-	name_label.add_theme_font_override("font", _font_title)
-	name_label.add_theme_font_size_override("font_size", 30)
-	name_label.add_theme_color_override("font_color", INK)
-	box.add_child(name_label)
-
-	var sub_label := Label.new()
-	sub_label.text = (WORLD_SCRIPT.AREA_SUBTITLE if _diorama != null
-		else "Paket dunia tidak ditemukan — kembali dan periksa pembaruan.")
-	sub_label.add_theme_font_override("font", _font_body)
-	sub_label.add_theme_font_size_override("font_size", 16)
-	sub_label.add_theme_color_override("font_color", INK_SOFT)
-	sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(sub_label)
+	# North-up minimap replaces the old area title plaque.
+	if _diorama != null:
+		var minimap := Control.new()
+		minimap.set_script(load("res://game/world/MiniMap.gd"))
+		minimap.set("player", _diorama.get("player"))
+		minimap.set("world_size", WORLD_SCRIPT.GROUND_SIZE)
+		minimap.set("path_points", WORLD_SCRIPT.PATH)
+		root.add_child(minimap)
+	else:
+		var error_label := Label.new()
+		error_label.text = "Dunia tidak termuat"
+		error_label.position = Vector2(24, 24)
+		root.add_child(error_label)
 
 	# Mouse-transparent controls mirror the touch input owned by the player.
 	if _diorama != null:

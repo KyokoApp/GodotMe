@@ -37,6 +37,16 @@ func _run() -> void:
 		_fail("Missing player")
 		return
 	var player = players[0]
+	var maps := root.find_children("MiniMap", "Control", true, false)
+	if maps.size() != 1 or maps[0].get("player") != player:
+		_fail("Minimap is missing or not tracking player")
+		return
+	var map = maps[0]
+	var mapped_center: Vector2 = map.world_to_map(Vector2.ZERO)
+	var mapped_east: Vector2 = map.world_to_map(Vector2(20, 0))
+	if mapped_east.x <= mapped_center.x or absf(mapped_east.y - mapped_center.y) > 0.01:
+		_fail("Minimap does not map world positions correctly")
+		return
 	var visuals := player.find_children("TravellerModel", "Node3D", true, false)
 	if visuals.is_empty() or visuals[0].find_children("*", "MeshInstance3D", true, false).is_empty():
 		_fail("3D character did not load")
@@ -95,8 +105,8 @@ func _run() -> void:
 		_fail("Ground collision missing")
 		return
 	var shape := grounds[0].get_child(0).shape as BoxShape3D
-	if shape == null or absf(shape.size.x * shape.size.z / (44.0 * 36.0) - 10.0) > 0.01:
-		_fail("World area is not ten times the original")
+	if shape == null or absf(shape.size.x * shape.size.z / (44.0 * 36.0) - 20.0) > 0.01:
+		_fail("World area is not twenty times the original")
 		return
 	player.global_position = Vector3(30.0, 0.05, 0.0)
 	player.velocity = Vector3.ZERO
@@ -105,7 +115,7 @@ func _run() -> void:
 	if player.global_position.x < 29.0 or player.global_position.y < -0.1:
 		_fail("Player cannot stand beyond the old world boundary")
 		return
-	print("CONTENT_SMOKE_OK cameras=%d world_area=10x nature_removed=true player_moved=true player_jumped=true" % cameras.size())
+	print("CONTENT_SMOKE_OK cameras=%d world_area=20x nature_removed=true player_moved=true player_jumped=true" % cameras.size())
 	game.queue_free()
 	await process_frame
 	quit(0)

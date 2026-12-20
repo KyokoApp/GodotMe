@@ -10,3 +10,4 @@
 # Hide rocks, trees and grass objects.
 # Remove house and remaining bushes.
 # Tenfold world area and playable bounds.
+# Twice the previous world area and a player minimap.
