@@ -16,3 +16,4 @@
 # Circular map and moonlit night.
 # Verify character animation clips and actual bone movement.
 # Visible locomotion and jumping animation.
+# Wait for character landing before idle check.

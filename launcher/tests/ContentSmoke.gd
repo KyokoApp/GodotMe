@@ -60,6 +60,9 @@ func _run() -> void:
 	if not animator.has_animation("Idle") or not animator.has_animation("Running_A") or not animator.has_animation("Jump_Start") or not animator.has_animation("Jump_Land"):
 		_fail("Missing locomotion clips; found %s" % str(animator.get_animation_list()))
 		return
+	# Allow spawn fall and landing transition to finish first.
+	for i in range(35):
+		await physics_frame
 	if animator.current_animation != "Idle" or not animator.is_playing():
 		_fail("Idle not playing; current=%s active=%s playing=%s" % [animator.current_animation, player.get("_active_animation"), animator.is_playing()])
 		return
