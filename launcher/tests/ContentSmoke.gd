@@ -148,6 +148,12 @@ func _run() -> void:
 	if visuals[0].find_children("Mannequin", "MeshInstance3D", true, false).is_empty():
 		_fail("Supplied mannequin did not load")
 		return
+	# Audio is raw PCM in the audio pack, not an editor-only import.
+	var charge_audio := player.get_node_or_null("MagicChargeAudio") as AudioStreamPlayer
+	var release_audio := player.get_node_or_null("MagicReleaseAudio") as AudioStreamPlayer
+	if charge_audio == null or release_audio == null or charge_audio.stream == null or release_audio.stream == null:
+		_fail("Magic audio streams missing from mounted packages")
+		return
 	# Fire via the mobile button, checking casting animation and VFX lifecycle.
 	var fire := InputEventScreenTouch.new()
 	fire.index = 9
@@ -162,14 +168,22 @@ func _run() -> void:
 	if animator.current_animation != "Spell_Simple_Shoot":
 		_fail("Magic cast animation missing: %s" % animator.current_animation)
 		return
-	for i in range(35):
+	for i in range(14):
+		await physics_frame
+	if root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty():
+		_fail("Release spark burst missing")
+		return
+	if root.find_children("MagicTrail", "MeshInstance3D", true, false).is_empty():
+		_fail("Projectile trail missing")
+		return
+	for i in range(21):
 		await physics_frame
 	if root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
 		_fail("Casting did not spawn a magic projectile")
 		return
 	for i in range(90):
 		await physics_frame
-	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop":
+	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or not root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop":
 		_fail("Magic did not clean up or return to idle")
 		return
 	# The ground and collision grow together, and the old movement boundary is gone.

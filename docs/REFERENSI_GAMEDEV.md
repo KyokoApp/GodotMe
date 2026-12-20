@@ -34,3 +34,18 @@ headless saja tidak membuktikan kualitas visual, suara, atau performa.
 - [fx-craft — twglhk/gamedev-agent-skills](https://github.com/twglhk/gamedev-agent-skills/tree/main/skills/fx-craft) (MIT): pelajari ritme antisipasi → pelepasan → mereda, bentuk terbaca dari kamera permainan, serta biaya efek/overdraw pada perangkat. Diadaptasi untuk efek sihir prototipe kecil; tidak menyalin kodenya.
 - [audio-design — awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/main/skills/disciplines/audio-design) dan [godot-audio](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/main/skills/godot/godot-audio) (Apache-2.0): pertimbangkan pemisahan bus SFX, headroom, dan sinkronisasi bunyi dengan pelepasan; tes playback tidak menggantikan mendengar di perangkat. Belum ada SFX final pada sihir ini.
 - [KayKit Adventurers 1.0](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0): Mage.glb CC0 berisi tongkat, jubah, dan klip `Spellcast_Shoot`. Lisensi disertakan bersama model.
+
+### Referensi SFX/VFX yang dikirim pengguna
+
+- [maneki-vfx](https://github.com/francosae/maneki-vfx) (MIT): rencanakan beat, siluet utama, warna dan jarak kamera; tinjau beberapa frame sebelum menyebut efek selesai.
+- [effekseer-vfx-skill](https://github.com/kanaworksai-hue/effekseer-vfx-skill) (MIT): iterasi blockout → render → evaluasi timing, lapisan, bentuk dan tail. Pipeline build yang didokumentasikan memerlukan macOS/Windows dan plugin; tidak dipasang ke launcher Android.
+- [scenario-godot-vfx](https://github.com/scenario-labs/skills/tree/main/skills/game-engines/godot/scenario-godot-vfx) (MIT): bedakan inti proyektil, jejak dan pelepasan; batasi overdraw, jangan menyamakan partikel dengan deteksi tabrakan. Beberapa sarannya bertumpu pada alat/versi tertentu, jadi perlu diuji dalam proyek ini.
+- [godot-shaders-vfx](https://github.com/EL4CTEO/godot-skills/tree/main/skills/godot-shaders-vfx) (MIT; menargetkan 4.8) dan [godot-shaders-basics](https://github.com/thedivergentai/Game-Dev-Agentic-Skills/tree/main/skills/godot-shaders-basics) (LGPL-3.0): perhatikan jenis renderer dan biaya transparansi; jangan mengasumsikan fitur Forward+ tersedia di Compatibility 4.7.2.
+- [game-sfx](https://github.com/GhazaGG/Game-Sound-Effect-for-Claude) dan [procedural-sfx](https://github.com/bianbianzhu/procedural-sfx) (MIT): rancang suara berlapis dengan envelope bebas klik dan headroom, selaraskan event, ukur lalu dengarkan. Efek percobaan dibuat secara mandiri dengan `tools/generate_magic_sfx.py`; belum dituning berdasarkan pendengaran pengguna.
+- [Anime Slash & Impact VFX Kit](https://burnt-fish.itch.io/anime-slash-impact-vfx-kit) adalah paket berbayar dengan sampel Lite; [Sword Slash Shader](https://godotshaders.com/shader/sword-slash-arc/) berlisensi MIT. Keduanya referensi visual untuk serangan pedang dan **tidak disalin atau digunakan** pada proyektil sihir ini.
+
+Implementasi awal: antisipasi lingkaran dan suara naik 0,25 dtk, pelepasan pada
+sekitar 0,26 dtk dengan kilat partikel geometris kecil, jejak, inti dan suara
+release; efek mereda tanpa menampilkan dampak palsu. Tidak ada damage atau collision.
+Efek menggunakan geometri ringan dan audio lokal, bukan plugin atau aset pihak ketiga;
+tetap perlu pengujian frame rate dan pendengaran pada Android nyata.

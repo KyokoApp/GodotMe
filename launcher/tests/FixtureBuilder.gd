@@ -79,7 +79,7 @@ const PACK_FILES := {
 	},
 	"audio": {
 		"order": 60,
-		"files": [],
+		"files": ["game/audio/sfx/magic_charge.wav", "game/audio/sfx/magic_release.wav"],
 	},
 }
 

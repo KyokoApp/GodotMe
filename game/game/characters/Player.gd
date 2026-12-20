@@ -36,6 +36,8 @@ var _skin_model: Node3D
 var _skin_skeleton: Skeleton3D
 var _skin_bones: Array[Vector2i] = []
 var selected_skin := "mannequin"
+var _charge_audio: AudioStreamPlayer
+var _release_audio: AudioStreamPlayer
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -86,6 +88,8 @@ func _ready() -> void:
 	camera.current = true
 	spring.add_child(camera)
 	_update_camera()
+	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -6.0)
+	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
 	process_priority = 100
 	var config := ConfigFile.new()
 	if config.load("user://retraveller/appearance.cfg") == OK:
@@ -148,6 +152,29 @@ func set_skin(skin: String, save: bool = true) -> bool:
 			push_warning("Pilihan skin tidak dapat disimpan")
 	return true
 
+# Files are small self-generated PCM WAVs loaded directly from the raw PCK.
+func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStreamPlayer:
+	var audio := AudioStreamPlayer.new()
+	audio.name = node_name
+	audio.volume_db = volume_db
+	add_child(audio)
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_warning("SFX tidak ditemukan: " + path)
+		return audio
+	var bytes := file.get_buffer(file.get_length())
+	# Generated WAV is 44-byte RIFF PCM mono 16-bit at 22050 Hz.
+	if bytes.size() < 44 or bytes.slice(0, 4).get_string_from_ascii() != "RIFF" or bytes.slice(36, 40).get_string_from_ascii() != "data":
+		push_warning("Format SFX tidak dikenali: " + path)
+		return audio
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	stream.stereo = false
+	stream.data = bytes.slice(44)
+	audio.stream = stream
+	return audio
+
 func set_wardrobe_open(value: bool) -> void:
 	wardrobe_open = value
 	stick_touch = -1
@@ -159,6 +186,8 @@ func set_wardrobe_open(value: bool) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_shot_timer = 0.0
+		if _charge_audio != null:
+			_charge_audio.stop()
 
 func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)
@@ -175,6 +204,8 @@ func request_shot() -> void:
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
 	_spawn_cast_ring()
+	if _charge_audio != null and _charge_audio.stream != null:
+		_charge_audio.play()
 
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
@@ -299,10 +330,14 @@ func _spawn_cast_ring() -> void:
 # A lightweight spell prototype: brief charge, luminous projectile and fade.
 # Visuals are independent of hit/damage logic, which is not implemented yet.
 func _spawn_spell() -> void:
+	if _release_audio != null and _release_audio.stream != null:
+		_release_audio.play()
+	var origin := global_position + Vector3.UP * 1.3 + _shot_direction * 0.85
+	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.name = "MagicProjectile"
 	get_parent().add_child(orb)
-	orb.global_position = global_position + Vector3.UP * 1.3 + _shot_direction * 0.85
+	orb.global_position = origin
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = Color(0.72, 0.91, 1.0)
@@ -329,6 +364,22 @@ func _spawn_spell() -> void:
 	halo.material_override = halo_mat
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	orb.add_child(halo)
+	# A small tapered tail conveys travel without GPU particles or extra plugins.
+	var trail_mat := StandardMaterial3D.new()
+	trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	trail_mat.albedo_color = Color(0.20, 0.55, 0.94)
+	var streak_mesh := SphereMesh.new()
+	streak_mesh.radius = 0.10
+	streak_mesh.height = 0.20
+	var streak := MeshInstance3D.new()
+	streak.name = "MagicTrail"
+	streak.mesh = streak_mesh
+	streak.material_override = trail_mat
+	streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	orb.add_child(streak)
+	streak.position = -_shot_direction * 0.48
+	streak.scale = Vector3(1.0, 1.0, 4.4)
+	streak.look_at(streak.global_position + _shot_direction, Vector3.UP)
 	orb.scale = Vector3.ONE * 0.35
 	var size_tween := orb.create_tween()
 	size_tween.tween_property(orb, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -337,6 +388,35 @@ func _spawn_spell() -> void:
 	var travel := orb.create_tween()
 	travel.tween_property(orb, "global_position", orb.global_position + _shot_direction * 20.0, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	travel.tween_callback(orb.queue_free)
+
+
+# Short release sparks: visual feedback only; no collision or hit is implied.
+func _spawn_release_sparks(origin: Vector3) -> void:
+	var burst := Node3D.new()
+	burst.name = "MagicReleaseSparks"
+	get_parent().add_child(burst)
+	burst.global_position = origin
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.68, 0.88, 1.0)
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.035
+	spark_mesh.height = 0.07
+	var right := _shot_direction.cross(Vector3.UP).normalized()
+	for i in range(6):
+		var spark := MeshInstance3D.new()
+		spark.mesh = spark_mesh
+		spark.material_override = material
+		spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		burst.add_child(spark)
+		var angle := TAU * float(i) / 6.0
+		var outward := right * cos(angle) + Vector3.UP * sin(angle)
+		var tween := spark.create_tween().set_parallel(true)
+		tween.tween_property(spark, "position", outward * 0.55 + _shot_direction * 0.2, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(spark, "scale", Vector3.ZERO, 0.28).set_delay(0.09)
+	var cleanup := burst.create_tween()
+	cleanup.tween_interval(0.40)
+	cleanup.tween_callback(burst.queue_free)
 
 func _orbit(delta: Vector2) -> void:
 	_yaw -= delta.x * 0.004
