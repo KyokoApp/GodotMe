@@ -245,6 +245,24 @@ func _run() -> void:
 		if player.find_children("SelectedSkin", "Node3D", true, false).is_empty():
 			_fail("Selected body not visible: " + skin)
 			return
+	# The target body must actually follow source animation, not just load a rig.
+	player.set_wardrobe_open(false)
+	player.set_move_input(Vector2(0, -1))
+	for i in range(8):
+		await physics_frame
+	var rig: Skeleton3D = player.get("_skin_skeleton")
+	var leg := rig.find_bone("thigh_l")
+	if leg < 0:
+		_fail("Skin thigh bone missing")
+		return
+	var first_pose := rig.get_bone_pose_rotation(leg)
+	for i in range(12):
+		await physics_frame
+	if first_pose.is_equal_approx(rig.get_bone_pose_rotation(leg)):
+		_fail("Skin did not follow running animation")
+		return
+	player.set_move_input(Vector2.ZERO)
+	player.set_wardrobe_open(true)
 	var cfg := ConfigFile.new()
 	if cfg.load("user://retraveller/appearance.cfg") != OK or cfg.get_value("appearance", "skin") != "female":
 		_fail("Selected skin not persisted")

@@ -139,6 +139,13 @@ func open_wardrobe() -> void:
 	player.get_parent().add_child(_camera)
 	_camera.global_transform = _world_camera.global_transform
 	_camera.current = true
+	# Soft temporary fill makes the appearance legible without changing the world.
+	var fill := OmniLight3D.new()
+	fill.name = "PreviewFill"
+	fill.light_color = Color(0.82, 0.87, 1.0)
+	fill.light_energy = 1.2
+	fill.omni_range = 7.0
+	_camera.add_child(fill)
 	var visual: Node3D = player.get_node("CharacterVisual")
 	var target := player.global_position + Vector3.UP * 1.0
 	var front := visual.global_basis * Vector3(0, 0, 1)
