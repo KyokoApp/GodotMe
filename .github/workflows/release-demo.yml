@@ -2,6 +2,9 @@ name: Re Traveller content update
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: ["RELEASE_DEMO"]
 
 permissions:
   contents: write
