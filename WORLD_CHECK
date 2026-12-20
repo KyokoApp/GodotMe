@@ -35,3 +35,4 @@
 # Test magic sound and release feedback.
 
 # Stage 1 animation transition capture.
+# Retry CI after Godot import aborted.
