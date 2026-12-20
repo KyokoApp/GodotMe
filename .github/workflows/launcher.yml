@@ -29,16 +29,27 @@ jobs:
       - name: Uji launcher dan format
         run: |
           set -euo pipefail
-          python3 -m unittest discover -s tools/tests -v
-          GODOT=godot python3 app/tests/test_redirects.py
+          log="$RUNNER_TEMP/tests.log"
+          : > "$log"
+          report_failure() {
+            local text
+            text=$(tail -c 3500 "$log")
+            text="${text//'%'/'%25'}"
+            text="${text//$'\n'/'%0A'}"
+            text="${text//$'\r'/'%0D'}"
+            echo "::error title=Launcher tests::$text"
+          }
+          trap report_failure ERR
+          python3 -m unittest discover -s tools/tests -v 2>&1 | tee -a "$log"
+          GODOT=godot python3 app/tests/test_redirects.py 2>&1 | tee -a "$log"
           work="$RUNNER_TEMP/launcher-test"
           mkdir -p "$work/bundled" "$work/data"
           cp -a app/launcher app/tests app/assets app/project.godot "$work/"
-          godot --headless --path "$work" --import
+          godot --headless --path "$work" --import 2>&1 | tee -a "$log"
           printf test > "$work/bundled/game.pck"
           python3 tools/bundled_metadata.py "$work/bundled/game.pck" 1 "$work/bundled/game.json"
-          XDG_DATA_HOME="$work/data" timeout 60 godot --headless --path "$work" res://tests/bundled_test.tscn
-          XDG_DATA_HOME="$work/data" timeout 60 godot --headless --path "$work" res://tests/ui_test.tscn
+          XDG_DATA_HOME="$work/data" timeout 60 godot --headless --path "$work" res://tests/bundled_test.tscn 2>&1 | tee -a "$log"
+          XDG_DATA_HOME="$work/data" timeout 60 godot --headless --path "$work" res://tests/ui_test.tscn 2>&1 | tee -a "$log"
       - name: Ekspor konten PCK
         run: |
           set -euo pipefail
