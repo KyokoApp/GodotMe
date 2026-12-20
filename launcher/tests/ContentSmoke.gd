@@ -35,7 +35,13 @@ func _run() -> void:
 	if meshes < trees.size():
 		_fail("Some trees have no 3D meshes")
 		return
-	print("CONTENT_SMOKE_OK cameras=%d trees=%d meshes=%d" % [cameras.size(), trees.size(), meshes])
+	var cliffs := root.find_children("CliffFace3D", "MeshInstance3D", true, false)
+	var grass := root.find_children("Grass3D_*", "MultiMeshInstance3D", true, false)
+	var rocks := root.find_children("Rock3D_*", "MultiMeshInstance3D", true, false)
+	if cliffs.size() != 1 or grass.size() < 1 or rocks.size() < 1:
+		_fail("Missing 3D landscape: %d cliffs, %d grass batches, %d rock batches" % [cliffs.size(), grass.size(), rocks.size()])
+		return
+	print("CONTENT_SMOKE_OK cameras=%d trees=%d meshes=%d cliffs=%d grass=%d rocks=%d" % [cameras.size(), trees.size(), meshes, cliffs.size(), grass.size(), rocks.size()])
 	game.queue_free()
 	await process_frame
 	quit(0)

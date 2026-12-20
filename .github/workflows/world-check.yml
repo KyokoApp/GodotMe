@@ -1,0 +1,37 @@
+name: World package check
+on:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: ["WORLD_CHECK"]
+permissions:
+  contents: read
+jobs:
+  check-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          curl -fLsS -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Verify actual mounted game packs
+        shell: bash
+        run: |
+          set -uo pipefail
+          {
+            python3 -m unittest discover -s tests -v &&
+            timeout 240 godot --headless --path launcher --import &&
+            timeout 240 godot --headless --path game --import &&
+            timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel &&
+            timeout 120 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs
+          } > /tmp/world-check.log 2>&1
+          code=$?
+          cat /tmp/world-check.log
+          if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/world-check.log || ! grep -q CONTENT_SMOKE_OK /tmp/world-check.log; then
+            grep -E -A 3 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/world-check.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi

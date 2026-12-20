@@ -50,7 +50,9 @@ dengan nama pack, penulis, lisensi, dan URL.
 ## Pohon 3D — Stylized Nature MegaKit
 
 Model `CommonTree_1`, `CommonTree_2`, `Pine_1`, dan `Pine_2` beserta
-teksturnya berasal dari **Stylized Nature MegaKit (Standard)** karya
+teksturnya, serta model `Rock_Medium_1–3`, `Grass_Common_Short`,
+`Grass_Common_Tall`, `Bush_Common` dan tekstur batu tebing berasal dari
+**Stylized Nature MegaKit (Standard)** karya
 [Quaternius](https://quaternius.com), paket yang diberikan pemilik proyek.
 Lisensi yang disertakan dalam arsip adalah **CC0 1.0**; salinannya disimpan di
 `game/game/world/models/LICENSE_Quaternius.txt`. Model glTF dikemas ulang

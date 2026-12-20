@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "game/game/world/models"
-NAMES = ("CommonTree_1", "CommonTree_2", "Pine_1", "Pine_2")
+NAMES = ("CommonTree_1", "CommonTree_2", "Pine_1", "Pine_2", "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3", "Grass_Common_Short", "Grass_Common_Tall", "Bush_Common")
 
 
 class TreeModelsTest(unittest.TestCase):

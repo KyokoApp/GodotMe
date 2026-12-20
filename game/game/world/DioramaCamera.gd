@@ -10,7 +10,7 @@ extends Node3D
 const PITCH_DEG := -38.0
 const YAW_DEG := -22.0
 const ZOOM_MIN := 9.0
-const ZOOM_MAX := 23.0
+const ZOOM_MAX := 38.0
 const ZOOM_STEP := 0.9
 
 ## Half extents of the area the camera may look at (metres).

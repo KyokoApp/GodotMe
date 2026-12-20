@@ -143,7 +143,7 @@ func _build_hud() -> void:
 	note_box.add_child(crest)
 
 	var note_label := Label.new()
-	note_label.text = "Fase 2 · tahap 1: mesin diorama.\nPohon 3D, cahaya, dan kabut di satu area kecil — belum ada penghuni."
+	note_label.text = "Fase 2 · tahap 1: mesin diorama.\nLembah malam dengan tebing dan alam 3D — belum ada penghuni."
 	note_label.add_theme_font_override("font", _font_body)
 	note_label.add_theme_font_size_override("font_size", 15)
 	note_label.add_theme_color_override("font_color", INK_SOFT)
