@@ -89,7 +89,23 @@ func _run() -> void:
 	if player.global_position.y < before_jump + 0.05:
 		_fail("Player did not jump")
 		return
-	print("CONTENT_SMOKE_OK cameras=%d nature_removed=true player_moved=true player_jumped=true" % cameras.size())
+	# The ground and collision grow together, and the old movement boundary is gone.
+	var grounds := root.find_children("GroundCollision", "StaticBody3D", true, false)
+	if grounds.size() != 1:
+		_fail("Ground collision missing")
+		return
+	var shape := grounds[0].get_child(0).shape as BoxShape3D
+	if shape == null or absf(shape.size.x * shape.size.z / (44.0 * 36.0) - 10.0) > 0.01:
+		_fail("World area is not ten times the original")
+		return
+	player.global_position = Vector3(30.0, 0.05, 0.0)
+	player.velocity = Vector3.ZERO
+	for i in range(10):
+		await physics_frame
+	if player.global_position.x < 29.0 or player.global_position.y < -0.1:
+		_fail("Player cannot stand beyond the old world boundary")
+		return
+	print("CONTENT_SMOKE_OK cameras=%d world_area=10x nature_removed=true player_moved=true player_jumped=true" % cameras.size())
 	game.queue_free()
 	await process_frame
 	quit(0)

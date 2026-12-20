@@ -10,6 +10,7 @@ const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
 
+var world_half_size := Vector2(22.0, 18.0)
 var move_input := Vector2.ZERO
 var stick_center := Vector2.ZERO
 var stick_knob := Vector2.ZERO
@@ -95,8 +96,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_SPEED
 	_jump_requested = false
 	move_and_slide()
-	position.x = clampf(position.x, -21.2, 21.2)
-	position.z = clampf(position.z, -17.2, 17.2)
+	position.x = clampf(position.x, -world_half_size.x + 0.8, world_half_size.x - 0.8)
+	position.z = clampf(position.z, -world_half_size.y + 0.8, world_half_size.y - 0.8)
 	if direction.length_squared() > 0.01:
 		_play_animation("Running_A")
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 12.0))

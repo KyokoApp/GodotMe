@@ -8,7 +8,7 @@ const WorldArtwork = preload("res://game/world/WorldArt.gd")
 const PlayerController = preload("res://game/characters/Player.gd")
 const AREA_NAME := "Lembah Senja"
 const AREA_SUBTITLE := "Jalan di bawah cahaya bulan"
-const GROUND_SIZE := Vector2(44.0, 36.0)
+const GROUND_SIZE := Vector2(44.0, 36.0) * 3.16227766 # 10x the original area
 const PATH_WIDTH := 2.0
 # The approach runs from the south of the map to the cottage clearing.
 const PATH := [Vector2(10, 17), Vector2(7, 12), Vector2(3, 8),
@@ -74,7 +74,7 @@ func _build_environment() -> void:
 
 func _build_terrain() -> void:
 	var grass := WorldArtwork.tex(TEX_DIR + "grass_tile.png")
-	var grass_mat := WorldArtwork.ground_material(grass, 22, 18, Color(0.74, 0.84, 0.70))
+	var grass_mat := WorldArtwork.ground_material(grass, 70, 57, Color(0.74, 0.84, 0.70))
 	var meadow := MeshInstance3D.new()
 	meadow.name = "LowerMeadow"
 	var plane := PlaneMesh.new()
@@ -226,5 +226,6 @@ func _add_multimesh(parent: Node3D, kind: String, variant: int, transforms: Arra
 func _build_player() -> void:
 	player = PlayerController.new()
 	player.name = "Player"
+	player.world_half_size = GROUND_SIZE * 0.5
 	player.position = Vector3(4.0, 0.05, 8.0)
 	add_child(player)
