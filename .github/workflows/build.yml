@@ -68,10 +68,28 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/phase0/launcher/bundled" "$GITHUB_WORKSPACE/build/phase0"
           godot --headless --path phase0/game --import 2>&1 | tee -a "$log"
           godot --headless --path phase0/game --export-pack Android "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck" 2>&1 | tee -a "$log"
-          python3 phase0/tools/bundled_metadata.py phase0/launcher/bundled/game.pck "$GITHUB_RUN_NUMBER" phase0/launcher/bundled/game.json
+          game_version=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          python3 phase0/tools/bundled_metadata.py phase0/launcher/bundled/game.pck "$game_version" phase0/launcher/bundled/game.json
           mkdir -p "$RUNNER_TEMP/game-empty-host"
           printf 'config_version=5\n' > "$RUNNER_TEMP/game-empty-host/project.godot"
           timeout 90 godot --headless --path "$RUNNER_TEMP/game-empty-host" --script "$GITHUB_WORKSPACE/phase0/game/tests/pck_smoke.gd" -- "$GITHUB_WORKSPACE/phase0/launcher/bundled/game.pck" 2>&1 | tee -a "$log"
+      - name: Konfigurasi public key update dev
+        id: update_config
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          MANIFEST_SIGNING_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SIGNING_KEY_BASE64" ]; then
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::Kunci manifest belum dikonfigurasi; APK ini hanya mendukung game offline.'
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/update-private.pem"
+          openssl pkey -in "$RUNNER_TEMP/update-private.pem" -passin env:MANIFEST_SIGNING_PASSWORD -pubout -out "$RUNNER_TEMP/update-public.pem"
+          python3 phase0/tools/configure_dev_updates.py phase0/launcher/launcher/launcher.gd "$RUNNER_TEMP/update-public.pem" "$GITHUB_REPOSITORY"
+          echo 'enabled=true' >> "$GITHUB_OUTPUT"
       - name: Ekspor APK dev
         run: |
           set -euo pipefail
@@ -110,6 +128,51 @@ jobs:
           path: build/phase0/yuka-launcher-dev.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publikasikan update game bertanda tangan
+        if: steps.update_config.outputs.enabled == 'true' && github.ref == 'refs/heads/arena/9c2822a5-godotme'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANIFEST_SIGNING_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq gh
+          tag="phase0-dev-pack-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          version=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          cp phase0/launcher/bundled/game.pck build/phase0/game.pck
+          python3 phase0/tools/manifest.py create build/phase0/game.pck "$version" "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/game.pck" > build/phase0/version.json
+          python3 phase0/tools/manifest.py sign "$RUNNER_TEMP/update-private.pem" build/phase0/version.json build/phase0/version.json.sig
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/update-public.pem" -signature build/phase0/version.json.sig build/phase0/version.json
+          # Aset PCK bertag unik: manifest lama tidak pernah menunjuk PCK yang ditimpa.
+          gh release create "$tag" build/phase0/game.pck --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "PCK dev $version" --notes 'Paket update game untuk launcher dev.'
+          feed=phase0-dev-feed
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$feed" > "$RUNNER_TEMP/feed-view.txt" 2> "$RUNNER_TEMP/feed-error.txt"; then
+            mkdir -p "$RUNNER_TEMP/old-feed"
+            gh release download "$feed" --repo "$GITHUB_REPOSITORY" --pattern 'version.json' --pattern 'version.json.sig' --dir "$RUNNER_TEMP/old-feed"
+            openssl dgst -sha256 -verify "$RUNNER_TEMP/update-public.pem" -signature "$RUNNER_TEMP/old-feed/version.json.sig" "$RUNNER_TEMP/old-feed/version.json"
+            python3 - "$RUNNER_TEMP/old-feed/version.json" "$version" <<'PYCODE'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as source:
+              old = json.load(source)
+          if type(old.get('version')) is not int or not 0 < old['version'] < int(sys.argv[2]):
+              sys.exit('Versi feed harus meningkat; tidak akan menimpa feed.')
+          PYCODE
+            gh release upload "$feed" build/phase0/version.json build/phase0/version.json.sig --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            if ! grep -q 'HTTP 404' "$RUNNER_TEMP/feed-error.txt"; then
+              cat "$RUNNER_TEMP/feed-error.txt" >&2
+              exit 1
+            fi
+            gh release create "$feed" build/phase0/version.json build/phase0/version.json.sig --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Feed update launcher dev' --notes 'Metadata update ditandatangani; paket game disimpan pada tag versi terpisah.'
+          fi
+          mkdir -p "$RUNNER_TEMP/published-feed"
+          gh release download "$feed" --repo "$GITHUB_REPOSITORY" --pattern 'version.json' --pattern 'version.json.sig' --dir "$RUNNER_TEMP/published-feed"
+          cmp build/phase0/version.json "$RUNNER_TEMP/published-feed/version.json"
+          cmp build/phase0/version.json.sig "$RUNNER_TEMP/published-feed/version.json.sig"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/update-public.pem" -signature "$RUNNER_TEMP/published-feed/version.json.sig" "$RUNNER_TEMP/published-feed/version.json"
+      - name: Hapus private key manifest sementara
+        if: always()
+        run: rm -f "$RUNNER_TEMP/update-private.pem"
       - name: Terbitkan APK langsung untuk HP
         if: contains(github.event.head_commit.message, '[launcher-release]')
         env:
