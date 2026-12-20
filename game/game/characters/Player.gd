@@ -24,7 +24,8 @@ var _pivot: Node3D
 var _visual: Node3D
 var _animation: AnimationPlayer
 var _active_animation := ""
-var _walk_clock := 0.0
+var _was_on_floor := false
+var _landing_time := 0.0
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -48,7 +49,7 @@ func _ready() -> void:
 			model.name = "TravellerModel"
 			_visual.add_child(model)
 			# KayKit packs every weapon on the rig, visible by default.
-			for item in ["Knife", "Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]:
+			for item in ["Knife", "Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable", "Rogue_Cape"]:
 				for node in model.find_children(item, "Node3D", true, false):
 					node.visible = false
 			var players := model.find_children("*", "AnimationPlayer", true, false)
@@ -101,20 +102,28 @@ func _physics_process(delta: float) -> void:
 	position.x = horizontal.x
 	position.z = horizontal.y
 	if direction.length_squared() > 0.01:
-		_play_animation("Running_A")
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 12.0))
-		_walk_clock += delta * 9.0
-		_visual.position.y = absf(sin(_walk_clock)) * 0.05 if is_on_floor() else 0.0
+	var grounded := is_on_floor()
+	if grounded and not _was_on_floor and velocity.y <= 0.0:
+		_landing_time = 0.22
+	_was_on_floor = grounded
+	if not grounded:
+		_landing_time = 0.0
+		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Idle", false)
+	elif _landing_time > 0.0:
+		_landing_time -= delta
+		_play_animation("Jump_Land", false)
+	elif direction.length_squared() > 0.01:
+		_play_animation("Walking_A" if input.length() < 0.55 else "Running_A")
 	else:
 		_play_animation("Idle")
-		_visual.position.y = move_toward(_visual.position.y, 0.0, delta)
 
-func _play_animation(anim_name: String) -> void:
+func _play_animation(anim_name: String, looping: bool = true) -> void:
 	if _animation == null or anim_name == _active_animation:
 		return
 	if _animation.has_animation(anim_name):
 		var animation := _animation.get_animation(anim_name)
-		animation.loop_mode = Animation.LOOP_LINEAR
+		animation.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
 		_animation.play(anim_name, 0.15)
 		_active_animation = anim_name
 

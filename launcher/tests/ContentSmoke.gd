@@ -57,7 +57,7 @@ func _run() -> void:
 		_fail("Character rig/animator missing")
 		return
 	var animator := animators[0] as AnimationPlayer
-	if not animator.has_animation("Idle") or not animator.has_animation("Running_A"):
+	if not animator.has_animation("Idle") or not animator.has_animation("Running_A") or not animator.has_animation("Jump_Start") or not animator.has_animation("Jump_Land"):
 		_fail("Missing locomotion clips; found %s" % str(animator.get_animation_list()))
 		return
 	if animator.current_animation != "Idle" or not animator.is_playing():
@@ -127,6 +127,18 @@ func _run() -> void:
 		await physics_frame
 	if player.global_position.y < before_jump + 0.05:
 		_fail("Player did not jump")
+		return
+	if animator.current_animation not in ["Jump_Start", "Jump_Idle"]:
+		_fail("Jump animation did not play; current=%s" % animator.current_animation)
+		return
+	for i in range(90):
+		await physics_frame
+	if animator.current_animation != "Idle":
+		_fail("Character did not return to idle after landing; current=%s" % animator.current_animation)
+		return
+	var capes := visuals[0].find_children("Rogue_Cape", "Node3D", true, false)
+	if capes.is_empty() or capes[0].visible:
+		_fail("Cape still obscures the leg animations")
 		return
 	# The ground and collision grow together, and the old movement boundary is gone.
 	var visual_ground := root.find_children("LowerMeadow", "MeshInstance3D", true, false)
