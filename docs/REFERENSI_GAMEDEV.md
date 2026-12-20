@@ -49,3 +49,15 @@ sekitar 0,26 dtk dengan kilat partikel geometris kecil, jejak, inti dan suara
 release; efek mereda tanpa menampilkan dampak palsu. Tidak ada damage atau collision.
 Efek menggunakan geometri ringan dan audio lokal, bukan plugin atau aset pihak ketiga;
 tetap perlu pengujian frame rate dan pendengaran pada Android nyata.
+
+### Tahap 1: transisi animasi
+
+Paket UAL non-root-motion tidak memiliki klip stop. Kecepatan karakter maksimum
+tetap 4,8 m/dtk; deselerasi 24 m/dtk² memberi sekitar 0,20 detik dari kecepatan
+penuh ke berhenti. Sampel transform tulang pada GLB sumber menunjukkan kecepatan
+kaki ketika paling dekat tanah kira-kira 5,9 m/dtk untuk `Jog_Fwd_Loop` dan
+0,98 m/dtk untuk `Walk_Loop` pada playback 1×. Playback disesuaikan dengan laju
+horizontal; ini pendekatan, bukan jaminan foot-lock, terutama saat blending,
+berbelok, pada skin dengan proporsi berbeda, atau input analog rendah. Idle
+memakai `Idle_Loop` yang sudah memiliki gerak badan. Blend 0,12 detik dimulai
+sebelum klip sihir non-looping berakhir, tanpa mengubah waktu peluncuran.

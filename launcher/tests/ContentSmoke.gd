@@ -112,7 +112,20 @@ func _run() -> void:
 	if not bone_changed:
 		_fail("Run clip plays but skeleton pose does not change")
 		return
+	if absf(animator.speed_scale - Vector2(player.velocity.x, player.velocity.z).length() / 5.9) > 0.05:
+		_fail("Run cycle is not scaled to measured stride speed")
+		return
 	player.set_move_input(Vector2.ZERO)
+	var stop_start := Vector2(player.velocity.x, player.velocity.z).length()
+	for i in range(4):
+		await physics_frame
+	var stop_mid := Vector2(player.velocity.x, player.velocity.z).length()
+	for i in range(11):
+		await physics_frame
+	var stop_end := Vector2(player.velocity.x, player.velocity.z).length()
+	if stop_start < 4.0 or stop_mid >= stop_start or stop_mid < 1.5 or stop_end > 0.2:
+		_fail("Stop is not a gradual ~0.2s deceleration: %s %s %s" % [stop_start, stop_mid, stop_end])
+		return
 	if player.global_position.distance_to(start) < 0.2:
 		_fail("Player did not move")
 		return
@@ -138,6 +151,14 @@ func _run() -> void:
 		await physics_frame
 	if animator.current_animation != "Idle_Loop":
 		_fail("Character did not return to idle after landing; current=%s" % animator.current_animation)
+		return
+	# Idle must continue animating the upper body, rather than freezing.
+	var spine := skeleton.find_bone("spine_02")
+	var idle_pose := skeleton.get_bone_pose_rotation(spine)
+	for i in range(45):
+		await physics_frame
+	if absf(idle_pose.dot(skeleton.get_bone_pose_rotation(spine))) > 0.9999999:
+		_fail("Idle upper body is static")
 		return
 	# The touch overlay must fill the viewport, otherwise controls are invisible.
 	var overlays := root.find_children("TouchOverlay", "Control", true, false)

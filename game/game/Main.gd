@@ -204,6 +204,10 @@ func _report_healthy_boot() -> void:
 func _maybe_capture_or_quit() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var a := String(arg)
+		if a.begins_with("--capture-transition="):
+			await _capture_transition_sequence(a.substr("--capture-transition=".length()))
+			get_tree().quit(0)
+			return
 		if a.begins_with("--test-quit-after="):
 			var secs := float(a.substr("--test-quit-after=".length()))
 			await get_tree().create_timer(secs).timeout
@@ -239,6 +243,30 @@ func _maybe_capture_or_quit() -> void:
 				shot_name, path, err, img.get_width(), img.get_height()])
 			get_tree().quit(0)
 			return
+
+
+# Deterministic CI capture of the actual in-game controller, not a pose mockup.
+# Run at --fixed-fps 60: run, release movement, then cast and return to idle.
+func _capture_transition_sequence(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var player = _diorama.get("player")
+	player.set_skin("mannequin", false)
+	await get_tree().create_timer(1.4).timeout
+	var frame_set := [36, 45, 48, 51, 54, 57, 60, 70, 90, 98, 105, 110, 114, 118, 122, 126, 130, 138, 150]
+	player.set_move_input(Vector2(0, -1))
+	for frame in range(155):
+		if frame == 45:
+			player.set_move_input(Vector2.ZERO)
+		elif frame == 90:
+			player.request_shot()
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		if frame in frame_set:
+			var path := dir.path_join("transition_%03d.png" % frame)
+			var err := get_viewport().get_texture().get_image().save_png(path)
+			if err != OK:
+				printerr("[GAME] transition capture failed: %d" % err)
+	print("[GAME] transition capture complete")
 
 
 # ---------------------------------------------------------------- helpers ----

@@ -44,19 +44,34 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
           python3 -m pip install --quiet Pillow
           mkdir -p /tmp/world-shot
-          xvfb-run -a godot --path game --rendering-method gl_compatibility -- --capture=/tmp/world-shot --capture-magic > /tmp/render.log 2>&1
+          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/world-shot > /tmp/render.log 2>&1
           python3 - <<'PY'
-          import base64, io
-          from PIL import Image
+          import base64, io, os
+          from PIL import Image, ImageDraw
           log = open('/tmp/render.log', errors='replace').read()
           for line in log.splitlines():
               if 'SCRIPT ERROR' in line or 'ERROR:' in line:
                   print('::warning::RENDER_ERROR:' + line)
-          im = Image.open('/tmp/world-shot/08_diorama.png').convert('RGB')
-          im.thumbnail((640, 360))
+          if '[GAME] transition capture complete' not in log:
+              raise SystemExit('transition capture failed')
+          # Each cell is a crop around the avatar, with original world camera unchanged.
+          frames = [36,45,51,57,60,70, 90,105,110,114,122,130]
+          labels = ['run', 'release', '+0.10s', '+0.20s', '+0.25s', '+0.42s',
+                    'cast', '+0.25s', '+0.33s', '+0.40s', '+0.53s', '+0.67s']
+          sheet = Image.new('RGB', (960, 360), '#090f1c')
+          draw = ImageDraw.Draw(sheet)
+          for index, (frame, label) in enumerate(zip(frames, labels)):
+              im = Image.open('/tmp/world-shot/transition_%03d.png' % frame).convert('RGB')
+              w, h = im.size
+              # Show a 500 x 500 region containing the character and some ground.
+              im = im.crop((w//2-250, h//2-210, w//2+250, h//2+290)).resize((160, 160))
+              x, y = (index % 6) * 160, (index // 6) * 180
+              sheet.paste(im, (x, y + 20))
+              draw.text((x + 5, y + 4), label, fill='white')
           b = io.BytesIO()
-          im.save(b, 'JPEG', quality=55, optimize=True)
+          sheet.save(b, 'JPEG', quality=48, optimize=True)
           encoded = base64.b64encode(b.getvalue()).decode()
+          assert len(encoded) <= 35000, len(encoded)
           for i in range(0, len(encoded), 3500):
               print('::warning::SHOT_%03d:' % (i // 3500) + encoded[i:i + 3500])
           PY

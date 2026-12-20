@@ -6,6 +6,12 @@ extends CharacterBody3D
 const MODEL := "res://game/characters/traveller.glb"
 const SPEED := 4.8
 const ACCEL := 18.0
+const DECEL := 24.0 # 4.8 m/s -> 0 in 0.20 seconds
+const ANIMATION_BLEND := 0.12
+# Measured foot contact speed from the supplied non-root-motion GLB, m/s at 1x.
+const JOG_STRIDE_SPEED := 5.9
+const WALK_STRIDE_SPEED := 0.98
+const LEAN_MAX := deg_to_rad(5.0)
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
@@ -202,7 +208,6 @@ func request_shot() -> void:
 	_shot_timer = 0.50
 	_spell_fired = false
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
-	_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
 	_spawn_cast_ring()
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
@@ -211,7 +216,8 @@ func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	var input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
+	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
+	var input := requested_input
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
 		if not _spell_fired and _shot_timer <= 0.24:
@@ -219,8 +225,13 @@ func _physics_process(delta: float) -> void:
 			_spawn_spell()
 		input = Vector2.ZERO
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
-	velocity.x = move_toward(velocity.x, direction.x * SPEED, ACCEL * delta)
-	velocity.z = move_toward(velocity.z, direction.z * SPEED, ACCEL * delta)
+	var old_speed := Vector2(velocity.x, velocity.z).length()
+	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
+	var target_velocity := direction * SPEED
+	var rate := ACCEL if target_velocity.length() > horizontal_velocity.length() else DECEL
+	horizontal_velocity = horizontal_velocity.move_toward(target_velocity, rate * delta)
+	velocity.x = horizontal_velocity.x
+	velocity.z = horizontal_velocity.z
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	elif _jump_requested:
@@ -231,24 +242,48 @@ func _physics_process(delta: float) -> void:
 	var horizontal := Vector2(position.x, position.z).limit_length(world_radius)
 	position.x = horizontal.x
 	position.z = horizontal.y
-	if direction.length_squared() > 0.01:
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 12.0))
+	var facing_direction := _shot_direction if _shot_timer > 0.0 else direction
+	var turn_delta := 0.0
+	if facing_direction.length_squared() > 0.01:
+		var target_yaw := atan2(facing_direction.x, facing_direction.z)
+		turn_delta = angle_difference(_visual.rotation.y, target_yaw)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, minf(1.0, delta * 12.0))
+	var accelerating := direction.length_squared() > 0.01 and horizontal_velocity.length() > old_speed + 0.001
+	var lean_forward := LEAN_MAX * clampf(direction.length(), 0.0, 1.0) if accelerating else 0.0
+	var lean_side := clampf(-turn_delta * 0.14, -LEAN_MAX, LEAN_MAX) if horizontal_velocity.length() > 0.3 and direction.length_squared() > 0.01 else 0.0
+	var lean_weight := 1.0 - exp(-delta * 8.0)
+	_visual.rotation.x = lerpf(_visual.rotation.x, lean_forward, lean_weight)
+	_visual.rotation.z = lerpf(_visual.rotation.z, lean_side, lean_weight)
 	var grounded := is_on_floor()
 	if grounded and not _was_on_floor and velocity.y <= 0.0:
 		_landing_time = 0.22
 	_was_on_floor = grounded
-	if _shot_timer > 0.0:
+	# Start blending out *before* the non-looping attack ends. If playback
+	# reaches the end first, there is no outgoing animated pose left to blend.
+	if _shot_timer > ANIMATION_BLEND:
 		_play_animation("Spell_Simple_Shoot", false)
+	elif _shot_timer > 0.0:
+		_play_animation("Jog_Fwd_Loop" if requested_input.length() >= 0.55 else ("Walk_Loop" if requested_input.length() > 0.1 else "Idle_Loop"))
 	elif not grounded:
 		_landing_time = 0.0
 		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Loop", velocity.y <= 0.0)
 	elif _landing_time > 0.0:
 		_landing_time -= delta
 		_play_animation("Jump_Land", false)
-	elif direction.length_squared() > 0.01:
-		_play_animation("Walk_Loop" if input.length() < 0.55 else "Jog_Fwd_Loop")
+	elif horizontal_velocity.length() > 0.1:
+		if requested_input.length() > 0.1:
+			_play_animation("Walk_Loop" if requested_input.length() < 0.55 else "Jog_Fwd_Loop")
+		elif _active_animation not in ["Walk_Loop", "Jog_Fwd_Loop"]:
+			_play_animation("Jog_Fwd_Loop")
 	else:
 		_play_animation("Idle_Loop")
+	if _animation != null:
+		if _active_animation == "Jog_Fwd_Loop":
+			_animation.speed_scale = clampf(horizontal_velocity.length() / JOG_STRIDE_SPEED, 0.25, 1.1)
+		elif _active_animation == "Walk_Loop":
+			_animation.speed_scale = clampf(horizontal_velocity.length() / WALK_STRIDE_SPEED, 0.25, 2.7)
+		else:
+			_animation.speed_scale = 1.0
 
 func _play_animation(anim_name: String, looping: bool = true) -> void:
 	if _animation == null or anim_name == _active_animation:
@@ -256,7 +291,7 @@ func _play_animation(anim_name: String, looping: bool = true) -> void:
 	if _animation.has_animation(anim_name):
 		var animation := _animation.get_animation(anim_name)
 		animation.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
-		_animation.play(anim_name, 0.15)
+		_animation.play(anim_name, ANIMATION_BLEND)
 		_active_animation = anim_name
 
 func _input(event: InputEvent) -> void:
