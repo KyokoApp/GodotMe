@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   playtest:
@@ -60,6 +60,22 @@ jobs:
           godot --headless --path phase0/game --export-debug Android "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk" 2>&1 | tee -a "$log"
           test -s "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk"
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk"
+      - name: Siapkan GitHub CLI
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq gh
+      - name: Sediakan APK langsung sebagai prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="playtest-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" "$GITHUB_WORKSPACE/build/playtest/yuka-playtest.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Yuka Game - playtest Android" \
+            --notes "APK debug mandiri untuk uji Tahap 1. Bukan launcher produksi; tanpa musuh dan serangan. Package terpisah com.yuka.namagame.playtest."
+          echo "APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/yuka-playtest.apk" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: yuka-playtest-apk
