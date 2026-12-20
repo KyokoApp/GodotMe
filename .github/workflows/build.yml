@@ -75,9 +75,18 @@ jobs:
           godot --headless --path phase0/launcher --export-release Android "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-dev.apk" 2>&1 | tee -a "$log"
           test -s build/phase0/yuka-launcher-dev.apk
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/yuka-launcher-dev.apk 2>&1 | tee -a "$log"
-          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging build/phase0/yuka-launcher-dev.apk > "$RUNNER_TEMP/badging.txt"
-          head -n 1 "$RUNNER_TEMP/badging.txt" | tee -a "$log"
-          grep -F "package: name='com.yuka.NAMAGAME'" "$RUNNER_TEMP/badging.txt"
+          godot --headless --path phase0/launcher --export-debug Android "$GITHUB_WORKSPACE/build/phase0/yuka-launcher-debug.apk" 2>&1 | tee -a "$log"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/phase0/yuka-launcher-debug.apk > "$RUNNER_TEMP/debug-cert.txt"
+          grep -F 'Signer #1 certificate SHA-256 digest: a9f790bde987b2a9621abf18923e697b0957f876f69c2c28a9ad5b983a7d91b7' "$RUNNER_TEMP/debug-cert.txt"
+          python3 - <<'PYCODE'
+          import zipfile
+          with zipfile.ZipFile('build/phase0/yuka-launcher-dev.apk') as apk:
+              for name in ('assets/bundled/game.pck', 'assets/bundled/game.json'):
+                  assert name in apk.namelist(), f"PCK bawaan tidak ada: {name}"
+              manifest = apk.read('AndroidManifest.xml')
+              package = 'com.yuka.NAMAGAME'
+              assert package.encode('utf-16le') in manifest or package.encode() in manifest, 'Package tidak ditemukan dalam manifest Android'
+          PYCODE
       - uses: actions/upload-artifact@v7
         with:
           name: yuka-launcher-dev-apk
