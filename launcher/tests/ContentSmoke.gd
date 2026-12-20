@@ -130,10 +130,28 @@ func _run() -> void:
 	player.global_position = Vector3(shape.size.x, 0.05, 0.0)
 	await physics_frame
 	await physics_frame
-	if player.global_position.x > shape.size.x * 0.5:
-		_fail("Player escaped the existing world boundary")
+	var radius: float = player.world_radius
+	if absf(Vector2(player.global_position.x, player.global_position.z).length() - radius) > 0.2:
+		_fail("Player did not stop at the circular boundary")
 		return
-	print("CONTENT_SMOKE_OK cameras=%d world_area=20x nature_removed=true player_moved=true player_jumped=true" % cameras.size())
+	player.global_position = Vector3(radius, 0.05, radius)
+	await physics_frame
+	await physics_frame
+	if absf(Vector2(player.global_position.x, player.global_position.z).length() - radius) > 0.2:
+		_fail("Diagonal boundary is not circular")
+		return
+	if absf(float(map.world_radius) - radius) > 0.01 or absf(map.size.x - map.size.y) > 0.01:
+		_fail("Minimap and world circle do not match")
+		return
+	var edge_x: Vector2 = map.world_to_map(Vector2(radius, 0))
+	var edge_z: Vector2 = map.world_to_map(Vector2(0, radius))
+	if absf(edge_x.distance_to(mapped_center) - edge_z.distance_to(mapped_center)) > 0.01:
+		_fail("Minimap circle uses inconsistent scales")
+		return
+	if environments[0].environment.background_mode != Environment.BG_SKY or not FileAccess.file_exists("res://game/world/night_sky.gdshader"):
+		_fail("Moonlit sky missing")
+		return
+	print("CONTENT_SMOKE_OK cameras=%d circular_world=true nature_removed=true player_moved=true player_jumped=true" % cameras.size())
 	game.queue_free()
 	await process_frame
 	quit(0)

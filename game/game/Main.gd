@@ -71,7 +71,7 @@ func _build_hud() -> void:
 		var minimap := Control.new()
 		minimap.set_script(load("res://game/world/MiniMap.gd"))
 		minimap.set("player", _diorama.get("player"))
-		minimap.set("world_size", WORLD_SCRIPT.GROUND_SIZE)
+		minimap.set("world_radius", WORLD_SCRIPT.WORLD_RADIUS)
 		minimap.set("path_points", WORLD_SCRIPT.PATH)
 		root.add_child(minimap)
 	else:

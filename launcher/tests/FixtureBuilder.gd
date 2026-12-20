@@ -39,6 +39,7 @@ const PACK_FILES := {
 			"game/world/Diorama.tscn",
 			"game/world/Diorama.gd",
 			"game/world/MiniMap.gd",
+			"game/world/night_sky.gdshader",
 			"game/world/DioramaCamera.gd",
 			"game/world/WorldArt.gd",
 			"game/world/tiltshift.gdshader",

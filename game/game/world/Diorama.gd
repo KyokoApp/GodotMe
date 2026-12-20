@@ -9,6 +9,7 @@ const PlayerController = preload("res://game/characters/Player.gd")
 const AREA_NAME := "Lembah Senja"
 const AREA_SUBTITLE := "Jalan di bawah cahaya bulan"
 const GROUND_SIZE := Vector2(44.0, 36.0) * 4.47213595 # 20x the original area
+const WORLD_RADIUS := GROUND_SIZE.y * 0.5 - 0.8
 const PATH_WIDTH := 2.0
 # The approach runs from the south of the map to the cottage clearing.
 const PATH := [Vector2(10, 17), Vector2(7, 12), Vector2(3, 8),
@@ -38,17 +39,21 @@ func _exit_tree() -> void:
 
 func _build_environment() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.62, 0.68, 0.74)
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = load(WORLD_DIR + "night_sky.gdshader")
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.61, 0.69, 0.72)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.48, 0.58, 0.76)
+	env.ambient_light_energy = 0.34
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.15
+	env.tonemap_exposure = 0.88
 	env.tonemap_white = 6.0
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.30, 0.35, 0.40)
-	env.fog_light_energy = 1.0
+	env.fog_light_color = Color(0.13, 0.18, 0.27)
+	env.fog_light_energy = 0.85
 	env.fog_density = 0.035
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
@@ -63,7 +68,7 @@ func _build_environment() -> void:
 	moon.name = "Moonlight"
 	moon.rotation_degrees = Vector3(-49, 34, 0)
 	moon.light_color = Color(0.76, 0.84, 1.0)
-	moon.light_energy = 0.95
+	moon.light_energy = 0.8
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	moon.directional_shadow_max_distance = 70.0
@@ -230,6 +235,6 @@ func _add_multimesh(parent: Node3D, kind: String, variant: int, transforms: Arra
 func _build_player() -> void:
 	player = PlayerController.new()
 	player.name = "Player"
-	player.world_half_size = GROUND_SIZE * 0.5
+	player.world_radius = WORLD_RADIUS
 	player.position = Vector3(4.0, 0.05, 8.0)
 	add_child(player)
