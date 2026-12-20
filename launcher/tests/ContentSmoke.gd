@@ -51,6 +51,18 @@ func _run() -> void:
 	if visuals.is_empty() or visuals[0].find_children("*", "MeshInstance3D", true, false).is_empty():
 		_fail("3D character did not load")
 		return
+	var animators := visuals[0].find_children("*", "AnimationPlayer", true, false)
+	var skeletons := visuals[0].find_children("*", "Skeleton3D", true, false)
+	if animators.is_empty() or skeletons.is_empty():
+		_fail("Character rig/animator missing")
+		return
+	var animator := animators[0] as AnimationPlayer
+	if not animator.has_animation("Idle") or not animator.has_animation("Running_A"):
+		_fail("Missing locomotion clips; found %s" % str(animator.get_animation_list()))
+		return
+	if animator.current_animation != "Idle" or not animator.is_playing():
+		_fail("Idle not playing; current=%s active=%s playing=%s" % [animator.current_animation, player.get("_active_animation"), animator.is_playing()])
+		return
 	# Send real multitouch events through the viewport, not only direct calls.
 	var view_size := root.get_visible_rect().size
 	var down := InputEventScreenTouch.new()
@@ -78,8 +90,25 @@ func _run() -> void:
 		await physics_frame
 	var start: Vector3 = player.global_position
 	player.set_move_input(Vector2(0, -1))
-	for i in range(30):
+	for i in range(15):
 		await physics_frame
+	if animator.current_animation != "Running_A" or not animator.is_playing():
+		_fail("Run not playing; current=%s active=%s playing=%s" % [animator.current_animation, player.get("_active_animation"), animator.is_playing()])
+		return
+	var skeleton := skeletons[0] as Skeleton3D
+	var bones_before: Array[Quaternion] = []
+	for bone in range(skeleton.get_bone_count()):
+		bones_before.append(skeleton.get_bone_pose_rotation(bone))
+	for i in range(15):
+		await physics_frame
+	var bone_changed := false
+	for bone in range(skeleton.get_bone_count()):
+		if absf(bones_before[bone].dot(skeleton.get_bone_pose_rotation(bone))) < 0.99999:
+			bone_changed = true
+			break
+	if not bone_changed:
+		_fail("Run clip plays but skeleton pose does not change")
+		return
 	player.set_move_input(Vector2.ZERO)
 	if player.global_position.distance_to(start) < 0.2:
 		_fail("Player did not move")
