@@ -44,7 +44,7 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
           python3 -m pip install --quiet Pillow
           mkdir -p /tmp/world-shot
-          xvfb-run -a godot --path game --rendering-method gl_compatibility -- --capture=/tmp/world-shot > /tmp/render.log 2>&1
+          xvfb-run -a godot --path game --rendering-method gl_compatibility -- --capture=/tmp/world-shot --capture-bow > /tmp/render.log 2>&1
           python3 - <<'PY'
           import base64, io
           from PIL import Image

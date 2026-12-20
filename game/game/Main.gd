@@ -204,8 +204,13 @@ func _maybe_capture_or_quit() -> void:
 				var b := String(arg2)
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
-			# let the curtain finish and one bloom frame settle
-			await get_tree().create_timer(1.8).timeout
+			# Optional deterministic action for CI screenshot review only.
+			if "--capture-bow" in OS.get_cmdline_user_args() and _diorama != null:
+				await get_tree().create_timer(1.4).timeout
+				_diorama.get("player").request_shot()
+				await get_tree().create_timer(0.35).timeout
+			else:
+				await get_tree().create_timer(1.8).timeout
 			await RenderingServer.frame_post_draw
 			DirAccess.make_dir_recursive_absolute(dir)
 			var img := get_viewport().get_texture().get_image()
