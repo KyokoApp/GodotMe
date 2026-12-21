@@ -25,3 +25,18 @@ berformat proyek Effekseer (.efkproj). Agar bisa diputar di Godot:
 - Plugin MIT; aset Demo di dalam zip ada yang CC-BY, cek sebelum dipakai.
 - Jangan ganti efek asli dengan tekstur/efek buatan; yang diminta
   pemilik adalah skill asli dari paket Drive.
+
+## Status integrasi di branch ini
+
+- Addon resmi 1.80.7 tersedia di proyek game dan launcher; binary yang
+  disimpan hanya Linux x86_64 (pemeriksaan CI) dan Android arm64 (APK).
+  Keduanya memakai Godot 4.7.2; versi minimal binary disetel 4.6.
+- Proyek asli MagicCold, MagicThunder, dan MagicWater beserta tekstur yang
+  ditemukan disimpan di `assets_src/effekseer/`; file `.efkefc` di folder
+  `game/game/characters/vfx/effekseer/` diekspor dengan editor 1.80.8.
+- Paket Drive tidak berisi `Sound/effects_35.wav` dan `Sound/effects_36.wav`,
+  yang dirujuk MagicWater. Jangan mengklaim audio asli sudah tersedia.
+- Integrasi belum selesai: plugin editor belum diaktifkan, resource belum
+  dikemas ke PCK, pilihan skill dan emitter belum dihubungkan, dan APK launcher
+  lama tidak mengandung ekstensi native. Jangan rilis atau menganggap efek
+  dapat dimainkan sebelum tahap-tahap itu diuji, termasuk ekspor APK baru.
