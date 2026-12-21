@@ -246,22 +246,40 @@ func select_skill(index: int) -> void:
 		selected_skill = index
 		skill_menu_open = false
 
-# One central skill button opens a list; list rows share coordinates with HUD.
+# Positions follow the mobile action cluster shown in the WuWa and Genshin
+# gameplay references. These shared helpers keep artwork and touch targets aligned.
+func hud_scale(viewport_size: Vector2) -> float:
+	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
+
+func attack_button_center(viewport_size: Vector2) -> Vector2:
+	var scale := hud_scale(viewport_size)
+	return viewport_size - Vector2(215.0, 145.0) * scale
+
+func jump_button_center(viewport_size: Vector2) -> Vector2:
+	var scale := hud_scale(viewport_size)
+	return viewport_size - Vector2(115.0, 245.0) * scale
+
 func skill_button_rect(viewport_size: Vector2) -> Rect2:
-	return Rect2(Vector2(viewport_size.x * 0.5 - 30.0, viewport_size.y - 82.0), Vector2(60, 60))
+	var scale := hud_scale(viewport_size)
+	var center := viewport_size - Vector2(330.0, 190.0) * scale
+	return Rect2(center - Vector2.ONE * 38.0 * scale, Vector2.ONE * 76.0 * scale)
 
 func skill_menu_rect(viewport_size: Vector2) -> Rect2:
-	var width := minf(320.0, viewport_size.x - 24.0)
-	var height := 44.0 + SKILL_NAMES.size() * skill_row_height(viewport_size) + 10.0
-	return Rect2(Vector2((viewport_size.x - width) * 0.5, viewport_size.y - 95.0 - height), Vector2(width, height))
+	var scale := hud_scale(viewport_size)
+	var width := minf(320.0 * scale, viewport_size.x - 24.0)
+	var height := 44.0 * scale + SKILL_NAMES.size() * skill_row_height(viewport_size) + 10.0 * scale
+	var anchor := skill_button_rect(viewport_size)
+	var left := clampf(anchor.get_center().x - width * 0.5, 12.0, viewport_size.x - width - 12.0)
+	return Rect2(Vector2(left, maxf(12.0, anchor.position.y - 12.0 * scale - height)), Vector2(width, height))
 
 func skill_row_height(viewport_size: Vector2) -> float:
-	return minf(54.0, maxf(28.0, (viewport_size.y - 155.0) / SKILL_NAMES.size()))
+	return 54.0 * hud_scale(viewport_size)
 
 func skill_option_rect(viewport_size: Vector2, index: int) -> Rect2:
 	var panel := skill_menu_rect(viewport_size)
+	var scale := hud_scale(viewport_size)
 	var row_height := skill_row_height(viewport_size)
-	return Rect2(panel.position + Vector2(10, 44 + index * row_height), Vector2(panel.size.x - 20, row_height - 4))
+	return Rect2(panel.position + Vector2(10, 44) * scale + Vector2(0, index * row_height), Vector2(panel.size.x - 20 * scale, row_height - 4 * scale))
 
 func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
 	if skill_button_rect(viewport_size).has_point(point):
@@ -375,10 +393,12 @@ func _input(event: InputEvent) -> void:
 				stick_touch = touch.index
 				stick_center = touch.position
 				stick_knob = touch.position
-			elif touch.position.distance_to(Vector2(viewport_size.x - 195, viewport_size.y - 185)) <= 48:
+			elif touch.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
 				request_shot()
-			elif touch.position.x > viewport_size.x * 0.82 and touch.position.y > viewport_size.y * 0.72:
+				get_viewport().set_input_as_handled()
+			elif touch.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
 				request_jump()
+				get_viewport().set_input_as_handled()
 			elif touch.position.x >= viewport_size.x * 0.46 and touch.position.y > 85 and look_touch == -1:
 				look_touch = touch.index
 		else:
@@ -411,6 +431,14 @@ func _input(event: InputEvent) -> void:
 		if button.button_index == MOUSE_BUTTON_LEFT:
 			if button.pressed and _handle_skill_pointer(button.position, viewport_size):
 				_mouse_looking = false
+				get_viewport().set_input_as_handled()
+				return
+			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
+				request_shot()
+				get_viewport().set_input_as_handled()
+				return
+			if button.pressed and button.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
+				request_jump()
 				get_viewport().set_input_as_handled()
 				return
 			_mouse_looking = button.pressed and not skill_menu_open and button.position.x > viewport_size.x * 0.46

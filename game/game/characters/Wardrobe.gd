@@ -4,7 +4,7 @@ extends Control
 
 class PersonIcon extends Control:
 	func _draw() -> void:
-		var ink := Color(0.96, 0.89, 0.72)
+		var ink := Color(0.94, 0.97, 0.98)
 		draw_circle(Vector2(25, 16), 6.0, ink)
 		draw_arc(Vector2(25, 38), 12, PI, TAU, 24, ink, 3.0, true)
 
@@ -92,7 +92,7 @@ func _style_button(button: Button) -> void:
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.08, 0.11, 0.18, 0.86) if state != "hover" else Color(0.20, 0.24, 0.31, 0.95)
-		style.border_color = Color(0.76, 0.65, 0.43, 0.9)
+		style.border_color = Color(0.88, 0.93, 0.95, 0.6) if button == _button else Color(0.76, 0.65, 0.43, 0.9)
 		style.set_border_width_all(1)
 		style.set_corner_radius_all(18 if button == _button else 8)
 		button.add_theme_stylebox_override(state, style)

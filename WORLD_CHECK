@@ -111,3 +111,5 @@
 # Verify editor import and later original effect frames.
 
 # Disable unstable editor importer while retaining runtime extension.
+
+# Test reference-informed touch HUD and screenshot.

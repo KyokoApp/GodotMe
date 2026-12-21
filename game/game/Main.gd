@@ -100,14 +100,18 @@ func _build_hud() -> void:
 
 	# --- back to the launcher, top right
 	var back := Button.new()
-	back.text = "  Peluncur"
-	back.theme = _theme()
-	back.add_theme_stylebox_override("normal", _nine(PARCH, 20, 22, 12))
-	back.add_theme_stylebox_override("hover", _nine(PARCH, 20, 22, 12))
-	back.add_theme_stylebox_override("pressed", _nine(PARCH, 20, 22, 12))
-	back.add_theme_font_override("font", _font_title)
-	back.add_theme_font_size_override("font_size", 18)
-	back.add_theme_color_override("font_color", INK)
+	back.text = "Peluncur"
+	var back_style := StyleBoxFlat.new()
+	back_style.bg_color = Color(0.04, 0.06, 0.08, 0.60)
+	back_style.border_color = Color(0.88, 0.93, 0.95, 0.50)
+	back_style.set_border_width_all(1)
+	back_style.set_corner_radius_all(22)
+	back.add_theme_stylebox_override("normal", back_style)
+	back.add_theme_stylebox_override("hover", back_style)
+	back.add_theme_stylebox_override("pressed", back_style)
+	back.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	back.add_theme_font_size_override("font_size", 16)
+	back.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 	back.custom_minimum_size = Vector2(150, 46)
 	back.anchor_left = 1.0
 	back.anchor_right = 1.0

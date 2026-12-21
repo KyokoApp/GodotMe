@@ -102,3 +102,7 @@ scene was adapted to the game's projectile, scaled, and limited to 16 sparks.
 
 - EffekseerForGodot4 1.80.7 oleh Effekseer Project, MIT: https://github.com/effekseer/EffekseerForGodot4
 - Efek MagicCold, MagicThunder dan MagicWater karya kontributor sampel Effekseer, CC0; lisensi terlampir di `game/game/characters/vfx/effekseer/LICENSE.txt`.
+
+## Ikon antarmuka
+
+- Lucide Icons and Contributors, lisensi ISC, `swords`, `arrow-up`, dan `sparkles` (dirasterisasi dari SVG): https://github.com/lucide-icons/lucide. Lisensi lengkap: `game/game/characters/ui/LICENSE-Lucide.txt`.

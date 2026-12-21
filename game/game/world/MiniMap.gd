@@ -21,16 +21,15 @@ func world_to_map(point: Vector2) -> Vector2:
 func _draw() -> void:
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.5
-	# Dark moonlit slate and antique-gold rings echo the parchment launcher UI.
-	draw_circle(center + Vector2(0, 3), radius, Color(0.02, 0.03, 0.07, 0.5), true, -1.0, true)
-	draw_circle(center, radius - 2, Color(0.10, 0.13, 0.21, 0.96), true, -1.0, true)
-	draw_circle(center, radius - 9, Color(0.20, 0.25, 0.35, 0.98), true, -1.0, true)
-	draw_arc(center, radius - 3, 0, TAU, 96, Color(0.88, 0.76, 0.51), 3.0, true)
-	draw_arc(center, radius - 9, 0, TAU, 96, Color(0.63, 0.56, 0.43), 1.0, true)
-	# Small north tick, no title overlay.
-	draw_line(center + Vector2(0, -radius + 4), center + Vector2(0, -radius + 13), Color(1.0, 0.88, 0.63), 2.0, true)
+	# Subdued circular navigation disc and compass, as in the mobile references.
+	draw_circle(center + Vector2(0, 2), radius, Color(0.01, 0.02, 0.03, 0.28), true, -1.0, true)
+	draw_circle(center, radius - 3, Color(0.10, 0.15, 0.18, 0.78), true, -1.0, true)
+	draw_circle(center, radius - 10, Color(0.25, 0.31, 0.33, 0.52), true, -1.0, true)
+	draw_arc(center, radius - 3, 0, TAU, 96, Color(0.90, 0.94, 0.95, 0.70), 2.0, true)
+	draw_arc(center, radius - 8, 0, TAU, 96, Color(0.90, 0.94, 0.95, 0.22), 1.0, true)
+	draw_line(center + Vector2(0, -radius + 5), center + Vector2(0, -radius + 16), Color(0.96, 0.98, 1.0, 0.9), 2.0, true)
 	for i in range(path_points.size() - 1):
-		draw_line(world_to_map(path_points[i]), world_to_map(path_points[i + 1]), Color(0.68, 0.64, 0.56, 0.65), 2.0, true)
+		draw_line(world_to_map(path_points[i]), world_to_map(path_points[i + 1]), Color(0.72, 0.77, 0.78, 0.6), 2.0, true)
 	if is_instance_valid(player):
 		var marker := world_to_map(Vector2(player.global_position.x, player.global_position.z))
 		var visual := player.get_node_or_null("CharacterVisual") as Node3D
@@ -40,4 +39,4 @@ func _draw() -> void:
 			forward = Vector2(dir.x, dir.z).normalized()
 		var side := Vector2(-forward.y, forward.x)
 		draw_circle(marker, 7.0, Color(0.05, 0.07, 0.12, 0.85), true, -1.0, true)
-		draw_colored_polygon(PackedVector2Array([marker + forward * 7, marker - forward * 4 + side * 4, marker - forward * 4 - side * 4]), Color(1.0, 0.90, 0.68))
+		draw_colored_polygon(PackedVector2Array([marker + forward * 7, marker - forward * 4 + side * 4, marker - forward * 4 - side * 4]), Color(0.97, 0.97, 0.87))

@@ -159,8 +159,21 @@ func _run() -> void:
 	if facing.dot(travelled) < 0.8:
 		_fail("Character is facing away from its movement direction")
 		return
+	# Artwork and hit targets share geometry at both standard and small sizes.
+	for screen in [Vector2(1280, 720), Vector2(640, 360)]:
+		var attack: Vector2 = player.attack_button_center(screen)
+		var jump: Vector2 = player.jump_button_center(screen)
+		var skill: Rect2 = player.skill_button_rect(screen)
+		var scale: float = player.hud_scale(screen)
+		if attack.distance_to(jump) <= 108.0 * scale or skill.has_point(attack) or not Rect2(Vector2.ZERO, screen).encloses(player.skill_menu_rect(screen)):
+			_fail("HUD controls overlap or leave viewport at %s" % screen)
+			return
 	var before_jump: float = player.global_position.y
-	player.request_jump()
+	var jump_tap := InputEventScreenTouch.new()
+	jump_tap.index = 8
+	jump_tap.position = player.jump_button_center(view_size)
+	jump_tap.pressed = true
+	root.push_input(jump_tap, true)
 	for i in range(12):
 		await physics_frame
 	if player.global_position.y < before_jump + 0.05:
@@ -271,7 +284,7 @@ func _run() -> void:
 	# Fire via the mobile button, checking casting animation and VFX lifecycle.
 	var fire := InputEventScreenTouch.new()
 	fire.index = 9
-	fire.position = Vector2(view_size.x - 195, view_size.y - 185)
+	fire.position = player.attack_button_center(view_size)
 	fire.pressed = true
 	root.push_input(fire, true)
 	for i in range(8):
