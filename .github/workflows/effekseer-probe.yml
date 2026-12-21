@@ -35,7 +35,7 @@ jobs:
           cp assets_src/effekseer/LICENSE.txt game/game/characters/vfx/effekseer/LICENSE.txt
           for n in MagicCold MagicThunder MagicWater; do
             set +e
-            xvfb-run -a "$editor" -cui -in "$PWD/assets_src/effekseer/$n.efkproj" -e "$PWD/game/game/characters/vfx/effekseer/$n.efkefc" > /tmp/effekseer-convert.log 2>&1
+            xvfb-run -a "$editor" -cui -in "$PWD/assets_src/effekseer/$n.efkproj" -o "$PWD/game/game/characters/vfx/effekseer/$n.efkefc" > /tmp/effekseer-convert.log 2>&1
             code=$?
             set -e
             if [ "$code" != 0 ]; then
