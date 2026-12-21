@@ -63,3 +63,4 @@
 # 0.5.16: dragon follows player orientation; player-centered aiming
 # 0.5.17: preparatory humanoid bone map only; bow gameplay not yet available
 # 0.5.18: selectable Binbun fire projectile, alongside existing dragon fire
+# 0.5.19: replace dragon with spinning shoulder cube
