@@ -24,6 +24,8 @@ jobs:
           src=/tmp/plugin/EffekseerForGodot4-180_7/addons/effekseer
           editor=/tmp/editor/Effekseer1.80.8Linux/Tool/Effekseer
           chmod +x "$editor" /tmp/editor/Effekseer1.80.8Linux/Tool/bin/Effekseer
+          echo "::warning::LIBS $(find /tmp/editor -iname '*Viewer*' | tr '\n' ' ')"
+          echo "::warning::MISSING $(find /tmp/editor -name '*Viewer*.so' -exec ldd {} \; | grep 'not found' | tr '\n' ' ' || true)"
           mkdir -p game/game/characters/vfx/effekseer
           cp -r assets_src/effekseer/Texture game/game/characters/vfx/effekseer/
           cp assets_src/effekseer/LICENSE.txt game/game/characters/vfx/effekseer/LICENSE.txt
@@ -33,7 +35,7 @@ jobs:
             code=$?
             set -e
             if [ "$code" != 0 ]; then
-              echo "::error::$(tail -c 1800 /tmp/effekseer-convert.log | tr '\n' ' ')"
+              echo "::error::$(head -c 1700 /tmp/effekseer-convert.log | tr '\n' ' ')"
               exit "$code"
             fi
             test -s "game/game/characters/vfx/effekseer/$n.efkefc"
