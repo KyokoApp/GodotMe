@@ -291,7 +291,7 @@ func _run() -> void:
 		_fail("Cube fireball visual missing")
 		return
 	var launched := root.find_children("MagicProjectile", "Node3D", true, false)
-	if launched.is_empty() or launched.back().global_position.distance_to(pet.muzzle_position()) > 1.8:
+	if launched.is_empty() or launched.back().global_position.distance_to(pet.muzzle_position()) > 3.0:
 		_fail("Fireball did not originate near cube")
 		return
 	var camera_aim := Vector3.FORWARD
@@ -501,6 +501,11 @@ func _run() -> void:
 		_fail("Flame did not start small: %f" % start_flame_size)
 		return
 	var initial_y: float = free_ball.velocity.y
+	# Horizontal firing retains the same vertical arc and lifetime; doubling
+	# horizontal velocity therefore doubles unobstructed horizontal range.
+	if absf(free_ball.velocity.x - 24.0) > 0.01 or absf(initial_y - 0.7) > 0.01:
+		_fail("Projectile speed or vertical arc changed unexpectedly")
+		return
 	for i in range(6):
 		await physics_frame
 	await process_frame
@@ -510,7 +515,7 @@ func _run() -> void:
 		return
 	for i in range(9):
 		await physics_frame
-	if free_ball.velocity.y >= initial_y - 0.3 or free_ball.global_position.x < 2.5:
+	if free_ball.velocity.y >= initial_y - 0.3 or free_ball.global_position.x < 5.0:
 		_fail("Fireball did not advance with gravity")
 		return
 	var plume = free_ball.find_child("FireCore", true, false) as MeshInstance3D

@@ -5,7 +5,7 @@ extends Node3D
 
 signal hit(collider: Object, point: Vector3, normal: Vector3)
 
-const SPEED := 12.0
+const SPEED := 24.0 # Twice the horizontal reach at the same gravity and flight time.
 const GRAVITY := 9.8
 const LIFETIME := 2.0
 const DAMAGE := 10.0 # Prototype value; not balanced against enemies yet.
