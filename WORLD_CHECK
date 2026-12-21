@@ -69,3 +69,5 @@
 # Dragon keeps flying while muzzle flame grows smoothly.
 
 # Dragon follows player rotation and player-centered aim.
+
+# Validate supplied bow target BoneMap on all three player rigs.

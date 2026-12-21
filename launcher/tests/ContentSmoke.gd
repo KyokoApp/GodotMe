@@ -69,6 +69,16 @@ func _run() -> void:
 		_fail("Character rig/animator missing")
 		return
 	var animator := animators[0] as AnimationPlayer
+	# Validate the requested humanoid map against the actual source rig.
+	var bow_map_script = load("res://game/characters/BowBoneMap.gd")
+	if bow_map_script == null:
+		_fail("Bow target bone map missing from mounted pack")
+		return
+	var bow_target_map: BoneMap = bow_map_script.make_target_map()
+	var source_bow_rig: Skeleton3D = skeletons[0]
+	if bow_target_map.get_skeleton_bone_name("Hips") != &"pelvis" or bow_target_map.get_skeleton_bone_name("LeftHand") != &"hand_l" or not bow_map_script.missing_bones(source_bow_rig).is_empty():
+		_fail("Bow humanoid map does not match mannequin rig: %s" % bow_map_script.missing_bones(source_bow_rig))
+		return
 	if not animator.has_animation("Idle_Loop") or not animator.has_animation("Jog_Fwd_Loop") or not animator.has_animation("Jump_Start") or not animator.has_animation("Jump_Land"):
 		_fail("Missing locomotion clips; found %s" % str(animator.get_animation_list()))
 		return
@@ -570,6 +580,9 @@ func _run() -> void:
 		menu._select_skin(skin)
 		await process_frame
 		await process_frame
+		if not bow_map_script.missing_bones(player.get("_skin_skeleton")).is_empty():
+			_fail("Bow humanoid map does not match %s rig: %s" % [skin, bow_map_script.missing_bones(player.get("_skin_skeleton"))])
+			return
 		if player.selected_skin != skin or player.get("_skin_bones").size() < 60:
 			_fail("Failed to load or map skin: " + skin)
 			return
