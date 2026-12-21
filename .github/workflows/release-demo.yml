@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.24
-      VERSION: 0.5.24
+      TAG: demo-v0.5.25
+      VERSION: 0.5.25
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -47,44 +47,11 @@ jobs:
             echo 'Content smoke test logged an error; refusing to publish.' >&2
             exit 1
           fi
-      - name: Install Android export templates
+      - name: Retain existing compatible launcher APK
         run: |
           set -euo pipefail
-          curl -fLsS --retry 3 -o /tmp/templates.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
-          unzip -q /tmp/templates.zip -d /tmp/templates
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
-          cp -r /tmp/templates/templates/* "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Build separate Android launcher with Effekseer
-        run: |
-          set -euo pipefail
-          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /tmp/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
-          mkdir -p "$HOME/.config/godot" /tmp/release
-          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<EOF
-          [gd_resource type="EditorSettings" format=3]
-          [resource]
-          export/android/android_sdk_path = "$SDK"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "/tmp/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/debug.keystore
-          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
-          timeout 240 godot --headless --path launcher --export-release "Android" /tmp/release/re-traveller-effekseer.apk
-          python3 - <<'PY'
-          import zipfile
-          path = '/tmp/release/re-traveller-effekseer.apk'
-          with zipfile.ZipFile(path) as z:
-              names = z.namelist()
-              assert any('arm64-v8a' in n and 'effekseer' in n and n.endswith('.so') for n in names), 'Effekseer native Android library missing from APK'
-              print('Verified Effekseer Android library in APK')
-          PY
+          mkdir -p /tmp/release
+          gh release download demo-v0.5.24 --repo "$GITHUB_REPOSITORY" --pattern re-traveller-effekseer.apk --dir /tmp/release
       - name: Prepare verified update
         run: |
           set -euo pipefail
@@ -95,7 +62,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Skill asli MagicCold, MagicThunder, dan MagicWater tersedia melalui launcher Effekseer baru.']
+          manifest['changelog'] = ['Redesain HUD mobile mengacu pada referensi gameplay Genshin Impact dan Wuthering Waves.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -115,7 +82,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.24" --notes "Tiga skill asli Effekseer ditambahkan. Install APK Re - Traveller Effekseer baru; aplikasi launcher lama tetap terpisah. Suara asli MagicWater tidak tersedia di paket. Efek belum diuji di perangkat Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.25" --notes "HUD mobile ditata ulang berdasarkan referensi gameplay Genshin Impact dan Wuthering Waves. Gunakan launcher Effekseer yang sama dan unduh pembaruan game. Belum diuji di perangkat Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
