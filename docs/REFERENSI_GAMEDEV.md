@@ -101,3 +101,11 @@ membuat ekor tampak pendek. Flipbook api Brackeys/Thomas Iché berlisensi CC0, s
 [Kenney Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) juga CC0 dan
 merupakan kandidat audio, belum diuji dengar atau diintegrasikan. Tidak ada
 plugin yang dipasang.
+
+### Animasi sihir tangan ke depan
+
+`Spell_Simple_Enter` dari UAL menggantikan `OverhandThrow`: tangan kiri
+terangkat dan menjulur ke depan. Klip berdurasi sekitar 0,53 detik, fireball
+dilepas pada 0,40 detik dari tulang `hand_l`, dan blend keluar 0,12 detik.
+Saat bergerak, animasi sihir diterapkan ke tubuh atas sementara kaki mengikuti
+klip jalan atau lari; ini pendekatan blend, bukan animasi combo khusus.

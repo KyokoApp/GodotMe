@@ -15,11 +15,11 @@ const LEAN_MAX := deg_to_rad(5.0)
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
-# The supplied pack has no clip named Fireball; OverhandThrow has a clear
-# throwing gesture. Release at the hand's forward swing, then blend to idle.
-const FIREBALL_ANIMATION := "OverhandThrow"
-const FIREBALL_DURATION := 1.3333333
-const FIREBALL_RELEASE_TIME := 0.38
+# Spell_Simple_Enter raises the left hand forward; release near full extension.
+# The extra 0.12 seconds allow blending out as the 0.533-second clip ends.
+const FIREBALL_ANIMATION := "Spell_Simple_Enter"
+const FIREBALL_DURATION := 0.6533333
+const FIREBALL_RELEASE_TIME := 0.40
 
 var world_radius := 17.2
 var move_input := Vector2.ZERO
@@ -113,7 +113,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _source_skeleton == null:
 		return
-	# Sample the throw's upper-body tracks on top of the live walk/run pose.
+	# Sample the spell's upper-body tracks on top of the live walk/run pose.
 	# Lower-body tracks remain entirely controlled by the locomotion player.
 	if _moving_throw and _shot_timer > 0.0 and _animation != null:
 		var clip := _animation.get_animation(FIREBALL_ANIMATION)
@@ -130,7 +130,7 @@ func _process(_delta: float) -> void:
 				continue
 			var bone := _source_skeleton.find_bone(bone_name)
 			if bone >= 0:
-				var target := clip.rotation_track_interpolate(track, elapsed)
+				var target := clip.rotation_track_interpolate(track, minf(elapsed, clip.length))
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
 	if _skin_skeleton == null:
 		return
@@ -368,7 +368,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
-# The fireball starts at the animated throwing hand and travels in physics ticks.
+# The fireball starts at the animated casting hand and travels in physics ticks.
 # Targets can opt into damage through Fireball.gd's documented callback.
 func _spawn_spell() -> void:
 	if _release_audio != null and _release_audio.stream != null:
@@ -449,7 +449,7 @@ func on_fireball_ground_hit(point: Vector3) -> void:
 func _fireball_hand_position() -> Vector3:
 	var rig := _skin_skeleton if _skin_skeleton != null else _source_skeleton
 	if rig != null:
-		var hand := rig.find_bone("hand_r")
+		var hand := rig.find_bone("hand_l")
 		if hand >= 0:
 			return rig.global_transform * rig.get_bone_global_pose(hand).origin
 	return global_position + Vector3.UP * 1.3 + _shot_direction * 0.6

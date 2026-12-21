@@ -198,7 +198,7 @@ func _run() -> void:
 	if not root.find_children("MagicCastRing", "MeshInstance3D", true, false).is_empty():
 		_fail("Foot ring should not appear during fireball")
 		return
-	if animator.current_animation != "OverhandThrow":
+	if animator.current_animation != "Spell_Simple_Enter":
 		_fail("Magic cast animation missing: %s" % animator.current_animation)
 		return
 	for i in range(19):
@@ -260,7 +260,13 @@ func _run() -> void:
 			await physics_frame
 		var expected := "Walk_Loop" if amount < 0.55 else "Jog_Fwd_Loop"
 		if animator.current_animation != expected or not player.get("_moving_throw") or player.global_position.distance_to(moving_start) < 0.2:
-			_fail("Moving throw stopped locomotion: %s" % animator.current_animation)
+			_fail("Moving spell stopped locomotion: %s" % animator.current_animation)
+			return
+		await process_frame
+		var casting_hand := skeleton.find_bone("hand_l")
+		var expected_origin := skeleton.global_transform * skeleton.get_bone_global_pose(casting_hand).origin
+		if player._fireball_hand_position().distance_to(expected_origin) > 0.001:
+			_fail("Fireball origin is not the forward casting hand")
 			return
 		for i in range(10):
 			await physics_frame
