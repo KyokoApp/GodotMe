@@ -61,10 +61,10 @@ jobs:
               skill_log = open('/tmp/skill-%d.log' % skill, errors='replace').read()
               if '[GAME] transition capture complete' not in skill_log or 'SCRIPT ERROR' in skill_log:
                   raise SystemExit('Effect visual capture failed: ' + skill_log[-2500:])
-              im = Image.open('/tmp/skill-%d/transition_130.png' % skill).convert('RGB')
-              im.thumbnail((640, 360))
+              im = Image.open('/tmp/skill-%d/transition_%03d.png' % (skill, {2: 170, 3: 142, 4: 142}[skill])).convert('RGB')
+              im.thumbnail((480, 270))
               out = io.BytesIO()
-              im.save(out, 'JPEG', quality=35, optimize=True)
+              im.save(out, 'JPEG', quality=25, optimize=True)
               data = base64.b64encode(out.getvalue()).decode()
               for i in range(0, len(data), 3500):
                   print('::warning::EFK%d_%03d:' % (skill, i // 3500) + data[i:i + 3500])

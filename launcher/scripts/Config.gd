@@ -4,7 +4,7 @@ extends Node
 ## Everything an operator ever needs to edit lives here. The launcher itself is
 ## generic: it knows nothing about the game beyond the manifest contract.
 
-const LAUNCHER_VERSION: int = 2
+const LAUNCHER_VERSION: int = 3
 const GAME_ID: String = "re-traveller"
 
 ## Build stamp, shown in the journal so "which build is installed" is never a
