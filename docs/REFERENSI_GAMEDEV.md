@@ -109,3 +109,16 @@ terangkat dan menjulur ke depan. Klip berdurasi sekitar 0,53 detik, fireball
 dilepas pada 0,40 detik dari tulang `hand_l`, dan blend keluar 0,12 detik.
 Saat bergerak, animasi sihir diterapkan ke tubuh atas sementara kaki mengikuti
 klip jalan atau lari; ini pendekatan blend, bukan animasi combo khusus.
+
+### Riset ulang kobaran dan hentakan
+
+- [PYROLUX Lite](https://github.com/kai777123/godot-4-free-vfx/tree/main/fire)
+  menyediakan shader api dan ledakan 3D berbasis noise, lisensi MIT, dinyatakan
+  mendukung renderer Compatibility. Shader puff dan helper digunakan dengan
+  adapter proyek; bukan seluruh addon. Efek benturan dibuat tanpa shockwave ring.
+- [KanaWorks SAKUGA VFX](https://github.com/kanaworksai-hue/kanaworks-sakuga-vfx)
+  menawarkan sprite anime api, tetapi lisensi asetnya bersyarat (termasuk batas
+  pendapatan dan kredit); hanya referensi, tidak diintegrasikan.
+- Prototipe memakai 12 quad untuk api terbang dan 18 untuk benturan; ini belum
+  merupakan pengukuran performa pada Android. Efek trail shader mengikuti
+  kecepatan saat ini, bukan menyimpan persis seluruh lintasan melengkung.

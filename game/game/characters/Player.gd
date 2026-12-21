@@ -384,51 +384,7 @@ func _spawn_spell() -> void:
 	var fire_effects = load("res://game/characters/FireEffects.gd")
 	if fire_effects != null:
 		fire_effects.add_flames(orb, _shot_direction)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(1.0, 0.88, 0.55)
-	material.emission_enabled = true
-	material.emission = Color(1.0, 0.35, 0.04)
-	material.emission_energy_multiplier = 1.2
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.19
-	sphere.height = 0.38
-	var core := MeshInstance3D.new()
-	core.mesh = sphere
-	core.material_override = material
-	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	orb.add_child(core)
-	var halo_mat := StandardMaterial3D.new()
-	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	halo_mat.albedo_color = Color(1.0, 0.25, 0.03, 0.28)
-	var halo_mesh := SphereMesh.new()
-	halo_mesh.radius = 0.34
-	halo_mesh.height = 0.68
-	var halo := MeshInstance3D.new()
-	halo.mesh = halo_mesh
-	halo.material_override = halo_mat
-	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	orb.add_child(halo)
-	# A small tapered tail conveys travel without GPU particles or extra plugins.
-	var trail_mat := StandardMaterial3D.new()
-	trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	trail_mat.albedo_color = Color(1.0, 0.28, 0.04)
-	var streak_mesh := SphereMesh.new()
-	streak_mesh.radius = 0.10
-	streak_mesh.height = 0.20
-	var streak := MeshInstance3D.new()
-	streak.name = "MagicTrail"
-	streak.mesh = streak_mesh
-	streak.material_override = trail_mat
-	streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	orb.add_child(streak)
-	streak.position = -_shot_direction * 0.48
-	streak.scale = Vector3(1.0, 1.0, 4.4)
-	streak.look_at(streak.global_position + _shot_direction, Vector3.UP)
-	orb.scale = Vector3.ONE * 0.27
-	var size_tween := orb.create_tween()
-	size_tween.tween_property(orb, "scale", Vector3.ONE * 0.60, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+# The visible fireball is the plume attached above; no concentric halo or ring.
 
 # A short, restrained camera impulse only at a nearby actual ground hit.
 func on_fireball_ground_hit(point: Vector3) -> void:

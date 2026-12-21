@@ -2,35 +2,14 @@ extends RefCounted
 ## Small self-contained Compatibility effects. Impact is spawned only after the
 ## projectile's physics sweep actually hits an upward-facing surface.
 
-const FLAME_SHADER := "res://game/characters/fire_flame.gdshader"
 const IMPACT_AUDIO := "res://game/audio/sfx/fire_impact.wav"
 
 static func add_flames(orb: Node3D, _direction: Vector3) -> void:
-	var shader := load("res://game/characters/fire_flipbook.gdshader") as Shader
-	var image := Image.new()
-	var path := "res://game/characters/vfx/fire_flipbook.png"
-	if shader == null or not FileAccess.file_exists(path) or image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
-		push_warning("Fireball flipbook unavailable")
-		return
-	var texture := ImageTexture.create_from_image(image)
-	# Animated head stays on the physics projectile; the tail samples its path.
-	var flame := MeshInstance3D.new()
-	flame.name = "FireCore"
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.78, 0.78)
-	flame.mesh = quad
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	mat.set_shader_parameter("fire_texture", texture)
-	mat.set_shader_parameter("opacity", 0.8)
-	flame.material_override = mat
-	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	orb.add_child(flame)
-	var trail := Node3D.new()
-	trail.set_script(load("res://game/characters/FireTrail.gd"))
-	trail.name = "FireTrail"
-	orb.get_parent().add_child(trail)
-	trail.call("configure", orb, texture, shader)
+	var plume := Node3D.new()
+	plume.name = "FirePlume"
+	plume.set_script(load("res://game/characters/FirePlume.gd"))
+	orb.add_child(plume)
+	plume.call("configure", false, orb)
 
 static func spawn_ground_impact(parent: Node, point: Vector3, normal: Vector3) -> Node3D:
 	var impact := Node3D.new()
@@ -39,64 +18,11 @@ static func spawn_ground_impact(parent: Node, point: Vector3, normal: Vector3) -
 	impact.global_position = point + normal * 0.025
 	impact.scale = Vector3.ONE * 0.68
 
-	var flash := MeshInstance3D.new()
-	flash.name = "ImpactFlash"
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.32
-	sphere.height = 0.64
-	flash.mesh = sphere
-	var flash_mat := StandardMaterial3D.new()
-	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flash_mat.albedo_color = Color(1.0, 0.71, 0.23)
-	flash.material_override = flash_mat
-	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	impact.add_child(flash)
-	flash.position.y = 0.22
-	flash.scale = Vector3.ONE * 0.4
-	var flash_tween := impact.create_tween()
-	flash_tween.tween_property(flash, "scale", Vector3(2.0, 1.0, 2.0), 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	flash_tween.tween_property(flash, "scale", Vector3.ZERO, 0.16)
-
-	# Short upward tongues make the actual impact read as fire rather than a ball.
-	var shader := load(FLAME_SHADER) as Shader
-	if shader != null:
-		for i in range(3):
-			var flame := MeshInstance3D.new()
-			flame.name = "ImpactFlame%d" % i
-			var quad := QuadMesh.new()
-			quad.size = Vector2(0.95, 1.5)
-			flame.mesh = quad
-			var mat := ShaderMaterial.new()
-			mat.shader = shader
-			mat.set_shader_parameter("phase_offset", float(i) * 4.9)
-			mat.set_shader_parameter("opacity", 0.76)
-			flame.material_override = mat
-			flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			impact.add_child(flame)
-			flame.position = Vector3((float(i) - 1.0) * 0.36, 0.57, 0)
-			var fade := impact.create_tween()
-			fade.tween_interval(0.12)
-			fade.tween_property(mat, "shader_parameter/opacity", 0.0, 0.35)
-
-	# Ground-only shock wave; this is never spawned beneath the player on cast.
-	var ring := MeshInstance3D.new()
-	ring.name = "ImpactShockwave"
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.47
-	torus.outer_radius = 0.53
-	torus.rings = 24
-	torus.ring_segments = 6
-	ring.mesh = torus
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mat.albedo_color = Color(1.0, 0.40, 0.07)
-	ring.material_override = ring_mat
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	impact.add_child(ring)
-	ring.scale = Vector3.ONE * 0.2
-	var ring_tween := impact.create_tween()
-	ring_tween.tween_property(ring, "scale", Vector3(3.2, 0.3, 3.2), 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	ring_tween.tween_property(ring, "scale", Vector3.ZERO, 0.12)
+	var plume := Node3D.new()
+	plume.name = "GroundFirePlume"
+	plume.set_script(load("res://game/characters/FirePlume.gd"))
+	impact.add_child(plume)
+	plume.call("configure", true)
 
 	var sparks := _particles("ImpactEmbers", 24, 0.55, Color(1.0, 0.48, 0.06), 0.055)
 	sparks.one_shot = true

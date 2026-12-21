@@ -209,9 +209,6 @@ func _run() -> void:
 	if root.find_children("FireCore", "MeshInstance3D", true, false).is_empty():
 		_fail("Fireball flipbook core missing")
 		return
-	if root.find_children("MagicTrail", "MeshInstance3D", true, false).is_empty():
-		_fail("Projectile trail missing")
-		return
 	for i in range(12):
 		await physics_frame
 	if root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
@@ -293,18 +290,17 @@ func _run() -> void:
 	if free_ball.velocity.y >= initial_y - 0.3 or free_ball.global_position.x < 2.5:
 		_fail("Fireball did not advance with gravity")
 		return
-	var trails := root.find_children("FireTrail", "Node3D", true, false)
-	if trails.is_empty():
-		_fail("Physics-driven trail was not created")
+	var plume = free_ball.find_child("FireCore", true, false) as MeshInstance3D
+	if plume == null or plume.material_override == null:
+		_fail("Flame plume shader missing")
 		return
-	var puffs = trails.back().get_children()
-	if puffs.size() < 2:
-		_fail("Fire trail did not sample the projectile path")
+	await process_frame
+	var material := plume.material_override as ShaderMaterial
+	var trail_velocity: Vector3 = material.get_shader_parameter("em_velocity")
+	if trail_velocity.distance_to(free_ball.velocity) > 0.5:
+		_fail("Flame plume is not following projectile velocity")
 		return
-	for puff in puffs:
-		if (free_ball.global_position - puff.global_position).dot(free_ball.velocity) < 0.0:
-			_fail("Trail puff is ahead of the projectile")
-			return
+
 	free_ball.queue_free()
 	# Strike the actual physics floor and verify impact effects appear only there.
 	var downward = Node3D.new()
@@ -321,6 +317,9 @@ func _run() -> void:
 	var impact = ground_impacts[0]
 	if absf(impact.global_position.y) > 0.2 or impact.find_children("ImpactEmbers", "CPUParticles3D", true, false).is_empty() or impact.find_children("FireImpactAudio", "AudioStreamPlayer3D", true, false).is_empty():
 		_fail("Ground impact effect or audio is missing or misplaced")
+		return
+	if impact.find_child("ImpactFlameBurst", true, false) == null or impact.find_child("ImpactShockwave", true, false) != null:
+		_fail("Ground fire burst missing or an unwanted ring remains")
 		return
 	if impact.find_child("FireImpactAudio", true, false).stream == null:
 		_fail("Ground impact audio missing from PCK")

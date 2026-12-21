@@ -49,3 +49,5 @@
 # Isolate ground impact test from moving-shot effects.
 
 # Forward-hand magic cast with walk/run blending.
+
+# PYROLUX plume and non-ring ground impact capture.

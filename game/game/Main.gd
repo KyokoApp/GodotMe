@@ -204,6 +204,10 @@ func _report_healthy_boot() -> void:
 func _maybe_capture_or_quit() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var a := String(arg)
+		if a.begins_with("--capture-fireimpact="):
+			await _capture_fire_impact(a.substr("--capture-fireimpact=".length()))
+			get_tree().quit()
+			return
 		if a.begins_with("--capture-transition="):
 			await _capture_transition_sequence(a.substr("--capture-transition=".length()))
 			get_tree().quit(0)
@@ -273,6 +277,27 @@ func _capture_transition_sequence(dir: String) -> void:
 			if err != OK:
 				printerr("[GAME] transition capture failed: %d" % err)
 	print("[GAME] transition capture complete")
+
+
+# CI-only: real downward projectile and real ground collision from a side view.
+func _capture_fire_impact(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var player = _diorama.get("player")
+	player.set_skin("mannequin", false)
+	await get_tree().create_timer(1.4).timeout
+	var projectile := Node3D.new()
+	projectile.set_script(load("res://game/characters/Fireball.gd"))
+	projectile.name = "ImpactCaptureProjectile"
+	player.get_parent().add_child(projectile)
+	projectile.global_position = player.global_position + Vector3(1.0, 2.0, -2.0)
+	projectile.call("launch", Vector3.DOWN, player)
+	load("res://game/characters/FireEffects.gd").add_flames(projectile, Vector3.DOWN)
+	for frame in range(65):
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		if frame in [7, 10, 13, 16, 20, 25, 30, 36, 44, 54]:
+			get_viewport().get_texture().get_image().save_png(dir.path_join("impact_%03d.png" % frame))
+	print("[GAME] fire impact capture complete")
 
 
 # ---------------------------------------------------------------- helpers ----

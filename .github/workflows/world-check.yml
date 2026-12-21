@@ -45,6 +45,7 @@ jobs:
           python3 -m pip install --quiet Pillow
           mkdir -p /tmp/world-shot
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/world-shot > /tmp/render.log 2>&1
+          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-fireimpact=/tmp/world-shot > /tmp/impact-render.log 2>&1
           python3 - <<'PY'
           import base64, io, os
           from PIL import Image, ImageDraw
@@ -54,14 +55,21 @@ jobs:
                   print('::warning::RENDER_ERROR:' + line)
           if '[GAME] transition capture complete' not in log:
               raise SystemExit('transition capture failed')
+          impact_log = open('/tmp/impact-render.log', errors='replace').read()
+          for line in impact_log.splitlines():
+              if 'SCRIPT ERROR' in line or 'ERROR:' in line:
+                  print('::warning::IMPACT_RENDER_ERROR:' + line)
+          if '[GAME] fire impact capture complete' not in impact_log:
+              raise SystemExit('impact capture failed')
           # Each cell is a crop around the avatar, with original world camera unchanged.
-          frames = [90,110,114,122,130,138, 146,150,154,158,162,170]
+          frames = [90,110,114,122,130,138, 10,13,16,20,25,30]
           labels = ['cast', '+0.33s', '+0.40s', '+0.53s', '+0.67s', '+0.80s',
-                    '+0.93s', '+1.00s', '+1.07s', '+1.13s', '+1.20s', '+1.33s']
+                    'fall', 'hit', '+0.05s', '+0.12s', '+0.20s', '+0.28s']
           sheet = Image.new('RGB', (960, 360), '#090f1c')
           draw = ImageDraw.Draw(sheet)
           for index, (frame, label) in enumerate(zip(frames, labels)):
-              im = Image.open('/tmp/world-shot/transition_%03d.png' % frame).convert('RGB')
+              prefix = 'transition' if index < 6 else 'impact'
+              im = Image.open('/tmp/world-shot/%s_%03d.png' % (prefix, frame)).convert('RGB')
               w, h = im.size
               # Show a 500 x 500 region containing the character and some ground.
               im = im.crop((w//2-250, h//2-210, w//2+250, h//2+290)).resize((160, 160))

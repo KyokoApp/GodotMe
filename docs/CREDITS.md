@@ -76,3 +76,10 @@ Model `male.glb` dan `female.glb` dari **Universal Base Characters (Standard)** 
   / VFX in Godot](https://github.com/Brackeys/vfx-in-godot), CC0 1.0. Brackeys
   mengkredit flipbook kepada Thomas Iché; paket juga memuat karya Kenney,
   Picster dan CodeManu. Tidak memasang plugin eksternal.
+
+- Shader `game/game/characters/vfx/pyrolux/puff.gdshader` dan
+  `common.gdshaderinc` berasal dari **PYROLUX Lite** karya gennai,
+  [godot-4-free-vfx](https://github.com/kai777123/godot-4-free-vfx/tree/main/fire),
+  MIT License, copyright 2026 gennai. Path include diubah untuk PCK game;
+  lisensi lengkap ada di `game/game/characters/vfx/pyrolux/LICENSE.txt`.
+  `FirePlume.gd` adalah adapter ringkas untuk shader tersebut.
