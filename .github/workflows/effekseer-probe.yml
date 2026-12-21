@@ -15,5 +15,4 @@ jobs:
           set -euo pipefail
           curl -fLsS --retry 3 -o /tmp/plugin.zip https://github.com/effekseer/EffekseerForGodot4/releases/download/1.80.7/EffekseerForGodot4-180_7.zip
           curl -fLsS --retry 3 -o /tmp/editor.zip https://github.com/effekseer/Effekseer/releases/download/1808/Effekseer1.80.8Linux.zip
-          unzip -l /tmp/plugin.zip | grep -E '(addons/effekseer/(bin/(android|linux)/|effekseer.gdextension)|LICENSE)' | head -60 | while IFS= read -r line; do echo "::warning::PLUGIN $line"; done
-          unzip -l /tmp/editor.zip | head -50 | while IFS= read -r line; do echo "::warning::EDITOR $line"; done
+          echo "::warning::EDITOR $(unzip -Z -1 /tmp/editor.zip | grep -E '(^|/)(Effekseer|Effekseer\.exe|Effekseer\.dll|Effekseer\.sh)$' | head -10 | tr '\n' ' ')"
