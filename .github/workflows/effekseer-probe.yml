@@ -1,0 +1,19 @@
+name: Effekseer dependency probe
+on:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: [".github/workflows/effekseer-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download and inspect official releases
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -o /tmp/plugin.zip https://github.com/effekseer/EffekseerForGodot4/releases/download/1.80.7/EffekseerForGodot4-180_7.zip
+          curl -fLsS --retry 3 -o /tmp/editor.zip https://github.com/effekseer/Effekseer/releases/download/1808/Effekseer1.80.8Linux.zip
+          echo 'PLUGIN:'; unzip -l /tmp/plugin.zip | grep -E '(addons/effekseer/(bin/(android|linux)/|effekseer.gdextension)|LICENSE)' | head -60
+          echo 'EDITOR:'; unzip -l /tmp/editor.zip | head -50
