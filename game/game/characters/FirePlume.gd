@@ -4,6 +4,7 @@ extends Node3D
 
 const SHADER_PATH := "res://game/characters/vfx/pyrolux/puff.gdshader"
 var _material: ShaderMaterial
+var _mesh_node: MeshInstance3D
 var _age := 0.0
 var _burst := false
 var _projectile: Node3D
@@ -55,13 +56,14 @@ func configure(burst: bool, projectile: Node3D = null) -> void:
 	for key in params:
 		_material.set_shader_parameter(key, params[key])
 	var mesh_node := MeshInstance3D.new()
+	_mesh_node = mesh_node
 	mesh_node.name = "ImpactFlameBurst" if burst else "FireCore"
 	mesh_node.mesh = _quads(18 if burst else 12)
 	mesh_node.material_override = _material
 	mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The shader places vertices in world coordinates.
 	mesh_node.top_level = true
-	mesh_node.custom_aabb = AABB(Vector3(-1000, -1000, -1000), Vector3(2000, 2000, 2000))
+	mesh_node.custom_aabb = AABB(global_position - Vector3.ONE * 5.0, Vector3.ONE * 10.0)
 	add_child(mesh_node)
 	mesh_node.global_transform = Transform3D.IDENTITY
 	_update_shader()
@@ -76,6 +78,8 @@ func _update_shader() -> void:
 	_material.set_shader_parameter("time", _age)
 	_material.set_shader_parameter("age", _age if _burst else -1.0)
 	_material.set_shader_parameter("em_origin", global_position)
+	if _mesh_node != null:
+		_mesh_node.custom_aabb = AABB(global_position - Vector3.ONE * 5.0, Vector3.ONE * 10.0)
 	if not _burst and is_instance_valid(_projectile):
 		_material.set_shader_parameter("em_velocity", _projectile.get("velocity"))
 

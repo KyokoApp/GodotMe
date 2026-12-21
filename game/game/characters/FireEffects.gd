@@ -35,17 +35,6 @@ static func spawn_ground_impact(parent: Node, point: Vector3, normal: Vector3) -
 	impact.add_child(sparks)
 	sparks.emitting = true
 
-	var smoke := _particles("ImpactSmoke", 10, 0.65, Color(0.25, 0.23, 0.22, 0.45), 0.16)
-	smoke.one_shot = true
-	smoke.explosiveness = 1.0
-	smoke.direction = Vector3.UP
-	smoke.spread = 70.0
-	smoke.initial_velocity_min = 0.5
-	smoke.initial_velocity_max = 2.2
-	smoke.gravity = Vector3(0, 0.7, 0)
-	impact.add_child(smoke)
-	smoke.emitting = true
-
 	var audio := AudioStreamPlayer3D.new()
 	audio.name = "FireImpactAudio"
 	audio.stream = _impact_sound()
@@ -65,6 +54,7 @@ static func _particles(node_name: String, count: int, lifetime: float, color: Co
 	particles.amount = count
 	particles.lifetime = lifetime
 	particles.emitting = false
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0

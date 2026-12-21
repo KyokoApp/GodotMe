@@ -52,3 +52,4 @@
 
 # PYROLUX plume and non-ring ground impact capture.
 # Tune flame color and exposure.
+# Remove duplicate smoke and bound shader culling.
