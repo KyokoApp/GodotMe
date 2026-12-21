@@ -130,3 +130,14 @@ hanya bahu dan lengan dilapis animasi sihir; tidak ada puntiran pinggang
 prosedural. Tembakan mengikuti arah hadap karakter, bukan arah kamera. Saat
 berdiri diam tembakan tetap mengarah ke depan kamera. Ini kompromi sementara
 untuk menghindari putaran tidak wajar, bukan sistem strafing/aim-offset lengkap.
+
+### Peliharaan naga menembak
+
+Sumber model: [Animated Monsters, Quaternius](https://quaternius.com/packs/animatedmonster.html)
+CC0; GLB dari [dragon-skies](https://github.com/prophane/dragon-skies) mengandung
+klip `Dragon_Flying` dan `Dragon_Attack`, serta tulang `Nose`. Naga kecil terbang
+mengikuti pemain, menghadap arah kamera saat menembak, dan proyektil dimulai dari
+hidungnya. Saat naga menyerang, animasi pemain tetap idle atau locomotion; tidak
+ada animasi tangan atau puntiran pinggang untuk menembak. Proyektil tetap memakai
+collision sweep dan callback damage yang ada. Ukuran, offset, cooldown dan timing
+masih prototipe untuk uji pengguna; belum divalidasi di Android nyata.

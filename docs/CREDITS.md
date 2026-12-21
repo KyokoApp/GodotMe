@@ -83,3 +83,12 @@ Model `male.glb` dan `female.glb` dari **Universal Base Characters (Standard)** 
   MIT License, copyright 2026 gennai. Path include diubah untuk PCK game;
   lisensi lengkap ada di `game/game/characters/vfx/pyrolux/LICENSE.txt`.
   `FirePlume.gd` adalah adapter ringkas untuk shader tersebut.
+
+## Peliharaan naga
+
+`game/game/characters/pets/dragon.glb` adalah model dan animasi Dragon dari
+[Animated Monsters oleh Quaternius](https://quaternius.com/packs/animatedmonster.html),
+CC0 1.0. GLB diperoleh dari [dragon-skies](https://github.com/prophane/dragon-skies/blob/main/assets/dragon.glb);
+salinan lisensi paket ada di `game/game/characters/pets/LICENSE_Quaternius.txt`.
+Model dan animasi `Dragon_Flying` / `Dragon_Attack` merupakan aset asli, bukan
+model atau animasi naga buatan proyek ini.

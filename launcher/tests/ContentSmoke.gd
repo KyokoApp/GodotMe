@@ -187,6 +187,26 @@ func _run() -> void:
 	if charge_audio == null or release_audio == null or charge_audio.stream == null or release_audio.stream == null:
 		_fail("Magic audio streams missing from mounted packages")
 		return
+	# The packaged dragon must be a real flying rig, not a static placeholder.
+	var pet = player.get_node_or_null("DragonPet")
+	if pet == null or not pet.get("ready_model"):
+		_fail("Flying dragon companion did not load from the mounted pack")
+		return
+	var pet_animator: AnimationPlayer = pet.get("animator")
+	var pet_rig: Skeleton3D = pet.get("skeleton")
+	if pet_animator.current_animation != "Dragon_Flying":
+		_fail("Dragon flying animation not playing")
+		return
+	var wing := pet_rig.find_bone("Wing1.L")
+	if wing < 0:
+		_fail("Dragon wing bone missing")
+		return
+	var wing_pose := pet_rig.get_bone_pose_rotation(wing)
+	for i in range(16):
+		await physics_frame
+	if absf(wing_pose.dot(pet_rig.get_bone_pose_rotation(wing))) > 0.99999:
+		_fail("Dragon wing did not animate")
+		return
 	# Fire via the mobile button, checking casting animation and VFX lifecycle.
 	var fire := InputEventScreenTouch.new()
 	fire.index = 9
@@ -198,8 +218,8 @@ func _run() -> void:
 	if not root.find_children("MagicCastRing", "MeshInstance3D", true, false).is_empty():
 		_fail("Foot ring should not appear during fireball")
 		return
-	if animator.current_animation != "Spell_Simple_Enter":
-		_fail("Magic cast animation missing: %s" % animator.current_animation)
+	if animator.current_animation != "Idle_Loop" or pet_animator.current_animation != "Dragon_Attack":
+		_fail("Player should stay idle while dragon attacks")
 		return
 	for i in range(19):
 		await physics_frame
@@ -207,7 +227,11 @@ func _run() -> void:
 		_fail("Release spark burst missing")
 		return
 	if root.find_children("FireCore", "MeshInstance3D", true, false).is_empty():
-		_fail("Fireball flipbook core missing")
+		_fail("Dragon fireball visual missing")
+		return
+	var launched := root.find_children("MagicProjectile", "Node3D", true, false)
+	if launched.is_empty() or launched.back().global_position.distance_to(pet.muzzle_position()) > 1.8:
+		_fail("Fireball did not originate near dragon's mouth")
 		return
 	for i in range(12):
 		await physics_frame
@@ -216,7 +240,7 @@ func _run() -> void:
 		return
 	for i in range(90):
 		await physics_frame
-	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or not root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop":
+	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or not root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop" or pet_animator.current_animation != "Dragon_Flying":
 		_fail("Magic did not clean up or return to idle")
 		return
 	# Verify the real physics sweep against a temporary damage-capable target.
@@ -245,8 +269,7 @@ func _run() -> void:
 		_fail("Fireball damaged one target more than once")
 		return
 	target.queue_free()
-	# Walking and running shots must retain locomotion and actually move while
-	# the upper-body throw is layered over the lower-body animation.
+	# Player walks or runs normally while the independently animated pet attacks.
 	for amount in [0.4, 1.0]:
 		player.set_move_input(Vector2(0, -amount))
 		for i in range(15):
@@ -256,14 +279,11 @@ func _run() -> void:
 		for i in range(18):
 			await physics_frame
 		var expected := "Walk_Loop" if amount < 0.55 else "Jog_Fwd_Loop"
-		if animator.current_animation != expected or not player.get("_moving_throw") or player.global_position.distance_to(moving_start) < 0.2:
+		if animator.current_animation != expected or pet_animator.current_animation != "Dragon_Attack" or player.global_position.distance_to(moving_start) < 0.2:
 			_fail("Moving spell stopped locomotion: %s" % animator.current_animation)
 			return
-		await process_frame
-		var casting_hand := skeleton.find_bone("hand_l")
-		var expected_origin := skeleton.global_transform * skeleton.get_bone_global_pose(casting_hand).origin
-		if player._fireball_hand_position().distance_to(expected_origin) > 0.001:
-			_fail("Fireball origin is not the forward casting hand")
+		if pet.global_position.distance_to(player.global_position) > 4.0:
+			_fail("Dragon did not follow the moving player")
 			return
 		for i in range(10):
 			await physics_frame
@@ -273,8 +293,7 @@ func _run() -> void:
 		player.set_move_input(Vector2.ZERO)
 		for i in range(65):
 			await physics_frame
-	# The body faces travel, spine remains on the locomotion clip,
-	# and the shot follows the facing direction.
+	# Player body faces travel; the companion independently aims at the camera.
 	for item in [["mannequin", Vector2.LEFT], ["male", Vector2.RIGHT], ["female", Vector2.DOWN]]:
 		if not player.set_skin(item[0], false):
 			_fail("Could not select skin for directional cast test")
@@ -317,8 +336,8 @@ func _run() -> void:
 			return
 		var shot = shots.back()
 		var shot_heading: Vector3 = shot.velocity.normalized()
-		if hips_forward.dot(shot_heading) < 0.95:
-			_fail("Moving shot does not follow the body's forward direction")
+		if shot_heading.dot(Vector3.FORWARD) < 0.95:
+			_fail("Dragon did not shoot toward the camera aim")
 			return
 		player.set_move_input(Vector2.ZERO)
 		for i in range(80):
@@ -440,7 +459,7 @@ func _run() -> void:
 	var menu = menus[0]
 	menu.open_wardrobe()
 	await create_timer(0.8).timeout
-	if not player.wardrobe_open or not menu.get_node("CharacterScreen").visible:
+	if not player.wardrobe_open or pet.visible or not menu.get_node("CharacterScreen").visible:
 		_fail("Wardrobe did not open")
 		return
 	for skin in ["male", "female"]:
@@ -478,7 +497,7 @@ func _run() -> void:
 	menu._select_skin("mannequin")
 	menu.close_wardrobe()
 	await create_timer(0.7).timeout
-	if player.wardrobe_open or not cameras[0].get_node("SpringArm/Camera3D").current:
+	if player.wardrobe_open or not pet.visible or not cameras[0].get_node("SpringArm/Camera3D").current:
 		_fail("Wardrobe did not restore gameplay camera")
 		return
 	# Sample every physics frame of the cast exit on all three appearances.

@@ -15,10 +15,8 @@ const LEAN_MAX := deg_to_rad(5.0)
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
-# Spell_Simple_Enter raises the left hand forward; release near full extension.
-# The extra 0.12 seconds allow blending out as the 0.533-second clip ends.
-const FIREBALL_ANIMATION := "Spell_Simple_Enter"
-const FIREBALL_DURATION := 0.6533333
+# Dragon attack animation lasts 0.875 s; shoot during its forward motion.
+const FIREBALL_DURATION := 0.90
 const FIREBALL_RELEASE_TIME := 0.40
 
 var world_radius := 17.2
@@ -39,7 +37,6 @@ var _was_on_floor := false
 var _landing_time := 0.0
 var _shot_timer := 0.0
 var _spell_fired := false
-var _moving_throw := false
 var _shot_direction := Vector3.FORWARD
 var wardrobe_open := false
 var _source_model: Node3D
@@ -51,6 +48,7 @@ var selected_skin := "mannequin"
 var _charge_audio: AudioStreamPlayer
 var _release_audio: AudioStreamPlayer
 var _impact_shake: Tween
+var _pet: Node3D
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -101,6 +99,11 @@ func _ready() -> void:
 	camera.current = true
 	spring.add_child(camera)
 	_update_camera()
+	_pet = Node3D.new()
+	_pet.name = "DragonPet"
+	_pet.set_script(load("res://game/characters/DragonPet.gd"))
+	add_child(_pet)
+	_pet.call("configure", self)
 	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -6.0)
 	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
 	process_priority = 100
@@ -113,25 +116,6 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _source_skeleton == null:
 		return
-	# Overlay only shoulders and arms; pelvis and spine remain driven by
-	# walk/run, without any procedural twisting.
-	if _moving_throw and _shot_timer > 0.0 and _animation != null:
-		var clip := _animation.get_animation(FIREBALL_ANIMATION)
-		var elapsed := FIREBALL_DURATION - _shot_timer
-		var weight := minf(clampf(elapsed / ANIMATION_BLEND, 0.0, 1.0), clampf(_shot_timer / ANIMATION_BLEND, 0.0, 1.0))
-		for track in range(clip.get_track_count()):
-			if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
-				continue
-			var path := clip.track_get_path(track)
-			if path.get_subname_count() == 0:
-				continue
-			var bone_name := str(path.get_subname(path.get_subname_count() - 1))
-			if not (bone_name.begins_with("clavicle_") or bone_name.begins_with("upperarm_") or bone_name.begins_with("lowerarm_") or bone_name.begins_with("hand_")):
-				continue
-			var bone := _source_skeleton.find_bone(bone_name)
-			if bone >= 0:
-				var target := clip.rotation_track_interpolate(track, minf(elapsed, clip.length))
-				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
 	if _skin_skeleton == null:
 		return
 	for pair in _skin_bones:
@@ -231,12 +215,13 @@ func request_jump() -> void:
 		_jump_requested = true
 
 func request_shot() -> void:
-	if wardrobe_open or _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
+	if wardrobe_open or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
+		return
+	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
+	if not _pet.call("begin_attack", _shot_direction):
 		return
 	_shot_timer = FIREBALL_DURATION
 	_spell_fired = false
-	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
-	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
 
@@ -246,8 +231,6 @@ func _physics_process(delta: float) -> void:
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	var input := requested_input
-	if _shot_timer > 0.0 and requested_input.length() > 0.1:
-		_moving_throw = true
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
@@ -271,17 +254,14 @@ func _physics_process(delta: float) -> void:
 	# While moving, face the actual travel direction rather than the aim ray.
 	# This keeps a forward walk/run cycle aligned with the feet.
 	var facing_direction := direction
-	if facing_direction.length_squared() < 0.01 and _shot_timer > 0.0:
-		facing_direction = _shot_direction if not _moving_throw else horizontal_velocity
 	var turn_delta := 0.0
 	if facing_direction.length_squared() > 0.01:
 		var target_yaw := atan2(facing_direction.x, facing_direction.z)
 		turn_delta = angle_difference(_visual.rotation.y, target_yaw)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, minf(1.0, delta * 12.0))
 	if _shot_timer > 0.0 and not _spell_fired and _shot_timer <= FIREBALL_DURATION - FIREBALL_RELEASE_TIME:
-		if _moving_throw:
-			# No torso twist: the shot goes where the moving body faces.
-			_shot_direction = Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y))
+		if is_instance_valid(_pet):
+			_shot_direction = _pet.call("facing_direction")
 		_spell_fired = true
 		_spawn_spell()
 	var accelerating := direction.length_squared() > 0.01 and horizontal_velocity.length() > old_speed + 0.001
@@ -294,13 +274,8 @@ func _physics_process(delta: float) -> void:
 	if grounded and not _was_on_floor and velocity.y <= 0.0:
 		_landing_time = 0.22
 	_was_on_floor = grounded
-	# Start blending out *before* the non-looping attack ends. If playback
-	# reaches the end first, there is no outgoing animated pose left to blend.
-	if _shot_timer > ANIMATION_BLEND and not _moving_throw:
-		_play_animation(FIREBALL_ANIMATION, false)
-	elif _shot_timer > 0.0 and not _moving_throw:
-		_play_animation("Jog_Fwd_Loop" if requested_input.length() >= 0.55 else ("Walk_Loop" if requested_input.length() > 0.1 else "Idle_Loop"))
-	elif not grounded:
+	# Shooting belongs to the pet; player locomotion stays independent.
+	if not grounded:
 		_landing_time = 0.0
 		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Loop", velocity.y <= 0.0)
 	elif _landing_time > 0.0:
@@ -375,12 +350,12 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
-# The fireball starts at the animated casting hand and travels in physics ticks.
+# The fireball starts at the dragon's animated nose and travels in physics ticks.
 # Targets can opt into damage through Fireball.gd's documented callback.
 func _spawn_spell() -> void:
 	if _release_audio != null and _release_audio.stream != null:
 		_release_audio.play()
-	var origin := _fireball_hand_position() + _shot_direction * 0.18
+	var origin: Vector3 = _pet.call("muzzle_position") + _shot_direction * 0.12
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))
@@ -408,15 +383,6 @@ func on_fireball_ground_hit(point: Vector3) -> void:
 	_impact_shake.tween_property(camera, "v_offset", 0.045, 0.025)
 	_impact_shake.tween_property(camera, "v_offset", -0.025, 0.045)
 	_impact_shake.tween_property(camera, "v_offset", 0.0, 0.07)
-
-func _fireball_hand_position() -> Vector3:
-	var rig := _skin_skeleton if _skin_skeleton != null else _source_skeleton
-	if rig != null:
-		var hand := rig.find_bone("hand_l")
-		if hand >= 0:
-			return rig.global_transform * rig.get_bone_global_pose(hand).origin
-	return global_position + Vector3.UP * 1.3 + _shot_direction * 0.6
-
 
 # Existing release sparks, not an impact effect.
 func _spawn_release_sparks(origin: Vector3) -> void:
