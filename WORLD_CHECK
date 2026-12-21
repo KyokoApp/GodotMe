@@ -55,3 +55,4 @@
 # Remove duplicate smoke and bound shader culling.
 
 # Body faces movement while upper body aims during cast.
+# Fix directional test type inference.

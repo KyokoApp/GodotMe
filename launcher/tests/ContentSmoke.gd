@@ -288,7 +288,7 @@ func _run() -> void:
 		player.request_shot()
 		for i in range(18):
 			await physics_frame
-		var travel := (player.global_position - move_start).normalized()
+		var travel: Vector3 = (player.global_position - move_start).normalized()
 		var hips_forward := visual.global_transform.basis.z.normalized()
 		var twist: float = player.get("_aim_twist")
 		if hips_forward.dot(travel) < 0.85:
