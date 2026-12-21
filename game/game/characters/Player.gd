@@ -354,6 +354,11 @@ func _play_animation(anim_name: String, looping: bool = true) -> void:
 func _input(event: InputEvent) -> void:
 	if wardrobe_open:
 		return
+	# Touchscreens may also synthesize a mouse event for the same tap. Handling
+	# both toggled the picker open and immediately closed it on some devices.
+	# Keep the emulated event available to GUI controls; only skip it here.
+	if event.device == InputEvent.DEVICE_ID_EMULATION and (event is InputEventMouseButton or event is InputEventMouseMotion or event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
 	var viewport_size := get_viewport().get_visible_rect().size
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch

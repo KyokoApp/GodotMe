@@ -329,6 +329,14 @@ func _run() -> void:
 	open_skill.position = player.skill_button_rect(view_size).get_center()
 	open_skill.pressed = true
 	root.push_input(open_skill, true)
+	# Mobile can emit a synthetic mouse event after a real screen touch. It
+	# must not toggle the picker closed a second time.
+	var emulated_mouse := InputEventMouseButton.new()
+	emulated_mouse.device = InputEvent.DEVICE_ID_EMULATION
+	emulated_mouse.button_index = MOUSE_BUTTON_LEFT
+	emulated_mouse.position = open_skill.position
+	emulated_mouse.pressed = true
+	root.push_input(emulated_mouse, true)
 	await physics_frame
 	if not player.skill_menu_open or player.selected_skill != 0:
 		_fail("Single skill button did not open picker")
@@ -342,6 +350,8 @@ func _run() -> void:
 	select_binbun.position = player.skill_option_rect(view_size, 1).get_center()
 	select_binbun.pressed = true
 	root.push_input(select_binbun, true)
+	emulated_mouse.position = select_binbun.position
+	root.push_input(emulated_mouse, true)
 	await physics_frame
 	if player.selected_skill != 1 or player.skill_menu_open:
 		_fail("Skill picker did not select Binbun and close")
