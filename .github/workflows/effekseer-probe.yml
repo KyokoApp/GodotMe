@@ -28,7 +28,14 @@ jobs:
           cp -r assets_src/effekseer/Texture game/game/characters/vfx/effekseer/
           cp assets_src/effekseer/LICENSE.txt game/game/characters/vfx/effekseer/LICENSE.txt
           for n in MagicCold MagicThunder MagicWater; do
-            "$editor" -cui -in "$PWD/assets_src/effekseer/$n.efkproj" -e "$PWD/game/game/characters/vfx/effekseer/$n.efkefc"
+            set +e
+            "$editor" -cui -in "$PWD/assets_src/effekseer/$n.efkproj" -e "$PWD/game/game/characters/vfx/effekseer/$n.efkefc" > /tmp/effekseer-convert.log 2>&1
+            code=$?
+            set -e
+            if [ "$code" != 0 ]; then
+              echo "::error::$(tail -c 1800 /tmp/effekseer-convert.log | tr '\n' ' ')"
+              exit "$code"
+            fi
             test -s "game/game/characters/vfx/effekseer/$n.efkefc"
           done
           for project in game launcher; do
