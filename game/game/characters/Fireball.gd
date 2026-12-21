@@ -14,6 +14,7 @@ var velocity := Vector3.ZERO
 var source: CollisionObject3D
 var age := 0.0
 var _hit := false
+var fire_impact := true
 
 func launch(direction: Vector3, shooter: CollisionObject3D) -> void:
 	source = shooter
@@ -42,9 +43,10 @@ func _physics_process(delta: float) -> void:
 		var collider: Object = result.collider
 		hit.emit(collider, result.position, result.normal)
 		if result.normal.y > 0.55:
-			var effects = load("res://game/characters/FireEffects.gd")
-			if effects != null:
-				effects.spawn_ground_impact(get_parent(), result.position, result.normal)
+			if fire_impact:
+				var effects = load("res://game/characters/FireEffects.gd")
+				if effects != null:
+					effects.spawn_ground_impact(get_parent(), result.position, result.normal)
 			if is_instance_valid(source) and source.has_method("on_fireball_ground_hit"):
 				source.call("on_fireball_ground_hit", result.position)
 		if is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):

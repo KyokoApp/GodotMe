@@ -448,8 +448,9 @@ func _spawn_spell() -> void:
 		var effect := Node3D.new()
 		effect.name = "EffekseerSkill"
 		effect.set_script(load("res://game/characters/EffekseerSkill.gd"))
-		orb.add_child(effect)
-		effect.call("configure", EFFEKSEER_SKILLS[_shot_skill - 2])
+		get_parent().add_child(effect)
+		orb.set("fire_impact", false)
+		effect.call("configure", EFFEKSEER_SKILLS[_shot_skill - 2], orb)
 	else:
 		var fire_effects = load("res://game/characters/FireEffects.gd")
 		if fire_effects != null:

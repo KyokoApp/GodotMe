@@ -12,8 +12,11 @@ const FILES := {
 static var cached_textures := {}
 static var cached_sounds := {}
 static var cached_effects := {}
+var projectile: Node3D
 
-func configure(effect_name: String) -> void:
+func configure(effect_name: String, source_projectile: Node3D) -> void:
+	projectile = source_projectile
+	global_position = projectile.global_position
 	if not FILES.has(effect_name) or not ClassDB.class_exists("EffekseerEffect"):
 		push_error("Effekseer runtime unavailable: " + effect_name)
 		return
@@ -48,4 +51,14 @@ func configure(effect_name: String) -> void:
 	emitter.set("effect", cached_effects[path])
 	emitter.set("autoplay", false)
 	add_child(emitter)
+	emitter.connect("finished", queue_free)
 	emitter.call("play")
+	# Safety cleanup if the backend cannot emit a finished signal.
+	get_tree().create_timer(12.0).timeout.connect(_cleanup_if_alive)
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(projectile) and not projectile.is_queued_for_deletion():
+		global_position = projectile.global_position
+
+func _cleanup_if_alive() -> void:
+	queue_free()
