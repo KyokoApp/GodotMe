@@ -273,6 +273,45 @@ func _run() -> void:
 		player.set_move_input(Vector2.ZERO)
 		for i in range(65):
 			await physics_frame
+	# Moving sideways/backward should keep hips aligned with travel while the
+	# torso turns toward the shot, with a bounded aim for extreme angles.
+	for item in [["mannequin", Vector2.LEFT], ["male", Vector2.RIGHT], ["female", Vector2.DOWN]]:
+		if not player.set_skin(item[0], false):
+			_fail("Could not select skin for directional cast test")
+			return
+		player.global_position = Vector3(0, player.global_position.y, 0)
+		player.velocity = Vector3.ZERO
+		player.set_move_input(item[1])
+		for i in range(25):
+			await physics_frame
+		var move_start: Vector3 = player.global_position
+		player.request_shot()
+		for i in range(18):
+			await physics_frame
+		var travel := (player.global_position - move_start).normalized()
+		var hips_forward := visual.global_transform.basis.z.normalized()
+		var twist: float = player.get("_aim_twist")
+		if hips_forward.dot(travel) < 0.85:
+			_fail("Hips do not face travel while casting: %s" % item[0])
+			return
+		if absf(twist) < 0.35 or absf(twist) > deg_to_rad(75.1):
+			_fail("Upper body aim was not turned within its limit: %s %.3f" % [item[0], twist])
+			return
+		for i in range(10):
+			await physics_frame
+		var shots := root.find_children("MagicProjectile", "Node3D", true, false)
+		if shots.is_empty():
+			_fail("Directional cast did not release a projectile")
+			return
+		var shot = shots.back()
+		var shot_heading: Vector3 = shot.velocity.normalized()
+		if hips_forward.dot(shot_heading) < cos(deg_to_rad(78.0)):
+			_fail("Projectile exceeded the comfortable moving-aim cone")
+			return
+		player.set_move_input(Vector2.ZERO)
+		for i in range(80):
+			await physics_frame
+	player.set_skin("mannequin", false)
 	# Let ground effects from moving shots finish before the isolated floor test.
 	for i in range(110):
 		await physics_frame
