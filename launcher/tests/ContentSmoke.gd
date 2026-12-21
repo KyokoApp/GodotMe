@@ -207,6 +207,49 @@ func _run() -> void:
 	if absf(wing_pose.dot(pet_rig.get_bone_pose_rotation(wing))) > 0.99999:
 		_fail("Dragon wing did not animate")
 		return
+	var pet_model: Node3D = pet.get("model")
+	if absf(pet_model.scale.x - 0.085) > 0.001:
+		_fail("Dragon pet was not reduced to head-sized scale")
+		return
+	var initial_pet_yaw: float = pet.global_rotation.y
+	player.set_move_input(Vector2.RIGHT)
+	for i in range(24):
+		await physics_frame
+	var pet_offset: Vector3 = pet.global_position - player.global_position
+	if absf(angle_difference(initial_pet_yaw, pet.global_rotation.y)) > 0.02:
+		_fail("Idle pet rotated when the player changed direction")
+		return
+	if absf(pet_offset.x - 0.48) > 0.07 or absf(pet_offset.y - 1.40) > 0.08 or absf(pet_offset.z - 0.15) > 0.07:
+		_fail("Dragon did not stay beside the shoulder during movement: %s" % pet_offset)
+		return
+	player.set_move_input(Vector2.ZERO)
+	for i in range(24):
+		await physics_frame
+	# Rotating the camera may reposition the pet on screen, but must not rotate
+	# the pet itself until it attacks.
+	player._orbit(Vector2(-200.0, 0.0))
+	for i in range(35):
+		await physics_frame
+	if absf(angle_difference(initial_pet_yaw, pet.global_rotation.y)) > 0.02:
+		_fail("Idle pet rotated when the camera turned")
+		return
+	# Test actual attack turn, then restore the camera for the later hit tests.
+	var aim_at_side := Basis(Vector3.UP, float(player.get("_yaw"))) * Vector3.FORWARD
+	player.request_shot()
+	for i in range(25):
+		await physics_frame
+	if pet.facing_direction().dot(aim_at_side) < 0.97:
+		_fail("Dragon did not turn toward aim when attacking")
+		return
+	for i in range(75):
+		await physics_frame
+	var after_attack_yaw: float = pet.global_rotation.y
+	player._orbit(Vector2(200.0, 0.0))
+	for i in range(35):
+		await physics_frame
+	if absf(angle_difference(after_attack_yaw, pet.global_rotation.y)) > 0.02:
+		_fail("Pet rotated again after its attack ended")
+		return
 	# Fire via the mobile button, checking casting animation and VFX lifecycle.
 	var fire := InputEventScreenTouch.new()
 	fire.index = 9
@@ -282,7 +325,7 @@ func _run() -> void:
 		if animator.current_animation != expected or pet_animator.current_animation != "Dragon_Attack" or player.global_position.distance_to(moving_start) < 0.2:
 			_fail("Moving spell stopped locomotion: %s" % animator.current_animation)
 			return
-		if pet.global_position.distance_to(player.global_position) > 4.0:
+		if pet.global_position.distance_to(player.global_position) > 1.6:
 			_fail("Dragon did not follow the moving player")
 			return
 		for i in range(10):

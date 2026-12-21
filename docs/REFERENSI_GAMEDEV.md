@@ -141,3 +141,10 @@ hidungnya. Saat naga menyerang, animasi pemain tetap idle atau locomotion; tidak
 ada animasi tangan atau puntiran pinggang untuk menembak. Proyektil tetap memakai
 collision sweep dan callback damage yang ada. Ukuran, offset, cooldown dan timing
 masih prototipe untuk uji pengguna; belum divalidasi di Android nyata.
+
+### Naga kecil di samping bahu
+
+Skala model 0,085 (sebelumnya 0,22), panjang sekitar 0,3 m saat diam,
+sekitar ukuran kepala mannequin. Posisi relatif terhadap pemain tetap dekat
+bahu dan diatur relatif kamera; orientasi naga tidak mengikuti putaran karakter
+atau kamera saat idle. Naga berputar menghadap sasaran hanya selama serangan.

@@ -63,3 +63,5 @@
 # Flying CC0 dragon companion fires from its animated nose.
 # Keep dragon preview within annotation size limits.
 # Tune pet size, spacing and night visibility.
+
+# Head-sized shoulder pet turns only when attacking.
