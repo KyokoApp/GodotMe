@@ -363,7 +363,15 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
-			_mouse_looking = button.pressed and button.position.x > viewport_size.x * 0.46
+			var skill_origin := Vector2(viewport_size.x * 0.5, viewport_size.y - 52.0)
+			if button.pressed and button.position.distance_to(skill_origin + Vector2(-35, 0)) <= 30.0:
+				select_skill(0)
+				_mouse_looking = false
+			elif button.pressed and button.position.distance_to(skill_origin + Vector2(35, 0)) <= 30.0:
+				select_skill(1)
+				_mouse_looking = false
+			else:
+				_mouse_looking = button.pressed and button.position.x > viewport_size.x * 0.46
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
