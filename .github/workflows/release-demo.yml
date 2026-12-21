@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.5
-      VERSION: 0.5.5
+      TAG: demo-v0.5.6
+      VERSION: 0.5.6
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -78,7 +78,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.5" --notes "Revisi Tahap 1: transisi animasi, gerak berhenti halus, dan lemparan fireball dengan fisika; ring di kaki dihapus. Pemain dengan launcher terpasang cukup membuka aplikasi untuk mengunduh pembaruan."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.6" --notes "Fireball dengan kobaran api, bara dan efek benturan tanah, termasuk suara dan getaran kamera kecil. Pemain dengan launcher terpasang cukup membuka aplikasi untuk mengunduh pembaruan."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
