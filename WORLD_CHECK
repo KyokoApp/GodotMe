@@ -113,3 +113,5 @@
 # Disable unstable editor importer while retaining runtime extension.
 
 # Test reference-informed touch HUD and screenshot.
+
+# Test one sword swing per tap and preserve separate magic.

@@ -58,6 +58,7 @@ const PACK_FILES := {
 			"game/characters/fire_flame.gdshader",
 			"game/characters/TouchOverlay.gd",
 			"game/characters/ui/swords.png",
+			"game/characters/ui/flame.png",
 			"game/characters/ui/arrow-up.png",
 			"game/characters/ui/sparkles.png",
 			"game/characters/ui/LICENSE-Lucide.txt",

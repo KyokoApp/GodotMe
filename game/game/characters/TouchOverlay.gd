@@ -10,7 +10,7 @@ func _ready() -> void:
 	name = "TouchOverlay"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for icon in ["swords", "arrow-up", "sparkles"]:
+	for icon in ["swords", "arrow-up", "sparkles", "flame"]:
 		var image := Image.new()
 		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(ICON_DIR + icon + ".png")) == OK:
 			_icons[icon] = ImageTexture.create_from_image(image)
@@ -45,6 +45,8 @@ func _draw() -> void:
 	var jump: Vector2 = player.jump_button_center(size)
 	_action(attack, 54 * scale, "swords", 50 * scale)
 	_action(jump, 38 * scale, "arrow-up", 33 * scale)
+	var magic: Vector2 = player.magic_button_center(size)
+	_action(magic, 36 * scale, "flame", 32 * scale)
 	var slot: Rect2 = player.skill_button_rect(size)
 	var skill_pos := slot.get_center()
 	_action(skill_pos, 36 * scale, "sparkles", 32 * scale)

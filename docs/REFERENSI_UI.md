@@ -15,6 +15,6 @@ Referensi visual asli yang diamati (bukan gambar AI dan bukan aset yang disalin)
 Penerapan pada game ini: satu serangan (proyektil pendamping), lompat, pemilih
 skill, joystick, minimap, karakter dan peluncur yang memang sudah berfungsi.
 Tidak ada tombol dodge, bar HP, party, atau peta besar palsu. Posisi sentuh
-memakai fungsi geometri yang sama dengan posisi gambar. Ikon swords, arrow-up,
+memakai fungsi geometri yang sama dengan posisi gambar. Ikon swords, arrow-up, flame,
 dan sparkles berasal dari Lucide Icons (ISC; lisensi di folder UI), bukan aset
 Genshin/Wuthering Waves dan bukan hasil generator gambar.

@@ -264,6 +264,45 @@ func _run() -> void:
 	if camera.get_parent().get_parent().get_parent() != player or absf(player.get_node("CameraRig").position.y - 1.35) > 0.01:
 		_fail("Gameplay camera focus is not attached to the player")
 		return
+	# One touch plays just one regular sword clip; duplicates and holding do not
+	# launch magic or chain into a second attack. Re-tapping after recovery works.
+	var melee_tap := InputEventScreenTouch.new()
+	melee_tap.index = 22
+	melee_tap.position = player.attack_button_center(view_size)
+	melee_tap.pressed = true
+	root.push_input(melee_tap, true)
+	var duplicate := InputEventMouseButton.new()
+	duplicate.device = InputEvent.DEVICE_ID_EMULATION
+	duplicate.position = melee_tap.position
+	duplicate.button_index = MOUSE_BUTTON_LEFT
+	duplicate.pressed = true
+	root.push_input(duplicate, true)
+	for i in range(5):
+		await physics_frame
+	if animator.current_animation != "Sword_Regular_A" or player.get("_shot_timer") > 0.0:
+		_fail("Attack touch did not start the single sword animation")
+		return
+	var started: float = animator.current_animation_position
+	player.request_melee() # An extra press during the clip cannot restart it.
+	await physics_frame
+	if animator.current_animation_position <= started or animator.current_animation != "Sword_Regular_A":
+		_fail("Repeated tap restarted or changed the active sword clip")
+		return
+	for i in range(55):
+		await physics_frame
+	if animator.current_animation != "Idle_Loop" or not root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
+		_fail("Single sword attack chained or spawned magic")
+		return
+	melee_tap.pressed = false
+	root.push_input(melee_tap, true)
+	melee_tap.pressed = true
+	root.push_input(melee_tap, true)
+	await physics_frame
+	if animator.current_animation != "Sword_Regular_A":
+		_fail("Second tap did not start one fresh sword swing")
+		return
+	for i in range(55):
+		await physics_frame
 	# The cube's visual spin must not change the player-centered firing aim.
 	var aim_at_side := Basis(Vector3.UP, float(player.get("_yaw"))) * Vector3.FORWARD
 	player.request_shot()
@@ -284,7 +323,7 @@ func _run() -> void:
 	# Fire via the mobile button, checking casting animation and VFX lifecycle.
 	var fire := InputEventScreenTouch.new()
 	fire.index = 9
-	fire.position = player.attack_button_center(view_size)
+	fire.position = player.magic_button_center(view_size)
 	fire.pressed = true
 	root.push_input(fire, true)
 	for i in range(8):

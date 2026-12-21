@@ -45,6 +45,8 @@ jobs:
           python3 -m pip install --quiet Pillow
           mkdir -p /tmp/world-shot
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/world-shot > /tmp/render.log 2>&1
+          mkdir -p /tmp/sword-shot
+          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/sword-shot --capture-sword > /tmp/sword-render.log 2>&1
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-fireimpact=/tmp/world-shot > /tmp/impact-render.log 2>&1
           mkdir -p /tmp/binbun-shot
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/binbun-shot --capture-binbun > /tmp/binbun-render.log 2>&1
@@ -58,6 +60,16 @@ jobs:
           python3 - <<'PY'
           import base64, io, os
           from PIL import Image, ImageDraw
+          sword_log = open('/tmp/sword-render.log', errors='replace').read()
+          if '[GAME] transition capture complete' not in sword_log or 'SCRIPT ERROR' in sword_log:
+              raise SystemExit('Sword capture failed: ' + sword_log[-2500:])
+          sword = Image.open('/tmp/sword-shot/transition_105.png').convert('RGB')
+          sword.thumbnail((720, 405))
+          image_bytes = io.BytesIO()
+          sword.save(image_bytes, 'JPEG', quality=36, optimize=True)
+          encoded = base64.b64encode(image_bytes.getvalue()).decode()
+          for i in range(0, len(encoded), 3500):
+              print('::warning::SWORD_%03d:' % (i // 3500) + encoded[i:i + 3500])
           hud_log = open('/tmp/hud-render.log', errors='replace').read()
           if '[GAME] capture hud-new' not in hud_log or 'SCRIPT ERROR' in hud_log:
               raise SystemExit('HUD capture failed: ' + hud_log[-2500:])

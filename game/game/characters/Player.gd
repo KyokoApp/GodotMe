@@ -38,6 +38,7 @@ var _active_animation := ""
 var _was_on_floor := false
 var _landing_time := 0.0
 var _shot_timer := 0.0
+var _melee_timer := 0.0
 var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
 const SKILL_NAMES := ["Api Klasik", "Api Binbun", "MagicCold", "MagicThunder", "MagicWater"]
@@ -213,6 +214,7 @@ func set_wardrobe_open(value: bool) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_shot_timer = 0.0
+		_melee_timer = 0.0
 		if _charge_audio != null:
 			_charge_audio.stop()
 
@@ -223,8 +225,18 @@ func request_jump() -> void:
 	if not wardrobe_open:
 		_jump_requested = true
 
+# A single tap plays only this one original clip. No combo, weapon or damage.
+func request_melee() -> void:
+	if wardrobe_open or skill_menu_open or _melee_timer > 0.0 or _shot_timer > 0.0 or not is_on_floor() or _animation == null:
+		return
+	if not _animation.has_animation("Sword_Regular_A"):
+		return
+	_melee_timer = _animation.get_animation("Sword_Regular_A").length
+	_landing_time = 0.0
+	_play_animation("Sword_Regular_A", false)
+
 func request_shot() -> void:
-	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
+	if wardrobe_open or skill_menu_open or _melee_timer > 0.0 or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
 		return
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	if not _pet.call("begin_attack", _shot_direction):
@@ -254,6 +266,10 @@ func hud_scale(viewport_size: Vector2) -> float:
 func attack_button_center(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size)
 	return viewport_size - Vector2(215.0, 145.0) * scale
+
+func magic_button_center(viewport_size: Vector2) -> Vector2:
+	var scale := hud_scale(viewport_size)
+	return viewport_size - Vector2(330.0, 90.0) * scale
 
 func jump_button_center(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size)
@@ -304,6 +320,8 @@ func _physics_process(delta: float) -> void:
 	var input := requested_input
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
+	if _melee_timer > 0.0:
+		_melee_timer = maxf(0.0, _melee_timer - delta)
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var old_speed := Vector2(velocity.x, velocity.z).length()
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
@@ -345,8 +363,11 @@ func _physics_process(delta: float) -> void:
 	_was_on_floor = grounded
 	# Shooting belongs to the pet; player locomotion stays independent.
 	if not grounded:
+		_melee_timer = 0.0
 		_landing_time = 0.0
 		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Loop", velocity.y <= 0.0)
+	elif _melee_timer > 0.0:
+		_play_animation("Sword_Regular_A", false)
 	elif _landing_time > 0.0:
 		_landing_time -= delta
 		_play_animation("Jump_Land", false)
@@ -394,6 +415,9 @@ func _input(event: InputEvent) -> void:
 				stick_center = touch.position
 				stick_knob = touch.position
 			elif touch.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
+				request_melee()
+				get_viewport().set_input_as_handled()
+			elif touch.position.distance_to(magic_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				request_shot()
 				get_viewport().set_input_as_handled()
 			elif touch.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
@@ -421,6 +445,8 @@ func _input(event: InputEvent) -> void:
 			if key.keycode == KEY_SPACE:
 				request_jump()
 			elif key.keycode == KEY_F:
+				request_melee()
+			elif key.keycode == KEY_G:
 				request_shot()
 			elif key.keycode == KEY_1:
 				select_skill(0)
@@ -434,6 +460,10 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
+				request_melee()
+				get_viewport().set_input_as_handled()
+				return
+			if button.pressed and button.position.distance_to(magic_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				request_shot()
 				get_viewport().set_input_as_handled()
 				return

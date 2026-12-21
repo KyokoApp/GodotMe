@@ -105,4 +105,4 @@ scene was adapted to the game's projectile, scaled, and limited to 16 sparks.
 
 ## Ikon antarmuka
 
-- Lucide Icons and Contributors, lisensi ISC, `swords`, `arrow-up`, dan `sparkles` (dirasterisasi dari SVG): https://github.com/lucide-icons/lucide. Lisensi lengkap: `game/game/characters/ui/LICENSE-Lucide.txt`.
+- Lucide Icons and Contributors, lisensi ISC, `swords`, `arrow-up`, `sparkles`, dan `flame` (dirasterisasi dari SVG): https://github.com/lucide-icons/lucide. Lisensi lengkap: `game/game/characters/ui/LICENSE-Lucide.txt`.
