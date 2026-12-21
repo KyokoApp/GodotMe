@@ -39,7 +39,7 @@ var _was_on_floor := false
 var _landing_time := 0.0
 var _shot_timer := 0.0
 var _spell_fired := false
-# Existing dragon fire and the original Binbun fire projectile preset.
+# Existing fire and the original Binbun fire projectile preset.
 var selected_skill := 0
 var _shot_skill := 0
 var _shot_direction := Vector3.FORWARD
@@ -105,8 +105,8 @@ func _ready() -> void:
 	spring.add_child(camera)
 	_update_camera()
 	_pet = Node3D.new()
-	_pet.name = "DragonPet"
-	_pet.set_script(load("res://game/characters/DragonPet.gd"))
+	_pet.name = "CubePet"
+	_pet.set_script(load("res://game/characters/CubePet.gd"))
 	add_child(_pet)
 	_pet.call("configure", self)
 	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -6.0)
@@ -375,7 +375,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
-# The fireball starts at the dragon's animated nose and travels in physics ticks.
+# The fireball starts at the floating cube and travels in physics ticks.
 # Targets can opt into damage through Fireball.gd's documented callback.
 func _spawn_spell() -> void:
 	if _release_audio != null and _release_audio.stream != null:
@@ -388,7 +388,7 @@ func _spawn_spell() -> void:
 	var aligned := Vector3(aim_point.x - muzzle.x, 0.0, aim_point.z - muzzle.z)
 	if aligned.length_squared() > 0.001:
 		_shot_direction = aligned.normalized()
-	var origin: Vector3 = muzzle + _shot_direction * 0.03
+	var origin: Vector3 = muzzle + _shot_direction * 0.20
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))

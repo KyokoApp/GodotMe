@@ -197,29 +197,23 @@ func _run() -> void:
 	if charge_audio == null or release_audio == null or charge_audio.stream == null or release_audio.stream == null:
 		_fail("Magic audio streams missing from mounted packages")
 		return
-	# The packaged dragon must be a real flying rig, not a static placeholder.
-	var pet = player.get_node_or_null("DragonPet")
+	# The cube is a separate spinning visual while the follow root stays stable.
+	var pet = player.get_node_or_null("CubePet")
 	if pet == null or not pet.get("ready_model"):
-		_fail("Flying dragon companion did not load from the mounted pack")
+		_fail("Cube companion did not load")
 		return
-	var pet_animator: AnimationPlayer = pet.get("animator")
-	var pet_rig: Skeleton3D = pet.get("skeleton")
-	if pet_animator.current_animation != "Dragon_Flying":
-		_fail("Dragon flying animation not playing")
+	if player.get_node_or_null("DragonPet") != null:
+		_fail("Dragon companion should be replaced")
 		return
-	var wing := pet_rig.find_bone("Wing1.L")
-	if wing < 0:
-		_fail("Dragon wing bone missing")
+	var pet_model: MeshInstance3D = pet.get("model")
+	if pet_model == null or not pet_model.mesh is BoxMesh or (pet_model.mesh as BoxMesh).size.distance_to(Vector3.ONE * 0.28) > 0.001:
+		_fail("Cube companion mesh or size incorrect")
 		return
-	var wing_pose := pet_rig.get_bone_pose_rotation(wing)
-	for i in range(16):
+	var starting_rotation := pet_model.quaternion
+	for i in range(24):
 		await physics_frame
-	if absf(wing_pose.dot(pet_rig.get_bone_pose_rotation(wing))) > 0.99999:
-		_fail("Dragon wing did not animate")
-		return
-	var pet_model: Node3D = pet.get("model")
-	if absf(pet_model.scale.x - 0.085) > 0.001:
-		_fail("Dragon pet was not reduced to head-sized scale")
+	if absf(starting_rotation.dot(pet_model.quaternion)) > 0.999:
+		_fail("Cube companion did not rotate")
 		return
 	# Pet tracks the player's visual yaw and shoulder, not the camera yaw.
 	player.set_move_input(Vector2.RIGHT)
@@ -228,10 +222,10 @@ func _run() -> void:
 	var pet_offset: Vector3 = pet.global_position - player.global_position
 	var expected_offset: Vector3 = Basis(Vector3.UP, visual.rotation.y) * Vector3(0.48, 1.40, 0.15)
 	if absf(angle_difference(visual.rotation.y, pet.rotation.y)) > 0.05:
-		_fail("Dragon did not follow the player's facing direction")
+		_fail("Cube did not follow the player's facing direction")
 		return
 	if pet_offset.distance_to(expected_offset) > 0.09:
-		_fail("Dragon did not follow the player's shoulder: %s" % pet_offset)
+		_fail("Cube did not follow the player's shoulder: %s" % pet_offset)
 		return
 	player.set_move_input(Vector2.ZERO)
 	for i in range(24):
@@ -248,13 +242,7 @@ func _run() -> void:
 	if camera.get_parent().get_parent().get_parent() != player or absf(player.get_node("CameraRig").position.y - 1.35) > 0.01:
 		_fail("Gameplay camera focus is not attached to the player")
 		return
-	# Firing must keep the player's direction as the focus, not force the pet
-	# to spin; the source clip's 153-degree body flip remains disabled.
-	var body_root := pet_rig.find_bone("BodyRoot")
-	if body_root < 0:
-		_fail("Dragon body root missing")
-		return
-	var body_before := pet_rig.get_bone_pose_rotation(body_root)
+	# The cube's visual spin must not change the player-centered firing aim.
 	var aim_at_side := Basis(Vector3.UP, float(player.get("_yaw"))) * Vector3.FORWARD
 	player.request_shot()
 	for i in range(25):
@@ -265,9 +253,6 @@ func _run() -> void:
 	var side_shots := root.find_children("MagicProjectile", "Node3D", true, false)
 	if side_shots.is_empty() or side_shots.back().velocity.normalized().dot(aim_at_side) < 0.97:
 		_fail("Fireball did not follow the player's camera aim")
-		return
-	if pet_animator.current_animation != "Dragon_Flying" or absf(body_before.dot(pet_rig.get_bone_pose_rotation(body_root))) < 0.98:
-		_fail("Dragon flipped or stopped flying during firing")
 		return
 	for i in range(75):
 		await physics_frame
@@ -285,8 +270,8 @@ func _run() -> void:
 	if not root.find_children("MagicCastRing", "MeshInstance3D", true, false).is_empty():
 		_fail("Foot ring should not appear during fireball")
 		return
-	if animator.current_animation != "Idle_Loop" or pet_animator.current_animation != "Dragon_Flying":
-		_fail("Player should stay idle and dragon should keep flying while firing")
+	if animator.current_animation != "Idle_Loop":
+		_fail("Player should stay idle and cube should stay active while firing")
 		return
 	for i in range(19):
 		await physics_frame
@@ -294,11 +279,11 @@ func _run() -> void:
 		_fail("Release spark burst missing")
 		return
 	if root.find_children("FireCore", "MeshInstance3D", true, false).is_empty():
-		_fail("Dragon fireball visual missing")
+		_fail("Cube fireball visual missing")
 		return
 	var launched := root.find_children("MagicProjectile", "Node3D", true, false)
 	if launched.is_empty() or launched.back().global_position.distance_to(pet.muzzle_position()) > 1.8:
-		_fail("Fireball did not originate near dragon's mouth")
+		_fail("Fireball did not originate near cube")
 		return
 	var camera_aim := Vector3.FORWARD
 	var player_line_point: Vector3 = player.global_position + camera_aim * 8.0
@@ -316,17 +301,16 @@ func _run() -> void:
 		return
 	for i in range(90):
 		await physics_frame
-	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or not root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop" or pet_animator.current_animation != "Dragon_Flying":
+	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or not root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop":
 		_fail("Magic did not clean up or return to idle")
 		return
-	# With aim unchanged, another shot must not rotate or flip the companion.
+	# The cube's follow root remains aligned while its visual rotates freely.
 	var repeat_yaw: float = pet.global_rotation.y
-	var repeat_body := pet_rig.get_bone_pose_rotation(body_root)
 	player.request_shot()
 	for i in range(25):
 		await physics_frame
-	if absf(angle_difference(repeat_yaw, pet.global_rotation.y)) > 0.03 or absf(repeat_body.dot(pet_rig.get_bone_pose_rotation(body_root))) < 0.98 or pet_animator.current_animation != "Dragon_Flying":
-		_fail("Dragon needlessly spun on a repeated shot")
+	if absf(angle_difference(repeat_yaw, pet.global_rotation.y)) > 0.03:
+		_fail("Cube tracking root changed direction on a repeated shot")
 		return
 	for i in range(90):
 		await physics_frame
@@ -393,11 +377,11 @@ func _run() -> void:
 		for i in range(18):
 			await physics_frame
 		var expected := "Walk_Loop" if amount < 0.55 else "Jog_Fwd_Loop"
-		if animator.current_animation != expected or pet_animator.current_animation != "Dragon_Flying" or player.global_position.distance_to(moving_start) < 0.2:
+		if animator.current_animation != expected or player.global_position.distance_to(moving_start) < 0.2:
 			_fail("Moving spell stopped locomotion: %s" % animator.current_animation)
 			return
 		if pet.global_position.distance_to(player.global_position) > 1.6:
-			_fail("Dragon did not follow the moving player")
+			_fail("Cube did not follow the moving player")
 			return
 		for i in range(10):
 			await physics_frame
@@ -458,7 +442,7 @@ func _run() -> void:
 		var shot = shots.back()
 		var shot_heading: Vector3 = shot.velocity.normalized()
 		if shot_heading.dot(Vector3.FORWARD) < 0.95:
-			_fail("Dragon did not shoot toward the camera aim")
+			_fail("Cube did not shoot toward the camera aim")
 			return
 		player.set_move_input(Vector2.ZERO)
 		for i in range(80):

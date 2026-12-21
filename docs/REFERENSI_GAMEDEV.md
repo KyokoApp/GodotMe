@@ -166,3 +166,11 @@ masih dipasang di rig pemain. Arah tembak memakai arah kamera saat tombol
 tekan, lalu dikoreksi dari mulut agar mendekati garis bidik yang berpusat pada
 pemain sekitar 8 m di depan. Jarak ini kompromi paralaks karena titik asalnya
 berada di bahu; tembakan tetap mengikuti gravitasi, bukan ray hitscan.
+
+### Kubus pengganti naga
+
+Naga diganti kubus 0,28 m yang melayang di samping bahu. Mesh berputar
+terus dengan sumbu yang berubah acak dan halus, tetapi node pengikut dan
+bidikan tetap mengikuti pemain. Tembakan keluar sekitar 0,20 m dari pusat
+kubus. Dua pilihan saat ini adalah api lama dan preset fire projectile Binbun
+(CC0); keduanya memakai fisika dan damage yang sama.
