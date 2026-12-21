@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.19
-      VERSION: 0.5.19
+      TAG: demo-v0.5.20
+      VERSION: 0.5.20
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -58,7 +58,7 @@ jobs:
           with open(src + '/v100.json', encoding='utf-8') as f:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
-          manifest['changelog'] = ['Kubus berputar menggantikan naga dan menembakkan skill yang dipilih.']
+          manifest['changelog'] = ['Kubus lebih kecil, abu-abu, bergaris toon hitam dan memiliki retakan.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -78,7 +78,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.19" --notes "Kubus kecil berputar acak di samping karakter dan menembakkan dua pilihan api yang sudah ada. Efek Effekseer lainnya belum termasuk. Pemain dengan launcher terpasang cukup membuka aplikasi untuk mengunduh pembaruan."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.20" --notes "Kubus diperkecil dan diberi warna abu-abu, garis tepi toon hitam, serta retakan. Putaran acak dan tembakan tetap ada. Pemain dengan launcher terpasang cukup membuka aplikasi untuk mengunduh pembaruan."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
