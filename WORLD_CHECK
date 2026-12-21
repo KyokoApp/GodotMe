@@ -56,3 +56,5 @@
 
 # Body faces movement while upper body aims during cast.
 # Fix directional test type inference.
+
+# Remove procedural waist twist from moving casts.
