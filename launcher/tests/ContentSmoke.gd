@@ -344,7 +344,18 @@ func _run() -> void:
 		if pet.get("hand_state") != 3 or pet.global_position.distance_to(player.right_hand_world_position()) > 0.09:
 			_fail("Cube did not stay at the hand after attack: " + skin)
 			return
-		for i in range(115):
+		if skin == "mannequin":
+			# A fresh attack while holding must restart the full two-second wait.
+			player.request_melee()
+			for i in range(90):
+				if player.get("_melee_timer") <= 0.0:
+					break
+				await physics_frame
+			await process_frame
+			if pet.get("hand_state") != 3 or pet.get("_hold_left") < 1.75:
+				_fail("A repeated attack did not restart the hand hold")
+				return
+		for i in range(150):
 			await physics_frame
 		await process_frame
 		var shoulder: Vector3 = Basis(Vector3.UP, visual.rotation.y) * Vector3(0.48, 1.40, 0.15)

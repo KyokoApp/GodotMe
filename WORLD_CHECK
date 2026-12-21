@@ -119,3 +119,5 @@
 # Test cube following right hand, hold and return for all three skins.
 
 # Make hand-transition test independent of renderer frame rate.
+
+# Confirm repeated swings restart the hand hold.
