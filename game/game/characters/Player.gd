@@ -388,7 +388,7 @@ func _spawn_spell() -> void:
 	var aligned := Vector3(aim_point.x - muzzle.x, 0.0, aim_point.z - muzzle.z)
 	if aligned.length_squared() > 0.001:
 		_shot_direction = aligned.normalized()
-	var origin: Vector3 = muzzle + _shot_direction * 0.20
+	var origin: Vector3 = muzzle + _shot_direction * 0.16
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))

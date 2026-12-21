@@ -206,8 +206,17 @@ func _run() -> void:
 		_fail("Dragon companion should be replaced")
 		return
 	var pet_model: MeshInstance3D = pet.get("model")
-	if pet_model == null or not pet_model.mesh is BoxMesh or (pet_model.mesh as BoxMesh).size.distance_to(Vector3.ONE * 0.28) > 0.001:
+	if pet_model == null or not pet_model.mesh is BoxMesh or (pet_model.mesh as BoxMesh).size.distance_to(Vector3.ONE * 0.18) > 0.001:
 		_fail("Cube companion mesh or size incorrect")
+		return
+	var cube_material := pet_model.material_override as StandardMaterial3D
+	var ink_outline := pet_model.get_node_or_null("ToonOutline") as MultiMeshInstance3D
+	var ink_cracks := pet_model.get_node_or_null("CrackLines") as MeshInstance3D
+	if cube_material == null or absf(cube_material.albedo_color.r - cube_material.albedo_color.b) > 0.05 or cube_material.diffuse_mode != BaseMaterial3D.DIFFUSE_TOON:
+		_fail("Cube is not gray with toon shading")
+		return
+	if ink_outline == null or ink_outline.multimesh.instance_count != 12 or ink_cracks == null or ink_cracks.mesh == null:
+		_fail("Cube toon outlines or crack mesh missing")
 		return
 	var starting_rotation := pet_model.quaternion
 	for i in range(24):

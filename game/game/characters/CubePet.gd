@@ -3,6 +3,7 @@ extends Node3D
 ## the tracking node and projectile aim remain independent of that spin.
 const FOLLOW_OFFSET := Vector3(0.48, 1.40, 0.15)
 const ATTACK_DURATION := 0.875
+const CUBE_SIZE := 0.18
 var owner_player: CharacterBody3D
 var model: MeshInstance3D
 var attack_left := 0.0
@@ -19,21 +20,89 @@ func configure(player: CharacterBody3D) -> void:
 	model = MeshInstance3D.new()
 	model.name = "CubeModel"
 	var cube := BoxMesh.new()
-	cube.size = Vector3.ONE * 0.28
+	cube.size = Vector3.ONE * CUBE_SIZE
 	model.mesh = cube
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.38, 0.65, 0.95)
-	mat.metallic = 0.3
-	mat.roughness = 0.32
-	mat.emission_enabled = true
-	mat.emission = Color(0.06, 0.16, 0.3)
-	mat.emission_energy_multiplier = 0.45
+	mat.albedo_color = Color(0.56, 0.57, 0.59)
+	mat.roughness = 0.9
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	model.material_override = mat
 	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(model)
+	_add_ink_details()
 	position = _desired_offset()
 	rotation.y = _player_facing_yaw()
 	ready_model = true
+
+# A single multimesh supplies the 12 black outlines; cracks are one small
+# double-sided mesh, parented to the cube so they rotate with it.
+func _add_ink_details() -> void:
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color(0.025, 0.025, 0.03)
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lines := MultiMesh.new()
+	lines.transform_format = MultiMesh.TRANSFORM_3D
+	var edge_mesh := BoxMesh.new()
+	edge_mesh.size = Vector3.ONE
+	edge_mesh.material = ink
+	lines.mesh = edge_mesh
+	lines.instance_count = 12
+	var half := CUBE_SIZE * 0.5
+	var width := 0.006
+	var index := 0
+	for axis in range(3):
+		for a in [-1.0, 1.0]:
+			for b in [-1.0, 1.0]:
+				var edge_pos := Vector3.ZERO
+				var edge_size := Vector3.ONE * width
+				edge_size[axis] = CUBE_SIZE + width
+				edge_pos[(axis + 1) % 3] = a * half
+				edge_pos[(axis + 2) % 3] = b * half
+				lines.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(edge_size), edge_pos))
+				index += 1
+	var outline := MultiMeshInstance3D.new()
+	outline.name = "ToonOutline"
+	outline.multimesh = lines
+	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(outline)
+
+	var crack_mesh := SurfaceTool.new()
+	crack_mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Three branching hairline cuts, repeated on every face so they remain
+	# visible while the cube spins. Coordinates are fractions of its size.
+	var segments := [
+		[Vector2(-0.30, 0.34), Vector2(-0.10, 0.12)],
+		[Vector2(-0.10, 0.12), Vector2(-0.18, -0.04)],
+		[Vector2(-0.18, -0.04), Vector2(0.08, -0.32)],
+		[Vector2(-0.10, 0.12), Vector2(0.16, 0.02)],
+		[Vector2(0.16, 0.02), Vector2(0.27, 0.09)],
+	]
+	for axis in range(3):
+		for side in [-1.0, 1.0]:
+			var normal := Vector3.ZERO
+			normal[axis] = side
+			var u := Vector3.ZERO
+			var v := Vector3.ZERO
+			u[(axis + 1) % 3] = 1.0
+			v[(axis + 2) % 3] = 1.0
+			var centre := normal * (half + 0.001)
+			for segment in segments:
+				var start: Vector2 = segment[0] * CUBE_SIZE
+				var end: Vector2 = segment[1] * CUBE_SIZE
+				var perpendicular := Vector2(-(end - start).y, (end - start).x).normalized() * 0.0015
+				var p0 := centre + u * (start.x + perpendicular.x) + v * (start.y + perpendicular.y)
+				var p1 := centre + u * (start.x - perpendicular.x) + v * (start.y - perpendicular.y)
+				var p2 := centre + u * (end.x + perpendicular.x) + v * (end.y + perpendicular.y)
+				var p3 := centre + u * (end.x - perpendicular.x) + v * (end.y - perpendicular.y)
+				for point in [p0, p1, p2, p2, p1, p3]:
+					crack_mesh.add_vertex(point)
+	var cracks := MeshInstance3D.new()
+	cracks.name = "CrackLines"
+	cracks.mesh = crack_mesh.commit()
+	cracks.material_override = ink
+	cracks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(cracks)
 
 func _player_facing_yaw() -> float:
 	var visual := owner_player.get_node_or_null("CharacterVisual") as Node3D

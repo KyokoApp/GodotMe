@@ -174,3 +174,7 @@ terus dengan sumbu yang berubah acak dan halus, tetapi node pengikut dan
 bidikan tetap mengikuti pemain. Tembakan keluar sekitar 0,20 m dari pusat
 kubus. Dua pilihan saat ini adalah api lama dan preset fire projectile Binbun
 (CC0); keduanya memakai fisika dan damage yang sama.
+
+Kubus diperkecil dari 0,28 m ke 0,18 m, dibuat abu-abu dengan diffuse toon,
+12 garis tepi hitam dan retakan di setiap sisi. Jarak awal tembakan dari pusat
+kubus diturunkan dari 0,20 m menjadi 0,16 m agar tetap dekat dengan kubus.
