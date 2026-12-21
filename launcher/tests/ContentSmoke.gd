@@ -270,6 +270,9 @@ func _run() -> void:
 		player.set_move_input(Vector2.ZERO)
 		for i in range(65):
 			await physics_frame
+	# Let ground effects from moving shots finish before the isolated floor test.
+	for i in range(110):
+		await physics_frame
 	# Free projectile must follow gravity even without a target.
 	var free_ball = Node3D.new()
 	free_ball.set_script(load("res://game/characters/Fireball.gd"))
