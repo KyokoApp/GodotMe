@@ -348,7 +348,7 @@ func _run() -> void:
 	if root.find_children("BinbunFireVisual", "Node3D", true, false).is_empty():
 		_fail("Selected Binbun projectile did not spawn")
 		return
-	var chosen := root.find_children("BinbunProjectile", "Node3D", true, false).back()
+	var chosen: Node = root.find_children("BinbunProjectile", "Node3D", true, false).back()
 	if chosen.get_parent().name != "MagicProjectile" or chosen.find_child("Flames_01", true, false) == null:
 		_fail("Binbun projectile is not attached to the ballistic fireball")
 		return
