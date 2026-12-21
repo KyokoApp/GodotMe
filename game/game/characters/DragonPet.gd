@@ -14,7 +14,6 @@ var skeleton: Skeleton3D
 var attack_left := 0.0
 var clock := 0.0
 var ready_model := false
-var aim_direction := Vector3.FORWARD
 
 func configure(player: CharacterBody3D) -> void:
 	owner_player = player
@@ -55,14 +54,17 @@ func configure(player: CharacterBody3D) -> void:
 	animator.get_animation("Dragon_Flying").loop_mode = Animation.LOOP_LINEAR
 	animator.play("Dragon_Flying")
 	position = _desired_offset()
-	rotation.y = PI
+	rotation.y = _player_facing_yaw()
 	ready_model = true
 
-# Offset is camera-relative for a consistent shoulder/screen side, while the
-# node itself is a child of the unrotated CharacterBody, not CharacterVisual.
+# Follow the character's yaw, not the camera or the target. The pet is still
+# a child of the unrotated CharacterBody so player tilt does not distort it.
+func _player_facing_yaw() -> float:
+	var visual := owner_player.get_node_or_null("CharacterVisual") as Node3D
+	return visual.rotation.y if visual != null else PI
+
 func _desired_offset() -> Vector3:
-	var camera_yaw: float = owner_player.get("_yaw")
-	var offset := Basis(Vector3.UP, camera_yaw) * FOLLOW_OFFSET
+	var offset := Basis(Vector3.UP, _player_facing_yaw()) * FOLLOW_OFFSET
 	return offset + Vector3.UP * (0.025 * sin(clock * 3.0))
 
 func _physics_process(delta: float) -> void:
@@ -70,21 +72,18 @@ func _physics_process(delta: float) -> void:
 		return
 	visible = not owner_player.get("wardrobe_open")
 	clock += delta
-	# Parent translation follows the player immediately; only the offset eases
-	# when the camera orbits, so running cannot leave the pet behind.
-	position = position.lerp(_desired_offset(), 1.0 - exp(-14.0 * delta))
+	# CharacterVisual already eases yaw; using that pose keeps the pet at the
+	# same shoulder throughout turns and avoids a second independent spin.
+	position = _desired_offset()
+	rotation.y = _player_facing_yaw()
 	if attack_left > 0.0:
-		var target_yaw := atan2(aim_direction.x, aim_direction.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-14.0 * delta))
 		attack_left = maxf(0.0, attack_left - delta)
 
-func begin_attack(direction: Vector3) -> bool:
+func begin_attack(_direction: Vector3) -> bool:
 	if not ready_model or attack_left > 0.0 or not is_instance_valid(owner_player):
 		return false
-	aim_direction = direction.normalized()
 	attack_left = ATTACK_DURATION
-	# Keep the flight cycle running. Dragon_Attack rotates BodyRoot by ~153°,
-	# which made the dragon visibly flip on every shot.
+	# Keep flying; the original attack clip flips the whole dragon.
 	return true
 
 func muzzle_position() -> Vector3:

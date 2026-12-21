@@ -211,55 +211,59 @@ func _run() -> void:
 	if absf(pet_model.scale.x - 0.085) > 0.001:
 		_fail("Dragon pet was not reduced to head-sized scale")
 		return
-	var initial_pet_yaw: float = pet.global_rotation.y
+	# Pet tracks the player's visual yaw and shoulder, not the camera yaw.
 	player.set_move_input(Vector2.RIGHT)
 	for i in range(24):
 		await physics_frame
 	var pet_offset: Vector3 = pet.global_position - player.global_position
-	if absf(angle_difference(initial_pet_yaw, pet.global_rotation.y)) > 0.02:
-		_fail("Idle pet rotated when the player changed direction")
+	var expected_offset: Vector3 = Basis(Vector3.UP, visual.rotation.y) * Vector3(0.48, 1.40, 0.15)
+	if absf(angle_difference(visual.rotation.y, pet.rotation.y)) > 0.05:
+		_fail("Dragon did not follow the player's facing direction")
 		return
-	if absf(pet_offset.x - 0.48) > 0.07 or absf(pet_offset.y - 1.40) > 0.08 or absf(pet_offset.z - 0.15) > 0.07:
-		_fail("Dragon did not stay beside the shoulder during movement: %s" % pet_offset)
+	if pet_offset.distance_to(expected_offset) > 0.09:
+		_fail("Dragon did not follow the player's shoulder: %s" % pet_offset)
 		return
 	player.set_move_input(Vector2.ZERO)
 	for i in range(24):
 		await physics_frame
-	# Rotating the camera may reposition the pet on screen, but must not rotate
-	# the pet itself until it attacks.
+	var initial_pet_yaw: float = pet.global_rotation.y
+	var shoulder_before: Vector3 = pet.global_position - player.global_position
 	player._orbit(Vector2(-200.0, 0.0))
 	for i in range(35):
 		await physics_frame
-	if absf(angle_difference(initial_pet_yaw, pet.global_rotation.y)) > 0.02:
-		_fail("Idle pet rotated when the camera turned")
+	if absf(angle_difference(initial_pet_yaw, pet.global_rotation.y)) > 0.02 or (pet.global_position - player.global_position).distance_to(shoulder_before) > 0.07:
+		_fail("Camera orbit detached or rotated the pet without player movement")
 		return
-	# The source Dragon_Attack clip contains a 153-degree body flip. Ensure
-	# firing keeps the benign flying pose while yaw can turn toward a new aim.
+	var camera: Camera3D = player.get_node("CameraRig/SpringArm/Camera3D")
+	if camera.get_parent().get_parent().get_parent() != player or absf(player.get_node("CameraRig").position.y - 1.35) > 0.01:
+		_fail("Gameplay camera focus is not attached to the player")
+		return
+	# Firing must keep the player's direction as the focus, not force the pet
+	# to spin; the source clip's 153-degree body flip remains disabled.
 	var body_root := pet_rig.find_bone("BodyRoot")
 	if body_root < 0:
 		_fail("Dragon body root missing")
 		return
 	var body_before := pet_rig.get_bone_pose_rotation(body_root)
-	# Test actual aim turn, then restore the camera for the later hit tests.
 	var aim_at_side := Basis(Vector3.UP, float(player.get("_yaw"))) * Vector3.FORWARD
 	player.request_shot()
 	for i in range(25):
 		await physics_frame
-	if pet.facing_direction().dot(aim_at_side) < 0.97:
-		_fail("Dragon did not turn toward aim when attacking")
+	if absf(angle_difference(initial_pet_yaw, pet.global_rotation.y)) > 0.02:
+		_fail("Firing rotated the pet away from the player")
+		return
+	var side_shots := root.find_children("MagicProjectile", "Node3D", true, false)
+	if side_shots.is_empty() or side_shots.back().velocity.normalized().dot(aim_at_side) < 0.97:
+		_fail("Fireball did not follow the player's camera aim")
 		return
 	if pet_animator.current_animation != "Dragon_Flying" or absf(body_before.dot(pet_rig.get_bone_pose_rotation(body_root))) < 0.98:
 		_fail("Dragon flipped or stopped flying during firing")
 		return
 	for i in range(75):
 		await physics_frame
-	var after_attack_yaw: float = pet.global_rotation.y
 	player._orbit(Vector2(200.0, 0.0))
 	for i in range(35):
 		await physics_frame
-	if absf(angle_difference(after_attack_yaw, pet.global_rotation.y)) > 0.02:
-		_fail("Pet rotated again after its attack ended")
-		return
 	# Fire via the mobile button, checking casting animation and VFX lifecycle.
 	var fire := InputEventScreenTouch.new()
 	fire.index = 9
@@ -285,6 +289,15 @@ func _run() -> void:
 	var launched := root.find_children("MagicProjectile", "Node3D", true, false)
 	if launched.is_empty() or launched.back().global_position.distance_to(pet.muzzle_position()) > 1.8:
 		_fail("Fireball did not originate near dragon's mouth")
+		return
+	var camera_aim := Vector3.FORWARD
+	var player_line_point: Vector3 = player.global_position + camera_aim * 8.0
+	var mouth: Vector3 = pet.muzzle_position()
+	var toward_player_line := Vector2(player_line_point.x - mouth.x, player_line_point.z - mouth.z).normalized()
+	var fired_velocity: Vector3 = launched.back().velocity
+	var fired_heading := Vector2(fired_velocity.x, fired_velocity.z).normalized()
+	if toward_player_line.dot(fired_heading) < 0.998:
+		_fail("Shoulder shot is not aligned to the player-centered aim line")
 		return
 	for i in range(12):
 		await physics_frame
@@ -357,7 +370,7 @@ func _run() -> void:
 		player.set_move_input(Vector2.ZERO)
 		for i in range(65):
 			await physics_frame
-	# Player body faces travel; the companion independently aims at the camera.
+	# Player body faces travel, pet tracks the player, and aim comes from camera.
 	for item in [["mannequin", Vector2.LEFT], ["male", Vector2.RIGHT], ["female", Vector2.DOWN]]:
 		if not player.set_skin(item[0], false):
 			_fail("Could not select skin for directional cast test")
@@ -375,6 +388,13 @@ func _run() -> void:
 		var hips_forward := visual.global_transform.basis.z.normalized()
 		if hips_forward.dot(travel) < 0.85:
 			_fail("Hips do not face travel while casting: %s" % item[0])
+			return
+		if absf(angle_difference(visual.rotation.y, pet.rotation.y)) > 0.05:
+			_fail("Pet does not follow player rotation on skin: %s" % item[0])
+			return
+		var follow_expected: Vector3 = Basis(Vector3.UP, visual.rotation.y) * Vector3(0.48, 1.40, 0.15)
+		if (pet.global_position - player.global_position).distance_to(follow_expected) > 0.09:
+			_fail("Pet left shoulder during player turn: %s" % item[0])
 			return
 		await process_frame
 		var run_clip: Animation = animator.get_animation("Jog_Fwd_Loop")

@@ -67,3 +67,5 @@
 # Head-sized shoulder pet turns only when attacking.
 
 # Dragon keeps flying while muzzle flame grows smoothly.
+
+# Dragon follows player rotation and player-centered aim.

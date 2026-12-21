@@ -18,6 +18,8 @@ const STICK_RADIUS := 65.0
 # The pet stays in its flying animation; this is the firing cooldown.
 const FIREBALL_DURATION := 0.90
 const FIREBALL_RELEASE_TIME := 0.40
+# Converge the pet's shoulder-offset shot onto the player's camera-facing line.
+const PLAYER_AIM_DISTANCE := 8.0
 
 var world_radius := 17.2
 var move_input := Vector2.ZERO
@@ -260,8 +262,6 @@ func _physics_process(delta: float) -> void:
 		turn_delta = angle_difference(_visual.rotation.y, target_yaw)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, minf(1.0, delta * 12.0))
 	if _shot_timer > 0.0 and not _spell_fired and _shot_timer <= FIREBALL_DURATION - FIREBALL_RELEASE_TIME:
-		if is_instance_valid(_pet):
-			_shot_direction = _pet.call("facing_direction")
 		_spell_fired = true
 		_spawn_spell()
 	var accelerating := direction.length_squared() > 0.01 and horizontal_velocity.length() > old_speed + 0.001
@@ -355,7 +355,15 @@ func _input(event: InputEvent) -> void:
 func _spawn_spell() -> void:
 	if _release_audio != null and _release_audio.stream != null:
 		_release_audio.play()
-	var origin: Vector3 = _pet.call("muzzle_position") + _shot_direction * 0.03
+	var muzzle: Vector3 = _pet.call("muzzle_position")
+	# Aim belongs to the player/camera, not the pet's orientation. Converge
+	# horizontally toward a point ahead of the character while preserving the
+	# existing ballistic arc and the exact muzzle as the visual origin.
+	var aim_point := global_position + _shot_direction * PLAYER_AIM_DISTANCE
+	var aligned := Vector3(aim_point.x - muzzle.x, 0.0, aim_point.z - muzzle.z)
+	if aligned.length_squared() > 0.001:
+		_shot_direction = aligned.normalized()
+	var origin: Vector3 = muzzle + _shot_direction * 0.03
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))

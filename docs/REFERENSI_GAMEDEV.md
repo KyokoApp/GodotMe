@@ -157,3 +157,12 @@ berputar tiap tembakan. Naga terus memainkan klip terbang dan hanya mengubah
 arah jika arah sasaran berubah. Api muncul dari dekat tulang `Nose` dengan
 ukuran awal 18%, lalu membesar halus ke 100% selama 0,25 detik. Ukuran yang
 diubah adalah parameter shader berbasis posisi dunia, bukan skala node.
+
+### Fokus pemain, bukan naga
+
+Naga mengikuti arah hadap visual karakter dan offset bahunya, bukan rotasi
+kamera atau rotasi khusus saat menembak; animasi terbang tetap aktif. Kamera
+masih dipasang di rig pemain. Arah tembak memakai arah kamera saat tombol
+tekan, lalu dikoreksi dari mulut agar mendekati garis bidik yang berpusat pada
+pemain sekitar 8 m di depan. Jarak ini kompromi paralaks karena titik asalnya
+berada di bahu; tembakan tetap mengikuti gravitasi, bukan ray hitscan.
