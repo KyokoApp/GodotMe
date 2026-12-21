@@ -18,6 +18,10 @@ jobs:
           curl -fLsS --retry 3 -o /tmp/editor.zip https://github.com/effekseer/Effekseer/releases/download/1808/Effekseer1.80.8Linux.zip
           unzip -q /tmp/plugin.zip -d /tmp/plugin
           unzip -q /tmp/editor.zip -d /tmp/editor
+      - name: Install editor runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libopengl0 libglu1-mesa xvfb
       - name: Convert originals and retain only supported binaries
         run: |
           set -euo pipefail
@@ -31,7 +35,7 @@ jobs:
           cp assets_src/effekseer/LICENSE.txt game/game/characters/vfx/effekseer/LICENSE.txt
           for n in MagicCold MagicThunder MagicWater; do
             set +e
-            "$editor" -cui -in "$PWD/assets_src/effekseer/$n.efkproj" -e "$PWD/game/game/characters/vfx/effekseer/$n.efkefc" > /tmp/effekseer-convert.log 2>&1
+            xvfb-run -a "$editor" -cui -in "$PWD/assets_src/effekseer/$n.efkproj" -e "$PWD/game/game/characters/vfx/effekseer/$n.efkefc" > /tmp/effekseer-convert.log 2>&1
             code=$?
             set -e
             if [ "$code" != 0 ]; then
