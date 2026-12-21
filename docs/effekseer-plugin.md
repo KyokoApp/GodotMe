@@ -26,17 +26,24 @@ berformat proyek Effekseer (.efkproj). Agar bisa diputar di Godot:
 - Jangan ganti efek asli dengan tekstur/efek buatan; yang diminta
   pemilik adalah skill asli dari paket Drive.
 
-## Status integrasi di branch ini
+## Status integrasi
 
 - Addon resmi 1.80.7 tersedia di proyek game dan launcher; binary yang
   disimpan hanya Linux x86_64 (pemeriksaan CI) dan Android arm64 (APK).
   Keduanya memakai Godot 4.7.2; versi minimal binary disetel 4.6.
-- Proyek asli MagicCold, MagicThunder, dan MagicWater beserta tekstur yang
-  ditemukan disimpan di `assets_src/effekseer/`; file `.efkefc` di folder
-  `game/game/characters/vfx/effekseer/` diekspor dengan editor 1.80.8.
+- Proyek asli MagicCold, MagicThunder, dan MagicWater beserta teksturnya
+  disimpan di `assets_src/effekseer/`. Berkas `.efkefc` diekspor dengan
+  editor 1.80.8 dan dimuat dari PCK oleh `EffekseerSkill.gd`.
 - Paket Drive tidak berisi `Sound/effects_35.wav` dan `Sound/effects_36.wav`,
-  yang dirujuk MagicWater. Jangan mengklaim audio asli sudah tersedia.
-- Integrasi belum selesai: plugin editor belum diaktifkan, resource belum
-  dikemas ke PCK, pilihan skill dan emitter belum dihubungkan, dan APK launcher
-  lama tidak mengandung ekstensi native. Jangan rilis atau menganggap efek
-  dapat dimainkan sebelum tahap-tahap itu diuji, termasuk ekspor APK baru.
+  yang dirujuk MagicWater. Stream pengganti senyap hanya mencegah kegagalan
+  pemuatan; suara asli tidak tersedia.
+- Runtime addon dimuat oleh GDExtension. Plugin editor sengaja tidak diaktifkan:
+  impor paralel headless di Godot 4.7.2 sempat crash (double free), sedangkan
+  pengujian pemutaran runtime dan PCK tanpa importer lulus.
+- Launcher versi 3 memakai package ID `app.retraveller.effekseer` agar APK
+  baru dapat dipasang berdampingan tanpa menimpa launcher atau data lama.
+  Launcher lama tetap pada v2 dan tidak dapat memuat konten ini; manifest
+  mensyaratkan launcher v3. Pembaruan konten berikutnya harus menyertakan APK
+  v3 yang sama, bukan membangun ulang dengan keystore sementara yang berbeda.
+  APK CI ini ditandatangani dengan keystore sementara untuk pengujian; untuk
+  pembaruan APK di masa depan diperlukan identitas penandatanganan yang stabil.

@@ -97,3 +97,8 @@ model atau animasi naga buatan proyek ini.
 Projectile scene and shaders from the free Elemental Magic FX pack supplied by
 the user, by Binbun3D, CC0 1.0 (license in `vfx/binbun/LICENSE.txt`). The
 scene was adapted to the game's projectile, scaled, and limited to 16 sparks.
+
+## Effekseer
+
+- EffekseerForGodot4 1.80.7 oleh Effekseer Project, MIT: https://github.com/effekseer/EffekseerForGodot4
+- Efek MagicCold, MagicThunder dan MagicWater karya kontributor sampel Effekseer, CC0; lisensi terlampir di `game/game/characters/vfx/effekseer/LICENSE.txt`.
