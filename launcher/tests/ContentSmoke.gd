@@ -316,10 +316,13 @@ func _run() -> void:
 		if absf(animator.speed_scale - 0.35) > 0.01:
 			_fail("Sword wind-up is not slowed")
 			return
+		if pet.global_position.distance_to(initial_cube) > 0.001:
+			_fail("Cube teleported when attack began: " + skin)
+			return
 		await physics_frame
 		await process_frame
-		if pet.global_position.distance_to(initial_cube) > 0.15:
-			_fail("Cube teleported toward the hand")
+		if pet.get("hand_state") not in [1, 2]:
+			_fail("Cube did not begin its hand transition: " + skin)
 			return
 		for i in range(18):
 			await physics_frame
