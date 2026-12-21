@@ -58,3 +58,4 @@
 # Fix directional test type inference.
 
 # Remove procedural waist twist from moving casts.
+# Verify locomotion spine and movement-directed shots.

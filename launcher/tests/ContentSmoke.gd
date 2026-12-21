@@ -273,8 +273,8 @@ func _run() -> void:
 		player.set_move_input(Vector2.ZERO)
 		for i in range(65):
 			await physics_frame
-	# Moving sideways/backward should keep hips aligned with travel while the
-	# torso turns toward the shot, with a bounded aim for extreme angles.
+	# The body faces travel, spine remains on the locomotion clip,
+	# and the shot follows the facing direction.
 	for item in [["mannequin", Vector2.LEFT], ["male", Vector2.RIGHT], ["female", Vector2.DOWN]]:
 		if not player.set_skin(item[0], false):
 			_fail("Could not select skin for directional cast test")
@@ -290,12 +290,24 @@ func _run() -> void:
 			await physics_frame
 		var travel: Vector3 = (player.global_position - move_start).normalized()
 		var hips_forward := visual.global_transform.basis.z.normalized()
-		var twist: float = player.get("_aim_twist")
 		if hips_forward.dot(travel) < 0.85:
 			_fail("Hips do not face travel while casting: %s" % item[0])
 			return
-		if absf(twist) < 0.35 or absf(twist) > deg_to_rad(75.1):
-			_fail("Upper body aim was not turned within its limit: %s %.3f" % [item[0], twist])
+		await process_frame
+		var run_clip: Animation = animator.get_animation("Jog_Fwd_Loop")
+		var spine_index := skeleton.find_bone("spine_02")
+		var matched_track := false
+		for track in range(run_clip.get_track_count()):
+			var path := run_clip.track_get_path(track)
+			if run_clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and path.get_subname_count() > 0 and str(path.get_subname(path.get_subname_count() - 1)) == "spine_02":
+				var expected_spine := run_clip.rotation_track_interpolate(track, animator.current_animation_position)
+				if absf(expected_spine.dot(skeleton.get_bone_pose_rotation(spine_index))) < 0.98:
+					_fail("Moving spell modified the locomotion spine: %s" % item[0])
+					return
+				matched_track = true
+				break
+		if not matched_track:
+			_fail("Run animation is missing its spine track")
 			return
 		for i in range(10):
 			await physics_frame
@@ -305,8 +317,8 @@ func _run() -> void:
 			return
 		var shot = shots.back()
 		var shot_heading: Vector3 = shot.velocity.normalized()
-		if hips_forward.dot(shot_heading) < cos(deg_to_rad(78.0)):
-			_fail("Projectile exceeded the comfortable moving-aim cone")
+		if hips_forward.dot(shot_heading) < 0.95:
+			_fail("Moving shot does not follow the body's forward direction")
 			return
 		player.set_move_input(Vector2.ZERO)
 		for i in range(80):

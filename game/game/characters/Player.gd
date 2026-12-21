@@ -12,10 +12,6 @@ const ANIMATION_BLEND := 0.12
 const JOG_STRIDE_SPEED := 5.9
 const WALK_STRIDE_SPEED := 0.98
 const LEAN_MAX := deg_to_rad(5.0)
-# The locomotion rig faces travel. A bounded upper-body twist handles aim;
-# shots outside this cone are clamped rather than firing behind the hands.
-const MAX_MOVING_AIM_YAW := deg_to_rad(75.0)
-const AIM_TURN_RATE := 18.0
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
@@ -45,7 +41,6 @@ var _shot_timer := 0.0
 var _spell_fired := false
 var _moving_throw := false
 var _shot_direction := Vector3.FORWARD
-var _aim_twist := 0.0
 var wardrobe_open := false
 var _source_model: Node3D
 var _source_skeleton: Skeleton3D
@@ -118,8 +113,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _source_skeleton == null:
 		return
-	# Sample the spell's upper-body tracks on top of the live walk/run pose.
-	# Lower-body tracks remain entirely controlled by the locomotion player.
+	# Overlay only shoulders and arms; pelvis and spine remain driven by
+	# walk/run, without any procedural twisting.
 	if _moving_throw and _shot_timer > 0.0 and _animation != null:
 		var clip := _animation.get_animation(FIREBALL_ANIMATION)
 		var elapsed := FIREBALL_DURATION - _shot_timer
@@ -131,28 +126,12 @@ func _process(_delta: float) -> void:
 			if path.get_subname_count() == 0:
 				continue
 			var bone_name := str(path.get_subname(path.get_subname_count() - 1))
-			if not (bone_name.begins_with("spine_") or bone_name.begins_with("clavicle_") or bone_name.begins_with("upperarm_") or bone_name.begins_with("lowerarm_") or bone_name.begins_with("hand_")):
+			if not (bone_name.begins_with("clavicle_") or bone_name.begins_with("upperarm_") or bone_name.begins_with("lowerarm_") or bone_name.begins_with("hand_")):
 				continue
 			var bone := _source_skeleton.find_bone(bone_name)
 			if bone >= 0:
 				var target := clip.rotation_track_interpolate(track, minf(elapsed, clip.length))
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
-	# Apply yaw about world-up in each bone's parent frame. Split the turn
-	# between the lower and upper spine before retargeting to selected skins.
-	if _moving_throw and _shot_timer > 0.0 and absf(_aim_twist) > 0.0001:
-		var elapsed := FIREBALL_DURATION - _shot_timer
-		var weight := minf(clampf(elapsed / ANIMATION_BLEND, 0.0, 1.0), clampf(_shot_timer / ANIMATION_BLEND, 0.0, 1.0))
-		for bone_name in ["spine_01", "spine_02"]:
-			var bone := _source_skeleton.find_bone(bone_name)
-			if bone < 0:
-				continue
-			var parent := _source_skeleton.get_bone_parent(bone)
-			var parent_basis := _source_skeleton.global_transform.basis
-			if parent >= 0:
-				parent_basis *= _source_skeleton.get_bone_global_pose(parent).basis
-			var up_in_parent := (parent_basis.inverse() * Vector3.UP).normalized()
-			var turn := Quaternion(up_in_parent, _aim_twist * weight * 0.5)
-			_source_skeleton.set_bone_pose_rotation(bone, turn * _source_skeleton.get_bone_pose_rotation(bone))
 	if _skin_skeleton == null:
 		return
 	for pair in _skin_bones:
@@ -299,16 +278,10 @@ func _physics_process(delta: float) -> void:
 		var target_yaw := atan2(facing_direction.x, facing_direction.z)
 		turn_delta = angle_difference(_visual.rotation.y, target_yaw)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, minf(1.0, delta * 12.0))
-	var target_twist := 0.0
-	if _shot_timer > 0.0 and _moving_throw:
-		var aim_yaw := atan2(_shot_direction.x, _shot_direction.z)
-		target_twist = clampf(angle_difference(_visual.rotation.y, aim_yaw), -MAX_MOVING_AIM_YAW, MAX_MOVING_AIM_YAW)
-	_aim_twist = lerpf(_aim_twist, target_twist, 1.0 - exp(-AIM_TURN_RATE * delta))
 	if _shot_timer > 0.0 and not _spell_fired and _shot_timer <= FIREBALL_DURATION - FIREBALL_RELEASE_TIME:
 		if _moving_throw:
-			# The projectile must travel where the bounded upper body can point.
-			var shot_yaw := _visual.rotation.y + _aim_twist
-			_shot_direction = Vector3(sin(shot_yaw), 0.0, cos(shot_yaw))
+			# No torso twist: the shot goes where the moving body faces.
+			_shot_direction = Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y))
 		_spell_fired = true
 		_spawn_spell()
 	var accelerating := direction.length_squared() > 0.01 and horizontal_velocity.length() > old_speed + 0.001

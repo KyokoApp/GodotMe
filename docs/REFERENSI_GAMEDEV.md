@@ -125,9 +125,8 @@ klip jalan atau lari; ini pendekatan blend, bukan animasi combo khusus.
 
 ### Gerak sambil menembak
 
-Arah pinggul dan kaki mengikuti arah input gerak, sedangkan dua tulang tulang
-punggung dibagi untuk memutar tubuh atas ke arah sihir. Putaran tubuh dibatasi
-±75° dan dihaluskan. Bila pemain bergerak menjauh dari sasaran di luar sudut
-tersebut, arah tembakan dibatasi ke arah yang masih dapat dicapai tubuh atas;
-ini kompromi supaya api tidak keluar ke arah berlawanan dari tangan. Kamera
-tidak diputar secara otomatis. Ini blend prototipe, bukan animasi strafe khusus.
+Arah pinggul, tulang belakang, dan kaki mengikuti animasi gerak. Saat bergerak,
+hanya bahu dan lengan dilapis animasi sihir; tidak ada puntiran pinggang
+prosedural. Tembakan mengikuti arah hadap karakter, bukan arah kamera. Saat
+berdiri diam tembakan tetap mengarah ke depan kamera. Ini kompromi sementara
+untuk menghindari putaran tidak wajar, bukan sistem strafing/aim-offset lengkap.
