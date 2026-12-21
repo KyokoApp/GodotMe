@@ -123,3 +123,5 @@
 # Confirm repeated swings restart the hand hold.
 
 # Verify hand_r BoneAttachment and front-of-fist gap on all skins.
+
+# Verify actual attachment and visible gap as cube rotates.

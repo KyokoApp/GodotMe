@@ -340,10 +340,18 @@ func _run() -> void:
 		if knuckle < 0:
 			_fail("Missing right-hand knuckle bone: " + skin)
 			return
+		var hand_index := active_rig.find_bone("hand_r")
+		var expected_bone: Transform3D = active_rig.global_transform * active_rig.get_bone_global_pose(hand_index)
+		if expected_bone.origin.distance_to(attachment.global_position) > 0.04:
+			_fail("BoneAttachment is not following the active hand bone: " + skin)
+			return
 		var finger_origin := active_rig.get_bone_rest(knuckle).origin
 		var local_cube: Vector3 = attachment.to_local(pet_model.global_position)
-		if absf(local_cube.x) > 0.01 or absf(local_cube.z) > 0.01 or absf(local_cube.y - finger_origin.y - 0.09 - 0.12) > 0.02:
-			_fail("Cube is not in front of the fist with the requested gap: " + skin)
+		var cube_basis := pet_model.transform.basis.orthonormalized()
+		var cube_projection := 0.09 * (absf(cube_basis.x.y) + absf(cube_basis.y.y) + absf(cube_basis.z.y))
+		var visible_gap := local_cube.y - finger_origin.y - cube_projection
+		if absf(local_cube.x) > 0.01 or absf(local_cube.z) > 0.01 or visible_gap < 0.095 or visible_gap > 0.17:
+			_fail("Cube is not in front of the fist with a small visible gap: %s %.3f" % [skin, visible_gap])
 			return
 		for i in range(60):
 			if player.get("_melee_timer") <= 0.0:

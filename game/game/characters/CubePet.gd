@@ -8,8 +8,9 @@ const TO_HAND_TIME := 0.24
 const HAND_HOLD_TIME := 2.0
 const RETURN_TIME := 0.40
 # hand_r is the wrist; the middle-finger root is approximately the knuckle.
-# Place the cube's centre a half-cube plus a 12 cm gap past that point.
-const FIST_GAP := 0.12
+# Keep at least 10 cm from the knuckle even at the cube's widest rotation.
+const FIST_GAP := 0.10
+const CUBE_MAX_RADIUS := CUBE_SIZE * 0.8660254 # half the box diagonal
 enum HandState { FOLLOW, TO_HAND, HAND, HOLD, RETURN }
 var owner_player: CharacterBody3D
 var model: MeshInstance3D
@@ -21,7 +22,7 @@ var _transition_start := Vector3.ZERO
 var _transition_elapsed := 0.0
 var _hold_left := 0.0
 var _hand_attachment: BoneAttachment3D
-var _hand_offset := Vector3(0, 0.31, 0)
+var _hand_offset := Vector3(0, 0.36, 0)
 var _hold_pending := false
 var _random := RandomNumberGenerator.new()
 var _axis := Vector3(0.6, 0.8, 0.1).normalized()
@@ -177,7 +178,7 @@ func bind_right_hand(rig: Skeleton3D) -> void:
 	var wrist_to_knuckle := 0.10
 	if finger >= 0:
 		wrist_to_knuckle = maxf(0.0, rig.get_bone_rest(finger).origin.y)
-	_hand_offset = Vector3(0, wrist_to_knuckle + FIST_GAP + CUBE_SIZE * 0.5, 0)
+	_hand_offset = Vector3(0, wrist_to_knuckle + FIST_GAP + CUBE_MAX_RADIUS, 0)
 	_hand_attachment = BoneAttachment3D.new()
 	_hand_attachment.name = "CubeRightHandAttachment"
 	_hand_attachment.bone_name = "hand_r"
