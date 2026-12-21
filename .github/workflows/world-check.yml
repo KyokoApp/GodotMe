@@ -76,10 +76,14 @@ jobs:
               x, y = (index % 6) * 160, (index // 6) * 180
               sheet.paste(im, (x, y + 20))
               draw.text((x + 5, y + 4), label, fill='white')
-          b = io.BytesIO()
-          sheet.save(b, 'JPEG', quality=48, optimize=True)
-          encoded = base64.b64encode(b.getvalue()).decode()
-          assert len(encoded) <= 35000, len(encoded)
+          for quality in (48, 38, 28, 18):
+              b = io.BytesIO()
+              sheet.save(b, 'JPEG', quality=quality, optimize=True)
+              encoded = base64.b64encode(b.getvalue()).decode()
+              if len(encoded) <= 35000:
+                  break
+          if len(encoded) > 35000:
+              raise SystemExit('contact sheet too large: %d bytes' % len(encoded))
           for i in range(0, len(encoded), 3500):
               print('::warning::SHOT_%03d:' % (i // 3500) + encoded[i:i + 3500])
           PY
