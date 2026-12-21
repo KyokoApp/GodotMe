@@ -303,6 +303,52 @@ func _run() -> void:
 		return
 	for i in range(55):
 		await physics_frame
+	# The cube travels smoothly to the visible right hand for every skin,
+	# follows during the slowed wind-up and waits two seconds after the swing.
+	for skin in ["mannequin", "male", "female"]:
+		if not player.set_skin(skin, false):
+			_fail("Failed to select hand tracking skin: " + skin)
+			return
+		pet.reset_hand_follow()
+		await process_frame
+		var initial_cube: Vector3 = pet.global_position
+		player.request_melee()
+		if absf(animator.speed_scale - 0.35) > 0.01:
+			_fail("Sword wind-up is not slowed")
+			return
+		await physics_frame
+		await process_frame
+		if pet.global_position.distance_to(initial_cube) > 0.15:
+			_fail("Cube teleported toward the hand")
+			return
+		for i in range(18):
+			await physics_frame
+		await process_frame
+		var hand: Vector3 = player.right_hand_world_position()
+		if pet.global_position.distance_to(hand) > 0.09:
+			_fail("Cube is not tracking the visible right hand: " + skin)
+			return
+		for i in range(60):
+			if player.get("_melee_timer") <= 0.0:
+				break
+			await physics_frame
+		if player.get("_melee_timer") > 0.0:
+			_fail("Sword attack did not finish")
+			return
+		for i in range(55):
+			await physics_frame
+		await process_frame
+		if pet.get("hand_state") != 3 or pet.global_position.distance_to(player.right_hand_world_position()) > 0.09:
+			_fail("Cube did not stay at the hand after attack: " + skin)
+			return
+		for i in range(115):
+			await physics_frame
+		await process_frame
+		var shoulder: Vector3 = Basis(Vector3.UP, visual.rotation.y) * Vector3(0.48, 1.40, 0.15)
+		if pet.get("hand_state") != 0 or (pet.global_position - player.global_position).distance_to(shoulder) > 0.09:
+			_fail("Cube did not return smoothly after the hand hold: " + skin)
+			return
+	player.set_skin("mannequin", false)
 	# The cube's visual spin must not change the player-centered firing aim.
 	var aim_at_side := Basis(Vector3.UP, float(player.get("_yaw"))) * Vector3.FORWARD
 	player.request_shot()

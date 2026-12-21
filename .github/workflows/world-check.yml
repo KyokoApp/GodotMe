@@ -63,8 +63,9 @@ jobs:
           sword_log = open('/tmp/sword-render.log', errors='replace').read()
           if '[GAME] transition capture complete' not in sword_log or 'SCRIPT ERROR' in sword_log:
               raise SystemExit('Sword capture failed: ' + sword_log[-2500:])
-          sword = Image.open('/tmp/sword-shot/transition_105.png').convert('RGB')
-          sword.thumbnail((720, 405))
+          sword = Image.open('/tmp/sword-shot/transition_110.png').convert('RGB')
+          w, h = sword.size
+          sword = sword.crop((w//2 - 240, h//2 - 150, w//2 + 240, h//2 + 330)).resize((480, 480))
           image_bytes = io.BytesIO()
           sword.save(image_bytes, 'JPEG', quality=36, optimize=True)
           encoded = base64.b64encode(image_bytes.getvalue()).decode()

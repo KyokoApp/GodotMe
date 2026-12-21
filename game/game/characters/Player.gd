@@ -39,6 +39,7 @@ var _was_on_floor := false
 var _landing_time := 0.0
 var _shot_timer := 0.0
 var _melee_timer := 0.0
+var _melee_speed := 1.0
 var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
 const SKILL_NAMES := ["Api Klasik", "Api Binbun", "MagicCold", "MagicThunder", "MagicWater"]
@@ -215,6 +216,8 @@ func set_wardrobe_open(value: bool) -> void:
 		velocity.z = 0.0
 		_shot_timer = 0.0
 		_melee_timer = 0.0
+		if is_instance_valid(_pet):
+			_pet.call("reset_hand_follow")
 		if _charge_audio != null:
 			_charge_audio.stop()
 
@@ -232,8 +235,12 @@ func request_melee() -> void:
 	if not _animation.has_animation("Sword_Regular_A"):
 		return
 	_melee_timer = _animation.get_animation("Sword_Regular_A").length
+	_melee_speed = 0.35
 	_landing_time = 0.0
 	_play_animation("Sword_Regular_A", false)
+	_animation.speed_scale = _melee_speed
+	if is_instance_valid(_pet):
+		_pet.call("begin_hand_follow")
 
 func request_shot() -> void:
 	if wardrobe_open or skill_menu_open or _melee_timer > 0.0 or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
@@ -246,6 +253,16 @@ func request_shot() -> void:
 	_spell_fired = false
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
+
+# Skin rigs share names but not rest poses: follow the visible skeleton's hand.
+func right_hand_world_position() -> Vector3:
+	var rig: Skeleton3D = _skin_skeleton if is_instance_valid(_skin_skeleton) else _source_skeleton
+	if not is_instance_valid(rig):
+		return _pet.global_position if is_instance_valid(_pet) else global_position
+	var hand := rig.find_bone("hand_r")
+	if hand < 0:
+		return _pet.global_position if is_instance_valid(_pet) else global_position
+	return rig.global_transform * rig.get_bone_global_pose(hand).origin + Vector3.UP * 0.12
 
 func skill_count() -> int:
 	return SKILL_NAMES.size()
@@ -321,7 +338,11 @@ func _physics_process(delta: float) -> void:
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
 	if _melee_timer > 0.0:
-		_melee_timer = maxf(0.0, _melee_timer - delta)
+		var clip_time := _animation.current_animation_position if _animation != null else 0.0
+		_melee_speed = lerpf(0.35, 1.0, smoothstep(0.09, 0.17, clip_time))
+		_melee_timer = maxf(0.0, _melee_timer - delta * _melee_speed)
+		if _melee_timer <= 0.0 and is_instance_valid(_pet):
+			_pet.call("finish_hand_follow")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var old_speed := Vector2(velocity.x, velocity.z).length()
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
@@ -363,6 +384,8 @@ func _physics_process(delta: float) -> void:
 	_was_on_floor = grounded
 	# Shooting belongs to the pet; player locomotion stays independent.
 	if not grounded:
+		if _melee_timer > 0.0 and is_instance_valid(_pet):
+			_pet.call("finish_hand_follow")
 		_melee_timer = 0.0
 		_landing_time = 0.0
 		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Loop", velocity.y <= 0.0)
@@ -383,6 +406,8 @@ func _physics_process(delta: float) -> void:
 			_animation.speed_scale = clampf(horizontal_velocity.length() / JOG_STRIDE_SPEED, 0.25, 1.1)
 		elif _active_animation == "Walk_Loop":
 			_animation.speed_scale = clampf(horizontal_velocity.length() / WALK_STRIDE_SPEED, 0.25, 2.7)
+		elif _active_animation == "Sword_Regular_A":
+			_animation.speed_scale = _melee_speed
 		else:
 			_animation.speed_scale = 1.0
 

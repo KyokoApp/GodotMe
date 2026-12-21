@@ -4,11 +4,19 @@ extends Node3D
 const FOLLOW_OFFSET := Vector3(0.48, 1.40, 0.15)
 const ATTACK_DURATION := 0.875
 const CUBE_SIZE := 0.18
+const TO_HAND_TIME := 0.24
+const HAND_HOLD_TIME := 2.0
+const RETURN_TIME := 0.40
+enum HandState { FOLLOW, TO_HAND, HAND, HOLD, RETURN }
 var owner_player: CharacterBody3D
 var model: MeshInstance3D
 var attack_left := 0.0
 var clock := 0.0
 var ready_model := false
+var hand_state := HandState.FOLLOW
+var _transition_start := Vector3.ZERO
+var _transition_elapsed := 0.0
+var _hold_left := 0.0
 var _random := RandomNumberGenerator.new()
 var _axis := Vector3(0.6, 0.8, 0.1).normalized()
 var _next_axis := Vector3(0.1, 0.7, 0.7).normalized()
@@ -32,6 +40,8 @@ func configure(player: CharacterBody3D) -> void:
 	_add_ink_details()
 	position = _desired_offset()
 	rotation.y = _player_facing_yaw()
+	# Apply after Player copies animation to the selected skin skeleton.
+	process_priority = 110
 	ready_model = true
 
 # A single multimesh supplies the 12 black outlines; cracks are one small
@@ -116,7 +126,8 @@ func _physics_process(delta: float) -> void:
 		return
 	visible = not owner_player.get("wardrobe_open")
 	clock += delta
-	position = _desired_offset()
+	if hand_state == HandState.FOLLOW:
+		position = _desired_offset()
 	rotation.y = _player_facing_yaw()
 	_axis_time -= delta
 	if _axis_time <= 0.0:
@@ -141,3 +152,48 @@ func muzzle_position() -> Vector3:
 
 func facing_direction() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y)).normalized()
+
+# The follow root, not the independently spinning model, travels to the hand.
+func begin_hand_follow() -> void:
+	if not ready_model:
+		return
+	_transition_start = position
+	_transition_elapsed = 0.0
+	_hold_left = 0.0
+	hand_state = HandState.TO_HAND
+
+func finish_hand_follow() -> void:
+	if hand_state != HandState.FOLLOW and hand_state != HandState.RETURN:
+		hand_state = HandState.HOLD
+		_hold_left = HAND_HOLD_TIME
+
+func reset_hand_follow() -> void:
+	hand_state = HandState.FOLLOW
+	_hold_left = 0.0
+	position = _desired_offset()
+
+func _process(delta: float) -> void:
+	if not ready_model or not is_instance_valid(owner_player) or hand_state == HandState.FOLLOW:
+		return
+	var hand: Vector3 = owner_player.to_local(owner_player.call("right_hand_world_position"))
+	if hand_state == HandState.TO_HAND:
+		_transition_elapsed = minf(TO_HAND_TIME, _transition_elapsed + delta)
+		var weight := smoothstep(0.0, 1.0, _transition_elapsed / TO_HAND_TIME)
+		position = _transition_start.lerp(hand, weight)
+		if _transition_elapsed >= TO_HAND_TIME:
+			hand_state = HandState.HAND
+	elif hand_state == HandState.HAND:
+		position = hand
+	elif hand_state == HandState.HOLD:
+		position = hand
+		_hold_left -= delta
+		if _hold_left <= 0.0:
+			_transition_start = position
+			_transition_elapsed = 0.0
+			hand_state = HandState.RETURN
+	elif hand_state == HandState.RETURN:
+		_transition_elapsed = minf(RETURN_TIME, _transition_elapsed + delta)
+		var weight := smoothstep(0.0, 1.0, _transition_elapsed / RETURN_TIME)
+		position = _transition_start.lerp(_desired_offset(), weight)
+		if _transition_elapsed >= RETURN_TIME:
+			hand_state = HandState.FOLLOW
