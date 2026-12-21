@@ -353,6 +353,12 @@ func _run() -> void:
 		if absf(local_cube.x) > 0.01 or absf(local_cube.z) > 0.01 or visible_gap < 0.095 or visible_gap > 0.17:
 			_fail("Cube is not in front of the fist with a small visible gap: %s %.3f" % [skin, visible_gap])
 			return
+		for i in range(6):
+			await physics_frame
+		await process_frame
+		if pet_model.get_parent() != attachment or pet_model.global_position.distance_to(player.right_hand_world_position()) > 0.035:
+			_fail("Cube lost hand attachment while the arm moved: " + skin)
+			return
 		for i in range(60):
 			if player.get("_melee_timer") <= 0.0:
 				break
@@ -366,6 +372,18 @@ func _run() -> void:
 		if pet.get("hand_state") != 3 or pet_model.get_parent() != attachment or pet_model.global_position.distance_to(player.right_hand_world_position()) > 0.035:
 			_fail("Cube did not stay at the hand after attack: " + skin)
 			return
+		if skin == "female":
+			# Magic still originates from the visible cube while it is attached.
+			if pet.muzzle_position().distance_to(pet_model.global_position) > 0.001:
+				_fail("Magic muzzle did not follow attached cube")
+				return
+			player.request_shot()
+			for i in range(25):
+				await physics_frame
+			var attached_shots := root.find_children("MagicProjectile", "Node3D", true, false)
+			if attached_shots.is_empty() or attached_shots.back().global_position.distance_to(pet_model.global_position) > 3.0:
+				_fail("Magic did not launch from the attached cube")
+				return
 		if skin == "mannequin":
 			# A fresh attack while holding must restart the full two-second wait.
 			player.request_melee()
