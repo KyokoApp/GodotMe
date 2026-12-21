@@ -93,3 +93,5 @@
 # Hide hint while picker is open.
 
 # Handle mobile touch and emulated mouse only once.
+
+# Fix selected skill label type.

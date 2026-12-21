@@ -34,7 +34,7 @@ func _draw() -> void:
 	draw_circle(skill_pos, 12, Color(1.0, 0.44, 0.08) if player.selected_skill == 0 else Color(1.0, 0.74, 0.25))
 	if player.selected_skill == 1:
 		draw_line(skill_pos + Vector2(-15, 8), skill_pos + Vector2(13, -8), Color(1.0, 0.92, 0.70), 3.0)
-	var slot_label := player.skill_name(player.selected_skill)
+	var slot_label: String = player.skill_name(player.selected_skill)
 	var label_width := ThemeDB.fallback_font.get_string_size(slot_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_string(ThemeDB.fallback_font, skill_pos + Vector2(-label_width * 0.5, 45), slot_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.94, 0.80))
 	if player.skill_menu_open:
