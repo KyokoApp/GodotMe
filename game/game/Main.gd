@@ -232,6 +232,17 @@ func _maybe_capture_or_quit() -> void:
 				await get_tree().create_timer(0.8).timeout
 				wardrobe._select_skin("female")
 				await get_tree().create_timer(0.8).timeout
+			elif "--capture-cube" in OS.get_cmdline_user_args() and _diorama != null:
+				await get_tree().create_timer(1.4).timeout
+				var pet := _diorama.get("player").get_node("CubePet") as Node3D
+				var detail_camera := Camera3D.new()
+				detail_camera.fov = 35.0
+				add_child(detail_camera)
+				detail_camera.global_position = pet.global_position + Vector3(0.50, 0.38, 0.65)
+				detail_camera.look_at(pet.global_position, Vector3.UP)
+				detail_camera.current = true
+				_hud.visible = false
+				await get_tree().process_frame
 			elif "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").request_shot()
