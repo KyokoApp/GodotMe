@@ -3,8 +3,8 @@ extends Node3D
 ## companion following, facing and attack timing; it does not generate a model.
 
 const MODEL := "res://game/characters/pets/dragon.glb"
-const SIZE := 0.26
-const FOLLOW_OFFSET := Vector3(1.0, 1.15, 0.5)
+const SIZE := 0.22
+const FOLLOW_OFFSET := Vector3(1.40, 1.18, 0.35)
 const ATTACK_DURATION := 0.875
 
 var owner_player: CharacterBody3D
@@ -31,6 +31,18 @@ func configure(player: CharacterBody3D) -> void:
 	model.name = "DragonModel"
 	model.scale = Vector3.ONE * SIZE
 	add_child(model)
+	# The original dragon's nearly black materials disappear under night light.
+	# Lighten the two dark surfaces slightly; the mesh and animation stay intact.
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		for i in range(mesh_node.mesh.get_surface_count()):
+			var original := mesh_node.mesh.surface_get_material(i) as StandardMaterial3D
+			if original != null and original.resource_name in ["Main", "Wings"]:
+				var material := original.duplicate() as StandardMaterial3D
+				material.albedo_color = material.albedo_color.lerp(Color(0.35, 0.16, 0.19), 0.45)
+				mesh_node.set_surface_override_material(i, material)
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	var skeletons := model.find_children("*", "Skeleton3D", true, false)
 	if players.is_empty() or skeletons.is_empty():
@@ -62,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	if global_position.distance_to(target) > 8.0:
 		global_position = target
 	else:
-		global_position = global_position.lerp(target, 1.0 - exp(-9.0 * delta))
+		global_position = global_position.lerp(target, 1.0 - exp(-14.0 * delta))
 	if attack_left > 0.0:
 		attack_left = maxf(0.0, attack_left - delta)
 		if attack_left == 0.0:
