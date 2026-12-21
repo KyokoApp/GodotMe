@@ -17,12 +17,12 @@ static func add_flames(orb: Node3D, _direction: Vector3) -> void:
 	var flame := MeshInstance3D.new()
 	flame.name = "FireCore"
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.9, 0.9)
+	quad.size = Vector2(0.78, 0.78)
 	flame.mesh = quad
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("fire_texture", texture)
-	mat.set_shader_parameter("opacity", 0.9)
+	mat.set_shader_parameter("opacity", 0.8)
 	flame.material_override = mat
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	orb.add_child(flame)
@@ -37,6 +37,7 @@ static func spawn_ground_impact(parent: Node, point: Vector3, normal: Vector3) -
 	impact.name = "FireGroundImpact"
 	parent.add_child(impact)
 	impact.global_position = point + normal * 0.025
+	impact.scale = Vector3.ONE * 0.68
 
 	var flash := MeshInstance3D.new()
 	flash.name = "ImpactFlash"

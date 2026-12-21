@@ -257,8 +257,14 @@ func _capture_transition_sequence(dir: String) -> void:
 	for frame in range(185):
 		if frame == 45:
 			player.set_move_input(Vector2.ZERO)
+		elif frame == 75:
+			player.set_move_input(Vector2(0, -1))
 		elif frame == 90:
 			player.request_shot()
+			# Review-only side view: shot direction remains the captured direction.
+			player.get_node("CameraRig").rotation.y += PI * 0.5
+		elif frame == 170:
+			player.set_move_input(Vector2.ZERO)
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		if frame in frame_set:

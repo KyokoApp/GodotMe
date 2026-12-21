@@ -39,6 +39,7 @@ var _was_on_floor := false
 var _landing_time := 0.0
 var _shot_timer := 0.0
 var _spell_fired := false
+var _moving_throw := false
 var _shot_direction := Vector3.FORWARD
 var wardrobe_open := false
 var _source_model: Node3D
@@ -110,7 +111,28 @@ func _ready() -> void:
 # The base bodies share bone names with UAL, but have different rest poses.
 # Transfer local rotation deltas instead of substituting animation tracks directly.
 func _process(_delta: float) -> void:
-	if _source_skeleton == null or _skin_skeleton == null:
+	if _source_skeleton == null:
+		return
+	# Sample the throw's upper-body tracks on top of the live walk/run pose.
+	# Lower-body tracks remain entirely controlled by the locomotion player.
+	if _moving_throw and _shot_timer > 0.0 and _animation != null:
+		var clip := _animation.get_animation(FIREBALL_ANIMATION)
+		var elapsed := FIREBALL_DURATION - _shot_timer
+		var weight := minf(clampf(elapsed / ANIMATION_BLEND, 0.0, 1.0), clampf(_shot_timer / ANIMATION_BLEND, 0.0, 1.0))
+		for track in range(clip.get_track_count()):
+			if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+				continue
+			var path := clip.track_get_path(track)
+			if path.get_subname_count() == 0:
+				continue
+			var bone_name := str(path.get_subname(path.get_subname_count() - 1))
+			if not (bone_name.begins_with("spine_") or bone_name.begins_with("clavicle_") or bone_name.begins_with("upperarm_") or bone_name.begins_with("lowerarm_") or bone_name.begins_with("hand_")):
+				continue
+			var bone := _source_skeleton.find_bone(bone_name)
+			if bone >= 0:
+				var target := clip.rotation_track_interpolate(track, elapsed)
+				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
+	if _skin_skeleton == null:
 		return
 	for pair in _skin_bones:
 		var source_rest := _source_skeleton.get_bone_rest(pair.x)
@@ -213,6 +235,7 @@ func request_shot() -> void:
 		return
 	_shot_timer = FIREBALL_DURATION
 	_spell_fired = false
+	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
@@ -223,12 +246,13 @@ func _physics_process(delta: float) -> void:
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	var input := requested_input
+	if _shot_timer > 0.0 and requested_input.length() > 0.1:
+		_moving_throw = true
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
 		if not _spell_fired and _shot_timer <= FIREBALL_DURATION - FIREBALL_RELEASE_TIME:
 			_spell_fired = true
 			_spawn_spell()
-		input = Vector2.ZERO
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var old_speed := Vector2(velocity.x, velocity.z).length()
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
@@ -265,9 +289,9 @@ func _physics_process(delta: float) -> void:
 	_was_on_floor = grounded
 	# Start blending out *before* the non-looping attack ends. If playback
 	# reaches the end first, there is no outgoing animated pose left to blend.
-	if _shot_timer > ANIMATION_BLEND:
+	if _shot_timer > ANIMATION_BLEND and not _moving_throw:
 		_play_animation(FIREBALL_ANIMATION, false)
-	elif _shot_timer > 0.0:
+	elif _shot_timer > 0.0 and not _moving_throw:
 		_play_animation("Jog_Fwd_Loop" if requested_input.length() >= 0.55 else ("Walk_Loop" if requested_input.length() > 0.1 else "Idle_Loop"))
 	elif not grounded:
 		_landing_time = 0.0
@@ -402,9 +426,9 @@ func _spawn_spell() -> void:
 	streak.position = -_shot_direction * 0.48
 	streak.scale = Vector3(1.0, 1.0, 4.4)
 	streak.look_at(streak.global_position + _shot_direction, Vector3.UP)
-	orb.scale = Vector3.ONE * 0.35
+	orb.scale = Vector3.ONE * 0.27
 	var size_tween := orb.create_tween()
-	size_tween.tween_property(orb, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	size_tween.tween_property(orb, "scale", Vector3.ONE * 0.60, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # A short, restrained camera impulse only at a nearby actual ground hit.
 func on_fireball_ground_hit(point: Vector3) -> void:

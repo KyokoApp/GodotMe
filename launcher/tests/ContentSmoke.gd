@@ -248,6 +248,28 @@ func _run() -> void:
 		_fail("Fireball damaged one target more than once")
 		return
 	target.queue_free()
+	# Walking and running shots must retain locomotion and actually move while
+	# the upper-body throw is layered over the lower-body animation.
+	for amount in [0.4, 1.0]:
+		player.set_move_input(Vector2(0, -amount))
+		for i in range(15):
+			await physics_frame
+		var moving_start: Vector3 = player.global_position
+		player.request_shot()
+		for i in range(18):
+			await physics_frame
+		var expected := "Walk_Loop" if amount < 0.55 else "Jog_Fwd_Loop"
+		if animator.current_animation != expected or not player.get("_moving_throw") or player.global_position.distance_to(moving_start) < 0.2:
+			_fail("Moving throw stopped locomotion: %s" % animator.current_animation)
+			return
+		for i in range(10):
+			await physics_frame
+		if not player.get("_spell_fired"):
+			_fail("Moving throw did not release the projectile")
+			return
+		player.set_move_input(Vector2.ZERO)
+		for i in range(65):
+			await physics_frame
 	# Free projectile must follow gravity even without a target.
 	var free_ball = Node3D.new()
 	free_ball.set_script(load("res://game/characters/Fireball.gd"))
