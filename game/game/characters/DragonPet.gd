@@ -49,11 +49,10 @@ func configure(player: CharacterBody3D) -> void:
 		return
 	animator = players[0] as AnimationPlayer
 	skeleton = skeletons[0] as Skeleton3D
-	if not animator.has_animation("Dragon_Flying") or not animator.has_animation("Dragon_Attack") or skeleton.find_bone("Nose") < 0:
-		push_error("Dragon companion flight, attack or nose missing")
+	if not animator.has_animation("Dragon_Flying") or skeleton.find_bone("Nose") < 0:
+		push_error("Dragon companion flight or nose missing")
 		return
 	animator.get_animation("Dragon_Flying").loop_mode = Animation.LOOP_LINEAR
-	animator.get_animation("Dragon_Attack").loop_mode = Animation.LOOP_NONE
 	animator.play("Dragon_Flying")
 	position = _desired_offset()
 	rotation.y = PI
@@ -78,15 +77,14 @@ func _physics_process(delta: float) -> void:
 		var target_yaw := atan2(aim_direction.x, aim_direction.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-14.0 * delta))
 		attack_left = maxf(0.0, attack_left - delta)
-		if attack_left == 0.0:
-			animator.play("Dragon_Flying", 0.12)
 
 func begin_attack(direction: Vector3) -> bool:
 	if not ready_model or attack_left > 0.0 or not is_instance_valid(owner_player):
 		return false
 	aim_direction = direction.normalized()
 	attack_left = ATTACK_DURATION
-	animator.play("Dragon_Attack", 0.10)
+	# Keep the flight cycle running. Dragon_Attack rotates BodyRoot by ~153°,
+	# which made the dragon visibly flip on every shot.
 	return true
 
 func muzzle_position() -> Vector3:

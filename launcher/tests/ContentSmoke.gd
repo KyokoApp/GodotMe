@@ -233,13 +233,23 @@ func _run() -> void:
 	if absf(angle_difference(initial_pet_yaw, pet.global_rotation.y)) > 0.02:
 		_fail("Idle pet rotated when the camera turned")
 		return
-	# Test actual attack turn, then restore the camera for the later hit tests.
+	# The source Dragon_Attack clip contains a 153-degree body flip. Ensure
+	# firing keeps the benign flying pose while yaw can turn toward a new aim.
+	var body_root := pet_rig.find_bone("BodyRoot")
+	if body_root < 0:
+		_fail("Dragon body root missing")
+		return
+	var body_before := pet_rig.get_bone_pose_rotation(body_root)
+	# Test actual aim turn, then restore the camera for the later hit tests.
 	var aim_at_side := Basis(Vector3.UP, float(player.get("_yaw"))) * Vector3.FORWARD
 	player.request_shot()
 	for i in range(25):
 		await physics_frame
 	if pet.facing_direction().dot(aim_at_side) < 0.97:
 		_fail("Dragon did not turn toward aim when attacking")
+		return
+	if pet_animator.current_animation != "Dragon_Flying" or absf(body_before.dot(pet_rig.get_bone_pose_rotation(body_root))) < 0.98:
+		_fail("Dragon flipped or stopped flying during firing")
 		return
 	for i in range(75):
 		await physics_frame
@@ -261,8 +271,8 @@ func _run() -> void:
 	if not root.find_children("MagicCastRing", "MeshInstance3D", true, false).is_empty():
 		_fail("Foot ring should not appear during fireball")
 		return
-	if animator.current_animation != "Idle_Loop" or pet_animator.current_animation != "Dragon_Attack":
-		_fail("Player should stay idle while dragon attacks")
+	if animator.current_animation != "Idle_Loop" or pet_animator.current_animation != "Dragon_Flying":
+		_fail("Player should stay idle and dragon should keep flying while firing")
 		return
 	for i in range(19):
 		await physics_frame
@@ -286,6 +296,17 @@ func _run() -> void:
 	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty() or not root.find_children("MagicCastRing", "Node3D", true, false).is_empty() or not root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty() or animator.current_animation != "Idle_Loop" or pet_animator.current_animation != "Dragon_Flying":
 		_fail("Magic did not clean up or return to idle")
 		return
+	# With aim unchanged, another shot must not rotate or flip the companion.
+	var repeat_yaw: float = pet.global_rotation.y
+	var repeat_body := pet_rig.get_bone_pose_rotation(body_root)
+	player.request_shot()
+	for i in range(25):
+		await physics_frame
+	if absf(angle_difference(repeat_yaw, pet.global_rotation.y)) > 0.03 or absf(repeat_body.dot(pet_rig.get_bone_pose_rotation(body_root))) < 0.98 or pet_animator.current_animation != "Dragon_Flying":
+		_fail("Dragon needlessly spun on a repeated shot")
+		return
+	for i in range(90):
+		await physics_frame
 	# Verify the real physics sweep against a temporary damage-capable target.
 	var target := TestTarget.new()
 	target.name = "TestTarget"
@@ -322,7 +343,7 @@ func _run() -> void:
 		for i in range(18):
 			await physics_frame
 		var expected := "Walk_Loop" if amount < 0.55 else "Jog_Fwd_Loop"
-		if animator.current_animation != expected or pet_animator.current_animation != "Dragon_Attack" or player.global_position.distance_to(moving_start) < 0.2:
+		if animator.current_animation != expected or pet_animator.current_animation != "Dragon_Flying" or player.global_position.distance_to(moving_start) < 0.2:
 			_fail("Moving spell stopped locomotion: %s" % animator.current_animation)
 			return
 		if pet.global_position.distance_to(player.global_position) > 1.6:
@@ -397,8 +418,24 @@ func _run() -> void:
 	free_ball.launch(Vector3.RIGHT, player)
 	var effects = load("res://game/characters/FireEffects.gd")
 	effects.add_flames(free_ball, Vector3.RIGHT)
+	var starting_core = free_ball.find_child("FireCore", true, false) as MeshInstance3D
+	if starting_core == null:
+		_fail("Projectile flame missing at birth")
+		return
+	var starting_material := starting_core.material_override as ShaderMaterial
+	var start_flame_size: float = starting_material.get_shader_parameter("size_start")
+	if start_flame_size < 0.02 or start_flame_size > 0.05:
+		_fail("Flame did not start small: %f" % start_flame_size)
+		return
 	var initial_y: float = free_ball.velocity.y
-	for i in range(15):
+	for i in range(6):
+		await physics_frame
+	await process_frame
+	var mid_flame_size: float = starting_material.get_shader_parameter("size_start")
+	if mid_flame_size <= start_flame_size or mid_flame_size >= 0.18:
+		_fail("Flame growth did not pass through an intermediate size: %f" % mid_flame_size)
+		return
+	for i in range(9):
 		await physics_frame
 	if free_ball.velocity.y >= initial_y - 0.3 or free_ball.global_position.x < 2.5:
 		_fail("Fireball did not advance with gravity")
@@ -409,6 +446,10 @@ func _run() -> void:
 		return
 	await process_frame
 	var material := plume.material_override as ShaderMaterial
+	var grown_flame_size: float = material.get_shader_parameter("size_start")
+	if grown_flame_size < 0.17 or grown_flame_size > 0.20 or grown_flame_size < start_flame_size * 3.0:
+		_fail("Flame did not grow to normal size smoothly: %f" % grown_flame_size)
+		return
 	var trail_velocity: Vector3 = material.get_shader_parameter("em_velocity")
 	if trail_velocity.distance_to(free_ball.velocity) > 0.5:
 		_fail("Flame plume is not following projectile velocity")

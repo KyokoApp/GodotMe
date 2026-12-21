@@ -15,7 +15,7 @@ const LEAN_MAX := deg_to_rad(5.0)
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
-# Dragon attack animation lasts 0.875 s; shoot during its forward motion.
+# The pet stays in its flying animation; this is the firing cooldown.
 const FIREBALL_DURATION := 0.90
 const FIREBALL_RELEASE_TIME := 0.40
 
@@ -355,7 +355,7 @@ func _input(event: InputEvent) -> void:
 func _spawn_spell() -> void:
 	if _release_audio != null and _release_audio.stream != null:
 		_release_audio.play()
-	var origin: Vector3 = _pet.call("muzzle_position") + _shot_direction * 0.12
+	var origin: Vector3 = _pet.call("muzzle_position") + _shot_direction * 0.03
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))
@@ -394,8 +394,8 @@ func _spawn_release_sparks(origin: Vector3) -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = Color(1.0, 0.66, 0.20)
 	var spark_mesh := SphereMesh.new()
-	spark_mesh.radius = 0.035
-	spark_mesh.height = 0.07
+	spark_mesh.radius = 0.012
+	spark_mesh.height = 0.024
 	var right := _shot_direction.cross(Vector3.UP).normalized()
 	for i in range(6):
 		var spark := MeshInstance3D.new()
@@ -406,7 +406,7 @@ func _spawn_release_sparks(origin: Vector3) -> void:
 		var angle := TAU * float(i) / 6.0
 		var outward := right * cos(angle) + Vector3.UP * sin(angle)
 		var tween := spark.create_tween().set_parallel(true)
-		tween.tween_property(spark, "position", outward * 0.55 + _shot_direction * 0.2, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(spark, "position", outward * 0.22 + _shot_direction * 0.10, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tween.tween_property(spark, "scale", Vector3.ZERO, 0.28).set_delay(0.09)
 	var cleanup := burst.create_tween()
 	cleanup.tween_interval(0.40)

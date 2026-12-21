@@ -81,6 +81,16 @@ func _update_shader() -> void:
 	if _mesh_node != null:
 		_mesh_node.custom_aabb = AABB(global_position - Vector3.ONE * 5.0, Vector3.ONE * 10.0)
 	if not _burst and is_instance_valid(_projectile):
+		# Shader puffs are positioned in world space, so scaling the Node3D
+		# would not scale them. Grow their actual shader sizes instead.
+		var projectile_age: float = _projectile.get("age")
+		var growth := lerpf(0.18, 1.0, smoothstep(0.0, 0.25, projectile_age))
+		_material.set_shader_parameter("size_start", 0.19 * growth)
+		_material.set_shader_parameter("size_end", 0.075 * growth)
+		_material.set_shader_parameter("shape_size", Vector3(0.065 * growth, 0.0, 0.0))
+		_material.set_shader_parameter("inherit", 0.9 * growth)
+		_material.set_shader_parameter("turbulence", 0.015 * growth)
+		_material.set_shader_parameter("velocity", Vector3(0.0, 0.25 * growth, 0.0))
 		_material.set_shader_parameter("em_velocity", _projectile.get("velocity"))
 
 # PYROLUX's shader consumes an element index in vertex.x and corners in UV.

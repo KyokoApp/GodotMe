@@ -148,3 +148,12 @@ Skala model 0,085 (sebelumnya 0,22), panjang sekitar 0,3 m saat diam,
 sekitar ukuran kepala mannequin. Posisi relatif terhadap pemain tetap dekat
 bahu dan diatur relatif kamera; orientasi naga tidak mengikuti putaran karakter
 atau kamera saat idle. Naga berputar menghadap sasaran hanya selama serangan.
+
+### Api tumbuh dan naga stabil
+
+`Dragon_Attack` dari aset asli memutar tulang `BodyRoot` sekitar 153 derajat
+selama satu klip; pemakaian klip itu dihentikan karena terlihat seperti naga
+berputar tiap tembakan. Naga terus memainkan klip terbang dan hanya mengubah
+arah jika arah sasaran berubah. Api muncul dari dekat tulang `Nose` dengan
+ukuran awal 18%, lalu membesar halus ke 100% selama 0,25 detik. Ukuran yang
+diubah adalah parameter shader berbasis posisi dunia, bukan skala node.
