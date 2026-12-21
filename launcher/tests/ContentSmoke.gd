@@ -206,8 +206,8 @@ func _run() -> void:
 	if root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty():
 		_fail("Release spark burst missing")
 		return
-	if root.find_children("FireFlame*", "MeshInstance3D", true, false).size() < 3:
-		_fail("Fireball flame silhouettes missing")
+	if root.find_children("FireCore", "MeshInstance3D", true, false).is_empty():
+		_fail("Fireball flipbook core missing")
 		return
 	if root.find_children("MagicTrail", "MeshInstance3D", true, false).is_empty():
 		_fail("Projectile trail missing")
@@ -254,12 +254,26 @@ func _run() -> void:
 	player.get_parent().add_child(free_ball)
 	free_ball.global_position = Vector3(0, 10, 0)
 	free_ball.launch(Vector3.RIGHT, player)
+	var effects = load("res://game/characters/FireEffects.gd")
+	effects.add_flames(free_ball, Vector3.RIGHT)
 	var initial_y: float = free_ball.velocity.y
 	for i in range(15):
 		await physics_frame
 	if free_ball.velocity.y >= initial_y - 0.3 or free_ball.global_position.x < 2.5:
 		_fail("Fireball did not advance with gravity")
 		return
+	var trails := root.find_children("FireTrail", "Node3D", true, false)
+	if trails.is_empty():
+		_fail("Physics-driven trail was not created")
+		return
+	var puffs = trails.back().get_children()
+	if puffs.size() < 2:
+		_fail("Fire trail did not sample the projectile path")
+		return
+	for puff in puffs:
+		if (free_ball.global_position - puff.global_position).dot(free_ball.velocity) < 0.0:
+			_fail("Trail puff is ahead of the projectile")
+			return
 	free_ball.queue_free()
 	# Strike the actual physics floor and verify impact effects appear only there.
 	var downward = Node3D.new()

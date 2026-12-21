@@ -87,3 +87,17 @@ awal sekarang 12 m/dtk dan gravitasi 9,8 m/dtk² (sebelumnya 18 dan 2,8) agar
 lintasan lebih cepat jatuh dan benturan lebih mudah terlihat. Api adalah efek
 bergaya, bukan simulasi fluida/fisika api. Belum diuji performa atau audio di
 perangkat Android nyata; masih perlu penilaian visual bergerak dan pendengaran.
+
+### Arah jejak fireball
+
+Referensi [80 Level: Designing and Animating a Fireball VFX](https://80.lv/articles/how-to-design-and-animate-a-fireball-vfx-in-unreal-engine-5)
+menjelaskan inti proyektil, emisi api serta partikel yang bergerak ke belakang.
+Referensi [Constructing VFX Worthy of League of Legends](https://80.lv/articles/constructing-vfx-worthy-of-league-of-legends)
+menekankan inti, jejak yang menjelaskan arah, dan efek benturan yang terpisah.
+Pada implementasi ini titik api disimpan pada posisi dunia yang baru dilewati
+proyektil; bara boleh naik sedikit, tetapi ekor secara keseluruhan mengikuti
+lintasan sebelumnya. Jika kamera tepat di belakang proyektil, perspektif tetap
+membuat ekor tampak pendek. Flipbook api Brackeys/Thomas Iché berlisensi CC0, sumber di `CREDITS.md`.
+[Kenney Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) juga CC0 dan
+merupakan kandidat audio, belum diuji dengar atau diintegrasikan. Tidak ada
+plugin yang dipasang.

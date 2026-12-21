@@ -68,3 +68,11 @@ Paket kedua yang diberikan pengguna, **Universal Animation Library (Standard)**,
 ## Base karakter
 
 Model `male.glb` dan `female.glb` dari **Universal Base Characters (Standard)** karya Quaternius, diberikan pengguna, CC0 1.0. Lisensi: `game/game/characters/skins/LICENSE.txt`. Model dibundel sebagai GLB mandiri; animasi UAL dipetakan berdasarkan nama dan rest pose tulang.
+
+## Efek fireball (2026)
+
+- `game/game/characters/vfx/fire_flipbook.png`: diadaptasi (ukuran 1024 ke 512,
+  susunan 8×8 dipertahankan) dari `fire_01_8x8.tga` dalam [Brackeys VFX Bundle
+  / VFX in Godot](https://github.com/Brackeys/vfx-in-godot), CC0 1.0. Brackeys
+  mengkredit flipbook kepada Thomas Iché; paket juga memuat karya Kenney,
+  Picster dan CodeManu. Tidak memasang plugin eksternal.

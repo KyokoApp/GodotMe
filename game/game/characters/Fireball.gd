@@ -53,3 +53,8 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = end
 	velocity.y -= GRAVITY * delta
+	var streak := get_node_or_null("MagicTrail") as MeshInstance3D
+	if streak != null and velocity.length_squared() > 0.0001:
+		var forward := velocity.normalized()
+		streak.position = -forward * 0.48
+		streak.look_at(streak.global_position + forward, Vector3.UP if absf(forward.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT)

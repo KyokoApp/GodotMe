@@ -5,36 +5,32 @@ extends RefCounted
 const FLAME_SHADER := "res://game/characters/fire_flame.gdshader"
 const IMPACT_AUDIO := "res://game/audio/sfx/fire_impact.wav"
 
-static func add_flames(orb: Node3D, direction: Vector3) -> void:
-	var shader := load(FLAME_SHADER) as Shader
-	if shader == null:
+static func add_flames(orb: Node3D, _direction: Vector3) -> void:
+	var shader := load("res://game/characters/fire_flipbook.gdshader") as Shader
+	var image := Image.new()
+	var path := "res://game/characters/vfx/fire_flipbook.png"
+	if shader == null or not FileAccess.file_exists(path) or image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		push_warning("Fireball flipbook unavailable")
 		return
-	# Independent flickering silhouettes rather than a single transparent sphere.
-	for i in range(3):
-		var flame := MeshInstance3D.new()
-		flame.name = "FireFlame%d" % i
-		var quad := QuadMesh.new()
-		quad.size = Vector2(1.0 - i * 0.13, 1.35 - i * 0.1)
-		flame.mesh = quad
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		mat.set_shader_parameter("phase_offset", float(i) * 3.7)
-		mat.set_shader_parameter("opacity", 0.72 - i * 0.16)
-		flame.material_override = mat
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var side := direction.cross(Vector3.UP).normalized()
-		flame.position = -direction * (float(i) * 0.27) + Vector3.UP * (0.19 + float(i) * 0.04) + side * (float(i) - 1.0) * 0.12
-		orb.add_child(flame)
-	var embers := _particles("FireEmbers", 18, 0.45, Color(1.0, 0.55, 0.09), 0.035)
-	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	embers.emission_sphere_radius = 0.25
-	embers.direction = Vector3.UP
-	embers.spread = 65.0
-	embers.initial_velocity_min = 0.4
-	embers.initial_velocity_max = 1.8
-	embers.gravity = Vector3(0, 0.5, 0)
-	orb.add_child(embers)
-	embers.emitting = true
+	var texture := ImageTexture.create_from_image(image)
+	# Animated head stays on the physics projectile; the tail samples its path.
+	var flame := MeshInstance3D.new()
+	flame.name = "FireCore"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.9, 0.9)
+	flame.mesh = quad
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("fire_texture", texture)
+	mat.set_shader_parameter("opacity", 0.9)
+	flame.material_override = mat
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	orb.add_child(flame)
+	var trail := Node3D.new()
+	trail.set_script(load("res://game/characters/FireTrail.gd"))
+	trail.name = "FireTrail"
+	orb.get_parent().add_child(trail)
+	trail.call("configure", orb, texture, shader)
 
 static func spawn_ground_impact(parent: Node, point: Vector3, normal: Vector3) -> Node3D:
 	var impact := Node3D.new()
