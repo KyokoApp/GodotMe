@@ -373,6 +373,39 @@ func _run() -> void:
 	if player.selected_skill != 0:
 		_fail("Skill selection was not retained after casting")
 		return
+	# Select and cast each original Effekseer effect from the mounted PCK.
+	for index in range(2, 5):
+		var open := InputEventScreenTouch.new()
+		open.position = player.skill_button_rect(view_size).get_center()
+		open.index = 28
+		open.pressed = true
+		root.push_input(open, true)
+		var choice := InputEventScreenTouch.new()
+		choice.position = player.skill_option_rect(view_size, index).get_center()
+		choice.index = 29
+		choice.pressed = true
+		root.push_input(choice, true)
+		await physics_frame
+		if player.selected_skill != index or player.skill_menu_open:
+			_fail("Effekseer selection failed for %d" % index)
+			return
+		player.request_shot()
+		for i in range(27):
+			await physics_frame
+		var effect_name: String = player.skill_name(index)
+		var emitters := root.find_children(effect_name + "Emitter", "EffekseerEmitter3D", true, false)
+		if emitters.size() != 1 or emitters[0].get("effect") == null:
+			_fail("Original Effekseer emitter missing for " + effect_name)
+			return
+		var effect: Resource = emitters[0].get("effect")
+		var references: Dictionary = effect.get("subresources")
+		for key in references:
+			if references[key] == null:
+				_fail("Missing original effect resource: " + str(key))
+				return
+		for i in range(95):
+			await physics_frame
+	player.select_skill(0)
 	# Verify the real physics sweep against a temporary damage-capable target.
 	var target := TestTarget.new()
 	target.name = "TestTarget"

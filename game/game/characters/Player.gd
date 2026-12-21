@@ -40,7 +40,8 @@ var _landing_time := 0.0
 var _shot_timer := 0.0
 var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
-const SKILL_NAMES := ["Api Klasik", "Api Binbun"]
+const SKILL_NAMES := ["Api Klasik", "Api Binbun", "MagicCold", "MagicThunder", "MagicWater"]
+const EFFEKSEER_SKILLS := ["MagicCold", "MagicThunder", "MagicWater"]
 var selected_skill := 0
 var skill_menu_open := false
 var _shot_skill := 0
@@ -251,12 +252,16 @@ func skill_button_rect(viewport_size: Vector2) -> Rect2:
 
 func skill_menu_rect(viewport_size: Vector2) -> Rect2:
 	var width := minf(320.0, viewport_size.x - 24.0)
-	var height := 44.0 + SKILL_NAMES.size() * 54.0 + 10.0
+	var height := 44.0 + SKILL_NAMES.size() * skill_row_height(viewport_size) + 10.0
 	return Rect2(Vector2((viewport_size.x - width) * 0.5, viewport_size.y - 95.0 - height), Vector2(width, height))
+
+func skill_row_height(viewport_size: Vector2) -> float:
+	return minf(54.0, maxf(28.0, (viewport_size.y - 155.0) / SKILL_NAMES.size()))
 
 func skill_option_rect(viewport_size: Vector2, index: int) -> Rect2:
 	var panel := skill_menu_rect(viewport_size)
-	return Rect2(panel.position + Vector2(10, 44 + index * 54), Vector2(panel.size.x - 20, 48))
+	var row_height := skill_row_height(viewport_size)
+	return Rect2(panel.position + Vector2(10, 44 + index * row_height), Vector2(panel.size.x - 20, row_height - 4))
 
 func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
 	if skill_button_rect(viewport_size).has_point(point):
@@ -439,6 +444,12 @@ func _spawn_spell() -> void:
 		effect.set_script(load("res://game/characters/BinbunProjectile.gd"))
 		orb.add_child(effect)
 		effect.call("configure", orb)
+	elif _shot_skill >= 2 and _shot_skill < SKILL_NAMES.size():
+		var effect := Node3D.new()
+		effect.name = "EffekseerSkill"
+		effect.set_script(load("res://game/characters/EffekseerSkill.gd"))
+		orb.add_child(effect)
+		effect.call("configure", EFFEKSEER_SKILLS[_shot_skill - 2])
 	else:
 		var fire_effects = load("res://game/characters/FireEffects.gd")
 		if fire_effects != null:

@@ -47,8 +47,9 @@ func _draw() -> void:
 			var row: Rect2 = player.skill_option_rect(size, i)
 			var active: bool = player.selected_skill == i
 			draw_rect(row, Color(0.30, 0.22, 0.13, 0.95) if active else Color(0.12, 0.14, 0.19, 0.95))
-			draw_circle(row.position + Vector2(23, 24), 11, Color(1.0, 0.44, 0.08) if i == 0 else Color(1.0, 0.74, 0.25))
-			draw_string(font, row.position + Vector2(43, 31), player.skill_name(i), HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 50, 17, Color.WHITE)
+			var colors := [Color(1.0, 0.44, 0.08), Color(1.0, 0.74, 0.25), Color(0.65, 0.9, 1.0), Color(0.98, 0.87, 0.30), Color(0.2, 0.65, 1.0)]
+			draw_circle(row.position + Vector2(23, row.size.y * 0.5), 10, colors[i])
+			draw_string(font, row.position + Vector2(43, row.size.y * 0.5 + 6), player.skill_name(i), HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 50, 17, Color.WHITE)
 
 	# Magic button above the jump button.
 	var shoot := Vector2(size.x - 195, size.y - 185)
