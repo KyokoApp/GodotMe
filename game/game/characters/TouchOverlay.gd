@@ -26,6 +26,17 @@ func _draw() -> void:
 	draw_line(jump + Vector2(-13, 5), jump + Vector2(0, -9), Color(1, 0.92, 0.75), 4.0)
 	draw_line(jump + Vector2(0, -9), jump + Vector2(13, 5), Color(1, 0.92, 0.75), 4.0)
 
+	# Bottom bar selects the active spell; the existing button casts it.
+	var skills := Vector2(size.x * 0.5, size.y - 52.0)
+	for i in range(2):
+		var skill_pos := skills + Vector2(-35.0 + 70.0 * i, 0)
+		var active: bool = player.selected_skill == i
+		draw_circle(skill_pos, 27, Color(0.12, 0.10, 0.18, 0.86))
+		draw_arc(skill_pos, 27, 0, TAU, 40, Color(1.0, 0.84, 0.43) if active else Color(0.48, 0.48, 0.52), 3.0)
+		draw_circle(skill_pos, 11, Color(1.0, 0.44, 0.08) if i == 0 else Color(1.0, 0.74, 0.25))
+		if i == 1:
+			draw_line(skill_pos + Vector2(-15, 8), skill_pos + Vector2(13, -8), Color(1.0, 0.92, 0.70), 3.0)
+
 	# Magic button above the jump button.
 	var shoot := Vector2(size.x - 195, size.y - 185)
 	draw_circle(shoot, 42, Color(0.10, 0.13, 0.25, 0.80))

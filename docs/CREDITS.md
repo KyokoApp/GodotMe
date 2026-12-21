@@ -92,3 +92,8 @@ CC0 1.0. GLB diperoleh dari [dragon-skies](https://github.com/prophane/dragon-sk
 salinan lisensi paket ada di `game/game/characters/pets/LICENSE_Quaternius.txt`.
 Model dan animasi `Dragon_Flying` / `Dragon_Attack` merupakan aset asli, bukan
 model atau animasi naga buatan proyek ini.
+
+### Binbun3D Elemental Magic FX
+Projectile scene and shaders from the free Elemental Magic FX pack supplied by
+the user, by Binbun3D, CC0 1.0 (license in `vfx/binbun/LICENSE.txt`). The
+scene was adapted to the game's projectile, scaled, and limited to 16 sparks.

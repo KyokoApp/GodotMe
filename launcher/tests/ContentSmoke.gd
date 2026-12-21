@@ -330,6 +330,33 @@ func _run() -> void:
 		return
 	for i in range(90):
 		await physics_frame
+	# The bottom skill icons choose an effect; the active shot is snapshotted
+	# at button press, even if the player changes their selection before release.
+	var select_binbun := InputEventScreenTouch.new()
+	select_binbun.index = 17
+	select_binbun.position = Vector2(view_size.x * 0.5 + 35.0, view_size.y - 52.0)
+	select_binbun.pressed = true
+	root.push_input(select_binbun, true)
+	await physics_frame
+	if player.selected_skill != 1:
+		_fail("Bottom skill icon did not select Binbun fire")
+		return
+	player.request_shot()
+	player.select_skill(0)
+	for i in range(27):
+		await physics_frame
+	if root.find_children("BinbunFireVisual", "Node3D", true, false).is_empty():
+		_fail("Selected Binbun projectile did not spawn")
+		return
+	var chosen := root.find_children("BinbunProjectile", "Node3D", true, false).back()
+	if chosen.get_parent().name != "MagicProjectile" or chosen.find_child("Flames_01", true, false) == null:
+		_fail("Binbun projectile is not attached to the ballistic fireball")
+		return
+	for i in range(90):
+		await physics_frame
+	if player.selected_skill != 0:
+		_fail("Skill selection was not retained after casting")
+		return
 	# Verify the real physics sweep against a temporary damage-capable target.
 	var target := TestTarget.new()
 	target.name = "TestTarget"

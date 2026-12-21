@@ -39,6 +39,9 @@ var _was_on_floor := false
 var _landing_time := 0.0
 var _shot_timer := 0.0
 var _spell_fired := false
+# Existing dragon fire and the original Binbun fire projectile preset.
+var selected_skill := 0
+var _shot_skill := 0
 var _shot_direction := Vector3.FORWARD
 var wardrobe_open := false
 var _source_model: Node3D
@@ -223,9 +226,14 @@ func request_shot() -> void:
 	if not _pet.call("begin_attack", _shot_direction):
 		return
 	_shot_timer = FIREBALL_DURATION
+	_shot_skill = selected_skill
 	_spell_fired = false
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
+
+func select_skill(index: int) -> void:
+	if index >= 0 and index < 2:
+		selected_skill = index
 
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
@@ -312,7 +320,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			if touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:
+			var skill_origin := Vector2(viewport_size.x * 0.5, viewport_size.y - 52.0)
+			if touch.position.distance_to(skill_origin + Vector2(-35, 0)) <= 30.0:
+				select_skill(0)
+			elif touch.position.distance_to(skill_origin + Vector2(35, 0)) <= 30.0:
+				select_skill(1)
+			elif touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:
 				stick_touch = touch.index
 				stick_center = touch.position
 				stick_knob = touch.position
@@ -343,6 +356,10 @@ func _input(event: InputEvent) -> void:
 				request_jump()
 			elif key.keycode == KEY_F:
 				request_shot()
+			elif key.keycode == KEY_1:
+				select_skill(0)
+			elif key.keycode == KEY_2:
+				select_skill(1)
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
@@ -371,9 +388,16 @@ func _spawn_spell() -> void:
 	get_parent().add_child(orb)
 	orb.global_position = origin
 	orb.call("launch", _shot_direction, self)
-	var fire_effects = load("res://game/characters/FireEffects.gd")
-	if fire_effects != null:
-		fire_effects.add_flames(orb, _shot_direction)
+	if _shot_skill == 1:
+		var effect := Node3D.new()
+		effect.name = "BinbunProjectile"
+		effect.set_script(load("res://game/characters/BinbunProjectile.gd"))
+		orb.add_child(effect)
+		effect.call("configure", orb)
+	else:
+		var fire_effects = load("res://game/characters/FireEffects.gd")
+		if fire_effects != null:
+			fire_effects.add_flames(orb, _shot_direction)
 # The visible fireball is the plume attached above; no concentric halo or ring.
 
 # A short, restrained camera impulse only at a nearby actual ground hit.
