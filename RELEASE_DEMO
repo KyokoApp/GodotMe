@@ -66,3 +66,4 @@
 # 0.5.19: replace dragon with spinning shoulder cube
 # 0.5.20: smaller gray toon cube with outlines and cracks
 # 0.5.21: single skill slot and selection popup, existing two effects only
+# 0.5.22: prevent duplicated touch toggles and show active skill label
