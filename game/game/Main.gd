@@ -132,8 +132,8 @@ func _build_hud() -> void:
 	_hint.anchor_bottom = 1.0
 	_hint.offset_left = 180.0
 	_hint.offset_right = -180.0
-	_hint.offset_top = -44.0
-	_hint.offset_bottom = -16.0
+	_hint.offset_top = -116.0
+	_hint.offset_bottom = -88.0
 	root.add_child(_hint)
 	var tw := create_tween()
 	tw.tween_interval(5.0)
@@ -235,6 +235,7 @@ func _maybe_capture_or_quit() -> void:
 			elif "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").set("skill_menu_open", true)
+				_hint.visible = false
 				await get_tree().process_frame
 			elif "--capture-cube" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout

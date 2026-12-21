@@ -87,3 +87,5 @@
 # Single equipped-skill icon opens selection menu.
 
 # Capture skill selection layout.
+
+# Skill menu blocks firing while open.

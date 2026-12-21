@@ -333,6 +333,10 @@ func _run() -> void:
 	if not player.skill_menu_open or player.selected_skill != 0:
 		_fail("Single skill button did not open picker")
 		return
+	player.request_shot()
+	if player.get("_shot_timer") > 0.0:
+		_fail("Skill picker allowed a shot through the menu")
+		return
 	var select_binbun := InputEventScreenTouch.new()
 	select_binbun.index = 18
 	select_binbun.position = player.skill_option_rect(view_size, 1).get_center()
