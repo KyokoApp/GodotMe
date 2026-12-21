@@ -1,18 +1,57 @@
-name: Effekseer dependency probe
+name: Prepare official Effekseer runtime
 on:
   push:
     branches: ["arena/c0e176b1-godotme"]
     paths: [".github/workflows/effekseer-probe.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  inspect:
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
-      - name: Download and inspect official releases
+      - uses: actions/checkout@v4
+      - name: Download official plugin and editor
         run: |
           set -euo pipefail
           curl -fLsS --retry 3 -o /tmp/plugin.zip https://github.com/effekseer/EffekseerForGodot4/releases/download/1.80.7/EffekseerForGodot4-180_7.zip
           curl -fLsS --retry 3 -o /tmp/editor.zip https://github.com/effekseer/Effekseer/releases/download/1808/Effekseer1.80.8Linux.zip
-          echo "::warning::EDITOR $(unzip -Z -1 /tmp/editor.zip | grep -E '(^|/)(Effekseer|Effekseer\.exe|Effekseer\.dll|Effekseer\.sh)$' | head -10 | tr '\n' ' ')"
+          unzip -q /tmp/plugin.zip -d /tmp/plugin
+          unzip -q /tmp/editor.zip -d /tmp/editor
+      - name: Convert originals and retain only supported binaries
+        run: |
+          set -euo pipefail
+          src=/tmp/plugin/EffekseerForGodot4-180_7/addons/effekseer
+          editor=/tmp/editor/Effekseer1.80.8Linux/Tool/Effekseer
+          chmod +x "$editor" /tmp/editor/Effekseer1.80.8Linux/Tool/bin/Effekseer
+          mkdir -p game/game/characters/vfx/effekseer
+          cp -r assets_src/effekseer/Texture game/game/characters/vfx/effekseer/
+          cp assets_src/effekseer/LICENSE.txt game/game/characters/vfx/effekseer/LICENSE.txt
+          for n in MagicCold MagicThunder MagicWater; do
+            "$editor" -cui -in "$PWD/assets_src/effekseer/$n.efkproj" -e "$PWD/game/game/characters/vfx/effekseer/$n.efkefc"
+            test -s "game/game/characters/vfx/effekseer/$n.efkefc"
+          done
+          for project in game launcher; do
+            mkdir -p "$project/addons/effekseer/bin/linux" "$project/addons/effekseer/bin/android"
+            cp -r "$src/src" "$src/res" "$src/plugin.cfg" "$src/plugin.gd" "$src/icon16.png" "$src/icon64.png" "$project/addons/effekseer/"
+            cp "$src/bin/linux/libeffekseer.x86_64.so" "$project/addons/effekseer/bin/linux/"
+            cp "$src/bin/android/libeffekseer.arm64.so" "$project/addons/effekseer/bin/android/"
+            cp /tmp/plugin/EffekseerForGodot4-180_7/LICENSE "$project/addons/effekseer/LICENSE.txt"
+            cat > "$project/addons/effekseer/effekseer.gdextension" <<'EXT'
+          [configuration]
+          entry_symbol = "effekseer_library_init"
+          compatibility_minimum = "4.6"
+
+          [libraries]
+          linux.x86_64 = "res://addons/effekseer/bin/linux/libeffekseer.x86_64.so"
+          android.arm64 = "res://addons/effekseer/bin/android/libeffekseer.arm64.so"
+          EXT
+          done
+      - name: Commit prepared dependencies to this branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f game/addons/effekseer launcher/addons/effekseer game/game/characters/vfx/effekseer
+          git commit -m 'Prepare Effekseer runtime and exported original effects'
+          git push origin HEAD:arena/c0e176b1-godotme
