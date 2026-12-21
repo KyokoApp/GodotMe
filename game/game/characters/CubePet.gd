@@ -7,6 +7,9 @@ const CUBE_SIZE := 0.18
 const TO_HAND_TIME := 0.24
 const HAND_HOLD_TIME := 2.0
 const RETURN_TIME := 0.40
+# hand_r is the wrist; the middle-finger root is approximately the knuckle.
+# Place the cube's centre a half-cube plus a 12 cm gap past that point.
+const FIST_GAP := 0.12
 enum HandState { FOLLOW, TO_HAND, HAND, HOLD, RETURN }
 var owner_player: CharacterBody3D
 var model: MeshInstance3D
@@ -17,6 +20,9 @@ var hand_state := HandState.FOLLOW
 var _transition_start := Vector3.ZERO
 var _transition_elapsed := 0.0
 var _hold_left := 0.0
+var _hand_attachment: BoneAttachment3D
+var _hand_offset := Vector3(0, 0.31, 0)
+var _hold_pending := false
 var _random := RandomNumberGenerator.new()
 var _axis := Vector3(0.6, 0.8, 0.1).normalized()
 var _next_axis := Vector3(0.1, 0.7, 0.7).normalized()
@@ -43,6 +49,7 @@ func configure(player: CharacterBody3D) -> void:
 	# Apply after Player copies animation to the selected skin skeleton.
 	process_priority = 110
 	ready_model = true
+	bind_right_hand(owner_player.call("visible_hand_skeleton"))
 
 # A single multimesh supplies the 12 black outlines; cracks are one small
 # double-sided mesh, parented to the cube so they rotate with it.
@@ -125,6 +132,8 @@ func _physics_process(delta: float) -> void:
 	if not ready_model or not is_instance_valid(owner_player):
 		return
 	visible = not owner_player.get("wardrobe_open")
+	# The visual can be parented to the skeleton, so it needs its own visibility.
+	model.visible = not owner_player.get("wardrobe_open")
 	clock += delta
 	if hand_state == HandState.FOLLOW:
 		position = _desired_offset()
@@ -148,46 +157,104 @@ func begin_attack(_direction: Vector3) -> bool:
 	return true
 
 func muzzle_position() -> Vector3:
-	return global_position
+	return model.global_position if is_instance_valid(model) else global_position
 
 func facing_direction() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y)).normalized()
 
-# The follow root, not the independently spinning model, travels to the hand.
+# hand_r's positive local Y points from wrist toward the middle-finger root in
+# each supplied rig. Bind to the *visible* rig, not the hidden mannequin.
+func bind_right_hand(rig: Skeleton3D) -> void:
+	if not is_instance_valid(model):
+		return
+	reset_hand_follow()
+	if is_instance_valid(_hand_attachment):
+		_hand_attachment.queue_free()
+	_hand_attachment = null
+	if not is_instance_valid(rig) or rig.find_bone("hand_r") < 0:
+		return
+	var finger := rig.find_bone("middle_01_r")
+	var wrist_to_knuckle := 0.10
+	if finger >= 0:
+		wrist_to_knuckle = maxf(0.0, rig.get_bone_rest(finger).origin.y)
+	_hand_offset = Vector3(0, wrist_to_knuckle + FIST_GAP + CUBE_SIZE * 0.5, 0)
+	_hand_attachment = BoneAttachment3D.new()
+	_hand_attachment.name = "CubeRightHandAttachment"
+	_hand_attachment.bone_name = "hand_r"
+	rig.add_child(_hand_attachment)
+
+func hand_target_world_position() -> Vector3:
+	return _hand_attachment.to_global(_hand_offset) if is_instance_valid(_hand_attachment) else global_position
+
+# Preserve the cube's world transform during parenting changes. The tracking
+# root stays independent so movement and the projectile aim never inherit hand rotation.
+func _detach_visual() -> void:
+	if not is_instance_valid(model) or model.get_parent() == self:
+		return
+	var prior := model.global_transform
+	model.reparent(self, true)
+	global_position = prior.origin
+	model.position = Vector3.ZERO
+	model.global_basis = prior.basis
+
+func _attach_visual() -> void:
+	if not is_instance_valid(_hand_attachment) or model.get_parent() == _hand_attachment:
+		return
+	var prior_basis := model.global_basis
+	model.reparent(_hand_attachment, true)
+	model.position = _hand_offset
+	model.global_basis = prior_basis
+
 func begin_hand_follow() -> void:
-	if not ready_model:
+	if not ready_model or not is_instance_valid(_hand_attachment):
+		return
+	_hold_left = 0.0
+	_hold_pending = false
+	if model.get_parent() == _hand_attachment:
+		hand_state = HandState.HAND
 		return
 	_transition_start = position
 	_transition_elapsed = 0.0
-	_hold_left = 0.0
 	hand_state = HandState.TO_HAND
 
 func finish_hand_follow() -> void:
-	if hand_state != HandState.FOLLOW and hand_state != HandState.RETURN:
+	if hand_state == HandState.TO_HAND:
+		# If an attack is interrupted before arrival, finish the transition first.
+		_hold_pending = true
+	elif hand_state == HandState.HAND or hand_state == HandState.HOLD:
 		hand_state = HandState.HOLD
 		_hold_left = HAND_HOLD_TIME
 
 func reset_hand_follow() -> void:
+	_detach_visual()
 	hand_state = HandState.FOLLOW
+	_hold_pending = false
 	_hold_left = 0.0
 	position = _desired_offset()
 
 func _process(delta: float) -> void:
 	if not ready_model or not is_instance_valid(owner_player) or hand_state == HandState.FOLLOW:
 		return
-	var hand: Vector3 = owner_player.to_local(owner_player.call("right_hand_world_position"))
+	var hand: Vector3 = owner_player.to_local(hand_target_world_position())
 	if hand_state == HandState.TO_HAND:
 		_transition_elapsed = minf(TO_HAND_TIME, _transition_elapsed + delta)
 		var weight := smoothstep(0.0, 1.0, _transition_elapsed / TO_HAND_TIME)
 		position = _transition_start.lerp(hand, weight)
 		if _transition_elapsed >= TO_HAND_TIME:
-			hand_state = HandState.HAND
+			_attach_visual()
+			if _hold_pending:
+				hand_state = HandState.HOLD
+				_hold_left = HAND_HOLD_TIME
+				_hold_pending = false
+			else:
+				hand_state = HandState.HAND
 	elif hand_state == HandState.HAND:
 		position = hand
 	elif hand_state == HandState.HOLD:
 		position = hand
 		_hold_left -= delta
 		if _hold_left <= 0.0:
+			_detach_visual()
 			_transition_start = position
 			_transition_elapsed = 0.0
 			hand_state = HandState.RETURN

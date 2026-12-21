@@ -156,6 +156,9 @@ func set_skin(skin: String, save: bool = true) -> bool:
 			new_model.free()
 			return false
 		new_rig = rigs[0] as Skeleton3D
+	# Detach the cube before its old visible skeleton is freed.
+	if is_instance_valid(_pet):
+		_pet.call("reset_hand_follow")
 	if _skin_model != null:
 		_visual.remove_child(_skin_model)
 		_skin_model.queue_free()
@@ -172,6 +175,8 @@ func set_skin(skin: String, save: bool = true) -> bool:
 				_skin_bones.append(Vector2i(i, target_index))
 	_source_model.visible = skin == "mannequin"
 	selected_skin = skin
+	if is_instance_valid(_pet):
+		_pet.call("bind_right_hand", visible_hand_skeleton())
 	if save:
 		DirAccess.make_dir_recursive_absolute("user://retraveller")
 		var config := ConfigFile.new()
@@ -254,15 +259,12 @@ func request_shot() -> void:
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
 
-# Skin rigs share names but not rest poses: follow the visible skeleton's hand.
+# Skin rigs share names but not rest poses; attach to the currently visible rig.
+func visible_hand_skeleton() -> Skeleton3D:
+	return _skin_skeleton if is_instance_valid(_skin_skeleton) else _source_skeleton
+
 func right_hand_world_position() -> Vector3:
-	var rig: Skeleton3D = _skin_skeleton if is_instance_valid(_skin_skeleton) else _source_skeleton
-	if not is_instance_valid(rig):
-		return _pet.global_position if is_instance_valid(_pet) else global_position
-	var hand := rig.find_bone("hand_r")
-	if hand < 0:
-		return _pet.global_position if is_instance_valid(_pet) else global_position
-	return rig.global_transform * rig.get_bone_global_pose(hand).origin + Vector3.UP * 0.12
+	return _pet.call("hand_target_world_position") if is_instance_valid(_pet) else global_position
 
 func skill_count() -> int:
 	return SKILL_NAMES.size()

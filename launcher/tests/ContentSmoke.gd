@@ -328,8 +328,22 @@ func _run() -> void:
 			await physics_frame
 		await process_frame
 		var hand: Vector3 = player.right_hand_world_position()
-		if pet.global_position.distance_to(hand) > 0.09:
-			_fail("Cube is not tracking the visible right hand: " + skin)
+		var attachment := pet_model.get_parent() as BoneAttachment3D
+		var active_rig: Skeleton3D = player.visible_hand_skeleton()
+		if attachment == null or attachment.get_parent() != active_rig or attachment.bone_name != "hand_r":
+			_fail("Cube is not attached to the visible right-hand bone: " + skin)
+			return
+		if pet_model.global_position.distance_to(hand) > 0.035:
+			_fail("Cube is not tracking the visible right fist: " + skin)
+			return
+		var knuckle := active_rig.find_bone("middle_01_r")
+		if knuckle < 0:
+			_fail("Missing right-hand knuckle bone: " + skin)
+			return
+		var finger_origin := active_rig.get_bone_rest(knuckle).origin
+		var local_cube: Vector3 = attachment.to_local(pet_model.global_position)
+		if absf(local_cube.x) > 0.01 or absf(local_cube.z) > 0.01 or absf(local_cube.y - finger_origin.y - 0.09 - 0.12) > 0.02:
+			_fail("Cube is not in front of the fist with the requested gap: " + skin)
 			return
 		for i in range(60):
 			if player.get("_melee_timer") <= 0.0:
@@ -341,7 +355,7 @@ func _run() -> void:
 		for i in range(55):
 			await physics_frame
 		await process_frame
-		if pet.get("hand_state") != 3 or pet.global_position.distance_to(player.right_hand_world_position()) > 0.09:
+		if pet.get("hand_state") != 3 or pet_model.get_parent() != attachment or pet_model.global_position.distance_to(player.right_hand_world_position()) > 0.035:
 			_fail("Cube did not stay at the hand after attack: " + skin)
 			return
 		if skin == "mannequin":
@@ -359,7 +373,7 @@ func _run() -> void:
 			await physics_frame
 		await process_frame
 		var shoulder: Vector3 = Basis(Vector3.UP, visual.rotation.y) * Vector3(0.48, 1.40, 0.15)
-		if pet.get("hand_state") != 0 or (pet.global_position - player.global_position).distance_to(shoulder) > 0.09:
+		if pet.get("hand_state") != 0 or pet_model.get_parent() != pet or (pet.global_position - player.global_position).distance_to(shoulder) > 0.09:
 			_fail("Cube did not return smoothly after the hand hold: " + skin)
 			return
 	player.set_skin("mannequin", false)

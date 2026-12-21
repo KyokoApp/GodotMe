@@ -285,12 +285,23 @@ func _capture_transition_sequence(dir: String) -> void:
 		if "--capture-skill=%d" % i in OS.get_cmdline_user_args():
 			player.select_skill(i)
 	await get_tree().create_timer(1.4).timeout
+	var sword_capture := "--capture-sword" in OS.get_cmdline_user_args()
+	if sword_capture:
+		# Side view of the actual animated right-hand attachment.
+		var side_camera := Camera3D.new()
+		side_camera.fov = 38.0
+		player.add_child(side_camera)
+		side_camera.position = Vector3(3.8, 1.8, 0.0)
+		side_camera.look_at(player.global_position + Vector3(0, 1.05, 0), Vector3.UP)
+		side_camera.current = true
+		_hud.visible = false
 	var frame_set := [36, 45, 48, 51, 54, 57, 60, 70, 90, 98, 105, 110, 114, 118, 122, 126, 130, 138, 142, 146, 150, 154, 158, 162, 166, 170, 174, 180]
-	player.set_move_input(Vector2(0, -1))
+	if not sword_capture:
+		player.set_move_input(Vector2(0, -1))
 	for frame in range(185):
 		if frame == 45:
 			player.set_move_input(Vector2.ZERO)
-		elif frame == 75:
+		elif frame == 75 and not sword_capture:
 			# Strafe right while casting toward the unchanged camera aim.
 			player.set_move_input(Vector2(1, 0))
 		elif frame == 90:
