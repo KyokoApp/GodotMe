@@ -89,3 +89,5 @@
 # Capture skill selection layout.
 
 # Skill menu blocks firing while open.
+
+# Hide hint while picker is open.

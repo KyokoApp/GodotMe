@@ -45,6 +45,10 @@ func _ready() -> void:
 	_maybe_capture_or_quit()
 
 
+func _process(_delta: float) -> void:
+	if _hint != null and _diorama != null and is_instance_valid(_diorama.get("player")):
+		_hint.visible = not bool(_diorama.get("player").get("skill_menu_open"))
+
 # ------------------------------------------------------------------ world ----
 func _build_world() -> void:
 	if ResourceLoader.exists(DIORAMA):
