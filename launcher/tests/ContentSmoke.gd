@@ -394,7 +394,7 @@ func _run() -> void:
 			await physics_frame
 		var effect_name: String = player.skill_name(index)
 		var emitters := root.find_children(effect_name + "Emitter", "EffekseerEmitter3D", true, false)
-		if emitters.size() != 1 or emitters[0].get("effect") == null:
+		if emitters.size() != 1 or emitters[0].get("effect") == null or not emitters[0].call("is_playing"):
 			_fail("Original Effekseer emitter missing for " + effect_name)
 			return
 		var effect: Resource = emitters[0].get("effect")

@@ -50,9 +50,24 @@ jobs:
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/binbun-shot --capture-binbun > /tmp/binbun-render.log 2>&1
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/world-shot --capture-name=cube-detail --capture-cube > /tmp/cube-render.log 2>&1
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/world-shot --capture-name=skill-picker --capture-skill-picker > /tmp/skill-picker-render.log 2>&1
+          for skill in 2 3 4; do
+            mkdir -p "/tmp/skill-$skill"
+            xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition="/tmp/skill-$skill" --capture-skill="$skill" > "/tmp/skill-$skill.log" 2>&1
+          done
           python3 - <<'PY'
           import base64, io, os
           from PIL import Image, ImageDraw
+          for skill in [2, 3, 4]:
+              skill_log = open('/tmp/skill-%d.log' % skill, errors='replace').read()
+              if '[GAME] transition capture complete' not in skill_log or 'SCRIPT ERROR' in skill_log:
+                  raise SystemExit('Effect visual capture failed: ' + skill_log[-2500:])
+              im = Image.open('/tmp/skill-%d/transition_130.png' % skill).convert('RGB')
+              im.thumbnail((640, 360))
+              out = io.BytesIO()
+              im.save(out, 'JPEG', quality=35, optimize=True)
+              data = base64.b64encode(out.getvalue()).decode()
+              for i in range(0, len(data), 3500):
+                  print('::warning::EFK%d_%03d:' % (skill, i // 3500) + data[i:i + 3500])
           log = open('/tmp/render.log', errors='replace').read()
           for line in log.splitlines():
               if 'SCRIPT ERROR' in line or 'ERROR:' in line:

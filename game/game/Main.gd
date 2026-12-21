@@ -277,6 +277,9 @@ func _capture_transition_sequence(dir: String) -> void:
 	player.set_skin("mannequin", false)
 	if "--capture-binbun" in OS.get_cmdline_user_args():
 		player.select_skill(1)
+	for i in range(2, 5):
+		if "--capture-skill=%d" % i in OS.get_cmdline_user_args():
+			player.select_skill(i)
 	await get_tree().create_timer(1.4).timeout
 	var frame_set := [36, 45, 48, 51, 54, 57, 60, 70, 90, 98, 105, 110, 114, 118, 122, 126, 130, 138, 142, 146, 150, 154, 158, 162, 166, 170, 174, 180]
 	player.set_move_input(Vector2(0, -1))
