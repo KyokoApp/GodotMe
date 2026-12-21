@@ -26,16 +26,26 @@ func _draw() -> void:
 	draw_line(jump + Vector2(-13, 5), jump + Vector2(0, -9), Color(1, 0.92, 0.75), 4.0)
 	draw_line(jump + Vector2(0, -9), jump + Vector2(13, 5), Color(1, 0.92, 0.75), 4.0)
 
-	# Bottom bar selects the active spell; the existing button casts it.
-	var skills := Vector2(size.x * 0.5, size.y - 52.0)
-	for i in range(2):
-		var skill_pos := skills + Vector2(-35.0 + 70.0 * i, 0)
-		var active: bool = player.selected_skill == i
-		draw_circle(skill_pos, 27, Color(0.12, 0.10, 0.18, 0.86))
-		draw_arc(skill_pos, 27, 0, TAU, 40, Color(1.0, 0.84, 0.43) if active else Color(0.48, 0.48, 0.52), 3.0)
-		draw_circle(skill_pos, 11, Color(1.0, 0.44, 0.08) if i == 0 else Color(1.0, 0.74, 0.25))
-		if i == 1:
-			draw_line(skill_pos + Vector2(-15, 8), skill_pos + Vector2(13, -8), Color(1.0, 0.92, 0.70), 3.0)
+	# One slot shows the equipped spell; tapping it opens the picker.
+	var button: Rect2 = player.skill_button_rect(size)
+	var skill_pos := button.get_center()
+	draw_circle(skill_pos, 30, Color(0.12, 0.10, 0.18, 0.90))
+	draw_arc(skill_pos, 29, 0, TAU, 40, Color(1.0, 0.84, 0.43), 3.0)
+	draw_circle(skill_pos, 12, Color(1.0, 0.44, 0.08) if player.selected_skill == 0 else Color(1.0, 0.74, 0.25))
+	if player.selected_skill == 1:
+		draw_line(skill_pos + Vector2(-15, 8), skill_pos + Vector2(13, -8), Color(1.0, 0.92, 0.70), 3.0)
+	if player.skill_menu_open:
+		var panel: Rect2 = player.skill_menu_rect(size)
+		draw_rect(panel, Color(0.045, 0.055, 0.085, 0.96))
+		draw_rect(panel, Color(0.85, 0.73, 0.48), false, 2.0)
+		var font := ThemeDB.fallback_font
+		draw_string(font, panel.position + Vector2(14, 29), "PILIH SKILL", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1.0, 0.91, 0.72))
+		for i in range(player.skill_count()):
+			var row: Rect2 = player.skill_option_rect(size, i)
+			var active: bool = player.selected_skill == i
+			draw_rect(row, Color(0.30, 0.22, 0.13, 0.95) if active else Color(0.12, 0.14, 0.19, 0.95))
+			draw_circle(row.position + Vector2(23, 24), 11, Color(1.0, 0.44, 0.08) if i == 0 else Color(1.0, 0.74, 0.25))
+			draw_string(font, row.position + Vector2(43, 31), player.skill_name(i), HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 50, 17, Color.WHITE)
 
 	# Magic button above the jump button.
 	var shoot := Vector2(size.x - 195, size.y - 185)

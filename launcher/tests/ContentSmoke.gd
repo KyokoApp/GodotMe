@@ -323,17 +323,26 @@ func _run() -> void:
 		return
 	for i in range(90):
 		await physics_frame
-	# The bottom skill icons choose an effect; the active shot is snapshotted
-	# at button press, even if the player changes their selection before release.
+	# Open one skill slot, choose the Binbun row and verify the menu closes.
+	var open_skill := InputEventScreenTouch.new()
+	open_skill.index = 17
+	open_skill.position = player.skill_button_rect(view_size).get_center()
+	open_skill.pressed = true
+	root.push_input(open_skill, true)
+	await physics_frame
+	if not player.skill_menu_open or player.selected_skill != 0:
+		_fail("Single skill button did not open picker")
+		return
 	var select_binbun := InputEventScreenTouch.new()
-	select_binbun.index = 17
-	select_binbun.position = Vector2(view_size.x * 0.5 + 35.0, view_size.y - 52.0)
+	select_binbun.index = 18
+	select_binbun.position = player.skill_option_rect(view_size, 1).get_center()
 	select_binbun.pressed = true
 	root.push_input(select_binbun, true)
 	await physics_frame
-	if player.selected_skill != 1:
-		_fail("Bottom skill icon did not select Binbun fire")
+	if player.selected_skill != 1 or player.skill_menu_open:
+		_fail("Skill picker did not select Binbun and close")
 		return
+	# The shot keeps its selection even if it changes before release.
 	player.request_shot()
 	player.select_skill(0)
 	for i in range(27):

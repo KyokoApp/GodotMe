@@ -40,7 +40,9 @@ var _landing_time := 0.0
 var _shot_timer := 0.0
 var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
+const SKILL_NAMES := ["Api Klasik", "Api Binbun"]
 var selected_skill := 0
+var skill_menu_open := false
 var _shot_skill := 0
 var _shot_direction := Vector3.FORWARD
 var wardrobe_open := false
@@ -200,6 +202,7 @@ func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStream
 
 func set_wardrobe_open(value: bool) -> void:
 	wardrobe_open = value
+	skill_menu_open = false
 	stick_touch = -1
 	look_touch = -1
 	_mouse_looking = false
@@ -220,7 +223,7 @@ func request_jump() -> void:
 		_jump_requested = true
 
 func request_shot() -> void:
-	if wardrobe_open or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
+	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
 		return
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	if not _pet.call("begin_attack", _shot_direction):
@@ -231,9 +234,44 @@ func request_shot() -> void:
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
 
+func skill_count() -> int:
+	return SKILL_NAMES.size()
+
+func skill_name(index: int) -> String:
+	return SKILL_NAMES[index] if index >= 0 and index < SKILL_NAMES.size() else ""
+
 func select_skill(index: int) -> void:
-	if index >= 0 and index < 2:
+	if index >= 0 and index < SKILL_NAMES.size():
 		selected_skill = index
+		skill_menu_open = false
+
+# One central skill button opens a list; list rows share coordinates with HUD.
+func skill_button_rect(viewport_size: Vector2) -> Rect2:
+	return Rect2(Vector2(viewport_size.x * 0.5 - 30.0, viewport_size.y - 82.0), Vector2(60, 60))
+
+func skill_menu_rect(viewport_size: Vector2) -> Rect2:
+	var width := minf(320.0, viewport_size.x - 24.0)
+	var height := 44.0 + SKILL_NAMES.size() * 54.0 + 10.0
+	return Rect2(Vector2((viewport_size.x - width) * 0.5, viewport_size.y - 95.0 - height), Vector2(width, height))
+
+func skill_option_rect(viewport_size: Vector2, index: int) -> Rect2:
+	var panel := skill_menu_rect(viewport_size)
+	return Rect2(panel.position + Vector2(10, 44 + index * 54), Vector2(panel.size.x - 20, 48))
+
+func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
+	if skill_button_rect(viewport_size).has_point(point):
+		skill_menu_open = not skill_menu_open
+		return true
+	if skill_menu_open:
+		for i in range(SKILL_NAMES.size()):
+			if skill_option_rect(viewport_size, i).has_point(point):
+				select_skill(i)
+				return true
+		# Tap outside closes the picker without firing or moving the camera.
+		if not skill_menu_rect(viewport_size).has_point(point):
+			skill_menu_open = false
+		return true
+	return false
 
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
@@ -320,12 +358,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			var skill_origin := Vector2(viewport_size.x * 0.5, viewport_size.y - 52.0)
-			if touch.position.distance_to(skill_origin + Vector2(-35, 0)) <= 30.0:
-				select_skill(0)
-			elif touch.position.distance_to(skill_origin + Vector2(35, 0)) <= 30.0:
-				select_skill(1)
-			elif touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:
+			if _handle_skill_pointer(touch.position, viewport_size):
+				get_viewport().set_input_as_handled()
+				return
+			if touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:
 				stick_touch = touch.index
 				stick_center = touch.position
 				stick_knob = touch.position
@@ -363,15 +399,11 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
-			var skill_origin := Vector2(viewport_size.x * 0.5, viewport_size.y - 52.0)
-			if button.pressed and button.position.distance_to(skill_origin + Vector2(-35, 0)) <= 30.0:
-				select_skill(0)
+			if button.pressed and _handle_skill_pointer(button.position, viewport_size):
 				_mouse_looking = false
-			elif button.pressed and button.position.distance_to(skill_origin + Vector2(35, 0)) <= 30.0:
-				select_skill(1)
-				_mouse_looking = false
-			else:
-				_mouse_looking = button.pressed and button.position.x > viewport_size.x * 0.46
+				get_viewport().set_input_as_handled()
+				return
+			_mouse_looking = button.pressed and not skill_menu_open and button.position.x > viewport_size.x * 0.46
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
