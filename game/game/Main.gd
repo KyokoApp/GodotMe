@@ -232,6 +232,10 @@ func _maybe_capture_or_quit() -> void:
 				await get_tree().create_timer(0.8).timeout
 				wardrobe._select_skin("female")
 				await get_tree().create_timer(0.8).timeout
+			elif "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
+				await get_tree().create_timer(1.4).timeout
+				_diorama.get("player").set("skill_menu_open", true)
+				await get_tree().process_frame
 			elif "--capture-cube" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var pet := _diorama.get("player").get_node("CubePet") as Node3D

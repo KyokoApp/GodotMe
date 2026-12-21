@@ -49,6 +49,7 @@ jobs:
           mkdir -p /tmp/binbun-shot
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/binbun-shot --capture-binbun > /tmp/binbun-render.log 2>&1
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/world-shot --capture-name=cube-detail --capture-cube > /tmp/cube-render.log 2>&1
+          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/world-shot --capture-name=skill-picker --capture-skill-picker > /tmp/skill-picker-render.log 2>&1
           python3 - <<'PY'
           import base64, io, os
           from PIL import Image, ImageDraw
@@ -64,6 +65,16 @@ jobs:
                   print('::warning::IMPACT_RENDER_ERROR:' + line)
           if '[GAME] fire impact capture complete' not in impact_log:
               raise SystemExit('impact capture failed')
+          picker_log = open('/tmp/skill-picker-render.log', errors='replace').read()
+          if '[GAME] capture skill-picker' not in picker_log or 'SCRIPT ERROR' in picker_log:
+              raise SystemExit('Skill picker visual capture failed: ' + picker_log[-3000:])
+          im = Image.open('/tmp/world-shot/skill-picker.png').convert('RGB')
+          im.thumbnail((720, 405))
+          b = io.BytesIO()
+          im.save(b, 'JPEG', quality=38, optimize=True)
+          data = base64.b64encode(b.getvalue()).decode()
+          for i in range(0, len(data), 3500):
+              print('::warning::PICKER_%03d:' % (i // 3500) + data[i:i + 3500])
           cube_log = open('/tmp/cube-render.log', errors='replace').read()
           if '[GAME] capture cube-detail' not in cube_log or 'SCRIPT ERROR' in cube_log:
               raise SystemExit('Cube detail capture failed: ' + cube_log[-3000:])
