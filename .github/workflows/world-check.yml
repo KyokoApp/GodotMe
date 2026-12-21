@@ -55,9 +55,9 @@ jobs:
           if '[GAME] transition capture complete' not in log:
               raise SystemExit('transition capture failed')
           # Each cell is a crop around the avatar, with original world camera unchanged.
-          frames = [36,45,51,57,60,70, 90,110,114,122,150,174]
-          labels = ['run', 'release', '+0.10s', '+0.20s', '+0.25s', '+0.42s',
-                    'cast', '+0.33s', '+0.40s', '+0.53s', '+1.00s', '+1.40s']
+          frames = [90,110,114,122,130,138, 146,150,154,158,162,170]
+          labels = ['cast', '+0.33s', '+0.40s', '+0.53s', '+0.67s', '+0.80s',
+                    '+0.93s', '+1.00s', '+1.07s', '+1.13s', '+1.20s', '+1.33s']
           sheet = Image.new('RGB', (960, 360), '#090f1c')
           draw = ImageDraw.Draw(sheet)
           for index, (frame, label) in enumerate(zip(frames, labels)):

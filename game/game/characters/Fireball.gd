@@ -5,8 +5,8 @@ extends Node3D
 
 signal hit(collider: Object, point: Vector3, normal: Vector3)
 
-const SPEED := 18.0
-const GRAVITY := 2.8
+const SPEED := 12.0
+const GRAVITY := 9.8
 const LIFETIME := 2.0
 const DAMAGE := 10.0 # Prototype value; not balanced against enemies yet.
 
@@ -41,6 +41,12 @@ func _physics_process(delta: float) -> void:
 		global_position = result.position
 		var collider: Object = result.collider
 		hit.emit(collider, result.position, result.normal)
+		if result.normal.y > 0.55:
+			var effects = load("res://game/characters/FireEffects.gd")
+			if effects != null:
+				effects.spawn_ground_impact(get_parent(), result.position, result.normal)
+			if is_instance_valid(source) and source.has_method("on_fireball_ground_hit"):
+				source.call("on_fireball_ground_hit", result.position)
 		if is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
 			collider.call("receive_fireball_hit", DAMAGE, source, result.position, velocity.normalized())
 		queue_free()

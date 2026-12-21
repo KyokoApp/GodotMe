@@ -8,7 +8,7 @@ import wave
 
 class MagicAudioTest(unittest.TestCase):
     def test_pcm_format_fades_and_headroom(self):
-        for name, duration in [('magic_charge', .25), ('magic_release', .52)]:
+        for name, duration in [('magic_charge', .25), ('magic_release', .52), ('fire_impact', .68)]:
             path = Path('game/game/audio/sfx') / (name + '.wav')
             with wave.open(str(path), 'rb') as wav:
                 self.assertEqual((wav.getnchannels(), wav.getsampwidth(), wav.getframerate()), (1, 2, 22050))

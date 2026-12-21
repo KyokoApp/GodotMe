@@ -49,6 +49,7 @@ var _skin_bones: Array[Vector2i] = []
 var selected_skin := "mannequin"
 var _charge_audio: AudioStreamPlayer
 var _release_audio: AudioStreamPlayer
+var _impact_shake: Tween
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -356,6 +357,9 @@ func _spawn_spell() -> void:
 	get_parent().add_child(orb)
 	orb.global_position = origin
 	orb.call("launch", _shot_direction, self)
+	var fire_effects = load("res://game/characters/FireEffects.gd")
+	if fire_effects != null:
+		fire_effects.add_flames(orb, _shot_direction)
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = Color(1.0, 0.88, 0.55)
@@ -401,6 +405,22 @@ func _spawn_spell() -> void:
 	orb.scale = Vector3.ONE * 0.35
 	var size_tween := orb.create_tween()
 	size_tween.tween_property(orb, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+# A short, restrained camera impulse only at a nearby actual ground hit.
+func on_fireball_ground_hit(point: Vector3) -> void:
+	if wardrobe_open or global_position.distance_to(point) > 15.0 or _pivot == null:
+		return
+	var camera := _pivot.get_node_or_null("SpringArm/Camera3D") as Camera3D
+	if camera == null:
+		return
+	if _impact_shake != null and _impact_shake.is_valid():
+		_impact_shake.kill()
+	camera.h_offset = 0.0
+	camera.v_offset = 0.0
+	_impact_shake = create_tween()
+	_impact_shake.tween_property(camera, "v_offset", 0.045, 0.025)
+	_impact_shake.tween_property(camera, "v_offset", -0.025, 0.045)
+	_impact_shake.tween_property(camera, "v_offset", 0.0, 0.07)
 
 func _fireball_hand_position() -> Vector3:
 	var rig := _skin_skeleton if _skin_skeleton != null else _source_skeleton

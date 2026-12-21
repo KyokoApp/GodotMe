@@ -76,3 +76,14 @@ Collider yang mengimplementasikan `receive_fireball_hit(damage, source, point,
 direction)` mendapat satu callback per proyektil; damage contoh 10. Tidak ada
 musuh atau sistem HP di dunia saat ini, sehingga belum ada damage gameplay pada
 musuh, impact VFX, hit-stop, atau sistem combat lengkap.
+
+### Revisi kobaran dan benturan fireball
+
+Sesuai umpan balik, visual fireball memakai tiga siluet api beranimasi dan
+bara CPU ringan. Benturan tanah yang benar-benar terdeteksi physics memicu
+kilatan, percikan, debu, shockwave pendek di **titik bentur**, SFX sementara dan
+getaran kamera kecil jika dekat. Tidak ada ring di kaki saat cast. Kecepatan
+awal sekarang 12 m/dtk dan gravitasi 9,8 m/dtk² (sebelumnya 18 dan 2,8) agar
+lintasan lebih cepat jatuh dan benturan lebih mudah terlihat. Api adalah efek
+bergaya, bukan simulasi fluida/fisika api. Belum diuji performa atau audio di
+perangkat Android nyata; masih perlu penilaian visual bergerak dan pendengaran.

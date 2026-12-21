@@ -23,6 +23,8 @@ const PACK_FILES := {
 			"game/assets/parchment.png",
 			"game/characters/Player.gd",
 			"game/characters/Fireball.gd",
+			"game/characters/FireEffects.gd",
+			"game/characters/fire_flame.gdshader",
 			"game/characters/TouchOverlay.gd",
 			"game/characters/traveller.glb",
 			"game/characters/skins/male.glb",
@@ -80,7 +82,7 @@ const PACK_FILES := {
 	},
 	"audio": {
 		"order": 60,
-		"files": ["game/audio/sfx/magic_charge.wav", "game/audio/sfx/magic_release.wav"],
+		"files": ["game/audio/sfx/magic_charge.wav", "game/audio/sfx/magic_release.wav", "game/audio/sfx/fire_impact.wav"],
 	},
 }
 

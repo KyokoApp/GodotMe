@@ -38,3 +38,5 @@ def render(name, duration, fn):
 
 render('magic_charge', 0.25, lambda t, u: (330 + 250 * u * u, 0.35, 0.8, 0.32 * (0.25 + 0.75 * u)))
 render('magic_release', 0.52, lambda t, u: (610 * math.exp(-t * 3.1) + 120, 0.60, 1.3, 0.42 * math.exp(-t * 6.2)))
+# Ground impact: seeded noise transient layered with a low falling body and tail.
+render('fire_impact', 0.68, lambda t, u: (120 * math.exp(-t * 9) + 55, 0.9, 1.9, 0.48 * math.exp(-t * 7)))

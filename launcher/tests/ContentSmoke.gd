@@ -206,6 +206,9 @@ func _run() -> void:
 	if root.find_children("MagicReleaseSparks", "Node3D", true, false).is_empty():
 		_fail("Release spark burst missing")
 		return
+	if root.find_children("FireFlame*", "MeshInstance3D", true, false).size() < 3:
+		_fail("Fireball flame silhouettes missing")
+		return
 	if root.find_children("MagicTrail", "MeshInstance3D", true, false).is_empty():
 		_fail("Projectile trail missing")
 		return
@@ -254,10 +257,34 @@ func _run() -> void:
 	var initial_y: float = free_ball.velocity.y
 	for i in range(15):
 		await physics_frame
-	if free_ball.velocity.y >= initial_y - 0.3 or free_ball.global_position.x < 3.0:
+	if free_ball.velocity.y >= initial_y - 0.3 or free_ball.global_position.x < 2.5:
 		_fail("Fireball did not advance with gravity")
 		return
 	free_ball.queue_free()
+	# Strike the actual physics floor and verify impact effects appear only there.
+	var downward = Node3D.new()
+	downward.set_script(load("res://game/characters/Fireball.gd"))
+	player.get_parent().add_child(downward)
+	downward.global_position = Vector3(5, 2, 0)
+	downward.launch(Vector3.DOWN, player)
+	for i in range(16):
+		await physics_frame
+	var ground_impacts := root.find_children("FireGroundImpact", "Node3D", true, false)
+	if ground_impacts.size() != 1:
+		_fail("Ground collision did not create exactly one impact")
+		return
+	var impact = ground_impacts[0]
+	if absf(impact.global_position.y) > 0.2 or impact.find_children("ImpactEmbers", "CPUParticles3D", true, false).is_empty() or impact.find_children("FireImpactAudio", "AudioStreamPlayer3D", true, false).is_empty():
+		_fail("Ground impact effect or audio is missing or misplaced")
+		return
+	if impact.find_child("FireImpactAudio", true, false).stream == null:
+		_fail("Ground impact audio missing from PCK")
+		return
+	for i in range(75):
+		await physics_frame
+	if not root.find_children("FireGroundImpact", "Node3D", true, false).is_empty():
+		_fail("Ground impact did not clean up")
+		return
 	# The ground and collision grow together, and the old movement boundary is gone.
 	var visual_ground := root.find_children("LowerMeadow", "MeshInstance3D", true, false)
 	if visual_ground.size() != 1 or (visual_ground[0].mesh as PlaneMesh).size.x < 700.0:
