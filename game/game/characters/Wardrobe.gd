@@ -13,7 +13,6 @@ var _button: Button
 var _panel: Control
 var _choices: VBoxContainer
 var _caption: Label
-var _outfit_buttons: Dictionary = {}
 var _camera: Camera3D
 var _world_camera: Camera3D
 var _transitioning := false
@@ -27,7 +26,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_button = Button.new()
 	_button.name = "OpenCharacter"
-	_button.tooltip_text = "Karakter dan skin"
+	_button.tooltip_text = "Karakter"
 	_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_button.offset_left = -240
 	_button.offset_right = -190
@@ -64,54 +63,25 @@ func _ready() -> void:
 	_style_button(back)
 	_panel.add_child(back)
 	back.pressed.connect(close_wardrobe)
-	var scroll := ScrollContainer.new()
-	scroll.name = "AppearanceScroll"
-	scroll.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	scroll.offset_left = -280
-	scroll.offset_right = -18
-	scroll.offset_top = -275
-	scroll.offset_bottom = 275
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_panel.add_child(scroll)
 	_choices = VBoxContainer.new()
 	_choices.name = "SkinChoices"
-	_choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_choices.add_theme_constant_override("separation", 6)
-	scroll.add_child(_choices)
+	_choices.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_choices.offset_left = -245
+	_choices.offset_right = -25
+	_choices.offset_top = -50
+	_choices.offset_bottom = 50
+	_panel.add_child(_choices)
 	_caption = Label.new()
-	_caption.text = "Pilih karakter dan outfit\nTersimpan di perangkat ini"
+	_caption.text = "PENAMPILAN"
 	_caption.add_theme_font_size_override("font_size", 16)
 	_caption.add_theme_color_override("font_color", Color(0.98, 0.91, 0.76))
 	_choices.add_child(_caption)
-	for option in [["mannequin", "Mannequin"], ["male", "Base maskulin"], ["female", "Base feminin"]]:
-		var b := Button.new()
-		b.name = "Skin_" + option[0]
-		b.set_meta("skin", option[0])
-		b.text = option[1]
-		b.custom_minimum_size = Vector2(220, 40)
-		_style_button(b)
-		_choices.add_child(b)
-		b.pressed.connect(_select_skin.bind(option[0]))
-	var heading := Label.new()
-	heading.text = "OUTFIT  ·  ketuk untuk ganti / geser"
-	heading.add_theme_font_size_override("font_size", 15)
-	_choices.add_child(heading)
-	for slot in ["body", "arms", "legs", "feet", "hood", "pauldrons", "bracers", "belts", "kneepads"]:
-		var b := Button.new()
-		b.name = "Outfit_" + slot
-		b.custom_minimum_size = Vector2(220, 40)
-		_style_button(b)
-		_choices.add_child(b)
-		_outfit_buttons[slot] = b
-		b.pressed.connect(_cycle_outfit.bind(slot))
-	var clear := Button.new()
-	clear.name = "Outfit_Clear"
-	clear.text = "Tanpa outfit"
-	clear.custom_minimum_size = Vector2(220, 40)
-	_style_button(clear)
-	_choices.add_child(clear)
-	clear.pressed.connect(_clear_outfit)
-	_refresh_choices()
+	var mannequin := Label.new()
+	mannequin.name = "MannequinOnly"
+	mannequin.text = "Mannequin  ·  Dipakai"
+	mannequin.add_theme_font_size_override("font_size", 18)
+	mannequin.add_theme_color_override("font_color", Color(1.0, 0.83, 0.48))
+	_choices.add_child(mannequin)
 
 func _style_button(button: Button) -> void:
 	for state in ["normal", "hover", "pressed", "focus"]:
@@ -124,56 +94,6 @@ func _style_button(button: Button) -> void:
 	button.add_theme_color_override("font_color", Color(0.98, 0.92, 0.79))
 	button.add_theme_font_size_override("font_size", 18)
 
-func _refresh_choices() -> void:
-	if _choices == null or player == null:
-		return
-	for b in _choices.get_children():
-		if b is Button and b.has_meta("skin"):
-			var selected: bool = b.get_meta("skin") == player.selected_skin
-			b.modulate = Color(1.0, 0.83, 0.48) if selected else Color.WHITE
-			b.tooltip_text = "Dipakai" if selected else "Pakai penampilan ini"
-
-	var labels := {"body": "Atasan", "arms": "Lengan", "legs": "Celana", "feet": "Sepatu", "hood": "Tudung", "pauldrons": "Pelindung bahu", "bracers": "Pelindung lengan", "belts": "Sabuk", "kneepads": "Pelindung lutut"}
-	for slot in _outfit_buttons:
-		var value: Variant = player.outfit_slots[slot]
-		var desc := ""
-		if slot in ["hood", "pauldrons", "bracers", "belts", "kneepads"]:
-			desc = "Aktif" if value == true else "Mati"
-		else:
-			desc = {"none": "Belum dipakai", "peasant": "Peasant", "ranger": "Ranger"}.get(str(value), "—")
-		_outfit_buttons[slot].text = "%s: %s" % [labels[slot], desc]
-		_outfit_buttons[slot].disabled = player.selected_skin == "mannequin"
-
-func _cycle_outfit(slot: String) -> void:
-	if player.selected_skin == "mannequin":
-		_caption.text = "Pilih base maskulin atau feminin dulu"
-		return
-	var slots: Dictionary = player.outfit_slots.duplicate()
-	if str(slots.body) == "none":
-		slots = {"body": "peasant", "arms": "peasant", "legs": "peasant", "feet": "peasant", "hood": false}
-	elif slot in ["hood", "pauldrons", "bracers", "belts", "kneepads"]:
-		slots[slot] = not bool(slots.get(slot, false))
-	else:
-		slots[slot] = "ranger" if slots[slot] == "peasant" else "peasant"
-	if player.set_outfit_slots(slots):
-		_caption.text = "Outfit dipakai\nTersimpan di perangkat ini"
-	else:
-		_caption.text = "Outfit gagal dimuat"
-	_refresh_choices()
-
-func _clear_outfit() -> void:
-	if player.selected_skin != "mannequin":
-		player.set_skin(player.selected_skin)
-		_caption.text = "Outfit dilepas"
-	_refresh_choices()
-
-func _select_skin(skin: String) -> void:
-	if player.set_skin(skin):
-		_caption.text = "Penampilan dipakai\nTersimpan di perangkat ini"
-	else:
-		_caption.text = "Model gagal dimuat"
-	_refresh_choices()
-
 func open_wardrobe() -> void:
 	if _transitioning or _opened or player == null:
 		return
@@ -182,7 +102,6 @@ func open_wardrobe() -> void:
 		return
 	_transitioning = true
 	_opened = true
-	_refresh_choices()
 	player.set_wardrobe_open(true)
 	_hud_visibility.clear()
 	for sibling in get_parent().get_children():

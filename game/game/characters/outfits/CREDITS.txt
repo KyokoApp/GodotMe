@@ -1,7 +1,0 @@
-Modular Character Outfits - Fantasy (Standard) by Quaternius.
-https://quaternius.itch.io/modular-character-outfits-fantasy
-CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
-User-supplied Godot-light version has 1024px textures. Converted provided glTF,
-BIN and PNG files to self-contained GLB. Base character head GLBs derived
-from Universal Base Characters by Quaternius, also CC0, retaining only head
-and neck triangles so modular clothes replace rather than overlap the body.

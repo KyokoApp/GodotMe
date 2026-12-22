@@ -20,8 +20,23 @@ func _run() -> void:
 	if scene == null:
 		_fail("Missing main scene")
 		return
+	# Reproduce an existing device that had selected an outfit before this update.
+	var appearance_path := "user://retraveller/appearance.cfg"
+	var previous_appearance := FileAccess.get_file_as_string(appearance_path) if FileAccess.file_exists(appearance_path) else ""
+	var had_appearance := FileAccess.file_exists(appearance_path)
+	DirAccess.make_dir_recursive_absolute("user://retraveller")
+	var old_config := ConfigFile.new()
+	old_config.set_value("appearance", "skin", "female")
+	old_config.set_value("appearance", "outfit", {"body": "ranger"})
+	old_config.save(appearance_path)
 	var game := scene.instantiate()
 	root.add_child(game)
+	if had_appearance:
+		var previous_file := FileAccess.open(appearance_path, FileAccess.WRITE)
+		previous_file.store_string(previous_appearance)
+		previous_file.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(appearance_path))
 	for i in range(90):
 		await physics_frame
 	var player = root.find_child("Player", true, false)
@@ -80,81 +95,14 @@ func _run() -> void:
 	if root.find_child("Wardrobe", true, false) == null or root.find_child("TouchOverlay", true, false) == null or root.find_child("MiniMap", true, false) == null:
 		_fail("Original HUD, character screen or minimap missing")
 		return
-	for skin in ["male", "female", "mannequin"]:
-		if not player.set_skin(skin, false):
-			_fail("Cannot select skin " + skin)
-			return
-		await process_frame
-	# Both body types support every supplied family and a mixed modular outfit.
-	for skin in ["male", "female"]:
-		if not player.set_skin(skin, false):
-			_fail("Failed to select outfit body " + skin)
-			return
-		var gear := {"body": "ranger", "arms": "peasant", "legs": "ranger", "feet": "peasant", "hood": true}
-		if not player.set_outfit_slots(gear, false) or player._outfit_models.size() != 2 or player._outfit_rigs.size() != 2:
-			_fail("Failed to load modular outfits for " + skin)
-			return
-		await process_frame
-		var visible_parts := 0
-		for model in player._outfit_models.values():
-			for mesh in model.find_children("*", "MeshInstance3D", true, false):
-				if mesh.visible: visible_parts += 1
-		if visible_parts < 5:
-			_fail("Mixed outfit parts not visible for " + skin + " count=" + str(visible_parts))
-			return
-		# Both complete outfit families and mixed slots stay available.
-		for style in ["peasant", "ranger"]:
-			var complete := {"body": style, "arms": style, "legs": style, "feet": style, "hood": style == "ranger"}
-			if not player.set_outfit_slots(complete, false):
-				_fail("Could not select " + style + " for " + skin)
-				return
-		var ranger_parts = player._outfit_models["ranger"]
-		var extras := {"pauldrons": "*Acc_Pauldron*", "bracers": "*Arms_Bracer*", "belts": "*Body_Belts*", "kneepads": "*Feet_Knee*"}
-		for extra in extras:
-			var part = ranger_parts.find_child(extras[extra], true, false)
-			if part == null or not part.visible:
-				_fail("Ranger accessory missing " + extra + " for " + skin)
-				return
-			var settings := {"body": "ranger", "arms": "ranger", "legs": "ranger", "feet": "ranger", "hood": true}
-			settings[extra] = false
-			player.set_outfit_slots(settings, false)
-			if part.visible:
-				_fail("Accessory could not be switched off: " + extra)
-				return
-			settings[extra] = true
-			player.set_outfit_slots(settings, false)
-		# Walking actually animates the clothing skeleton, not just the base.
-		player.set_move_input(Vector2(0, -1))
-		for frame in range(22):
-			await physics_frame
-		await process_frame
-		var source_bone: int = player._source_skeleton.find_bone("upperarm_l")
-		var rig: Skeleton3D = player._outfit_rigs["ranger"]
-		var dest_bone: int = rig.find_bone("upperarm_l")
-		var source_rest: Quaternion = player._source_skeleton.get_bone_rest(source_bone).basis.get_rotation_quaternion()
-		var dest_rest: Quaternion = rig.get_bone_rest(dest_bone).basis.get_rotation_quaternion()
-		var source_delta: Quaternion = source_rest.inverse() * player._source_skeleton.get_bone_pose_rotation(source_bone)
-		var dest_delta: Quaternion = dest_rest.inverse() * rig.get_bone_pose_rotation(dest_bone)
-		if absf(source_delta.dot(dest_delta)) < 0.995:
-			_fail("Clothes do not follow the walking animation for " + skin)
-			return
-		player.set_move_input(Vector2.ZERO)
-		gear.hood = false
-		if not player.set_outfit_slots(gear, false):
-			_fail("Could not toggle hood")
-			return
-		var hood = player._outfit_models["ranger"].find_child("*Head_Hood*", true, false)
-		if hood == null or hood.visible:
-			_fail("Ranger hood toggle failed for " + skin)
-			return
-		if not player.set_skin(skin, false) or not player._outfit_models.is_empty():
-			_fail("Removing outfit did not restore body")
-			return
-	player.set_skin("mannequin", false)
-	player.set_move_input(Vector2.ZERO)
-	player.velocity = Vector3.ZERO
-	for i in range(12):
-		await physics_frame
+	# A legacy appearance save must not restore the removed bases or outfits.
+	if not player._source_model.visible or player.find_child("SelectedSkin", true, false) != null or not player.find_children("Outfit_*", "Node3D", true, false).is_empty():
+		_fail("Non-mannequin model unexpectedly loaded")
+		return
+	var wardrobe := root.find_child("Wardrobe", true, false)
+	if wardrobe.find_child("MannequinOnly", true, false) == null or wardrobe.find_child("Skin_male", true, false) != null or wardrobe.find_child("Skin_female", true, false) != null or wardrobe.find_child("Outfit_body", true, false) != null:
+		_fail("Removed character or outfit controls are still present")
+		return
 	if player.skill_count() != 2 or player.skill_name(0) != "Api Klasik" or player.skill_name(1) != "MagicThunder":
 		_fail("Unexpected skill list")
 		return

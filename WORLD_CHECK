@@ -213,3 +213,5 @@
 # Reset movement after clothing animation test.
 
 # Separate controls for each supplied Ranger accessory.
+
+# Remove outfit and alternate bases, retain mannequin only.

@@ -51,14 +51,6 @@ var _shot_direction := Vector3.FORWARD
 var wardrobe_open := false
 var _source_model: Node3D
 var _source_skeleton: Skeleton3D
-var _skin_model: Node3D
-var _skin_skeleton: Skeleton3D
-var _skin_bones: Array[Vector2i] = []
-var selected_skin := "mannequin"
-# Four main slots remain dressed; Ranger's hood can be toggled independently.
-var outfit_slots := {"body": "none", "arms": "none", "legs": "none", "feet": "none", "hood": false, "pauldrons": true, "bracers": true, "belts": true, "kneepads": true}
-var _outfit_models: Dictionary = {}
-var _outfit_rigs: Dictionary = {}
 var _charge_audio: AudioStreamPlayer
 var _release_audio: AudioStreamPlayer
 var _whoosh_audio: AudioStreamPlayer
@@ -134,15 +126,9 @@ func _ready() -> void:
 	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
 	_whoosh_audio = _make_sfx("SpearWhooshAudio", "res://game/audio/sfx/spear_whoosh.wav", -14.0)
 	process_priority = 100
-	var config := ConfigFile.new()
-	if config.load("user://retraveller/appearance.cfg") == OK:
-		set_skin(str(config.get_value("appearance", "skin", "mannequin")), false)
-		var saved: Variant = config.get_value("appearance", "outfit", {})
-		if saved is Dictionary and str(saved.get("body", "none")) in ["peasant", "ranger"]:
-			set_outfit_slots(saved, false)
+# Old appearance saves are intentionally ignored: the mannequin is now the
+# only character. Other save data remains untouched.
 
-# The base bodies share bone names with UAL, but have different rest poses.
-# Transfer local rotation deltas instead of substituting animation tracks directly.
 func _process(_delta: float) -> void:
 	if _source_skeleton == null:
 		return
@@ -164,30 +150,6 @@ func _process(_delta: float) -> void:
 			if bone >= 0:
 				var target := clip.rotation_track_interpolate(track, elapsed)
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
-	if _skin_skeleton == null:
-		_update_held_spear()
-		return
-	for pair in _skin_bones:
-		var source_rest := _source_skeleton.get_bone_rest(pair.x)
-		var target_rest := _skin_skeleton.get_bone_rest(pair.y)
-		var delta_rotation := source_rest.basis.get_rotation_quaternion().inverse() * _source_skeleton.get_bone_pose_rotation(pair.x)
-		_skin_skeleton.set_bone_pose_rotation(pair.y, target_rest.basis.get_rotation_quaternion() * delta_rotation)
-		if _source_skeleton.get_bone_name(pair.x) == "root" or _source_skeleton.get_bone_name(pair.x) == "pelvis":
-			var delta_position := _source_skeleton.get_bone_pose_position(pair.x) - source_rest.origin
-			_skin_skeleton.set_bone_pose_position(pair.y, target_rest.origin + delta_position)
-	# Clothes use their own matching Quaternius rigs; transfer the same animated
-	# rotation deltas as the selected head, including moving throws.
-	for rig in _outfit_rigs.values():
-		for i in range(_source_skeleton.get_bone_count()):
-			var target_index: int = rig.find_bone(_source_skeleton.get_bone_name(i))
-			if target_index < 0:
-				continue
-			var source_rest := _source_skeleton.get_bone_rest(i)
-			var target_rest: Transform3D = rig.get_bone_rest(target_index)
-			var delta_rotation := source_rest.basis.get_rotation_quaternion().inverse() * _source_skeleton.get_bone_pose_rotation(i)
-			rig.set_bone_pose_rotation(target_index, target_rest.basis.get_rotation_quaternion() * delta_rotation)
-			if _source_skeleton.get_bone_name(i) in ["root", "pelvis"]:
-				rig.set_bone_pose_position(target_index, target_rest.origin + _source_skeleton.get_bone_pose_position(i) - source_rest.origin)
 	_update_held_spear()
 
 func _update_held_spear() -> void:
@@ -198,131 +160,6 @@ func _update_held_spear() -> void:
 		_held_spear.global_position = _fireball_hand_position()
 		# Aim toward target while the animated hand winds up and releases.
 		_held_spear.global_basis = SPEAR_VISUAL.aim((_shot_direction + Vector3.UP * 0.055).normalized())
-
-func set_skin(skin: String, save: bool = true) -> bool:
-	if skin not in ["mannequin", "male", "female"] or _source_model == null or _source_skeleton == null:
-		return false
-	var new_model: Node3D
-	var new_rig: Skeleton3D
-	if skin != "mannequin":
-		var path := "res://game/characters/skins/%s.glb" % skin
-		var doc := GLTFDocument.new()
-		var state := GLTFState.new()
-		if not FileAccess.file_exists(path) or doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state) != OK:
-			return false
-		new_model = doc.generate_scene(state) as Node3D
-		if new_model == null:
-			return false
-		var rigs := new_model.find_children("*", "Skeleton3D", true, false)
-		if rigs.is_empty():
-			new_model.free()
-			return false
-		new_rig = rigs[0] as Skeleton3D
-	_clear_outfit_models()
-	outfit_slots = {"body": "none", "arms": "none", "legs": "none", "feet": "none", "hood": false, "pauldrons": true, "bracers": true, "belts": true, "kneepads": true}
-	if _skin_model != null:
-		_visual.remove_child(_skin_model)
-		_skin_model.queue_free()
-	if new_model != null:
-		new_model.name = "SelectedSkin"
-		_visual.add_child(new_model)
-	_skin_model = new_model
-	_skin_skeleton = new_rig
-	_skin_bones.clear()
-	if new_rig != null:
-		for i in range(_source_skeleton.get_bone_count()):
-			var target_index := new_rig.find_bone(_source_skeleton.get_bone_name(i))
-			if target_index >= 0:
-				_skin_bones.append(Vector2i(i, target_index))
-	_source_model.visible = skin == "mannequin"
-	selected_skin = skin
-	if save:
-		_save_appearance()
-	return true
-
-func _save_appearance() -> void:
-	DirAccess.make_dir_recursive_absolute("user://retraveller")
-	var config := ConfigFile.new()
-	config.load("user://retraveller/appearance.cfg")
-	config.set_value("appearance", "skin", selected_skin)
-	config.set_value("appearance", "outfit", outfit_slots)
-	if config.save("user://retraveller/appearance.cfg") != OK:
-		push_warning("Pilihan penampilan tidak dapat disimpan")
-
-func _load_outfit_model(path: String) -> Node3D:
-	if not FileAccess.file_exists(path):
-		return null
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state) != OK:
-		return null
-	return doc.generate_scene(state) as Node3D
-
-func _clear_outfit_models() -> void:
-	for model in _outfit_models.values():
-		if is_instance_valid(model):
-			model.queue_free()
-	_outfit_models.clear()
-	_outfit_rigs.clear()
-
-func set_outfit_slots(slots: Dictionary, save := true) -> bool:
-	if selected_skin not in ["male", "female"]:
-		return false
-	for slot in ["body", "arms", "legs", "feet"]:
-		if str(slots.get(slot, "")) not in ["peasant", "ranger"]:
-			return false
-	if _outfit_models.is_empty():
-		# Build all three scenes before replacing the existing body, so a missing
-		# asset never leaves the player invisible or half-dressed.
-		var head := _load_outfit_model("res://game/characters/outfits/%s_head.glb" % selected_skin)
-		var peasant := _load_outfit_model("res://game/characters/outfits/%s_peasant.glb" % selected_skin)
-		var ranger := _load_outfit_model("res://game/characters/outfits/%s_ranger.glb" % selected_skin)
-		if head == null or peasant == null or ranger == null:
-			for model in [head, peasant, ranger]:
-				if model != null: model.free()
-			return false
-		var head_rigs := head.find_children("*", "Skeleton3D", true, false)
-		var peasant_rigs := peasant.find_children("*", "Skeleton3D", true, false)
-		var ranger_rigs := ranger.find_children("*", "Skeleton3D", true, false)
-		if head_rigs.is_empty() or peasant_rigs.is_empty() or ranger_rigs.is_empty():
-			head.free()
-			peasant.free()
-			ranger.free()
-			return false
-		if _skin_model != null:
-			_visual.remove_child(_skin_model)
-			_skin_model.queue_free()
-		head.name = "SelectedSkin"
-		_visual.add_child(head)
-		_skin_model = head
-		_skin_skeleton = head_rigs[0] as Skeleton3D
-		_skin_bones.clear()
-		for i in range(_source_skeleton.get_bone_count()):
-			var target_index := _skin_skeleton.find_bone(_source_skeleton.get_bone_name(i))
-			if target_index >= 0: _skin_bones.append(Vector2i(i, target_index))
-		for entry in [["peasant", peasant, peasant_rigs[0]], ["ranger", ranger, ranger_rigs[0]]]:
-			entry[1].name = "Outfit_" + entry[0]
-			_visual.add_child(entry[1])
-			_outfit_models[entry[0]] = entry[1]
-			_outfit_rigs[entry[0]] = entry[2]
-	outfit_slots = {"body": str(slots.body), "arms": str(slots.arms), "legs": str(slots.legs), "feet": str(slots.feet), "hood": bool(slots.get("hood", false)), "pauldrons": bool(slots.get("pauldrons", true)), "bracers": bool(slots.get("bracers", true)), "belts": bool(slots.get("belts", true)), "kneepads": bool(slots.get("kneepads", true))}
-	for style in _outfit_models:
-		for mesh in _outfit_models[style].find_children("*", "MeshInstance3D", true, false):
-			var key := str(mesh.name).to_lower()
-			var slot := ""
-			if "_head_" in key: slot = "hood"
-			elif "_arms" in key: slot = "arms"
-			elif "_legs" in key: slot = "legs"
-			elif "_feet" in key: slot = "feet"
-			elif "_body" in key or "_acc_" in key: slot = "body"
-			var enabled: bool = bool(outfit_slots.hood) and style == "ranger" if slot == "hood" else (slot != "" and outfit_slots.get(slot) == style)
-			if "_acc_" in key: enabled = enabled and outfit_slots.pauldrons
-			elif "_bracer" in key: enabled = enabled and outfit_slots.bracers
-			elif "_belts" in key: enabled = enabled and outfit_slots.belts
-			elif "_kneepad" in key: enabled = enabled and outfit_slots.kneepads
-			mesh.visible = enabled
-	if save: _save_appearance()
-	return true
 
 # Files are small self-generated PCM WAVs loaded directly from the raw PCK.
 func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStreamPlayer:
@@ -774,7 +611,7 @@ func on_fireball_ground_hit(point: Vector3) -> void:
 	_impact_shake.tween_property(camera, "v_offset", 0.0, 0.07)
 
 func _fireball_hand_position() -> Vector3:
-	var rig := _skin_skeleton if _skin_skeleton != null else _source_skeleton
+	var rig := _source_skeleton
 	if rig != null:
 		var hand := rig.find_bone("hand_r")
 		if hand >= 0:
