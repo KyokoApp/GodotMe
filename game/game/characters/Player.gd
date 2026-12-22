@@ -320,19 +320,28 @@ func request_sword_attack() -> bool:
 		return false
 	if _sword_time > 0.0:
 		# Buffer one press during the latter part of the current move, but never
-		# interrupt the source clip. It starts after the current clip completes.
+		# interrupt the source clip. It starts after attack and exit clips finish.
 		if _sword_elapsed >= _sword_duration * 0.25 and _combo_index < 5:
 			_combo_queued = true
 			return true
 		return false
 	if is_instance_valid(_zhao) and _zhao._native_action and _evade_timer <= 0.0:
+		var active_clip := str(_zhao.native_animator.current_animation)
+		if active_clip.ends_with("_End") and _combo_index < 5:
+			_combo_queued = true
+			return true
 		return false
 	var rushing := _evade_timer > 0.0
 	_evade_timer = 0.0
 	_combo_index = ((_combo_index % 5) + 1 if _combo_expiry > 0.0 else 1) if not rushing else 0
 	var clip := "Attack_Rush" if rushing else "Attack_Normal_%02d" % _combo_index
 	_sword_duration = _zhao.play_original(clip) if is_instance_valid(_zhao) else SWORD_WINDUP + SWORD_FALL + SWORD_RECOVERY
-	_combo_expiry = _sword_duration + 1.0 if not rushing else 0.0
+	var recovery_time := 0.0
+	if not rushing and is_instance_valid(_zhao):
+		var recovery_clip := "Attack_Normal_%02d_End" % _combo_index
+		if _zhao.native_animator.has_animation(recovery_clip):
+			recovery_time = _zhao.native_animator.get_animation(recovery_clip).length
+	_combo_expiry = _sword_duration + recovery_time + 1.0 if not rushing else 0.0
 	_sword_elapsed = 0.0
 	_sword_hitstop = 0.0
 	_sword_time = _sword_duration
