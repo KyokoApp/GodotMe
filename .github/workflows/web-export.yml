@@ -1,0 +1,35 @@
+name: Web export test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and web templates
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -fL -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          curl --retry 5 --retry-all-errors -fL -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
+          unzip -j /tmp/templates.tpz 'templates/web_*' -d ~/.local/share/godot/export_templates/4.7.2.stable
+      - name: Export isolated web project
+        run: |
+          set -euo pipefail
+          python3 web/prepare.py /tmp/webgame
+          godot --headless --path /tmp/webgame --import
+          python3 web/keep_raw.py /tmp/webgame
+          mkdir -p /tmp/web-output
+          godot --headless --path /tmp/webgame --export-release Web /tmp/web-output/index.html
+          ls -lh /tmp/web-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zhao-web-build
+          path: /tmp/web-output/
+          retention-days: 7
