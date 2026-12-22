@@ -1,7 +1,7 @@
 extends CharacterBody3D
 ## Prototype third-person controller. Touch: left stick to move, drag the right
-## half to orbit, tap the lower-right button to jump. Desktop: WASD/arrows,
-## Space, and drag with the left mouse button to orbit.
+## half to orbit, tap the lower-right button to dash. Desktop: WASD/arrows,
+## Space or Shift to dash, and drag with the left mouse button to orbit.
 
 const MODEL := "res://game/characters/traveller.glb"
 const SPEED := 4.8
@@ -14,7 +14,6 @@ const JOG_STRIDE_SPEED := 0.95
 const WALK_STRIDE_SPEED := 0.54
 const LEAN_MAX := deg_to_rad(8.0)
 const GRAVITY := 20.0
-const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
 # Actual UAL overhand throw, with projectile released during the forward swing.
 const FIREBALL_ANIMATION := "OverhandThrow"
@@ -31,7 +30,6 @@ var stick_center := Vector2.ZERO
 var stick_knob := Vector2.ZERO
 var stick_touch := -1
 var look_touch := -1
-var _jump_requested := false
 var _mouse_looking := false
 var _yaw := 0.0
 var _pitch := -0.20
@@ -85,6 +83,8 @@ var _combo_expiry := 0.0
 var _death_timer := 0.0
 var _evade_timer := 0.0
 var _evade_direction := Vector3.ZERO
+var _evade_cooldown := 0.0
+var _combo_queued := false
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -221,7 +221,6 @@ func set_wardrobe_open(value: bool) -> void:
 	look_touch = -1
 	_mouse_looking = false
 	move_input = Vector2.ZERO
-	_jump_requested = false
 	if value:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -237,18 +236,33 @@ func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)
 
 func request_evade() -> void:
-	if wardrobe_open or _death_timer > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
+	if wardrobe_open or skill_menu_open or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
 		return
-	var backwards := move_input.y > 0.2 or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
-	_evade_direction = _visual.global_basis.z.normalized() * (-1.0 if backwards else 1.0)
+	var keyboard := Vector2(
+		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
+		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	var input := keyboard.normalized() if keyboard.length() > 0.0 else move_input
+	var moving := input.length() > 0.1
+	if moving:
+		_evade_direction = (Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)).normalized()
+		_visual.rotation.y = atan2(_evade_direction.x, _evade_direction.z)
+	else:
+		_evade_direction = -_visual.global_basis.z.normalized()
 	_evade_direction.y = 0.0
-	_evade_timer = 0.3
-	_damage_invulnerability = maxf(_damage_invulnerability, 0.3)
-	_zhao.play_original("Evade_Back" if backwards else "Evade_Front")
-
-func request_jump() -> void:
-	if not wardrobe_open:
-		_jump_requested = true
+	_sword_time = 0.0
+	_sword_hitstop = 0.0
+	_combo_queued = false
+	_combo_expiry = 0.0
+	_shot_timer = 0.0
+	_charging = false
+	_attack_touch = -1
+	_mouse_charging = false
+	if _charge_audio != null:
+		_charge_audio.stop()
+	_evade_timer = 0.32
+	_evade_cooldown = 0.65
+	_damage_invulnerability = maxf(_damage_invulnerability, 0.22)
+	_zhao.play_original("Evade_Front" if moving else "Evade_Back")
 
 # A short tap remains usable by scripted callers; real input holds until release.
 func request_shot() -> void:
@@ -256,7 +270,7 @@ func request_shot() -> void:
 		release_spear_charge()
 
 func begin_spear_charge() -> bool:
-	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _sword_time > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
+	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action) or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return false
 	# The visual body's +Z is its actual forward, regardless of camera yaw.
 	var facing := _visual.global_basis.z
@@ -295,12 +309,23 @@ func begin_spear_charge() -> bool:
 
 # Melee is separate from the existing hold-to-throw skill input.
 func request_sword_attack() -> bool:
-	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _sword_time > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Sword_Heavy_Combo"):
+	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _death_timer > 0.0 or not is_on_floor() or _animation == null:
 		return false
-	_combo_index = (_combo_index % 5) + 1 if _combo_expiry > 0.0 else 1
-	var clip := "Attack_Normal_%02d" % _combo_index
+	if _sword_time > 0.0:
+		# Buffer one press during the latter part of the current move, but never
+		# interrupt the source clip. It starts after the current clip completes.
+		if _sword_elapsed >= _sword_duration * 0.25 and _combo_index < 5:
+			_combo_queued = true
+			return true
+		return false
+	if is_instance_valid(_zhao) and _zhao._native_action and _evade_timer <= 0.0:
+		return false
+	var rushing := _evade_timer > 0.0
+	_evade_timer = 0.0
+	_combo_index = ((_combo_index % 5) + 1 if _combo_expiry > 0.0 else 1) if not rushing else 0
+	var clip := "Attack_Rush" if rushing else "Attack_Normal_%02d" % _combo_index
 	_sword_duration = _zhao.play_original(clip) if is_instance_valid(_zhao) else SWORD_WINDUP + SWORD_FALL + SWORD_RECOVERY
-	_combo_expiry = _sword_duration + 1.0
+	_combo_expiry = _sword_duration + 1.0 if not rushing else 0.0
 	_sword_elapsed = 0.0
 	_sword_hitstop = 0.0
 	_sword_time = _sword_duration
@@ -410,11 +435,8 @@ func attack_button_center(viewport_size: Vector2) -> Vector2:
 func sword_button_center(viewport_size: Vector2) -> Vector2:
 	return viewport_size - Vector2(105.0, 135.0) * hud_scale(viewport_size)
 
-func jump_button_center(viewport_size: Vector2) -> Vector2:
-	return viewport_size - Vector2(205.0, 260.0) * hud_scale(viewport_size)
-
 func evade_button_center(viewport_size: Vector2) -> Vector2:
-	return viewport_size - Vector2(105.0, 245.0) * hud_scale(viewport_size)
+	return viewport_size - Vector2(205.0, 260.0) * hud_scale(viewport_size)
 
 func skill_button_rect(viewport_size: Vector2) -> Rect2:
 	var scale := hud_scale(viewport_size)
@@ -455,7 +477,10 @@ func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
 
 func _physics_process(delta: float) -> void:
 	_combo_expiry = maxf(0.0, _combo_expiry - delta)
+	_evade_cooldown = maxf(0.0, _evade_cooldown - delta)
 	if _death_timer > 0.0:
+		if is_instance_valid(_zhao):
+			_zhao.advance_original(delta)
 		_death_timer = maxf(0.0, _death_timer - delta)
 		if _death_timer <= 0.0:
 			health = max_health
@@ -469,18 +494,26 @@ func _physics_process(delta: float) -> void:
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	var input := requested_input
+	var hitstop_active := _sword_hitstop > 0.0
 	if _sword_time > 0.0:
-		if _sword_hitstop > 0.0:
+		if hitstop_active:
 			_sword_hitstop = maxf(0.0, _sword_hitstop - delta)
 		else:
 			_sword_elapsed = minf(_sword_duration, _sword_elapsed + delta)
-			if _sword_elapsed >= SWORD_WINDUP + SWORD_FALL and _sword_strikes == 0:
+			if _sword_elapsed >= _sword_duration * 0.45 and _sword_strikes == 0:
 				_sword_strikes = 1
 				_sword_hit()
 				_spawn_ice_impact()
 				on_fireball_ground_hit(global_position)
 				_sword_hitstop = SWORD_HITSTOP
 		_sword_time = maxf(0.0, _sword_duration - _sword_elapsed)
+	var playing_attack := is_instance_valid(_zhao) and _zhao._native_action and str(_zhao.native_animator.current_animation).begins_with("Attack_")
+	var root_delta := Vector3.ZERO
+	if is_instance_valid(_zhao):
+		root_delta = _zhao.advance_original(delta, hitstop_active or _sword_hitstop > 0.0)
+	if _combo_queued and _sword_time <= 0.0 and not _zhao._native_action:
+		_combo_queued = false
+		request_sword_attack()
 	if _shot_timer > 0.0 and requested_input.length() > 0.1:
 		_moving_throw = true
 	if _shot_timer > 0.0:
@@ -492,18 +525,22 @@ func _physics_process(delta: float) -> void:
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var target_velocity := direction * SPEED
-	if _evade_timer > 0.0:
+	if playing_attack:
+		# Root displacement is sampled from the original clip; walking velocity
+		# does not contribute while any attack or skill is playing.
+		horizontal_velocity = root_delta / delta if delta > 0.0 else Vector3.ZERO
+	elif _evade_timer > 0.0:
 		_evade_timer = maxf(0.0, _evade_timer - delta)
-		target_velocity = _evade_direction * (SPEED * 1.5)
-	var rate := ACCEL if target_velocity.length() > horizontal_velocity.length() else DECEL
-	horizontal_velocity = horizontal_velocity.move_toward(target_velocity, rate * delta)
+		horizontal_velocity = _evade_direction * (SPEED * 1.5)
+		if _evade_timer <= 0.0 and is_instance_valid(_zhao):
+			_zhao.play_original("Idle_Loop", false)
+	else:
+		var rate := ACCEL if target_velocity.length() > horizontal_velocity.length() else DECEL
+		horizontal_velocity = horizontal_velocity.move_toward(target_velocity, rate * delta)
 	velocity.x = horizontal_velocity.x
 	velocity.z = horizontal_velocity.z
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	elif _jump_requested:
-		velocity.y = JUMP_SPEED
-	_jump_requested = false
 	move_and_slide()
 	# Stay on the beach until swimming is implemented. The boundary follows the
 	# same irregular coastline used by the island mesh and minimap.
@@ -516,7 +553,7 @@ func _physics_process(delta: float) -> void:
 	position.z = horizontal.y
 	# While moving, face the actual travel direction rather than the aim ray.
 	# This keeps a forward walk/run cycle aligned with the feet.
-	var facing_direction := _shot_direction if _shot_timer > 0.0 else direction
+	var facing_direction := Vector3.ZERO if playing_attack or _evade_timer > 0.0 else (_shot_direction if _shot_timer > 0.0 else direction)
 	var turn_delta := 0.0
 	if facing_direction.length_squared() > 0.01:
 		var target_yaw := atan2(facing_direction.x, facing_direction.z)
@@ -526,8 +563,8 @@ func _physics_process(delta: float) -> void:
 		_spell_fired = true
 		_spawn_spell()
 	var lean_forward := LEAN_MAX * clampf(horizontal_velocity.length() / SPEED, 0.0, 1.0) if grounded_or_walking() else 0.0
-	if _sword_time > 0.0 and _sword_elapsed < SWORD_WINDUP:
-		lean_forward = -deg_to_rad(5.0) * sin(PI * _sword_elapsed / SWORD_WINDUP)
+	if playing_attack:
+		lean_forward = 0.0
 	var lean_side := clampf(-turn_delta * 0.14, -LEAN_MAX, LEAN_MAX) if horizontal_velocity.length() > 0.3 and direction.length_squared() > 0.01 else 0.0
 	var lean_weight := 1.0 - exp(-delta * 8.0)
 	_visual.rotation.x = lerpf(_visual.rotation.x, lean_forward, lean_weight)
@@ -619,9 +656,6 @@ func _input(event: InputEvent) -> void:
 			elif touch.position.distance_to(evade_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				request_evade()
 				get_viewport().set_input_as_handled()
-			elif touch.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
-				request_jump()
-				get_viewport().set_input_as_handled()
 			elif touch.position.x >= viewport_size.x * 0.46 and touch.position.y > 85 and look_touch == -1:
 				look_touch = touch.index
 		else:
@@ -651,9 +685,7 @@ func _input(event: InputEvent) -> void:
 				release_spear_charge()
 			get_viewport().set_input_as_handled()
 		elif key.pressed and not key.echo:
-			if key.keycode == KEY_SPACE:
-				request_jump()
-			elif key.keycode == KEY_SHIFT:
+			if key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT:
 				request_evade()
 			elif key.keycode == KEY_1:
 				select_skill(0)
@@ -689,10 +721,6 @@ func _input(event: InputEvent) -> void:
 				return
 			if button.pressed and button.position.distance_to(evade_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				request_evade()
-				get_viewport().set_input_as_handled()
-				return
-			if button.pressed and button.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
-				request_jump()
 				get_viewport().set_input_as_handled()
 				return
 			_mouse_looking = button.pressed and not skill_menu_open and button.position.x > viewport_size.x * 0.46

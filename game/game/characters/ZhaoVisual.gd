@@ -29,6 +29,7 @@ var native_animator: AnimationPlayer
 var _native_library: AnimationLibrary
 var _native_action := false
 var _locomotion_state := "idle"
+var _original_root_tracks: Dictionary = {}
 const NATIVE_CLIPS := "res://game/characters/zhao/animations/"
 
 
@@ -139,6 +140,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 			_secondary_indices.append(secondary_index)
 	native_animator = AnimationPlayer.new()
 	native_animator.name = "OriginalAnimationPlayer"
+	native_animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	native_animator.root_node = NodePath("..")
 	skeleton.add_child(native_animator)
 	_native_library = AnimationLibrary.new()
@@ -159,10 +161,12 @@ func play_original(clip: String, action: bool = true) -> float:
 		# Keep exported samples intact, but remove horizontal root displacement
 		# at runtime: CharacterBody3D owns world movement and collision. Several
 		# original evade clips otherwise pull the skin metres away from its body.
+		var original := animation
 		animation = animation.duplicate(true) as Animation
 		for track in animation.get_track_count():
 			if animation.track_get_type(track) != Animation.TYPE_POSITION_3D or str(animation.track_get_path(track)) != ".:Bip001" or animation.track_get_key_count(track) == 0:
 				continue
+			_original_root_tracks[clip] = {"animation": original, "track": track}
 			for key in animation.track_get_key_count(track):
 				var point: Vector3 = animation.track_get_key_value(track, key)
 				point.x = 0.0
@@ -170,8 +174,30 @@ func play_original(clip: String, action: bool = true) -> float:
 				animation.track_set_key_value(track, key, point)
 		_native_library.add_animation(clip, animation)
 	_native_action = action
-	native_animator.play(clip, 0.08)
+	native_animator.play(clip, 0.0 if action else 0.08)
 	return _native_library.get_animation(clip).length
+
+# Advance exactly once per physics tick; attack horizontal displacement comes
+# from the unmodified source track, while the displayed root stays in-place.
+func advance_original(delta: float, freeze: bool = false) -> Vector3:
+	if native_animator == null or not native_animator.is_playing() or freeze:
+		return Vector3.ZERO
+	var clip := str(native_animator.current_animation)
+	var root_delta := Vector3.ZERO
+	if clip.begins_with("Attack_") and _original_root_tracks.has(clip):
+		var source: Dictionary = _original_root_tracks[clip]
+		var anim: Animation = source.animation
+		var track: int = source.track
+		var start := native_animator.current_animation_position
+		var finish := minf(start + delta, anim.length)
+		var a := anim.position_track_interpolate(track, start)
+		var b := anim.position_track_interpolate(track, finish)
+		root_delta = b - a
+		root_delta.y = 0.0
+		root_delta = skeleton.global_basis * root_delta
+		root_delta.y = 0.0
+	native_animator.advance(delta)
+	return root_delta
 
 func _on_original_finished(clip: StringName) -> void:
 	if clip == "Run_Start":

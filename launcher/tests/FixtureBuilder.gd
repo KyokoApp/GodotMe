@@ -35,6 +35,7 @@ const PACK_FILES := {
 			"game/characters/zhao/animations/Run_Start.res",
 			"game/characters/zhao/animations/Run_Loop.res",
 			"game/characters/zhao/animations/Run_End.res",
+			"game/characters/zhao/animations/Attack_Rush.res",
 			"game/characters/zhao/animations/Attack_Normal_01.res",
 			"game/characters/zhao/animations/Attack_Normal_02.res",
 			"game/characters/zhao/animations/Attack_Normal_03.res",
