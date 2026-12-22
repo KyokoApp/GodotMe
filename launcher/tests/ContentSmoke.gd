@@ -67,6 +67,27 @@ func _run() -> void:
 	if absf(wind.get_child(0).scale.x - first_radius) < 0.005:
 		_fail("Wind rings are not expanding")
 		return
+	# Sample one full ring lifecycle deterministically, including wrap/fade.
+	var saved_clock: float = cube.clock
+	cube.clock = 0.0
+	cube._update_wind()
+	var r0: float = wind.get_child(0).scale.x
+	var a0: float = wind.get_child(0).material_override.get_shader_parameter("opacity")
+	cube.clock = 0.675
+	cube._update_wind()
+	var r1: float = wind.get_child(0).scale.x
+	var a1: float = wind.get_child(0).material_override.get_shader_parameter("opacity")
+	cube.clock = 1.35
+	cube._update_wind()
+	var r2: float = wind.get_child(0).scale.x
+	cube.clock = 2.699
+	cube._update_wind()
+	var end_alpha: float = wind.get_child(0).material_override.get_shader_parameter("opacity")
+	if a0 > 0.001 or a1 < 0.1 or end_alpha > 0.001 or r1 <= r0 or r2 <= r1 or (r1 - r0) <= (r2 - r1):
+		_fail("Wind ring does not ease out and fade at the cycle boundaries")
+		return
+	cube.clock = saved_clock
+	cube._update_wind()
 	if not player.find_children("TravellerModel", "Node3D", true, false).is_empty() or not player.find_children("SelectedSkin", "Node3D", true, false).is_empty():
 		_fail("Humanoid is still present")
 		return

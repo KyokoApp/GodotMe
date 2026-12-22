@@ -8,7 +8,7 @@ const WIND_RING_DURATION := 2.7
 const WIND_START_RADIUS := 0.28
 const WIND_END_RADIUS := 0.72
 const WIND_HEIGHT_BELOW_CUBE := 0.72
-const WIND_OPACITY := 0.68
+const WIND_OPACITY := 0.50
 const WIND_COLOR := Color(0.57, 0.93, 0.96, 1.0)
 const WIND_SHADER := "res://game/characters/vfx/hover_wind/wind_ring.gdshader"
 var owner_player: CharacterBody3D

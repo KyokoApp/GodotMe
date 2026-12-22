@@ -147,3 +147,5 @@
 # Slow dissolving hover wind rings.
 
 # Fix ring mesh UV typing.
+
+# Verify wind ring lifecycle and soften opacity.
