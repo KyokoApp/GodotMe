@@ -15,6 +15,10 @@ func _run() -> void:
 	player.set_process(false)
 	player.set_physics_process(false)
 	var rig: Skeleton3D = player._zhao.skeleton
+	for bone_name in ["Bip001", "Bip001 Pelvis", "Bip001 Spine", "Bip001 L UpperArm", "Bip001 R Hand", "Bip001 L Foot", "Bip001 Prop1"]:
+		var idx := rig.find_bone(bone_name)
+		var rest := rig.get_bone_rest(idx)
+		print("REST_LOCAL ", bone_name, " pos=", rest.origin, " rot=", rest.basis.get_rotation_quaternion(), " scale=", rest.basis.get_scale())
 	var animator := AnimationPlayer.new()
 	animator.root_node = NodePath("..")
 	rig.add_child(animator)
