@@ -244,9 +244,9 @@ func _maybe_capture_or_quit() -> void:
 				await get_tree().create_timer(1.5).timeout
 				var fighter = _diorama.get("player")
 				var camera := Camera3D.new()
-				camera.fov = 37.0
+				camera.fov = 32.0
 				fighter.add_child(camera)
-				camera.global_position = fighter.global_position + Vector3(2.4, 1.45, -3.0)
+				camera.global_position = fighter.global_position + Vector3(1.5, 1.15, -2.0)
 				camera.look_at(fighter.global_position + Vector3(0, 0.65, 0), Vector3.UP)
 				camera.current = true
 				_hud.visible = false

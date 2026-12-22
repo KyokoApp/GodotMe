@@ -126,11 +126,11 @@ func open_wardrobe() -> void:
 	fill.omni_range = 7.0
 	_camera.add_child(fill)
 	var visual: Node3D = player.get_node("CharacterVisual")
-	var target := player.global_position + Vector3.UP * 1.0
+	var target := player.global_position + Vector3.UP * 0.65
 	var front := visual.global_basis * Vector3(0, 0, 1)
 	front.y = 0
 	front = front.normalized()
-	var desired := Transform3D(Basis.IDENTITY, target + front * 3.6 + Vector3.UP * 0.15).looking_at(target, Vector3.UP)
+	var desired := Transform3D(Basis.IDENTITY, target + front * 2.35 + Vector3.UP * 0.10).looking_at(target, Vector3.UP)
 	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_property(_camera, "global_transform", desired, 0.55)
 	_tween.tween_property(_panel, "modulate:a", 1.0, 0.45)

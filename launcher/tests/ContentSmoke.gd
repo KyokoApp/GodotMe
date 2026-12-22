@@ -102,6 +102,11 @@ func _run() -> void:
 	if player.find_child("SelectedSkin", true, false) != null or not player.find_children("Outfit_*", "Node3D", true, false).is_empty():
 		_fail("Removed appearance unexpectedly loaded")
 		return
+	var sword_mesh := player._zhao.weapon as MeshInstance3D
+	var sword_material := sword_mesh.get_surface_override_material(0) as BaseMaterial3D
+	if sword_material == null or sword_material.emission_enabled or sword_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		_fail("Zhao sword material is incorrectly emissive or transparent")
+		return
 	var zrig: Skeleton3D = player._zhao.skeleton
 	var right_hand := zrig.find_bone("Bip001 R Hand")
 	var prop := zrig.find_bone("Bip001 Prop1")

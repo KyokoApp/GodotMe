@@ -217,3 +217,4 @@
 # Remove outfit and alternate bases, retain mannequin only.
 
 Zhao direct FBX retarget, sword and locomotion visual check.
+Zhao opaque materials and non-emissive sword verification.

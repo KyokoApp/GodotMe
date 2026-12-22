@@ -69,6 +69,24 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	skeleton = rigs[0] as Skeleton3D
 	weapon = model.find_child("XiaoZhao_Weapon", true, false) as Node3D
 	weapon02 = model.find_child("XiaoZhao_Weapon02", true, false) as Node3D
+	# FBX metadata treats packed Unity shader alpha as opacity and marks the
+	# entire weapon emissive white. Those channels are not opacity/emission in
+	# the supplied UI materials: their source settings are opaque.
+	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.name == "XiaoZhao_HairShadow":
+			# This untextured auxiliary mesh requires the original Unity shadow shader.
+			mesh_instance.visible = false
+			continue
+		for surface in mesh_instance.mesh.get_surface_count():
+			var original := mesh_instance.mesh.surface_get_material(surface) as BaseMaterial3D
+			if original == null:
+				continue
+			var material := original.duplicate() as BaseMaterial3D
+			material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			material.emission_enabled = false
+			material.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mesh_instance.set_surface_override_material(surface, material)
 	if weapon == null or skeleton.find_bone("Bip001 Prop1") < 0:
 		push_error("Zhao sword or Prop1 bone is missing")
 		return false
