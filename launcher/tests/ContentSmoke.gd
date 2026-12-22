@@ -102,6 +102,28 @@ func _run() -> void:
 		if visible_parts < 5:
 			_fail("Mixed outfit parts not visible for " + skin + " count=" + str(visible_parts))
 			return
+		# Both complete outfit families and mixed slots stay available.
+		for style in ["peasant", "ranger"]:
+			var complete := {"body": style, "arms": style, "legs": style, "feet": style, "hood": style == "ranger"}
+			if not player.set_outfit_slots(complete, false):
+				_fail("Could not select " + style + " for " + skin)
+				return
+		# Walking actually animates the clothing skeleton, not just the base.
+		player.set_move_input(Vector2(0, -1))
+		for frame in range(22):
+			await physics_frame
+		await process_frame
+		var source_bone: int = player._source_skeleton.find_bone("upperarm_l")
+		var rig: Skeleton3D = player._outfit_rigs["ranger"]
+		var dest_bone: int = rig.find_bone("upperarm_l")
+		var source_rest: Quaternion = player._source_skeleton.get_bone_rest(source_bone).basis.get_rotation_quaternion()
+		var dest_rest: Quaternion = rig.get_bone_rest(dest_bone).basis.get_rotation_quaternion()
+		var source_delta: Quaternion = source_rest.inverse() * player._source_skeleton.get_bone_pose_rotation(source_bone)
+		var dest_delta: Quaternion = dest_rest.inverse() * rig.get_bone_pose_rotation(dest_bone)
+		if absf(source_delta.dot(dest_delta)) < 0.995:
+			_fail("Clothes do not follow the walking animation for " + skin)
+			return
+		player.set_move_input(Vector2.ZERO)
 		gear.hood = false
 		if not player.set_outfit_slots(gear, false):
 			_fail("Could not toggle hood")

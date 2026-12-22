@@ -182,6 +182,7 @@ func open_wardrobe() -> void:
 		return
 	_transitioning = true
 	_opened = true
+	_refresh_choices()
 	player.set_wardrobe_open(true)
 	_hud_visibility.clear()
 	for sibling in get_parent().get_children():
