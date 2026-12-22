@@ -539,7 +539,7 @@ func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
-	if not _combo_queued:
+	if not _combo_queued and not (is_instance_valid(_zhao) and _zhao._native_action):
 		_combo_expiry = maxf(0.0, _combo_expiry - delta)
 	_evade_cooldown = maxf(0.0, _evade_cooldown - delta)
 	if _death_timer > 0.0:
