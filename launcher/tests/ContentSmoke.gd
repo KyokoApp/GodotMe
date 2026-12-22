@@ -450,6 +450,13 @@ func _run() -> void:
 		shot.queue_free()
 	for i in range(60):
 		await physics_frame
+	var focus_test_wait := 0
+	while player._zhao._native_action and focus_test_wait < 240:
+		await physics_frame
+		focus_test_wait += 1
+	if player._zhao._native_action:
+		_fail("Charged skill animation did not complete before input tests")
+		return
 	# F key and mouse both use press/hold/release, including mouse-up outside.
 	var key := InputEventKey.new()
 	key.keycode = KEY_F
@@ -469,6 +476,13 @@ func _run() -> void:
 		await physics_frame
 	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
 		shot.queue_free()
+	var key_action_wait := 0
+	while player._zhao._native_action and key_action_wait < 240:
+		await physics_frame
+		key_action_wait += 1
+	if player._zhao._native_action:
+		_fail("F-key skill did not finish before mouse regression")
+		return
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.position = player.attack_button_center(viewport_size)
