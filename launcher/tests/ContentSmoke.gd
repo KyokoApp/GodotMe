@@ -200,6 +200,13 @@ func _run() -> void:
 
 	# Each subsequent press must play the next original combo clip.
 	for combo in range(2, 6):
+		var previous_wait := 0
+		while player._zhao._native_action and previous_wait < 240:
+			await physics_frame
+			previous_wait += 1
+		if player._zhao._native_action:
+			_fail("Combo clip did not complete before next attack")
+			return
 		if not player.request_sword_attack():
 			_fail("Original combo %d could not start" % combo)
 			return
@@ -224,6 +231,13 @@ func _run() -> void:
 		await physics_frame
 	# Both remaining skills launch once, using the real hand and throw animation.
 	for skill in range(player.skill_count()):
+		var previous_wait := 0
+		while player._zhao._native_action and previous_wait < 240:
+			await physics_frame
+			previous_wait += 1
+		if player._zhao._native_action:
+			_fail("Previous action did not complete before skill cast")
+			return
 		player.select_skill(skill)
 		player.request_shot()
 		var expected_clip := "Attack_Special_01" if skill == 0 else "Attack_ExSpecial_01"

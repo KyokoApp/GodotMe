@@ -366,10 +366,7 @@ func _ice_material() -> StandardMaterial3D:
 
 func _get_weapon_fx_texture() -> Texture2D:
 	if _weapon_fx_texture == null:
-		var image := Image.new()
-		var path := "res://game/characters/zhao/Textures/XiaoZhao_WeaponFX_A.png"
-		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
-			_weapon_fx_texture = ImageTexture.create_from_image(image)
+		_weapon_fx_texture = ResourceLoader.load("res://game/characters/zhao/Textures/XiaoZhao_WeaponFX_A.png") as Texture2D
 	return _weapon_fx_texture
 
 func _update_sword_trail() -> void:
