@@ -14,6 +14,7 @@ func _run() -> void:
 		return
 	player.set_process(false)
 	player.set_physics_process(false)
+	player._zhao.native_animator.stop()
 	var rig: Skeleton3D = player._zhao.skeleton
 	for bone_name in ["Bip001", "Bip001 Pelvis", "Bip001 Spine", "Bip001 L UpperArm", "Bip001 R Hand", "Bip001 L Foot", "Bip001 Prop1"]:
 		var idx := rig.find_bone(bone_name)

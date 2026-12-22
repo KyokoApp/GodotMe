@@ -33,7 +33,7 @@ jobs:
           p=Path('/tmp/zhao-review.log')
           s=p.read_text(errors='replace') if p.exists() else Path('/tmp/zhao-import.log').read_text(errors='replace')
           print('::warning::REVIEW_LOG '+s[-3500:].replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
-          for p in Path('/tmp').glob('zhao-original-*flipped.png'):
+          for p in [Path('/tmp/zhao-original-Idle_Loop.png'), Path('/tmp/zhao-original-Attack_Normal_01.png')]:
               im=Image.open(p).convert('RGB'); im.thumbnail((400,225)); b=io.BytesIO(); im.save(b, 'JPEG', quality=24, optimize=True)
               data=base64.b64encode(b.getvalue()).decode()
               for i in range(0,len(data),3500): print('::warning::IMG_'+p.stem+'_%03d:'%(i//3500)+data[i:i+3500])
