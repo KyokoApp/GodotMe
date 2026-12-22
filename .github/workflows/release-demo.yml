@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.40
-      VERSION: 0.5.40
+      TAG: demo-v0.5.41
+      VERSION: 0.5.41
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -62,7 +62,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Efek angin dan suara whoosh pada lemparan tombak sesuai kekuatan hold.']
+          manifest['changelog'] = ['Dunia diganti menjadi pulau luas dengan pantai dan laut.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -82,7 +82,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.40" --notes "Efek angin dan suara whoosh saat tombak terlepas dari tangan. Semakin lama tombol ditahan, semakin kuat efeknya; maksimal pada hold penuh. Update melalui launcher Effekseer yang sama. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.41" --notes "Jelajahi pulau luas dengan pantai, laut, dan area tengah yang lapang. Pohon dan sistem membangun rumah belum ditambahkan. Artefak dan pertarungan tetap ada. Update melalui launcher Effekseer yang sama. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
