@@ -2,7 +2,7 @@ name: Zhao motion investigation
 on:
   push:
     branches: ["arena/c0e176b1-godotme"]
-    paths: [".github/workflows/zhao-motion-check.yml", "game/tests/zhao_motion_probe.gd"]
+    paths: [".github/workflows/zhao-motion-check.yml", "game/tests/zhao_motion_probe.gd", "game/game/characters/ZhaoVisual.gd", "game/game/characters/Player.gd"]
 permissions:
   contents: read
 jobs:
