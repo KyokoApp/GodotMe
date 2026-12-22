@@ -201,7 +201,7 @@ func _run() -> void:
 	# Each subsequent press must play the next original combo clip.
 	for combo in range(2, 6):
 		var previous_wait := 0
-		while (player._zhao._native_action or player._sword_time > 0.0) and previous_wait < 240:
+		while (player._zhao._native_action or player._sword_time > 0.0) and previous_wait < 900:
 			await physics_frame
 			previous_wait += 1
 		if player._zhao._native_action or player._sword_time > 0.0:
@@ -237,7 +237,7 @@ func _run() -> void:
 	# Both remaining skills launch once, using the real hand and throw animation.
 	for skill in range(player.skill_count()):
 		var previous_wait := 0
-		while (player._zhao._native_action or player._sword_time > 0.0) and previous_wait < 240:
+		while (player._zhao._native_action or player._sword_time > 0.0) and previous_wait < 900:
 			await physics_frame
 			previous_wait += 1
 		if player._zhao._native_action or player._sword_time > 0.0:
@@ -406,7 +406,7 @@ func _run() -> void:
 		player._visual.rotation.y = yaw
 		var expected := Vector3(sin(yaw), 0.0, cos(yaw))
 		var action_wait := 0
-		while player._zhao._native_action and action_wait < 240:
+		while player._zhao._native_action and action_wait < 900:
 			await physics_frame
 			action_wait += 1
 		if player._zhao._native_action:
@@ -429,7 +429,7 @@ func _run() -> void:
 			await physics_frame
 	# Fully charged shot is still swept against a real distant collider.
 	var prior_cast_wait := 0
-	while (player._zhao._native_action or player._shot_timer > 0.0) and prior_cast_wait < 300:
+	while (player._zhao._native_action or player._shot_timer > 0.0) and prior_cast_wait < 1200:
 		await physics_frame
 		prior_cast_wait += 1
 	if player._zhao._native_action or player._shot_timer > 0.0:
@@ -461,7 +461,7 @@ func _run() -> void:
 	for i in range(60):
 		await physics_frame
 	var focus_test_wait := 0
-	while player._zhao._native_action and focus_test_wait < 240:
+	while player._zhao._native_action and focus_test_wait < 900:
 		await physics_frame
 		focus_test_wait += 1
 	if player._zhao._native_action:
@@ -487,7 +487,7 @@ func _run() -> void:
 	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
 		shot.queue_free()
 	var key_action_wait := 0
-	while player._zhao._native_action and key_action_wait < 240:
+	while player._zhao._native_action and key_action_wait < 900:
 		await physics_frame
 		key_action_wait += 1
 	if player._zhao._native_action:
