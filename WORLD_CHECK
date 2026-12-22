@@ -193,3 +193,5 @@
 # Correct auto-aim from actual hand to moving target.
 
 # Charge-scaled spear wind and whoosh.
+
+# Soften wind-streak edges.

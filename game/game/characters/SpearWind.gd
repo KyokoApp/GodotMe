@@ -16,22 +16,24 @@ func configure(charge: float, direction: Vector3) -> void:
 	for i in range(count):
 		var angle := TAU * float(i) / float(count) + 0.45
 		var radius := lerpf(0.27, 0.60, power) + 0.06 * float(i % 2)
-		var length := lerpf(0.32, 1.5, power) * (0.7 + 0.15 * float(i % 3))
+		var length := lerpf(0.32, 1.15, power) * (0.7 + 0.15 * float(i % 3))
 		var width := lerpf(0.018, 0.055, power)
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		surface.set_uv(Vector2(0.5, 0))
-		surface.add_vertex(Vector3(0, 0, -length * 0.25))
-		surface.set_uv(Vector2(0, 0.25))
-		surface.add_vertex(Vector3(-width, 0, 0))
-		surface.set_uv(Vector2(0.5, 1))
-		surface.add_vertex(Vector3(0, 0, length))
-		surface.set_uv(Vector2(0.5, 0))
-		surface.add_vertex(Vector3(0, 0, -length * 0.25))
-		surface.set_uv(Vector2(0.5, 1))
-		surface.add_vertex(Vector3(0, 0, length))
-		surface.set_uv(Vector2(1, 0.25))
-		surface.add_vertex(Vector3(width, 0, 0))
+		# Transparent outer edges and a bright centre make the stroke airy
+		# instead of a solid, sharp polygon.
+		var tip := Vector3(0, 0, -length * 0.25)
+		var left := Vector3(-width, 0, 0)
+		var right := Vector3(width, 0, 0)
+		var tail := Vector3(0, 0, length)
+		var center := Vector3(0, 0, length * 0.12)
+		for edge in [[tip, left], [left, tail], [tail, right], [right, tip]]:
+			surface.set_color(Color(1, 1, 1, 0))
+			surface.add_vertex(edge[0])
+			surface.set_color(Color(1, 1, 1, 0))
+			surface.add_vertex(edge[1])
+			surface.set_color(Color.WHITE)
+			surface.add_vertex(center)
 		var blade := MeshInstance3D.new()
 		blade.mesh = surface.commit()
 		blade.position = Vector3(cos(angle) * radius, sin(angle) * radius, 0.1 + float(i % 3) * 0.14)
@@ -39,6 +41,7 @@ func configure(charge: float, direction: Vector3) -> void:
 		blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var material := StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.vertex_color_use_as_albedo = true
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.albedo_color = Color(0.74, 0.94, 1.0, 0.0)
