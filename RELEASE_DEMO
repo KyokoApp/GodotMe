@@ -78,3 +78,5 @@
 # 0.5.27: cube follows right hand for a single sword swing
 
 # 0.5.28: cube floats in front of right fist during sword attack
+
+# 0.5.29: hold to charge cube, release a single sword swing and slash trail
