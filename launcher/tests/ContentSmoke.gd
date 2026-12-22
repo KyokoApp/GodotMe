@@ -1,4 +1,13 @@
 extends SceneTree
+class TestTarget extends StaticBody3D:
+	var hit_count := 0
+	var damage_received := 0.0
+	var received_source: Object
+	func receive_fireball_hit(damage: float, source: Object, _point: Vector3, _direction: Vector3) -> void:
+		hit_count += 1
+		damage_received += damage
+		received_source = source
+
 ## Verify the mounted release packs and the cube player's real inputs.
 func _initialize() -> void:
 	call_deferred("_run")
@@ -98,12 +107,40 @@ func _run() -> void:
 		if root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
 			_fail("Skill did not spawn projectile: %d" % skill)
 			return
-		if skill >= 2 and root.find_children("EffekseerSkill", "Node3D", true, false).is_empty():
-			_fail("Effekseer skill missing: %d" % skill)
+		if skill == 1 and root.find_children("BinbunFireVisual", "Node3D", true, false).is_empty():
+			_fail("Binbun visual missing")
 			return
+		if skill >= 2:
+			var effect_name: String = player.skill_name(skill)
+			var emitters := root.find_children(effect_name + "Emitter", "EffekseerEmitter3D", true, false)
+			if emitters.size() != 1 or emitters[0].get("effect") == null or not emitters[0].call("is_playing"):
+				_fail("Original Effekseer emitter missing: " + effect_name)
+				return
+			var effect: Resource = emitters[0].get("effect")
+			var references: Dictionary = effect.get("subresources")
+			for key in references:
+				if references[key] == null:
+					_fail("Effect resource missing: " + str(key))
+					return
 		for i in range(80):
 			await physics_frame
 	player.select_skill(0)
+	var target := TestTarget.new()
+	player.get_parent().add_child(target)
+	target.global_position = player.global_position + Vector3(0, 1.0, -4.0)
+	var target_shape := CollisionShape3D.new()
+	var target_box := BoxShape3D.new()
+	target_box.size = Vector3(4.0, 4.0, 0.2)
+	target_shape.shape = target_box
+	target.add_child(target_shape)
+	await physics_frame
+	player.request_shot()
+	for i in range(90):
+		await physics_frame
+	if target.hit_count != 1 or absf(target.damage_received - 10.0) > 0.01 or target.received_source != player:
+		_fail("Fireball hit count, damage or source was incorrect")
+		return
+	target.queue_free()
 	var start: Vector3 = player.global_position
 	var shoe: Node3D = cube.get_node("LeftShoe")
 	player.set_move_input(Vector2(0, -1))
