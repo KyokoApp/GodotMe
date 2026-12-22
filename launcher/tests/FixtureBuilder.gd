@@ -23,6 +23,7 @@ const PACK_FILES := {
 			"game/assets/parchment.png",
 			"game/characters/Player.gd",
 			"game/characters/CubePet.gd",
+			"game/characters/vfx/hover_wind/wind_ring.gdshader",
 			"game/characters/Fireball.gd",
 			"game/characters/BinbunProjectile.gd",
 			"game/characters/EffekseerSkill.gd",

@@ -1,7 +1,16 @@
 extends Node3D
-## Floating cube player, with independent soft wind wisps underneath.
+## Floating cube player with slow, noise-softened wind rings underneath.
 const CUBE_SIZE := 0.65
 const ATTACK_DURATION := 0.875
+# Each ring takes this many seconds to expand and fade; phases are evenly spaced.
+const WIND_RING_COUNT := 3
+const WIND_RING_DURATION := 2.7
+const WIND_START_RADIUS := 0.28
+const WIND_END_RADIUS := 0.72
+const WIND_HEIGHT_BELOW_CUBE := 0.72
+const WIND_OPACITY := 0.68
+const WIND_COLOR := Color(0.57, 0.93, 0.96, 1.0)
+const WIND_SHADER := "res://game/characters/vfx/hover_wind/wind_ring.gdshader"
 var owner_player: CharacterBody3D
 var model: MeshInstance3D
 var attack_left := 0.0
@@ -12,6 +21,7 @@ var _axis := Vector3(0.6, 0.8, 0.1).normalized()
 var _next_axis := Vector3(0.1, 0.7, 0.7).normalized()
 var _axis_time := 0.0
 var _wind: Node3D
+var _wind_rings: Array[MeshInstance3D] = []
 
 func configure(player: CharacterBody3D) -> void:
 	owner_player = player
@@ -101,52 +111,57 @@ func _add_ink_details() -> void:
 	cracks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	model.add_child(cracks)
 
-# Three tapered strokes are animated as continuous flowing air, rather than
-# stacked rings. Their vertical plane always faces the camera at any orbit.
+# An annular mesh shared by the independent ring instances. The UV seam is
+# sampled in circular coordinates by the shader, so the noise wraps cleanly.
 func _make_wind() -> void:
 	_wind = Node3D.new()
 	_wind.name = "HoverWind"
 	add_child(_wind)
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
-uniform float phase = 0.0;
-void vertex() {
-    float x = UV.x;
-    VERTEX.y += 0.035 * sin(x * 8.0 - TIME * 2.0 + phase);
-    VERTEX.x += 0.045 * sin(TIME * 1.15 + phase);
-}
-void fragment() {
-    float ends = pow(max(0.0, sin(UV.x * 3.14159265)), 1.3);
-    float edge = 1.0 - abs(UV.y * 2.0 - 1.0);
-    float pulse = 0.72 + 0.28 * sin(UV.x * 9.0 - TIME * 2.0 + phase);
-    ALBEDO = vec3(0.82, 0.93, 1.0);
-    ALPHA = ends * edge * pulse * 0.78;
-}
-"""
-	for i in range(3):
-		var ribbon := MeshInstance3D.new()
-		ribbon.name = "WindWisp%d" % i
-		ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var surface := SurfaceTool.new()
-		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var length := 0.96 - 0.13 * i
-		var height := 0.09
-		var y := 0.16 + i * 0.105
-		# Subdivide for gentle, genuinely curved motion in the vertex shader.
-		for segment in range(24):
-			var u0 := float(segment) / 24.0
-			var u1 := float(segment + 1) / 24.0
-			for uv in [Vector2(u0, 0), Vector2(u1, 0), Vector2(u0, 1), Vector2(u0, 1), Vector2(u1, 0), Vector2(u1, 1)]:
-				surface.set_uv(uv)
-				surface.add_vertex(Vector3((uv.x - 0.5) * length, y + (uv.y - 0.5) * height, 0.012 * i))
-		ribbon.mesh = surface.commit()
+	var shader := load(WIND_SHADER) as Shader
+	if shader == null:
+		push_error("Hover wind shader missing from character pack")
+		return
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for segment in range(96):
+		var u0 := float(segment) / 96.0
+		var u1 := float(segment + 1) / 96.0
+		for uv in [Vector2(u0, 0), Vector2(u1, 0), Vector2(u0, 1), Vector2(u0, 1), Vector2(u1, 0), Vector2(u1, 1)]:
+			var angle := uv.x * TAU
+			var radius := lerpf(0.72, 1.0, uv.y)
+			surface.set_uv(uv)
+			surface.add_vertex(Vector3(cos(angle) * radius, 0.0, sin(angle) * radius))
+	var ring_mesh := surface.commit()
+	for i in range(WIND_RING_COUNT):
+		var ring := MeshInstance3D.new()
+		ring.name = "WindRing%d" % i
+		ring.mesh = ring_mesh
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Include the shader's vertical wave in visibility culling.
+		ring.extra_cull_margin = 0.12
 		var material := ShaderMaterial.new()
 		material.shader = shader
-		material.set_shader_parameter("phase", float(i) * 1.7)
-		ribbon.material_override = material
-		_wind.add_child(ribbon)
+		material.set_shader_parameter("wind_color", WIND_COLOR)
+		material.set_shader_parameter("ring_phase", float(i) * 2.3)
+		ring.material_override = material
+		_wind.add_child(ring)
+		_wind_rings.append(ring)
+	_update_wind()
+
+func _update_wind() -> void:
+	if not is_instance_valid(_wind) or not is_instance_valid(model):
+		return
+	# Follow the cube center/bob without inheriting its random mesh rotation.
+	_wind.position = model.position - Vector3.UP * WIND_HEIGHT_BELOW_CUBE
+	for i in range(_wind_rings.size()):
+		var age := fposmod(clock / WIND_RING_DURATION + float(i) / WIND_RING_COUNT, 1.0)
+		var ease_out := 1.0 - pow(1.0 - age, 3.0)
+		var radius := lerpf(WIND_START_RADIUS, WIND_END_RADIUS, ease_out)
+		var fade_in := smoothstep(0.0, 0.16, age)
+		var fade_out := 1.0 - smoothstep(0.52, 1.0, age)
+		var ring := _wind_rings[i]
+		ring.scale = Vector3(radius, 1.0, radius)
+		(ring.material_override as ShaderMaterial).set_shader_parameter("opacity", WIND_OPACITY * fade_in * fade_out)
 
 func _physics_process(delta: float) -> void:
 	if not ready_model or not is_instance_valid(owner_player):
@@ -156,11 +171,7 @@ func _physics_process(delta: float) -> void:
 	if visual != null:
 		rotation.y = visual.rotation.y
 	model.position = Vector3(0.0, 0.91 + 0.035 * sin(clock * 3.0), 0.0)
-	var camera := get_viewport().get_camera_3d()
-	if camera != null and is_instance_valid(_wind):
-		var toward := camera.global_position - _wind.global_position
-		if Vector2(toward.x, toward.z).length_squared() > 0.001:
-			_wind.global_rotation.y = atan2(toward.x, toward.z)
+	_update_wind()
 	_axis_time -= delta
 	if _axis_time <= 0.0:
 		_next_axis = Vector3(_random.randf_range(-1, 1), _random.randf_range(-1, 1), _random.randf_range(-1, 1)).normalized()

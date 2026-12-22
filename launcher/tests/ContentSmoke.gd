@@ -43,17 +43,29 @@ func _run() -> void:
 		return
 	var wind: Node3D = cube.get_node_or_null("HoverWind")
 	if wind == null or wind.get_child_count() != 3:
-		_fail("Continuous wind wisps missing")
+		_fail("Three continuous wind rings missing")
 		return
-	for wisp in wind.get_children():
-		if not wisp is MeshInstance3D or wisp.mesh == null or not wisp.material_override is ShaderMaterial:
-			_fail("Invalid hover wind wisp")
+	var radii: Array[float] = []
+	for ring in wind.get_children():
+		if not ring is MeshInstance3D or ring.mesh == null or not ring.material_override is ShaderMaterial:
+			_fail("Invalid hover wind ring")
 			return
-		if not wisp.material_override.shader.code.contains("TIME"):
-			_fail("Wind shader is not continuously animated")
+		var shader := ring.material_override.shader as Shader
+		if shader == null or not shader.code.contains("smooth_noise"):
+			_fail("Wind ring dissolve shader missing from mounted pack")
 			return
-	if cube.get_node("CubeModel").position.y < 0.7:
-		_fail("Cube is not hovering above wind")
+		radii.append(ring.scale.x)
+	if absf(radii[0] - radii[1]) < 0.005 and absf(radii[1] - radii[2]) < 0.005:
+		_fail("Wind rings are not staggered")
+		return
+	if absf(cube.get_node("CubeModel").position.y - wind.position.y - 0.72) > 0.01:
+		_fail("Wind is not below the cube")
+		return
+	var first_radius: float = wind.get_child(0).scale.x
+	for i in range(12):
+		await physics_frame
+	if absf(wind.get_child(0).scale.x - first_radius) < 0.005:
+		_fail("Wind rings are not expanding")
 		return
 	if not player.find_children("TravellerModel", "Node3D", true, false).is_empty() or not player.find_children("SelectedSkin", "Node3D", true, false).is_empty():
 		_fail("Humanoid is still present")
@@ -158,7 +170,7 @@ func _run() -> void:
 		await physics_frame
 	for i in range(15):
 		await physics_frame
-	if player.global_position.distance_to(start) < 0.2 or wind.global_position.distance_to(player.global_position) > 0.05:
+	if player.global_position.distance_to(start) < 0.2 or Vector2(wind.global_position.x - player.global_position.x, wind.global_position.z - player.global_position.z).length() > 0.05:
 		_fail("Cube or wind did not follow movement")
 		return
 	player.set_move_input(Vector2.ZERO)
