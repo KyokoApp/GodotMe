@@ -188,10 +188,38 @@ func _run() -> void:
 		_fail("Sword must remain visible after the combo")
 		return
 
+	# Each subsequent press must play the next original combo clip.
+	for combo in range(2, 6):
+		if not player.request_sword_attack():
+			_fail("Original combo %d could not start" % combo)
+			return
+		if player._zhao.native_animator.current_animation != "Attack_Normal_%02d" % combo:
+			_fail("Wrong original combo clip %d" % combo)
+			return
+		var frames := int(ceil((player._sword_duration + 0.13) * 60.0))
+		for i in range(frames):
+			await physics_frame
+	# Evasion is a separate action with a brief movement and damage guard.
+	var evade_start: Vector3 = player.global_position
+	player.request_evade()
+	if player._zhao.native_animator.current_animation != "Evade_Front":
+		_fail("Evade clip did not start")
+		return
+	for i in range(20):
+		await physics_frame
+	if player.global_position.distance_to(evade_start) < 0.1:
+		_fail("Evade did not move the player")
+		return
+	for i in range(25):
+		await physics_frame
 	# Both remaining skills launch once, using the real hand and throw animation.
 	for skill in range(player.skill_count()):
 		player.select_skill(skill)
 		player.request_shot()
+		var expected_clip := "Attack_Special_01" if skill == 0 else "Attack_ExSpecial_01"
+		if player._zhao.native_animator.current_animation != expected_clip:
+			_fail("Wrong original skill animation: " + expected_clip)
+			return
 		for frame in range(3):
 			await physics_frame
 		if player._shot_timer <= 0.0 or player._active_animation != "OverhandThrow":
@@ -514,6 +542,21 @@ func _run() -> void:
 	root.push_input(click, true)
 	if player.auto_aim_enabled:
 		_fail("Auto aim button did not turn off")
+		return
+	player._damage_invulnerability = 0.0
+	player.receive_enemy_damage(1.0)
+	if player._zhao.native_animator.current_animation != "Hit_Shake":
+		_fail("Hit animation did not start")
+		return
+	player._damage_invulnerability = 0.0
+	player.receive_enemy_damage(1000.0)
+	if player._zhao.native_animator.current_animation != "Death" or player.health > 0.0:
+		_fail("Death animation did not start")
+		return
+	for i in range(220):
+		await physics_frame
+	if player.health != player.max_health:
+		_fail("Player did not respawn after death animation")
 		return
 	print("CONTENT_SMOKE_OK character=true spear=true skills=true charge=true artifact=true skeletons=true autoaim=true")
 	game.queue_free()
