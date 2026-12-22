@@ -20,6 +20,7 @@ var _secondary_indices: Array[int] = []
 var _textures: Array[Texture2D] = []
 var _spring := 0.0
 var _spring_velocity := 0.0
+var _carry_weight := 1.0
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	_source = source
@@ -121,7 +122,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	set_sword_visible(true)
 	return true
 
-func update_pose(delta: float, speed: float) -> void:
+func update_pose(delta: float, speed: float, sword_active: bool = false) -> void:
 	if skeleton == null or _source == null:
 		return
 	for i in _target_indices.size():
@@ -136,6 +137,11 @@ func update_pose(delta: float, speed: float) -> void:
 	var prop := skeleton.find_bone("Bip001 Prop1")
 	if prop >= 0:
 		skeleton.set_bone_pose_position(prop, Vector3.ZERO)
+		# Aim the blade down beside the hand while carrying it. Blend this
+		# offset away for the attack rather than snapping the weapon at start.
+		_carry_weight = move_toward(_carry_weight, 0.0 if sword_active else 1.0, delta * 8.0)
+		var carry := Quaternion(Vector3.RIGHT, deg_to_rad(-65.0) * _carry_weight)
+		skeleton.set_bone_pose_rotation(prop, skeleton.get_bone_rest(prop).basis.get_rotation_quaternion() * carry)
 	# Four small damped secondary springs; no simulated cloth or fluid.
 	var goal := clampf(speed / 4.8, 0.0, 1.0) * 0.08
 	var step := minf(delta, 0.05)
