@@ -3,7 +3,7 @@ name: Re Traveller content update
 on:
   workflow_dispatch:
   push:
-    branches: ["arena/c0e176b1-godotme"]
+    branches: ["arena/54c84671-godotme"]
     paths: ["RELEASE_DEMO"]
 
 permissions:
@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.49
-      VERSION: 0.5.49
+      TAG: demo-v0.5.50
+      VERSION: 0.5.50
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -62,7 +62,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Animasi asli Zhao: serangan kini memakai klip recovery dan transisi halus untuk setiap kombo, skill, rush dan berhenti berlari;  jalan, lari, lima kombo, skill, evade, terkena serangan dan kalah; HUD diperbarui.']
+          manifest['changelog'] = ['Serangan: bola oranye diganti jejak es tipis dan percikan kecil di titik kena.', 'Kombo 1-5: satu tekan satu langkah, arah mengikuti analog saat ditekan.', 'Bisa langsung bergerak begitu animasi serangan selesai.', 'Dash kembali mulus ke lari, jalan, atau diam.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -82,7 +82,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.49" --notes "Gerak tempur memakai root motion asli, dash evade menggantikan lompat, hit-stop dan kombo pedang utuh, efek es WeaponFX, serta kamera dekat-jauh yang halus. Launcher mengunduh paket konten baru. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.50" --notes "Perbaikan playtest: bola oranye saat menyerang diganti jejak es tipis dan percikan es kecil; kombo Attack_Normal_01-05 maju satu langkah per tekan dengan arah analog; tidak ada jeda setelah animasi serangan; dash kembali ke lari, jalan, atau idle tanpa pose beku. Launcher mengunduh paket konten baru. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |

@@ -118,3 +118,5 @@
 
 # 0.5.49: smooth Zhao attack exits, buffered combo recovery and running stop transition
 # Rebuild 0.5.49 after complete end-clip regression fixes
+
+# 0.5.50: ice sword trail, one-press-one-step combo, instant recovery and dash-to-run fix
