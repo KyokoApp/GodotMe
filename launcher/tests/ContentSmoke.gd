@@ -154,6 +154,15 @@ func _run() -> void:
 		if root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
 			_fail("Skill did not spawn projectile: %d" % skill)
 			return
+		var bursts := root.find_children("MagicReleaseSparks", "Node3D", true, false)
+		if bursts.is_empty() or bursts.back().get_child_count() == 0:
+			_fail("Skill release sparks missing: %d" % skill)
+			return
+		var spark := bursts.back().get_child(0) as MeshInstance3D
+		var expected: Color = player.SKILL_TINTS[skill]
+		if spark == null or spark.material_override.albedo_color != expected or player.get_node("MagicReleaseAudio").stream == null:
+			_fail("Skill release color or audio missing: %d" % skill)
+			return
 		if skill == 1 and root.find_children("BinbunFireVisual", "Node3D", true, false).is_empty():
 			_fail("Binbun visual missing")
 			return
