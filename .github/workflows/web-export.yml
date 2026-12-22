@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view web-v0.5.45 >/dev/null 2>&1; then
-            echo 'Refusing to replace existing web release'; exit 1
+            echo 'Web release already exists; leaving it unchanged'; exit 0
           fi
           gh release create web-v0.5.45 /tmp/zhao-web-v0.5.45.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.45" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android is unchanged." --prerelease --latest=false
       - uses: actions/upload-artifact@v4

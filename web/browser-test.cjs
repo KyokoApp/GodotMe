@@ -16,7 +16,10 @@ const { chromium } = require('playwright');
     await waitFor('WEBTEST_ZHAO_OK');
     await page.locator('canvas').click({position:{x:640,y:360}});
     await page.waitForTimeout(3000);
-    await page.keyboard.down('w'); await waitFor('WEBTEST_MOVE_OK', 30000); await page.keyboard.up('w');
+    for (const [key, code] of [['w',87],['a',65],['s',83],['d',68]]) {
+      await page.keyboard.down(key); await waitFor('WEBTEST_MOVE_' + code, 30000); await page.keyboard.up(key);
+      await page.waitForTimeout(400);
+    }
     await page.waitForTimeout(1000);
     await page.keyboard.press('q'); await waitFor('WEBTEST_Q_true', 30000);
     await waitFor('WEBTEST_READY', 120000);
