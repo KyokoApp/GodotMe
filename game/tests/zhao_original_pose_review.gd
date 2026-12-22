@@ -32,11 +32,11 @@ func _run() -> void:
 			for key in flip.track_get_key_count(track):
 				if type == Animation.TYPE_POSITION_3D:
 					var v: Vector3 = flip.track_get_key_value(track, key)
-					v.z = -v.z
+					v.x = -v.x
 					flip.track_set_key_value(track, key, v)
 				elif type == Animation.TYPE_ROTATION_3D:
 					var q: Quaternion = flip.track_get_key_value(track, key)
-					flip.track_set_key_value(track, key, Quaternion(-q.x, -q.y, q.z, q.w))
+					flip.track_set_key_value(track, key, Quaternion(q.x, -q.y, -q.z, q.w))
 		library.add_animation(clip + "_flipped", flip)
 	animator.add_animation_library("", library)
 	var camera := Camera3D.new()
