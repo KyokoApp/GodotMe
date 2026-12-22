@@ -64,6 +64,7 @@ const PACK_FILES := {
 			"game/characters/zhao/Textures/XiaoZhao_Face_D.png",
 			"game/characters/zhao/Textures/XiaoZhao_Weapon_A.png",
 			"game/characters/zhao/Textures/XiaoZhao_Weapon_D.png",
+			"game/characters/zhao/Textures/XiaoZhao_WeaponFX_A.png",
 			"game/characters/zhao/Textures/XiaoZhao_Weapon_M.png",
 			"game/characters/zhao/Textures/XiaoZhao_Weapon_N.png",
 			"game/characters/Wardrobe.gd",
