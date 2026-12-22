@@ -96,3 +96,5 @@
 # 0.5.36: restore 3D character, wardrobe and throwing animation
 
 # 0.5.37: detailed spear and long-range throw
+
+# 0.5.38: facing-relative spear aim and hold-to-charge throw
