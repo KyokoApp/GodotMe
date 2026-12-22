@@ -71,6 +71,9 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 	for i in range(12):
 		await physics_frame
+	if player._held_spear.find_child("TealJewel", true, false) != null or player._held_spear.find_child("CrimsonRibbon", true, false) != null or player._held_spear.find_child("QuaterniusSpear", true, false) == null:
+		_fail("Unwanted colored box decorations remain on held spear")
+		return
 	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
 		_fail("Throw clip or right hand rig missing")
 		return
@@ -106,6 +109,10 @@ func _run() -> void:
 			return
 		if player._held_spear.visible or not shots[0].get("spear_mode") or shots[0].find_child("FlightSpear", true, false) == null:
 			_fail("Spear did not transfer from hand to projectile")
+			return
+		var flying_spear := shots[0].find_child("FlightSpear", true, false)
+		if flying_spear.find_child("TealJewel", true, false) != null or flying_spear.find_child("CrimsonRibbon", true, false) != null:
+			_fail("Unwanted colored boxes remain on flying spear")
 			return
 		if skill == 1 and root.find_children(player.skill_name(skill) + "Emitter", "EffekseerEmitter3D", true, false).is_empty():
 			_fail("Effekseer visual missing for skill %d" % skill)

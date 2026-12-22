@@ -1,15 +1,16 @@
 shader_type sky;
 
-// A restrained moon halo and faint stars for the flat-world horizon.
+// A soft twilight horizon, moon halo and faint stars above the island.
 float hash21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 void sky() {
 	vec3 dir = normalize(EYEDIR);
 	float height = clamp(dir.y, 0.0, 1.0);
-	vec3 horizon = vec3(0.13, 0.18, 0.27);
-	vec3 zenith = vec3(0.025, 0.045, 0.095);
+	vec3 horizon = vec3(0.21, 0.27, 0.39);
+	vec3 zenith = vec3(0.035, 0.065, 0.14);
 	vec3 color = mix(horizon, zenith, smoothstep(0.0, 0.7, height));
+	color += vec3(0.07, 0.045, 0.08) * exp(-height * 12.0);
 	vec3 moon_dir = normalize(vec3(-0.38, 0.44, -0.81));
 	float moon_angle = dot(dir, moon_dir);
 	float halo = pow(max(moon_angle, 0.0), 42.0) * 0.18;

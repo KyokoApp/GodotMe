@@ -11,11 +11,16 @@ float noise2(vec2 p) {
 varying vec2 world_pos;
 void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 void fragment() {
-	vec2 world = world_pos;
-	float variation = noise2(world * 0.045) * 0.6 + noise2(world * 0.19) * 0.3 + noise2(world * 0.7) * 0.1;
-	vec3 grass = mix(vec3(0.16, 0.27, 0.18), vec3(0.29, 0.39, 0.23), variation);
-	vec3 sand = mix(vec3(0.45, 0.39, 0.27), vec3(0.72, 0.65, 0.46), variation);
-	float shoreline = smoothstep(0.87, 0.93, UV.x + (variation - 0.5) * 0.025);
-	ALBEDO = mix(grass, sand, shoreline);
-	ROUGHNESS = 1.0;
+	// Several gentle scales prevent the flat building area from looking like a
+	// single green plane, without placing grass objects or changing collision.
+	float broad = noise2(world_pos * 0.045);
+	float medium = noise2(world_pos * 0.24);
+	float fine = noise2(world_pos * 1.8);
+	float variation = broad * 0.55 + medium * 0.30 + fine * 0.15;
+	vec3 grass = mix(vec3(0.20, 0.31, 0.17), vec3(0.36, 0.46, 0.24), variation);
+	vec3 sand = mix(vec3(0.48, 0.40, 0.29), vec3(0.79, 0.70, 0.53), variation);
+	float shoreline = smoothstep(0.86, 0.93, UV.x + (broad - 0.5) * 0.025);
+	float wet = smoothstep(0.975, 1.0, UV.x);
+	ALBEDO = mix(grass, sand, shoreline) * (1.0 - wet * 0.16);
+	ROUGHNESS = mix(0.95, 0.58, wet);
 }

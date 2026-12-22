@@ -55,10 +55,10 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.48, 0.58, 0.76)
-	env.ambient_light_energy = 0.34
+	env.ambient_light_color = Color(0.55, 0.65, 0.79)
+	env.ambient_light_energy = 0.43
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.88
+	env.tonemap_exposure = 0.96
 	env.tonemap_white = 6.0
 	# Subtle low-end compatible screen-space bloom for bright VFX.
 	env.glow_enabled = true
@@ -66,9 +66,9 @@ func _build_environment() -> void:
 	env.glow_hdr_threshold = 0.85
 	env.glow_intensity = 0.7
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.13, 0.18, 0.27)
+	env.fog_light_color = Color(0.19, 0.25, 0.34)
 	env.fog_light_energy = 0.85
-	env.fog_density = 0.009
+	env.fog_density = 0.0075
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06

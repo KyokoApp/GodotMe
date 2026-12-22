@@ -61,7 +61,7 @@ jobs:
               if expected not in text or 'SCRIPT ERROR' in text or 'ERROR:' in text:
                   print('::error::CAPTURE_LOG ' + text[-4000:].replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
                   raise SystemExit('Capture failed')
-          for label, path in [('COAST', '/tmp/throw-shot/coast.png'), ('CENTER', '/tmp/throw-shot/hud-new.png'), ('ARTIFACT', '/tmp/throw-shot/artifact.png')]:
+          for label, path in [('COAST', '/tmp/throw-shot/coast.png'), ('CENTER', '/tmp/throw-shot/hud-new.png'), ('SPEAR', '/tmp/throw-shot/transition_181.png')]:
               im = Image.open(path).convert('RGB')
               im.thumbnail((640,360))
               buf = io.BytesIO()
