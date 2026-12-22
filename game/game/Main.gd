@@ -126,7 +126,7 @@ func _build_hud() -> void:
 
 	# --- one-time control hint near the bottom centre
 	_hint = Label.new()
-	_hint.text = "Kiri: gerak · serang: tembak · panah: lompat"
+	_hint.text = "Gerak: hadapkan karakter · tahan serang · lepas untuk lempar"
 	_hint.add_theme_font_override("font", _font_body)
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", CREAM)
@@ -288,12 +288,12 @@ func _capture_transition_sequence(dir: String) -> void:
 			# Strafe right while casting toward the unchanged camera aim.
 			player.set_move_input(Vector2(1, 0))
 		elif frame == 90:
-			if "--capture-sword" in OS.get_cmdline_user_args():
-				player.request_shot()
+			if sword_capture:
+				player.begin_spear_charge()
 			else:
 				player.request_shot()
 		elif frame == 130 and sword_capture:
-			pass
+			player.release_spear_charge()
 		elif frame == 170:
 			player.set_move_input(Vector2.ZERO)
 		await get_tree().process_frame

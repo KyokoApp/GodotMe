@@ -44,6 +44,9 @@ func _draw() -> void:
 	var attack: Vector2 = player.attack_button_center(size)
 	var jump: Vector2 = player.jump_button_center(size)
 	_action(attack, 54 * scale, "flame", 50 * scale)
+	if player.get("_charging"):
+		var power := clampf(float(player.get("_charge_time")) / player.CHARGE_MAX_TIME, 0.0, 1.0)
+		draw_arc(attack, 60 * scale, -PI * 0.5, -PI * 0.5 + TAU * power, 48, Color(1.0, 0.78, 0.3, 0.95), 5 * scale, true)
 	_action(jump, 38 * scale, "arrow-up", 33 * scale)
 	var slot: Rect2 = player.skill_button_rect(size)
 	var skill_pos := slot.get_center()

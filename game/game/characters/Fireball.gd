@@ -16,14 +16,16 @@ var age := 0.0
 var _hit := false
 var fire_impact := true
 var spear_mode := false
+var spear_charge := 0.0
 const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
-const SPEAR_SPEED := 42.0
+const SPEAR_MIN_SPEED := 10.0
+const SPEAR_MAX_SPEED := 42.0
 const SPEAR_GRAVITY := 3.0
 const SPEAR_LIFETIME := 3.5
 
 func launch(direction: Vector3, shooter: CollisionObject3D) -> void:
 	source = shooter
-	velocity = direction.normalized() * (SPEAR_SPEED if spear_mode else SPEED) + Vector3.UP * (1.3 if spear_mode else 0.7)
+	velocity = direction.normalized() * (lerpf(SPEAR_MIN_SPEED, SPEAR_MAX_SPEED, clampf(spear_charge, 0.0, 1.0)) if spear_mode else SPEED) + Vector3.UP * (1.3 if spear_mode else 0.7)
 	_orient_spear()
 
 func _physics_process(delta: float) -> void:

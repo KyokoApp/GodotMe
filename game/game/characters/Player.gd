@@ -19,6 +19,8 @@ const STICK_RADIUS := 65.0
 const FIREBALL_ANIMATION := "OverhandThrow"
 const FIREBALL_DURATION := 1.3333333
 const FIREBALL_RELEASE_TIME := 0.38
+const CHARGE_WINDUP_TIME := 0.22
+const CHARGE_MAX_TIME := 1.5
 # Converge the pet's shoulder-offset shot onto the player's camera-facing line.
 const PLAYER_AIM_DISTANCE := 8.0
 
@@ -58,6 +60,11 @@ var _charge_audio: AudioStreamPlayer
 var _release_audio: AudioStreamPlayer
 var _impact_shake: Tween
 var _moving_throw := false
+var _charging := false
+var _charge_time := 0.0
+var _throw_power := 0.0
+var _attack_touch := -1
+var _mouse_charging := false
 var _held_spear: Node3D
 const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
 
@@ -244,6 +251,9 @@ func set_wardrobe_open(value: bool) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_shot_timer = 0.0
+		_charging = false
+		_attack_touch = -1
+		_mouse_charging = false
 		if _charge_audio != null:
 			_charge_audio.stop()
 
@@ -254,16 +264,48 @@ func request_jump() -> void:
 	if not wardrobe_open:
 		_jump_requested = true
 
+# A short tap remains usable by scripted callers; real input holds until release.
 func request_shot() -> void:
+	if begin_spear_charge():
+		release_spear_charge()
+
+func begin_spear_charge() -> bool:
 	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
-		return
-	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
+		return false
+	# The visual body's +Z is its actual forward, regardless of camera yaw.
+	var facing := _visual.global_basis.z
+	facing.y = 0.0
+	if facing.length_squared() < 0.001:
+		facing = Vector3.FORWARD
+	_shot_direction = facing.normalized()
 	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
 	_spell_fired = false
+	_charging = true
+	_charge_time = 0.0
+	_throw_power = 0.0
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
+	return true
+
+func release_spear_charge() -> void:
+	if not _charging:
+		return
+	_throw_power = clampf(_charge_time / CHARGE_MAX_TIME, 0.0, 1.0)
+	_charging = false
+	if _charge_audio != null:
+		_charge_audio.stop()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _charging:
+		# Cancel, don't fire, when a call/overlay interrupts a held touch.
+		_charging = false
+		_shot_timer = 0.0
+		_attack_touch = -1
+		_mouse_charging = false
+		if _charge_audio != null:
+			_charge_audio.stop()
 
 func skill_count() -> int:
 	return SKILL_NAMES.size()
@@ -335,7 +377,11 @@ func _physics_process(delta: float) -> void:
 	if _shot_timer > 0.0 and requested_input.length() > 0.1:
 		_moving_throw = true
 	if _shot_timer > 0.0:
-		_shot_timer = maxf(0.0, _shot_timer - delta)
+		if _charging:
+			_charge_time = minf(CHARGE_MAX_TIME, _charge_time + delta)
+			_shot_timer = maxf(FIREBALL_DURATION - CHARGE_WINDUP_TIME, _shot_timer - delta)
+		else:
+			_shot_timer = maxf(0.0, _shot_timer - delta)
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var old_speed := Vector2(velocity.x, velocity.z).length()
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
@@ -356,7 +402,7 @@ func _physics_process(delta: float) -> void:
 	position.z = horizontal.y
 	# While moving, face the actual travel direction rather than the aim ray.
 	# This keeps a forward walk/run cycle aligned with the feet.
-	var facing_direction := _shot_direction if _shot_timer > 0.0 and not _moving_throw else direction
+	var facing_direction := _shot_direction if _shot_timer > 0.0 else direction
 	var turn_delta := 0.0
 	if facing_direction.length_squared() > 0.01:
 		var target_yaw := atan2(facing_direction.x, facing_direction.z)
@@ -400,6 +446,8 @@ func _physics_process(delta: float) -> void:
 			_animation.speed_scale = clampf(horizontal_velocity.length() / WALK_STRIDE_SPEED, 0.25, 2.7)
 		else:
 			_animation.speed_scale = 1.0
+		if _charging and not _moving_throw and _shot_timer <= FIREBALL_DURATION - CHARGE_WINDUP_TIME + 0.001:
+			_animation.speed_scale = 0.0
 
 func _play_animation(anim_name: String, looping: bool = true) -> void:
 	if _animation == null or anim_name == _active_animation:
@@ -430,7 +478,8 @@ func _input(event: InputEvent) -> void:
 				stick_center = touch.position
 				stick_knob = touch.position
 			elif touch.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
-				request_shot()
+				if _attack_touch == -1 and begin_spear_charge():
+					_attack_touch = touch.index
 				get_viewport().set_input_as_handled()
 			elif touch.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
 				request_jump()
@@ -438,7 +487,11 @@ func _input(event: InputEvent) -> void:
 			elif touch.position.x >= viewport_size.x * 0.46 and touch.position.y > 85 and look_touch == -1:
 				look_touch = touch.index
 		else:
-			if touch.index == stick_touch:
+			if touch.index == _attack_touch:
+				_attack_touch = -1
+				release_spear_charge()
+				get_viewport().set_input_as_handled()
+			elif touch.index == stick_touch:
 				stick_touch = -1
 				set_move_input(Vector2.ZERO)
 			elif touch.index == look_touch:
@@ -453,11 +506,15 @@ func _input(event: InputEvent) -> void:
 			_orbit(drag.relative)
 	elif event is InputEventKey:
 		var key := event as InputEventKey
-		if key.pressed and not key.echo:
+		if key.keycode == KEY_F and not key.echo:
+			if key.pressed:
+				begin_spear_charge()
+			else:
+				release_spear_charge()
+			get_viewport().set_input_as_handled()
+		elif key.pressed and not key.echo:
 			if key.keycode == KEY_SPACE:
 				request_jump()
-			elif key.keycode == KEY_F:
-				request_shot()
 			elif key.keycode == KEY_1:
 				select_skill(0)
 			elif key.keycode == KEY_2:
@@ -465,12 +522,17 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
+			if not button.pressed and _mouse_charging:
+				_mouse_charging = false
+				release_spear_charge()
+				get_viewport().set_input_as_handled()
+				return
 			if button.pressed and _handle_skill_pointer(button.position, viewport_size):
 				_mouse_looking = false
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
-				request_shot()
+				_mouse_charging = begin_spear_charge()
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and button.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
@@ -500,6 +562,7 @@ func _spawn_spell() -> void:
 	orb.add_child(projectile_spear)
 	projectile_spear.position = Vector3.ZERO
 	orb.set("spear_mode", true)
+	orb.set("spear_charge", _throw_power)
 	orb.call("launch", _shot_direction, self)
 	if _shot_skill == 1:
 		var effect := Node3D.new()
@@ -541,7 +604,9 @@ func _fireball_hand_position() -> Vector3:
 	if rig != null:
 		var hand := rig.find_bone("hand_r")
 		if hand >= 0:
-			return rig.global_transform * rig.get_bone_global_pose(hand).origin
+			# Bone origin is the wrist; offset along the palm and slightly outside
+			# the finger surface so the shaft does not occupy the knuckles.
+			return rig.global_transform * (rig.get_bone_global_pose(hand) * Vector3(0.025, 0.075, 0.0))
 	return global_position + Vector3.UP * 1.3 + _shot_direction * 0.6
 
 # Existing release sparks, not an impact effect.
