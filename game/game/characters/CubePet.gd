@@ -126,7 +126,8 @@ func _make_wind() -> void:
 	for segment in range(96):
 		var u0 := float(segment) / 96.0
 		var u1 := float(segment + 1) / 96.0
-		for uv in [Vector2(u0, 0), Vector2(u1, 0), Vector2(u0, 1), Vector2(u0, 1), Vector2(u1, 0), Vector2(u1, 1)]:
+		for point in [Vector2(u0, 0), Vector2(u1, 0), Vector2(u0, 1), Vector2(u0, 1), Vector2(u1, 0), Vector2(u1, 1)]:
+			var uv: Vector2 = point
 			var angle := uv.x * TAU
 			var radius := lerpf(0.72, 1.0, uv.y)
 			surface.set_uv(uv)

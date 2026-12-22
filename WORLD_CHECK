@@ -145,3 +145,5 @@
 # Improve wind visibility against moonlit ground.
 
 # Slow dissolving hover wind rings.
+
+# Fix ring mesh UV typing.
