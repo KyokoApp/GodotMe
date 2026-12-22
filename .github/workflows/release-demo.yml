@@ -77,6 +77,22 @@ jobs:
               json.dump(manifest, f, indent=2, ensure_ascii=False)
               f.write('\n')
           PY
+      - name: Prove that one changed animation ships alone
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/changed /tmp/rel2
+          cp -r game/game /tmp/changed/game
+          printf 'x' >> /tmp/changed/game/characters/zhao/animations/Hit_Shake.res
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir=/tmp/changed --out=/tmp/rel2 --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
+          python3 - <<'PY'
+          import json, os
+          a, b = ({p['name']: p for p in json.load(open(d + '/v100.json'))['packages']} for d in ('/tmp/rel', '/tmp/rel2'))
+          diff = [n for n in b if n not in a or a[n]['sha256'] != b[n]['sha256']]
+          asset = os.path.getsize('/tmp/changed/game/characters/zhao/animations/Hit_Shake.res')
+          assert diff == ['patch_animations'], diff
+          assert b['patch_animations']['size'] < asset + 4096, b['patch_animations']
+          print('::notice::PATCH_ONLY', diff, b['patch_animations']['size'], 'bytes')
+          PY
       - name: Prove the update size with the real launcher
         run: |
           set -euo pipefail
