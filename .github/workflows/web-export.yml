@@ -5,7 +5,7 @@ on:
     branches: ["arena/c0e176b1-godotme"]
     paths: [".github/workflows/web-export.yml", "web/**"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,17 +22,45 @@ jobs:
           curl --retry 5 --retry-all-errors -fL -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
           mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
           unzip -j /tmp/templates.tpz 'templates/web_*' -d ~/.local/share/godot/export_templates/4.7.2.stable
-      - name: Export isolated web project
+      - name: Export instrumented test build
         run: |
           set -euo pipefail
           python3 web/prepare.py /tmp/webgame
           godot --headless --path /tmp/webgame --import
           python3 web/keep_raw.py /tmp/webgame
+          python3 web/instrument.py /tmp/webgame
+          mkdir -p /tmp/web-test
+          godot --headless --path /tmp/webgame --export-release Web /tmp/web-test/index.html
+      - name: Exercise keyboard controls in Chromium
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/web-node playwright
+          python3 -m http.server 8000 --directory /tmp/web-test >/tmp/web-http.log 2>&1 &
+          NODE_PATH=/tmp/web-node/node_modules node web/browser-test.cjs 2>&1 | tee /tmp/browser-test.log
+      - name: Export uninstrumented release
+        run: |
+          set -euo pipefail
+          cp game/game/characters/Player.gd /tmp/webgame/game/characters/Player.gd
+          cp game/game/characters/ZhaoVisual.gd /tmp/webgame/game/characters/ZhaoVisual.gd
           mkdir -p /tmp/web-output
           godot --headless --path /tmp/webgame --export-release Web /tmp/web-output/index.html
-          ls -lh /tmp/web-output
+          cd /tmp/web-output && zip -q -r /tmp/zhao-web-v0.5.45.zip .
+      - name: Publish standalone downloadable build, without changing latest Android release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view web-v0.5.45 >/dev/null 2>&1; then
+            echo 'Refusing to replace existing web release'; exit 1
+          fi
+          gh release create web-v0.5.45 /tmp/zhao-web-v0.5.45.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.45" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android is unchanged." --prerelease --latest=false
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: zhao-web-build
-          path: /tmp/web-output/
+          name: zhao-web-test-results
+          path: |
+            /tmp/browser-test.log
+            /tmp/web-test.png
+            /tmp/web-output/
+          if-no-files-found: warn
           retention-days: 7

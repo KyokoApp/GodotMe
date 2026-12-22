@@ -1,0 +1,21 @@
+"""Add temporary test markers to the isolated browser-test export only."""
+from pathlib import Path
+import sys
+p = Path(sys.argv[1]) / 'game/characters/Player.gd'
+s = p.read_text()
+replacements = {
+    '\tmove_and_slide()\n': '\tmove_and_slide()\n\tif Input.is_key_pressed(KEY_W) and Vector2(velocity.x, velocity.z).length() > 0.1:\n\t\tprint("WEBTEST_MOVE_OK")\n',
+    '\t\t\t\tbegin_spear_charge()\n': '\t\t\t\tprint("WEBTEST_F_CHARGE_", begin_spear_charge())\n',
+    '\t\t\t\trelease_spear_charge()\n\t\t\tget_viewport()': '\t\t\t\trelease_spear_charge()\n\t\t\t\tprint("WEBTEST_F_RELEASE_", not _charging)\n\t\t\tget_viewport()',
+    '\t\t\t\tselect_skill(0)\n': '\t\t\t\tselect_skill(0)\n\t\t\t\tprint("WEBTEST_SKILL_", selected_skill)\n',
+    '\t\t\t\tselect_skill(1)\n': '\t\t\t\tselect_skill(1)\n\t\t\t\tprint("WEBTEST_SKILL_", selected_skill)\n',
+    '\t\t\telif key.keycode == KEY_Q:\n\t\t\t\trequest_sword_attack()\n': '\t\t\telif key.keycode == KEY_Q:\n\t\t\t\tprint("WEBTEST_Q_", request_sword_attack())\n',
+    '\torb.call("launch", launch_direction, self)\n': '\torb.call("launch", launch_direction, self)\n\tprint("WEBTEST_PROJECTILE_", _shot_skill)\n',
+}
+for a, b in replacements.items():
+    assert s.count(a) == 1, (a, s.count(a))
+    s = s.replace(a, b)
+p.write_text(s)
+p = Path(sys.argv[1]) / 'game/characters/ZhaoVisual.gd'
+s = p.read_text(); assert s.count('\treturn true\n') == 1
+p.write_text(s.replace('\treturn true\n', '\tprint("WEBTEST_ZHAO_OK")\n\treturn true\n'))
