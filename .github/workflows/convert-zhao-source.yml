@@ -1,0 +1,31 @@
+name: Convert supplied Zhao animation curves
+on:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: [".github/workflows/convert-zhao-source.yml", "tools/convert_unity_curves.py"]
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and extract sampled Unity transform curves
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/zhao.zip
+          python3 -m unittest tests.test_unity_curve_extract -v
+          python3 tools/convert_unity_curves.py /tmp/zhao.zip /tmp/converted
+          test "$(find /tmp/converted -name '*.json.gz' | wc -l)" -eq 62
+          du -sh /tmp/converted
+      - name: Stage compact intermediates for further rig validation
+        run: |
+          set -euo pipefail
+          mkdir -p .animation-converted
+          cp /tmp/converted/*.json.gz .animation-converted/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f .animation-converted/*.json.gz
+          git commit -m 'Stage compact source animation curves for rig validation'
+          git push origin HEAD:arena/c0e176b1-godotme
