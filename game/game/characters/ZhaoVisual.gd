@@ -163,11 +163,10 @@ func play_original(clip: String, action: bool = true) -> float:
 		for track in animation.get_track_count():
 			if animation.track_get_type(track) != Animation.TYPE_POSITION_3D or str(animation.track_get_path(track)) != ".:Bip001" or animation.track_get_key_count(track) == 0:
 				continue
-			var origin: Vector3 = animation.track_get_key_value(track, 0)
 			for key in animation.track_get_key_count(track):
 				var point: Vector3 = animation.track_get_key_value(track, key)
-				point.x = origin.x
-				point.z = origin.z
+				point.x = 0.0
+				point.z = 0.0
 				animation.track_set_key_value(track, key, point)
 		_native_library.add_animation(clip, animation)
 	_native_action = action
