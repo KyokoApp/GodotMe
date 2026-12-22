@@ -12,6 +12,6 @@ jobs:
       - name: Download without login and verify original build
         run: |
           set -euo pipefail
-          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1GypaDk9HEWRGgusljRYy_duC5UL2U8kn&export=download&confirm=t' -o /tmp/zhao-web.zip
-          echo 'c11d8163e77e390ddec033c47e87532f818ccd0be5475295e568ddcd429c0e97  /tmp/zhao-web.zip' | sha256sum -c -
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1rRCL7qL8JUNf31RVHmVtYzsHG_HG7QT1&export=download&confirm=t' -o /tmp/zhao-web.zip
+          echo '80c92bbdb08e0f631bd0e172f9f302b7511ed1ed0cdf57c5c76e6cdb51212f4a  /tmp/zhao-web.zip' | sha256sum -c -
           unzip -t /tmp/zhao-web.zip | tail -1
