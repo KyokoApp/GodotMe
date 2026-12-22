@@ -1,5 +1,7 @@
 # Zhao Unity animation conversion status
 
+## Initial investigation (before native-resource integration)
+
 The supplied Drive ZIP was inspected in GitHub Actions run 51133743510. It
 contains 62 Unity YAML `.anim` clips. A streaming extractor in
 `tools/convert_unity_curves.py` was tested on all 62 in run 51134350005; it
@@ -14,7 +16,7 @@ Important limitations before using these curves:
 * The extractor preserves sampled transform key values, but does not preserve
   Unity's tangent/weight interpolation, animation events, float curves, or
   other Unity data. It is not yet a lossless converter.
-* No generated clip has been wired into gameplay or validated visually.
+* At that investigation stage no clip had yet been wired into gameplay. See the later integration status below.
 
 The launcher's default manifest is `releases/latest/download/version.json`.
 At inspection, the latest non-prerelease release was `demo-v0.5.45`. The
