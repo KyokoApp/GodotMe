@@ -581,6 +581,10 @@ func _run() -> void:
 			nearest = enemy
 	var aim: Vector3 = nearest.global_position - player.global_position
 	aim.y = 0.0
+	var aim_action_wait := 0
+	while (player._zhao._native_action or player._shot_timer > 0.0) and aim_action_wait < 1200:
+		await physics_frame
+		aim_action_wait += 1
 	player.request_shot()
 	if player._shot_direction.dot(aim.normalized()) < 0.99 or player._visual.global_basis.z.normalized().dot(aim.normalized()) < 0.98:
 		_fail("Auto aim did not turn character toward nearest skeleton")
