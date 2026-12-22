@@ -1,6 +1,9 @@
 name: Web export test
 on:
   workflow_dispatch:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: [".github/workflows/web-export.yml", "web/**"]
 permissions:
   contents: read
 jobs:
