@@ -9,7 +9,7 @@ const PlayerController = preload("res://game/characters/Player.gd")
 const AREA_NAME := "Lembah Senja"
 const AREA_SUBTITLE := "Jalan di bawah cahaya bulan"
 const GROUND_SIZE := Vector2(44.0, 36.0) * 4.47213595 # 20x the original area
-const WORLD_RADIUS := GROUND_SIZE.y * 0.5 - 0.8
+const WORLD_RADIUS := 9.2
 const PATH_WIDTH := 2.0
 # The approach runs from the south of the map to the cottage clearing.
 const PATH := [Vector2(10, 17), Vector2(7, 12), Vector2(3, 8),
@@ -28,8 +28,13 @@ var player: CharacterBody3D
 func _ready() -> void:
 	_build_environment()
 	_build_terrain()
-	_build_path()
+	_build_ruins()
 	_build_player()
+	var arena := Node3D.new()
+	arena.name = "ArenaDirector"
+	arena.set_script(load("res://game/world/ArenaDirector.gd"))
+	add_child(arena)
+	arena.call("configure", player)
 
 func _exit_tree() -> void:
 	for template in _templates.values():
@@ -46,8 +51,8 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.48, 0.58, 0.76)
-	env.ambient_light_energy = 0.34
+	env.ambient_light_color = Color(0.38, 0.40, 0.46)
+	env.ambient_light_energy = 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.88
 	env.tonemap_white = 6.0
@@ -85,9 +90,9 @@ func _build_environment() -> void:
 func _build_terrain() -> void:
 	# The visible plane extends beyond the playable collision. Its edge is past
 	# the camera's far clip even from the map boundary, fading into the fog.
-	var visual_size := Vector2(800.0, 800.0)
+	var visual_size := Vector2(28.0, 28.0)
 	var stone := WorldArtwork.tex(TEX_DIR + "stone_anime.png")
-	var stone_mat := WorldArtwork.ground_material(stone, 160, 160, Color(0.78, 0.81, 0.85))
+	var stone_mat := WorldArtwork.ground_material(stone, 7, 7, Color(0.63, 0.61, 0.59))
 	stone_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var meadow := MeshInstance3D.new()
 	meadow.name = "LowerMeadow"
@@ -237,9 +242,87 @@ func _add_multimesh(parent: Node3D, kind: String, variant: int, transforms: Arra
 			batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(batch)
 
+# Repeated stone slabs, moss and four unshadowed torches keep draw and light
+# counts bounded for mobile. The play boundary remains clear of obstacles.
+func _build_ruins() -> void:
+	var root := Node3D.new()
+	root.name = "RuinedArena"
+	add_child(root)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.24, 0.25, 0.26)
+	stone.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	stone.roughness = 1.0
+	var moss := StandardMaterial3D.new()
+	moss.albedo_color = Color(0.23, 0.29, 0.20)
+	moss.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	var block := BoxMesh.new()
+	block.size = Vector3.ONE
+	block.material = stone
+	var moss_block := BoxMesh.new()
+	moss_block.size = Vector3.ONE
+	moss_block.material = moss
+	var walls := MultiMesh.new()
+	walls.transform_format = MultiMesh.TRANSFORM_3D
+	walls.mesh = block
+	walls.instance_count = 40
+	var growth := MultiMesh.new()
+	growth.transform_format = MultiMesh.TRANSFORM_3D
+	growth.mesh = moss_block
+	growth.instance_count = 20
+	for side in range(4):
+		for i in range(10):
+			var along := -9.45 + i * 2.1
+			var height := 1.0 + 0.45 * float((i * 7 + side * 3) % 4)
+			var pos := Vector3(along, height * 0.5, -10.5)
+			var basis := Basis.IDENTITY.scaled(Vector3(2.0, height, 0.7))
+			var turn := Basis(Vector3.UP, side * PI * 0.5)
+			walls.set_instance_transform(side * 10 + i, Transform3D(turn * basis, turn * pos))
+			if i % 2 == 0:
+				growth.set_instance_transform(side * 5 + i / 2, Transform3D(turn * Basis.IDENTITY.scaled(Vector3(1.3, 0.12, 0.78)), turn * (pos + Vector3(0, height * 0.5, 0))))
+	var wall_batch := MultiMeshInstance3D.new()
+	wall_batch.name = "StoneWalls"
+	wall_batch.multimesh = walls
+	root.add_child(wall_batch)
+	var moss_batch := MultiMeshInstance3D.new()
+	moss_batch.name = "MossPatches"
+	moss_batch.multimesh = growth
+	moss_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(moss_batch)
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_mat.albedo_color = Color(1.0, 0.57, 0.18)
+	flame_mat.emission_enabled = true
+	flame_mat.emission = Color(1.0, 0.34, 0.06)
+	flame_mat.emission_energy_multiplier = 1.3
+	for pos in [Vector3(-8.5, 0, -8.5), Vector3(8.5, 0, -8.5), Vector3(-8.5, 0, 8.5), Vector3(8.5, 0, 8.5)]:
+		var pillar := MeshInstance3D.new()
+		pillar.mesh = block
+		pillar.scale = Vector3(0.30, 1.3, 0.30)
+		pillar.position = pos + Vector3.UP * 0.65
+		root.add_child(pillar)
+		var flame := MeshInstance3D.new()
+		flame.name = "TorchFlame"
+		var flame_mesh := SphereMesh.new()
+		flame_mesh.radius = 0.16
+		flame_mesh.height = 0.5
+		flame_mesh.radial_segments = 6
+		flame_mesh.rings = 4
+		flame.mesh = flame_mesh
+		flame.material_override = flame_mat
+		flame.position = pos + Vector3.UP * 1.53
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(flame)
+		var light := OmniLight3D.new()
+		light.position = pos + Vector3.UP * 1.5
+		light.light_color = Color(1.0, 0.55, 0.20)
+		light.light_energy = 1.25
+		light.omni_range = 5.5
+		light.shadow_enabled = false
+		root.add_child(light)
+
 func _build_player() -> void:
 	player = PlayerController.new()
 	player.name = "Player"
 	player.world_radius = WORLD_RADIUS
-	player.position = Vector3(4.0, 0.05, 8.0)
+	player.position = Vector3(0.0, 0.05, 0.0)
 	add_child(player)

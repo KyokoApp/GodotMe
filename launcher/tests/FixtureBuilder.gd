@@ -67,7 +67,7 @@ const PACK_FILES := {
 	},
 	"enemies": {
 		"order": 30,
-		"files": ["game/assets/divider.png"],
+		"files": ["game/assets/divider.png", "game/enemies/ArenaEnemy.gd"],
 	},
 	"world": {
 		"order": 40,
@@ -76,6 +76,7 @@ const PACK_FILES := {
 			"game/assets/bg.png",
 			"game/world/Diorama.tscn",
 			"game/world/Diorama.gd",
+			"game/world/ArenaDirector.gd",
 			"game/world/MiniMap.gd",
 			"game/world/night_sky.gdshader",
 			"game/world/DioramaCamera.gd",

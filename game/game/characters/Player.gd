@@ -25,9 +25,15 @@ var look_touch := -1
 var _jump_requested := false
 var _mouse_looking := false
 var _yaw := 0.0
-var _pitch := -0.20
+var _pitch := -0.92
 var _pivot: Node3D
 var _visual: Node3D
+var hp := 100.0
+var max_hp := 100.0
+var stamina := 100.0
+var max_stamina := 100.0
+var _invulnerable := 0.0
+var _aim_direction := Vector3.FORWARD
 var _shot_timer := 0.0
 var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
@@ -64,12 +70,13 @@ func _ready() -> void:
 	add_child(_pivot)
 	var spring := SpringArm3D.new()
 	spring.name = "SpringArm"
-	spring.spring_length = 3.7
+	spring.spring_length = 11.0
 	spring.margin = 0.15
 	_pivot.add_child(spring)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
-	camera.fov = 60.0
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 13.5
 	camera.near = 0.1
 	camera.far = 180.0
 	camera.current = true
@@ -114,11 +121,25 @@ func request_jump() -> void:
 		_jump_requested = true
 
 func request_shot() -> void:
-	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
+	if wardrobe_open or skill_menu_open or hp <= 0.0 or stamina < 15.0 or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
 		return
-	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
+	_shot_direction = _aim_direction
+	var nearest: Node3D
+	var closest := 9.0
+	for enemy in get_tree().get_nodes_in_group("arena_enemies"):
+		var offset: Vector3 = enemy.global_position - global_position
+		offset.y = 0.0
+		if offset.length() < closest:
+			closest = offset.length()
+			nearest = enemy
+	if is_instance_valid(nearest):
+		var offset := nearest.global_position - global_position
+		offset.y = 0.0
+		if offset.length_squared() > 0.001:
+			_shot_direction = offset.normalized()
 	if not _pet.call("begin_attack", _shot_direction):
 		return
+	stamina = maxf(0.0, stamina - 15.0)
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
 	_spell_fired = false
@@ -126,6 +147,31 @@ func request_shot() -> void:
 		_pet.call("show_fire_anticipation")
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
+
+func receive_arena_damage(amount: float) -> void:
+	if hp <= 0.0 or _invulnerable > 0.0:
+		return
+	hp = maxf(0.0, hp - amount)
+	_invulnerable = 0.8
+	if hp <= 0.0:
+		set_move_input(Vector2.ZERO)
+		_shot_timer = 0.0
+		_spell_fired = true
+
+func reset_arena_player() -> void:
+	hp = max_hp
+	stamina = max_stamina
+	_invulnerable = 0.0
+	_shot_timer = 0.0
+	_spell_fired = true
+	velocity = Vector3.ZERO
+	position = Vector3(0.0, 0.05, 0.0)
+	move_input = Vector2.ZERO
+	skill_menu_open = false
+	stick_touch = -1
+	look_touch = -1
+	if is_instance_valid(_pet):
+		_pet.set("attack_left", 0.0)
 
 func skill_count() -> int:
 	return SKILL_NAMES.size()
@@ -196,7 +242,9 @@ func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
+	_invulnerable = maxf(0.0, _invulnerable - delta)
+	stamina = minf(max_stamina, stamina + delta * 11.0)
+	var requested_input := Vector2.ZERO if wardrobe_open or hp <= 0.0 else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	var input := requested_input
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
@@ -223,6 +271,7 @@ func _physics_process(delta: float) -> void:
 	var facing_direction := direction
 	var turn_delta := 0.0
 	if facing_direction.length_squared() > 0.01:
+		_aim_direction = facing_direction.normalized()
 		var target_yaw := atan2(facing_direction.x, facing_direction.z)
 		turn_delta = angle_difference(_visual.rotation.y, target_yaw)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, minf(1.0, delta * 12.0))
@@ -279,7 +328,11 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
-			if key.keycode == KEY_SPACE:
+			if key.keycode == KEY_R:
+				var arena := get_parent().get_node_or_null("ArenaDirector")
+				if arena != null and arena.get("state") in ["victory", "defeat"]:
+					arena.call("start_run")
+			elif key.keycode == KEY_SPACE:
 				request_jump()
 			elif key.keycode == KEY_F:
 				request_shot()
@@ -391,10 +444,9 @@ func _spawn_release_sparks(origin: Vector3, tint: Color) -> void:
 	cleanup.tween_interval(0.40)
 	cleanup.tween_callback(burst.queue_free)
 
-func _orbit(delta: Vector2) -> void:
-	_yaw -= delta.x * 0.004
-	_pitch = clampf(_pitch - delta.y * 0.003, -0.9, 0.25)
-	_update_camera()
+func _orbit(_delta: Vector2) -> void:
+	# Fixed angled camera keeps controls and arena orientation predictable.
+	pass
 
 func _update_camera() -> void:
 	if _pivot != null:

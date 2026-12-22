@@ -21,6 +21,7 @@ func _run() -> void:
 		if not ProjectSettings.load_resource_pack(String(args[0]).path_join("%s_100.pck" % name)):
 			_fail("Could not mount " + name)
 			return
+	root.set_meta("arena_test_mode", true)
 	var scene := load("res://game/Main.tscn") as PackedScene
 	if scene == null:
 		_fail("Main scene missing")
@@ -99,9 +100,12 @@ func _run() -> void:
 	if overlays.size() != 1 or overlays[0].size.x < 400:
 		_fail("HUD missing")
 		return
-	var maps := root.find_children("MiniMap", "Control", true, false)
-	if maps.size() != 1 or maps[0].player != player:
-		_fail("Minimap not tracking cube player")
+	var arena = player.get_parent().get_node_or_null("ArenaDirector")
+	if arena == null or arena.state != "test_paused":
+		_fail("Arena director missing or test isolation failed")
+		return
+	if player.get_parent().get_node_or_null("RuinedArena") == null:
+		_fail("Ruined arena missing")
 		return
 	var view_size := root.get_visible_rect().size
 	var tap := InputEventScreenTouch.new()
@@ -228,7 +232,85 @@ func _run() -> void:
 	if player.global_position.y < before_y + 0.05:
 		_fail("Cube player did not jump")
 		return
-	print("CONTENT_SMOKE_OK cube=true wind=true attack=true skills=true bloom=true")
+	# Exercise real arena progression, telegraphs, damage and restart.
+	arena.start_run()
+	for i in range(30):
+		await physics_frame
+	arena._spawn_next_wave()
+	await physics_frame
+	var enemies := get_nodes_in_group("arena_enemies")
+	if arena.wave != 1 or enemies.size() != 3:
+		_fail("Wave one did not create three enemies")
+		return
+	# A real player projectile must damage a target using auto-aim.
+	var first = enemies[0]
+	first.global_position = player.global_position + Vector3(0, 0, -3.5)
+	player.request_shot()
+	for i in range(35):
+		await physics_frame
+	if not is_instance_valid(first) or first.hp >= first.max_hp:
+		_fail("Auto-aimed projectile did not damage an arena enemy")
+		return
+	# Let one warning expire with the player inside; damage is applied once.
+	player._invulnerable = 0.0
+	var before_hp: float = player.hp
+	first.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
+	first.state = "warning"
+	first.timer = 0.07
+	first.marker.visible = true
+	for i in range(8):
+		await physics_frame
+	if player.hp >= before_hp or first.state != "recovery":
+		_fail("Telegraphed enemy attack did not damage player")
+		return
+	for enemy in get_nodes_in_group("arena_enemies"):
+		enemy.receive_fireball_hit(1000.0, player, enemy.global_position, Vector3.FORWARD)
+	if arena.state != "waiting" or arena.remaining != 0:
+		_fail("Wave one did not complete")
+		return
+	arena._spawn_next_wave()
+	if arena.wave != 2 or get_nodes_in_group("arena_enemies").size() != 4:
+		_fail("Wave two did not create four enemies")
+		return
+	for enemy in get_nodes_in_group("arena_enemies"):
+		enemy.receive_fireball_hit(1000.0, player, enemy.global_position, Vector3.FORWARD)
+	arena._spawn_next_wave()
+	var boss = arena.boss
+	if arena.wave != 3 or not is_instance_valid(boss) or not boss.is_boss or boss.hp != boss.max_hp:
+		_fail("Boss wave missing")
+		return
+	boss.global_position = Vector3(player.global_position.x, 0, player.global_position.z)
+	boss.state = "approach"
+	await physics_frame
+	await physics_frame
+	if boss.state != "warning" or not boss.marker.visible:
+		_fail("Boss attack has no readable warning")
+		return
+	boss.receive_fireball_hit(1000.0, player, boss.global_position, Vector3.FORWARD)
+	if arena.state != "victory":
+		_fail("Defeating boss did not win")
+		return
+	await process_frame
+	var retry := overlays[0].get_node_or_null("RetryButton") as Button
+	if retry == null or not retry.visible:
+		_fail("Victory retry button missing")
+		return
+	retry.pressed.emit()
+	if arena.state != "waiting" or arena.wave != 0 or player.hp != player.max_hp:
+		_fail("Retry did not reset the arena")
+		return
+	player._invulnerable = 0.0
+	player.receive_arena_damage(999.0)
+	await physics_frame
+	await physics_frame
+	if arena.state != "defeat":
+		_fail("Player defeat was not detected")
+		return
+	retry.pressed.emit()
+	if arena.state != "waiting" or player.hp != player.max_hp:
+		_fail("Defeat retry failed")
+		return
+	print("CONTENT_SMOKE_OK cube=true wind=true skills=true waves=true boss=true retry=true")
 	game.queue_free()
 	await process_frame
 	quit(0)
