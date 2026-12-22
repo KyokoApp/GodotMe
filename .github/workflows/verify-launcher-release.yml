@@ -1,0 +1,36 @@
+name: Verify public launcher content update
+on:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: [".github/workflows/verify-launcher-release.yml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Download latest manifest and packages without credentials
+        run: |
+          set -euo pipefail
+          base='https://github.com/KyokoApp/GodotMe/releases/latest/download'
+          curl -fLsS --retry 5 "$base/version.json" -o /tmp/version.json
+          python3 - <<'PY'
+          import json, hashlib, urllib.request, urllib.parse
+          from pathlib import Path
+          base='https://github.com/KyokoApp/GodotMe/releases/latest/download/'
+          data=json.load(open('/tmp/version.json'))
+          assert data['version']=='0.5.47', data['version']
+          assert len(data['packages'])==6
+          for pack in data['packages']:
+              url=urllib.parse.urljoin(base,pack['url'])
+              h=hashlib.sha256(); size=0
+              with urllib.request.urlopen(url, timeout=120) as src:
+                  while block:=src.read(1024*1024): size+=len(block); h.update(block)
+              assert size==pack['size'], (pack['name'],size,pack['size'])
+              assert h.hexdigest()==pack['sha256'], pack['name']
+              print('VERIFIED',pack['name'],size,h.hexdigest())
+          print('LAUNCHER_LATEST_VERIFIED',data['version'])
+          PY
+          curl -fLsS --retry 5 "$base/re-traveller-effekseer.apk" -o /tmp/launcher.apk
+          unzip -t /tmp/launcher.apk | tail -1
