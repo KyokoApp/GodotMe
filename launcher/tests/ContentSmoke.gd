@@ -185,8 +185,8 @@ func _run() -> void:
 	sword_target.queue_free()
 	for i in range(10):
 		await physics_frame
-	if player._zhao.weapon.visible:
-		_fail("Sword did not hide after the combo")
+	if not player._zhao.weapon.visible:
+		_fail("Sword must remain visible after the combo")
 		return
 
 	# Both remaining skills launch once, using the real hand and throw animation.

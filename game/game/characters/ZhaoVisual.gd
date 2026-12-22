@@ -118,7 +118,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 		var secondary_index := skeleton.find_bone(secondary_name)
 		if secondary_index >= 0:
 			_secondary_indices.append(secondary_index)
-	set_sword_visible(false)
+	set_sword_visible(true)
 	return true
 
 func update_pose(delta: float, speed: float) -> void:
