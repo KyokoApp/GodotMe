@@ -59,9 +59,9 @@ func _run() -> void:
 					var t := float(key[0])
 					var value: Variant
 					if kind == "rotation":
-						value = Quaternion(float(key[1]), float(key[2]), float(key[3]), float(key[4])).normalized()
+						value = Quaternion(float(key[1]), -float(key[2]), -float(key[3]), float(key[4])).normalized()
 					else:
-						value = Vector3(float(key[1]), float(key[2]), float(key[3]))
+						value = Vector3(-float(key[1]), float(key[2]), float(key[3])) if kind == "position" else Vector3(float(key[1]), float(key[2]), float(key[3]))
 					anim.track_insert_key(track, t, value)
 					length = maxf(length, t)
 		anim.length = maxf(length, 0.001)
