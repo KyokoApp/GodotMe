@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.33
-      VERSION: 0.5.33
+      TAG: demo-v0.5.34
+      VERSION: 0.5.34
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -62,7 +62,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Material toon dasar, antisipasi Api Klasik dan flash benturan kecil.']
+          manifest['changelog'] = ['Arena reruntuhan, dua gelombang, boss, HP/stamina dan ulang.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -82,7 +82,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.33" --notes "Gaya toon dasar diperhalus. Api Klasik memiliki antisipasi singkat, warna pelepasan sesuai skill, dan flash benturan kecil dengan suara. Ring angin dan gameplay tetap dipertahankan. Update melalui launcher Effekseer yang sama. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.34" --notes "Arena reruntuhan dengan kamera miring, dua gelombang musuh dan boss dengan serangan area bertanda. Kubus, ring angin dan lima skill tetap ada; HP, stamina, menang/kalah dan ulang ditambahkan. Update melalui launcher Effekseer yang sama. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
