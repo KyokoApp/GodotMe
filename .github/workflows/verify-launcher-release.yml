@@ -20,7 +20,7 @@ jobs:
           from pathlib import Path
           base='https://github.com/KyokoApp/GodotMe/releases/latest/download/'
           data=json.load(open('/tmp/version.json'))
-          assert data['version']=='0.5.48', data['version']
+          assert data['version']=='0.5.49', data['version']
           assert len(data['packages'])==6
           for pack in data['packages']:
               url=urllib.parse.urljoin(base,pack['url'])
