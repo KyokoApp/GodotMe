@@ -83,6 +83,7 @@ func _draw() -> void:
 		var power := clampf(float(player.get("_charge_time")) / player.CHARGE_MAX_TIME, 0.0, 1.0)
 		draw_arc(attack, 60 * scale, -PI * 0.5, -PI * 0.5 + TAU * power, 48, Color(1.0, 0.78, 0.3, 0.95), 5 * scale, true)
 	_action(jump, 38 * scale, "arrow-up", 33 * scale)
+	_action(player.sword_button_center(size), 36 * scale, "swords", 32 * scale)
 	var slot: Rect2 = player.skill_button_rect(size)
 	var skill_pos := slot.get_center()
 	_action(skill_pos, 36 * scale, "sparkles", 32 * scale)

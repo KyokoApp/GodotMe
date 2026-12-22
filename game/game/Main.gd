@@ -240,6 +240,19 @@ func _maybe_capture_or_quit() -> void:
 				var wardrobe = find_child("Wardrobe", true, false)
 				wardrobe.open_wardrobe()
 				await get_tree().create_timer(1.0).timeout
+			elif "--capture-zhao-attack" in OS.get_cmdline_user_args() and _diorama != null:
+				await get_tree().create_timer(1.5).timeout
+				var fighter = _diorama.get("player")
+				var camera := Camera3D.new()
+				camera.fov = 37.0
+				fighter.add_child(camera)
+				camera.global_position = fighter.global_position + Vector3(2.4, 1.45, -3.0)
+				camera.look_at(fighter.global_position + Vector3(0, 0.65, 0), Vector3.UP)
+				camera.current = true
+				_hud.visible = false
+				if not fighter.request_sword_attack():
+					push_error("Zhao sword capture could not start")
+				await get_tree().create_timer(1.08).timeout
 			elif "--capture-coast" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")

@@ -68,6 +68,11 @@ var _attack_touch := -1
 var _mouse_charging := false
 var _held_spear: Node3D
 const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
+const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
+var _zhao: Node3D
+var _sword_time := 0.0
+var _sword_duration := 0.0
+var _sword_strikes := 0
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -100,6 +105,15 @@ func _ready() -> void:
 				_source_skeleton = rigs[0] as Skeleton3D
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
+	if _source_skeleton != null and _animation != null:
+		_zhao = ZHAO_VISUAL.new()
+		_zhao.name = "ZhaoVisual"
+		_visual.add_child(_zhao)
+		if _zhao.setup(_source_skeleton, _animation):
+			_source_model.visible = false
+		else:
+			_zhao.queue_free()
+			_zhao = null
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraRig"
@@ -150,6 +164,9 @@ func _process(_delta: float) -> void:
 			if bone >= 0:
 				var target := clip.rotation_track_interpolate(track, elapsed)
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
+	if is_instance_valid(_zhao):
+		_zhao.update_pose(_delta, Vector2(velocity.x, velocity.z).length())
+		_zhao.set_sword_visible(_sword_time > 0.0 and not wardrobe_open)
 	_update_held_spear()
 
 func _update_held_spear() -> void:
@@ -196,6 +213,7 @@ func set_wardrobe_open(value: bool) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_shot_timer = 0.0
+		_sword_time = 0.0
 		_charging = false
 		_attack_touch = -1
 		_mouse_charging = false
@@ -215,7 +233,7 @@ func request_shot() -> void:
 		release_spear_charge()
 
 func begin_spear_charge() -> bool:
-	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
+	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _sword_time > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return false
 	# The visual body's +Z is its actual forward, regardless of camera yaw.
 	var facing := _visual.global_basis.z
@@ -249,6 +267,28 @@ func begin_spear_charge() -> bool:
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
 	return true
+
+# Melee is separate from the existing hold-to-throw skill input.
+func request_sword_attack() -> bool:
+	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _sword_time > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Sword_Heavy_Combo"):
+		return false
+	_sword_duration = _animation.get_animation("Sword_Heavy_Combo").length
+	_sword_time = _sword_duration
+	_sword_strikes = 0
+	_play_animation("Sword_Heavy_Combo", false)
+	return true
+
+func _sword_hit() -> void:
+	var facing := _visual.global_basis.z
+	facing.y = 0.0
+	facing = facing.normalized()
+	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or not enemy.has_method("receive_fireball_hit"):
+			continue
+		var offset: Vector3 = enemy.global_position - global_position
+		offset.y = 0.0
+		if offset.length() <= 2.0 and (offset.length_squared() < 0.01 or facing.dot(offset.normalized()) >= 0.0):
+			enemy.call("receive_fireball_hit", 8.0, self, enemy.global_position, facing)
 
 func release_spear_charge() -> void:
 	if not _charging:
@@ -308,6 +348,9 @@ func attack_button_center(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size)
 	return viewport_size - Vector2(215.0, 145.0) * scale
 
+func sword_button_center(viewport_size: Vector2) -> Vector2:
+	return viewport_size - Vector2(105.0, 135.0) * hud_scale(viewport_size)
+
 func jump_button_center(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size)
 	return viewport_size - Vector2(115.0, 245.0) * scale
@@ -356,6 +399,14 @@ func _physics_process(delta: float) -> void:
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	var input := requested_input
+	if _sword_time > 0.0:
+		_sword_time = maxf(0.0, _sword_time - delta)
+		var elapsed := _sword_duration - _sword_time
+		for phase in [0.24, 0.52, 0.78]:
+			var bit := 1 << [0.24, 0.52, 0.78].find(phase)
+			if elapsed >= _sword_duration * phase and (_sword_strikes & bit) == 0:
+				_sword_strikes |= bit
+				_sword_hit()
 	if _shot_timer > 0.0 and requested_input.length() > 0.1:
 		_moving_throw = true
 	if _shot_timer > 0.0:
@@ -409,7 +460,9 @@ func _physics_process(delta: float) -> void:
 		_landing_time = 0.22
 	_was_on_floor = grounded
 	# At rest, play throw directly; while moving, layer its upper-body pose.
-	if _shot_timer > ANIMATION_BLEND and not _moving_throw:
+	if _sword_time > 0.0:
+		_play_animation("Sword_Heavy_Combo", false)
+	elif _shot_timer > ANIMATION_BLEND and not _moving_throw:
 		_play_animation(FIREBALL_ANIMATION, false)
 	elif _shot_timer > 0.0 and not _moving_throw:
 		_play_animation("Idle_Loop")
@@ -468,6 +521,9 @@ func _input(event: InputEvent) -> void:
 				if _attack_touch == -1 and begin_spear_charge():
 					_attack_touch = touch.index
 				get_viewport().set_input_as_handled()
+			elif touch.position.distance_to(sword_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
+				request_sword_attack()
+				get_viewport().set_input_as_handled()
 			elif touch.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
 				request_jump()
 				get_viewport().set_input_as_handled()
@@ -506,6 +562,8 @@ func _input(event: InputEvent) -> void:
 				select_skill(0)
 			elif key.keycode == KEY_2:
 				select_skill(1)
+			elif key.keycode == KEY_Q:
+				request_sword_attack()
 			elif key.keycode == KEY_G:
 				toggle_auto_aim()
 			elif key.keycode == KEY_E:
@@ -526,6 +584,10 @@ func _input(event: InputEvent) -> void:
 				return
 			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
 				_mouse_charging = begin_spear_charge()
+				get_viewport().set_input_as_handled()
+				return
+			if button.pressed and button.position.distance_to(sword_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
+				request_sword_attack()
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and button.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
@@ -611,6 +673,8 @@ func on_fireball_ground_hit(point: Vector3) -> void:
 	_impact_shake.tween_property(camera, "v_offset", 0.0, 0.07)
 
 func _fireball_hand_position() -> Vector3:
+	if is_instance_valid(_zhao):
+		return _zhao.hand_position()
 	var rig := _source_skeleton
 	if rig != null:
 		var hand := rig.find_bone("hand_r")

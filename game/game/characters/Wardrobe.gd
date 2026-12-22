@@ -78,7 +78,7 @@ func _ready() -> void:
 	_choices.add_child(_caption)
 	var mannequin := Label.new()
 	mannequin.name = "MannequinOnly"
-	mannequin.text = "Mannequin  ·  Dipakai"
+	mannequin.text = "Zhao  ·  Dipakai"
 	mannequin.add_theme_font_size_override("font_size", 18)
 	mannequin.add_theme_color_override("font_color", Color(1.0, 0.83, 0.48))
 	_choices.add_child(mannequin)

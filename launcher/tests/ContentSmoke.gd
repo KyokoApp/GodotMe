@@ -96,9 +96,22 @@ func _run() -> void:
 		_fail("Original HUD, character screen or minimap missing")
 		return
 	# A legacy appearance save must not restore the removed bases or outfits.
-	if not player._source_model.visible or player.find_child("SelectedSkin", true, false) != null or not player.find_children("Outfit_*", "Node3D", true, false).is_empty():
-		_fail("Non-mannequin model unexpectedly loaded")
+	if player._source_model.visible or not is_instance_valid(player._zhao) or player._zhao.skeleton == null or player.find_child("ZhaoModel", true, false) == null:
+		_fail("Zhao missing, or mannequin remains visible")
 		return
+	if player.find_child("SelectedSkin", true, false) != null or not player.find_children("Outfit_*", "Node3D", true, false).is_empty():
+		_fail("Removed appearance unexpectedly loaded")
+		return
+	var zrig: Skeleton3D = player._zhao.skeleton
+	var right_hand := zrig.find_bone("Bip001 R Hand")
+	var prop := zrig.find_bone("Bip001 Prop1")
+	if right_hand < 0 or prop < 0 or zrig.get_bone_global_pose(right_hand).origin.x >= -0.05:
+		_fail("Zhao idle right hand is missing or crosses the torso")
+		return
+	for clip in ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Heavy_Combo", "Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C", "Sword_Block", "Sword_Dash"]:
+		if not player._animation.has_animation(clip):
+			_fail("Missing requested UAL clip " + clip)
+			return
 	var wardrobe := root.find_child("Wardrobe", true, false)
 	if wardrobe.find_child("MannequinOnly", true, false) == null or wardrobe.find_child("Skin_male", true, false) != null or wardrobe.find_child("Skin_female", true, false) != null or wardrobe.find_child("Outfit_body", true, false) != null:
 		_fail("Removed character or outfit controls are still present")
@@ -106,6 +119,63 @@ func _run() -> void:
 	if player.skill_count() != 2 or player.skill_name(0) != "Api Klasik" or player.skill_name(1) != "MagicThunder":
 		_fail("Unexpected skill list")
 		return
+	# Check that the hidden animation driver actually moves Zhao while walking
+	# and running, rather than merely reporting the requested clip names.
+	var idle_wrist := zrig.get_bone_global_pose(right_hand).origin
+	player.set_move_input(Vector2(0, -0.4))
+	for i in range(25):
+		await physics_frame
+	await process_frame
+	if player._active_animation != "Walk_Loop" or zrig.get_bone_global_pose(right_hand).origin.distance_to(idle_wrist) < 0.005:
+		_fail("Walk did not animate Zhao")
+		return
+	player.set_move_input(Vector2(0, -1.0))
+	for i in range(25):
+		await physics_frame
+	await process_frame
+	if player._active_animation != "Jog_Fwd_Loop":
+		_fail("Run did not animate Zhao")
+		return
+	player.set_move_input(Vector2.ZERO)
+	for i in range(40):
+		await physics_frame
+
+	# Heavy melee is a separate action; its skinned Prop1 follows the wrist.
+	var sword_target := Target.new()
+	world.add_child(sword_target)
+	sword_target.global_position = player.global_position + player._visual.global_basis.z * 1.1
+	sword_target.add_to_group("targetable_enemies")
+	if not player.request_sword_attack():
+		_fail("Heavy sword combo could not start")
+		return
+	var first_sword_wrist := Vector3.ZERO
+	for frame in range(270):
+		await physics_frame
+		if frame == 35 or frame == 100 or frame == 190:
+			await process_frame
+			if not player._zhao.weapon.visible or player._active_animation != "Sword_Heavy_Combo":
+				_fail("Sword or heavy combo is not visible")
+				return
+			var wrist := zrig.get_bone_global_pose(right_hand).origin
+			var prop_pos := zrig.get_bone_global_pose(prop).origin
+			if frame == 35:
+				first_sword_wrist = wrist
+			elif frame == 100 and wrist.distance_to(first_sword_wrist) < 0.03:
+				_fail("Heavy combo did not move Zhao's sword hand")
+				return
+			if wrist.distance_to(prop_pos) > 0.001:
+				_fail("Sword Prop1 detached from the wrist")
+				return
+	if sword_target.hits < 1:
+		_fail("Sword combo did not damage a nearby enemy")
+		return
+	sword_target.queue_free()
+	for i in range(10):
+		await physics_frame
+	if player._zhao.weapon.visible:
+		_fail("Sword did not hide after the combo")
+		return
+
 	# Both remaining skills launch once, using the real hand and throw animation.
 	for skill in range(player.skill_count()):
 		player.select_skill(skill)
