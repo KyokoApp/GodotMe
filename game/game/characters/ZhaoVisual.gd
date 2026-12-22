@@ -22,6 +22,8 @@ var _textures: Array[Texture2D] = []
 var _spring := 0.0
 var _spring_velocity := 0.0
 var _carry_weight := 1.0
+var _feet: Array[int] = []
+var _rest_foot_y := 0.0
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	_source = source
@@ -117,6 +119,13 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 		_profile_bones.append(profile_bone)
 		_baseline.append(source.get_bone_global_pose(source_index).basis.orthonormalized())
 		_target_rest.append(skeleton.get_bone_global_rest(target_index).basis.orthonormalized())
+	for foot_name in ["Bip001 L Foot", "Bip001 R Foot"]:
+		var foot := skeleton.find_bone(foot_name)
+		if foot < 0:
+			push_error("Missing Zhao foot: " + foot_name)
+			return false
+		_feet.append(foot)
+	_rest_foot_y = minf(skeleton.get_bone_global_rest(_feet[0]).origin.y, skeleton.get_bone_global_rest(_feet[1]).origin.y)
 	for secondary_name in SECONDARY:
 		var secondary_index := skeleton.find_bone(secondary_name)
 		if secondary_index >= 0:
@@ -124,7 +133,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	set_sword_visible(true)
 	return true
 
-func update_pose(delta: float, speed: float, sword_active: bool = false) -> void:
+func update_pose(delta: float, speed: float, sword_active: bool = false, grounded: bool = true) -> void:
 	if skeleton == null or _source == null:
 		return
 	for i in _target_indices.size():
@@ -147,6 +156,14 @@ func update_pose(delta: float, speed: float, sword_active: bool = false) -> void
 		var desired := Basis(Quaternion.IDENTITY.slerp(motion, weight)) * _target_rest[i]
 		var parent_pose := Basis.IDENTITY if parent < 0 else skeleton.get_bone_global_pose(parent).basis.orthonormalized()
 		skeleton.set_bone_pose_rotation(target_index, (parent_pose.inverse() * desired).get_rotation_quaternion())
+	# Keep the lower foot near the bind-pose floor when grounded. The source
+	# clip's pelvis and knees otherwise leave both short legs visibly airborne.
+	# This is visual only: jumps and the CharacterBody collision are untouched.
+	var floor_offset := 0.0
+	if grounded and (speed > 0.3 or sword_active) and _feet.size() == 2:
+		var low_foot := minf(skeleton.get_bone_global_pose(_feet[0]).origin.y, skeleton.get_bone_global_pose(_feet[1]).origin.y)
+		floor_offset = -clampf(low_foot - _rest_foot_y, -0.04, 0.08)
+	position.y = lerpf(position.y, floor_offset, 1.0 - exp(-18.0 * delta))
 	# This asset's Prop1 rests at world origin, not at the hand. Removing its
 	# local offset places the skinned weapon at the animated wrist.
 	var prop := skeleton.find_bone("Bip001 Prop1")

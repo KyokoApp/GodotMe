@@ -46,7 +46,8 @@ func _probe() -> void:
 		animator.play(clip)
 		for fraction in [0.0, 0.25, 0.5, 0.75]:
 			animator.seek(animator.get_animation(clip).length * fraction, true)
-			zhao.update_pose(0.1, 4.8 if clip == "Jog_Fwd_Loop" else 0.0, clip == "Sword_Heavy_Combo")
+			for iteration in range(6):
+				zhao.update_pose(0.1, 4.8 if clip == "Jog_Fwd_Loop" else 0.0, clip == "Sword_Heavy_Combo", true)
 			var zr: Skeleton3D = zhao.skeleton
 			var hand := zr.get_bone_global_pose(zr.find_bone("Bip001 R Hand")).origin
 			var neck := zr.get_bone_global_pose(zr.find_bone("Bip001 Neck")).origin
@@ -54,7 +55,12 @@ func _probe() -> void:
 			var left := zr.get_bone_global_pose(zr.find_bone("Bip001 L Foot")).origin
 			var right := zr.get_bone_global_pose(zr.find_bone("Bip001 R Foot")).origin
 			var prop := zr.get_bone_global_pose(zr.find_bone("Bip001 Prop1")).origin
-			print("POSE ", clip, " ", fraction, " hand=", hand, " head=", head, " neck=", neck, " feet=", left, "/", right, " prop_gap=", hand.distance_to(prop))
+			var floor_gap: float = minf(left.y, right.y) + zhao.position.y - zhao._rest_foot_y
+			print("POSE ", clip, " ", fraction, " hand=", hand, " head=", head, " neck=", neck, " feet=", left, "/", right, " floor_gap=", floor_gap, " prop_gap=", hand.distance_to(prop))
+			if clip != "Idle_Loop" and absf(floor_gap) > 0.01:
+				printerr("POSE_ERROR lower foot not near floor: ", floor_gap)
+				quit(1)
+				return
 			if hand.distance_to(prop) > 0.001 or head.distance_to(neck) < 0.01:
 				printerr("POSE_ERROR disconnected weapon or collapsed neck")
 				quit(1)
