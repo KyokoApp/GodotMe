@@ -39,8 +39,6 @@ func _ready() -> void:
 	_report_healthy_boot()
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
-	if "--capture-arena-boss" in OS.get_cmdline_user_args():
-		get_tree().root.set_meta("arena_test_mode", true)
 	_build_world()
 	_build_hud()
 	_fade_in()
@@ -78,6 +76,20 @@ func _build_hud() -> void:
 		if is_instance_valid(root):
 			root.size = get_viewport().get_visible_rect().size)
 
+	# North-up minimap replaces the old area title plaque.
+	if _diorama != null:
+		var minimap := Control.new()
+		minimap.set_script(load("res://game/world/MiniMap.gd"))
+		minimap.set("player", _diorama.get("player"))
+		minimap.set("world_radius", WORLD_SCRIPT.WORLD_RADIUS)
+		minimap.set("path_points", WORLD_SCRIPT.PATH)
+		root.add_child(minimap)
+	else:
+		var error_label := Label.new()
+		error_label.text = "Dunia tidak termuat"
+		error_label.position = Vector2(24, 24)
+		root.add_child(error_label)
+
 	# Mouse-transparent controls mirror the touch input owned by the player.
 	if _diorama != null:
 		var overlay_script = load("res://game/characters/TouchOverlay.gd")
@@ -114,7 +126,7 @@ func _build_hud() -> void:
 
 	# --- one-time control hint near the bottom centre
 	_hint = Label.new()
-	_hint.text = "Jelajahi jalur · dekat api unggun, tekan Nyalakan"
+	_hint.text = "Kiri: gerak · serang: tembak · panah: lompat"
 	_hint.add_theme_font_override("font", _font_body)
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", CREAM)
@@ -214,19 +226,7 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-arena-boss" in OS.get_cmdline_user_args() and _diorama != null:
-				await get_tree().create_timer(1.4).timeout
-				var arena = _diorama.get_node("ArenaDirector")
-				arena.wave = 2
-				arena._spawn_next_wave()
-				var boss = arena.boss
-				boss.global_position = _diorama.player.global_position + Vector3(0.0, 0.0, -2.0)
-				boss.state = "warning"
-				boss.timer = 20.0
-				boss.marker.visible = true
-				_hint.visible = false
-				await get_tree().process_frame
-			elif "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").set("skill_menu_open", true)
 				_hint.visible = false

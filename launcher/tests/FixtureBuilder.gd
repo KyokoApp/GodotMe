@@ -22,13 +22,6 @@ const PACK_FILES := {
 		"files": [
 			"game/assets/parchment.png",
 			"game/characters/Player.gd",
-			"game/characters/LPCVisual.gd",
-			"game/characters/lpc/walk.png",
-			"game/characters/lpc/slash.png",
-			"game/characters/lpc/spellcast.png",
-			"game/characters/lpc/hurt.png",
-			"game/characters/lpc/README.md",
-			"game/characters/lpc/CREDITS.csv",
 			"game/characters/CubePet.gd",
 			"game/characters/vfx/hover_wind/wind_ring.gdshader",
 			"game/characters/Fireball.gd",
@@ -74,7 +67,7 @@ const PACK_FILES := {
 	},
 	"enemies": {
 		"order": 30,
-		"files": ["game/assets/divider.png", "game/enemies/ArenaEnemy.gd"],
+		"files": ["game/assets/divider.png"],
 	},
 	"world": {
 		"order": 40,
@@ -83,8 +76,6 @@ const PACK_FILES := {
 			"game/assets/bg.png",
 			"game/world/Diorama.tscn",
 			"game/world/Diorama.gd",
-			"game/world/ArenaDirector.gd",
-			"game/world/Exploration.gd",
 			"game/world/MiniMap.gd",
 			"game/world/night_sky.gdshader",
 			"game/world/DioramaCamera.gd",
