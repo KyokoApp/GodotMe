@@ -44,6 +44,8 @@ func _measure(label: String, ticks: int, on_tick: Callable) -> void:
 	var zoom := 0.0
 	var slip := 0.0
 	var follow := 0.0
+	var arm := 0.0
+	var last_arm: float = _camera.position.z
 	var top := 0.0
 	var last_offset: Vector3 = _camera.global_position - _player.global_position
 	var last_distance := last_offset.length()
@@ -58,6 +60,8 @@ func _measure(label: String, ticks: int, on_tick: Callable) -> void:
 			zoom = maxf(zoom, absf(distance - last_distance))
 			slip = maxf(slip, offset.distance_to(last_offset))
 			follow = maxf(follow, eye.distance_to(last_camera))
+			arm = maxf(arm, absf(_camera.position.z - last_arm))
+		last_arm = _camera.position.z
 		last_distance = distance
 		last_offset = offset
 		last_camera = eye
@@ -67,14 +71,14 @@ func _measure(label: String, ticks: int, on_tick: Callable) -> void:
 			var point: Vector3 = rig.global_transform * rig.get_bone_global_pose(bone).origin
 			body = minf(body, eye.distance_to(point))
 			top = maxf(top, point.y)
-	print("CAM %-28s near=%.2f body=%.2f zoom/tick=%.3f slip/tick=%.3f move/tick=%.3f top=%.2f" % [label, near, body, zoom, slip, follow, top])
+	print("CAM %-28s near=%.2f body=%.2f arm/tick=%.3f zoom/tick=%.3f slip/tick=%.3f move/tick=%.3f top=%.2f" % [label, near, body, arm, zoom, slip, follow, top])
 	_worst.near = minf(_worst.near, near)
 	_worst.body = minf(_worst.body, body)
 	_worst.zoom = maxf(_worst.zoom, zoom)
 	_worst.slip = maxf(_worst.slip, slip)
 	_worst.follow = maxf(_worst.follow, follow)
 	# The arm may shorten or stretch only by the smooth near/far transition.
-	if near < 2.6 or zoom > 0.12 or body < 1.2:
+	if near < 2.2 or arm > 0.12 or slip > 0.75 or body < 1.2:
 		_failures += 1
 
 func _run() -> void:

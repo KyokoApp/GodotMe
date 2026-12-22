@@ -36,6 +36,11 @@ var _pitch := -0.20
 var _pivot: Node3D
 var _spring: SpringArm3D
 var _camera_distance := 4.8
+var _combat_hold := 0.0
+const CAMERA_HEIGHT := 1.35
+const CAMERA_FOLLOW_RATE := 16.0
+const CAMERA_MAX_LAG := 1.0
+const CAMERA_CUT_DISTANCE := 6.0
 var _visual: Node3D
 var _animation: AnimationPlayer
 var _active_animation := ""
@@ -153,12 +158,19 @@ func _ready() -> void:
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraRig"
-	_pivot.position.y = 1.35
 	add_child(_pivot)
+	# The rig follows a fixed point above the body on its own. It never reads a
+	# bone or the sword, and a lunge reaches it only through the smooth follow.
+	_pivot.top_level = true
+	_pivot.global_position = _camera_anchor()
 	_spring = SpringArm3D.new()
 	_spring.name = "SpringArm"
 	_spring.spring_length = _camera_distance
-	_spring.margin = 0.15
+	# No built-in collision: the arm used to hit the player's own capsule, which
+	# physics still held at the previous tick's place during fast root motion,
+	# and snapped from 5 m to the skin in one tick. See _update_combat_camera().
+	_spring.collision_mask = 0
+	_spring.add_excluded_object(get_rid())
 	_pivot.add_child(_spring)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
@@ -610,6 +622,7 @@ func _physics_process(delta: float) -> void:
 			global_position = Vector3(4.0, 0.05, 8.0)
 			if is_instance_valid(_zhao):
 				_zhao.release_action()
+		_follow_camera(delta)
 		return
 	_damage_invulnerability = maxf(0.0, _damage_invulnerability - delta)
 	_update_combat_camera(delta)
@@ -692,6 +705,7 @@ func _physics_process(delta: float) -> void:
 	horizontal = horizontal.limit_length(allowed_radius)
 	position.x = horizontal.x
 	position.z = horizontal.y
+	_follow_camera(delta)
 	# While moving, face the actual travel direction rather than the aim ray.
 	# This keeps a forward walk/run cycle aligned with the feet.
 	var facing_direction := Vector3.ZERO if playing_attack or _evade_timer > 0.0 else (_shot_direction if _shot_timer > 0.0 else direction)
@@ -982,6 +996,20 @@ func _spawn_release_sparks(origin: Vector3) -> void:
 	cleanup.tween_interval(0.40)
 	cleanup.tween_callback(burst.queue_free)
 
+func _camera_anchor() -> Vector3:
+	return global_position + Vector3.UP * CAMERA_HEIGHT
+
+# Ease after the body, never further behind than CAMERA_MAX_LAG so Zhao keeps
+# her place in the frame. Only a respawn or teleport cuts straight there.
+func _follow_camera(delta: float) -> void:
+	if _pivot == null:
+		return
+	var anchor := _camera_anchor()
+	var lag := _pivot.global_position - anchor
+	if lag.length() > CAMERA_CUT_DISTANCE:
+		lag = Vector3.ZERO
+	_pivot.global_position = anchor + (lag * exp(-delta * CAMERA_FOLLOW_RATE)).limit_length(CAMERA_MAX_LAG)
+
 func _update_combat_camera(delta: float) -> void:
 	if _spring == null:
 		return
@@ -991,8 +1019,21 @@ func _update_combat_camera(delta: float) -> void:
 			if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and enemy is Node3D and global_position.distance_to((enemy as Node3D).global_position) < 8.0:
 				combat = true
 				break
-	var target_distance := 5.0 if combat else 3.25
-	_spring.spring_length = lerpf(_spring.spring_length, target_distance, 1.0 - exp(-delta * 3.2))
+	# Hold the fight distance between combo steps instead of drifting in and out.
+	_combat_hold = COMBO_WINDOW + 0.3 if combat else maxf(0.0, _combat_hold - delta)
+	var target_distance := 5.0 if _combat_hold > 0.0 else 3.25
+	var rate := 3.2
+	# Only the ground may shorten the arm, and that is eased as well.
+	var eye_axis := _spring.global_basis.z.normalized()
+	var query := PhysicsRayQueryParameters3D.create(_pivot.global_position, _pivot.global_position + eye_axis * (target_distance + 0.15), 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var clear := maxf(1.8, _pivot.global_position.distance_to(hit.position) - 0.15)
+		if clear < target_distance:
+			target_distance = clear
+			if clear < _spring.spring_length:
+				rate = 7.0
+	_spring.spring_length = lerpf(_spring.spring_length, target_distance, 1.0 - exp(-delta * rate))
 
 func _orbit(delta: Vector2) -> void:
 	_yaw -= delta.x * 0.004
