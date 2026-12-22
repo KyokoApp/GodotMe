@@ -210,8 +210,13 @@ func _run() -> void:
 		if not player.request_sword_attack():
 			_fail("Original combo %d could not start" % combo)
 			return
-		if player._zhao.native_animator.current_animation != "Attack_Normal_%02d" % combo:
-			_fail("Wrong original combo clip %d" % combo)
+		var expected_combo := "Attack_Normal_%02d" % combo
+		var start_wait := 0
+		while player._zhao.native_animator.current_animation != expected_combo and start_wait < 120:
+			await physics_frame
+			start_wait += 1
+		if player._zhao.native_animator.current_animation != expected_combo:
+			_fail("Wrong original combo clip %d (got %s; index=%d; expiry=%.2f; queued=%s)" % [combo, str(player._zhao.native_animator.current_animation), player._combo_index, player._combo_expiry, str(player._combo_queued)])
 			return
 		var frames := int(ceil((player._sword_duration + 0.13) * 60.0))
 		for i in range(frames):
