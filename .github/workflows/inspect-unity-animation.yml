@@ -1,0 +1,47 @@
+name: Inspect supplied animation archive
+on:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: [".github/workflows/inspect-unity-animation.yml"]
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and inspect archive
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/source.zip
+          python3 - <<'PY'
+          import zipfile, os, pathlib
+          p='/tmp/source.zip'
+          print('size',os.path.getsize(p))
+          with zipfile.ZipFile(p) as z:
+              names=z.namelist()
+              anim=[x for x in names if x.lower().endswith('.anim')]
+              print('::warning::ARCHIVE '+str(len(names))+' entries; anims '+str(len(anim))+' '+repr(anim)[:3000])
+              if not anim: raise Exception('No .anim files found')
+              print('::warning::SAMPLE '+z.read(anim[0])[:3000].decode('utf-8','replace').replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
+              # Store source animations without trusting their supplied paths.
+              pathlib.Path('.animation-source').mkdir(exist_ok=True)
+              import hashlib
+              for n in anim:
+                  info=z.getinfo(n)
+                  if info.file_size > 20_000_000: raise Exception('oversized animation '+n)
+                  name=pathlib.PurePosixPath(n).name
+                  path=pathlib.Path('.animation-source')/name
+                  if path.exists(): raise Exception('duplicate animation name '+name)
+                  path.write_bytes(z.read(n))
+              print('total',sum(p.stat().st_size for p in pathlib.Path('.animation-source').iterdir()))
+          PY
+      - name: Stage source for conversion
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f .animation-source/*.anim
+          git commit -m 'Stage supplied animation source for conversion'
+          git push origin HEAD:arena/c0e176b1-godotme
