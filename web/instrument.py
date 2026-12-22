@@ -2,14 +2,14 @@
 from pathlib import Path
 import sys
 p = Path(sys.argv[1]) / 'game/characters/Player.gd'
-s = p.read_text()
+s = p.read_text().replace('extends CharacterBody3D\n', 'extends CharacterBody3D\nvar _webtest_wait_ready := false\n')
 replacements = {
-    '\tmove_and_slide()\n': '\tmove_and_slide()\n\tif Input.is_key_pressed(KEY_W) and Vector2(velocity.x, velocity.z).length() > 0.1:\n\t\tprint("WEBTEST_MOVE_OK")\n',
+    '\tmove_and_slide()\n': '\tmove_and_slide()\n\tif Input.is_key_pressed(KEY_W) and Vector2(velocity.x, velocity.z).length() > 0.1:\n\t\tprint("WEBTEST_MOVE_OK")\n\tif _webtest_wait_ready and _sword_time <= 0 and _shot_timer <= 0 and is_on_floor():\n\t\t_webtest_wait_ready = false\n\t\tprint("WEBTEST_READY")\n',
     '\t\t\t\tbegin_spear_charge()\n': '\t\t\t\tprint("WEBTEST_F_CHARGE_", begin_spear_charge())\n',
-    '\t\t\t\trelease_spear_charge()\n\t\t\tget_viewport()': '\t\t\t\trelease_spear_charge()\n\t\t\t\tprint("WEBTEST_F_RELEASE_", not _charging)\n\t\t\tget_viewport()',
+    '\t\t\t\trelease_spear_charge()\n\t\t\tget_viewport()': '\t\t\t\trelease_spear_charge()\n\t\t\t\tprint("WEBTEST_F_RELEASE_", not _charging)\n\t\t\t\t_webtest_wait_ready = true\n\t\t\tget_viewport()',
     '\t\t\t\tselect_skill(0)\n': '\t\t\t\tselect_skill(0)\n\t\t\t\tprint("WEBTEST_SKILL_", selected_skill)\n',
     '\t\t\t\tselect_skill(1)\n': '\t\t\t\tselect_skill(1)\n\t\t\t\tprint("WEBTEST_SKILL_", selected_skill)\n',
-    '\t\t\telif key.keycode == KEY_Q:\n\t\t\t\trequest_sword_attack()\n': '\t\t\telif key.keycode == KEY_Q:\n\t\t\t\tprint("WEBTEST_Q_", request_sword_attack())\n',
+    '\t\t\telif key.keycode == KEY_Q:\n\t\t\t\trequest_sword_attack()\n': '\t\t\telif key.keycode == KEY_Q:\n\t\t\t\tprint("WEBTEST_Q_", request_sword_attack())\n\t\t\t\t_webtest_wait_ready = true\n',
     '\torb.call("launch", launch_direction, self)\n': '\torb.call("launch", launch_direction, self)\n\tprint("WEBTEST_PROJECTILE_", _shot_skill)\n',
 }
 for a, b in replacements.items():

@@ -19,12 +19,13 @@ const { chromium } = require('playwright');
     await page.keyboard.down('w'); await waitFor('WEBTEST_MOVE_OK', 30000); await page.keyboard.up('w');
     await page.waitForTimeout(1000);
     await page.keyboard.press('q'); await waitFor('WEBTEST_Q_true', 30000);
-    await page.waitForTimeout(7000);
+    await waitFor('WEBTEST_READY', 120000);
+    await page.evaluate(() => window.__logs = window.__logs.filter(s => !s.includes('WEBTEST_READY')));
     await page.keyboard.press('1'); await waitFor('WEBTEST_SKILL_0', 30000);
     await page.keyboard.down('f'); await waitFor('WEBTEST_F_CHARGE_true', 30000);
     await page.waitForTimeout(600); await page.keyboard.up('f'); await waitFor('WEBTEST_F_RELEASE_true', 30000);
     await waitFor('WEBTEST_PROJECTILE_0', 30000);
-    await page.waitForTimeout(7000);
+    await waitFor('WEBTEST_READY', 120000);
     await page.keyboard.press('2'); await waitFor('WEBTEST_SKILL_1', 30000);
     // Clear previous charge marker to ensure the second throw really starts.
     await page.evaluate(() => window.__logs = window.__logs.filter(s => !s.includes('WEBTEST_F_CHARGE_')));
