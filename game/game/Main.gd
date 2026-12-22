@@ -146,6 +146,15 @@ func _build_hud() -> void:
 	var tw := create_tween()
 	tw.tween_interval(5.0)
 	tw.tween_property(_hint, "modulate:a", 0.0, 1.2)
+	_add_wardrobe(root)
+
+# Character customization restored alongside the original mobile HUD.
+func _add_wardrobe(root: Control) -> void:
+	if _diorama != null:
+		var wardrobe := Control.new()
+		wardrobe.set_script(load("res://game/characters/Wardrobe.gd"))
+		wardrobe.set("player", _diorama.get("player"))
+		root.add_child(wardrobe)
 
 func _on_back_pressed() -> void:
 	var tree := get_tree()
@@ -231,17 +240,6 @@ func _maybe_capture_or_quit() -> void:
 				_diorama.get("player").set("skill_menu_open", true)
 				_hint.visible = false
 				await get_tree().process_frame
-			elif "--capture-cube" in OS.get_cmdline_user_args() and _diorama != null:
-				await get_tree().create_timer(1.4).timeout
-				var pet := _diorama.get("player").get_node("CubePet") as Node3D
-				var detail_camera := Camera3D.new()
-				detail_camera.fov = 35.0
-				add_child(detail_camera)
-				detail_camera.global_position = pet.global_position + Vector3(2.0, 1.65, 2.6)
-				detail_camera.look_at(pet.global_position + Vector3.UP * 0.55, Vector3.UP)
-				detail_camera.current = true
-				_hud.visible = false
-				await get_tree().process_frame
 			elif "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").request_shot()
@@ -272,7 +270,7 @@ func _capture_transition_sequence(dir: String) -> void:
 	await get_tree().create_timer(1.4).timeout
 	var sword_capture := "--capture-sword" in OS.get_cmdline_user_args()
 	if sword_capture:
-		# Side view of the cube character.
+		# Side view of the character throwing.
 		var side_camera := Camera3D.new()
 		side_camera.fov = 38.0
 		player.add_child(side_camera)

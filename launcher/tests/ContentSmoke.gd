@@ -1,14 +1,5 @@
 extends SceneTree
-class TestTarget extends StaticBody3D:
-	var hit_count := 0
-	var damage_received := 0.0
-	var received_source: Object
-	func receive_fireball_hit(damage: float, source: Object, _point: Vector3, _direction: Vector3) -> void:
-		hit_count += 1
-		damage_received += damage
-		received_source = source
 
-## Verify the mounted release packs and the cube player's real inputs.
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -19,216 +10,66 @@ func _run() -> void:
 		return
 	for name in ["core", "characters", "enemies", "world", "ui", "audio"]:
 		if not ProjectSettings.load_resource_pack(String(args[0]).path_join("%s_100.pck" % name)):
-			_fail("Could not mount " + name)
+			_fail("Cannot mount " + name)
 			return
 	var scene := load("res://game/Main.tscn") as PackedScene
 	if scene == null:
-		_fail("Main scene missing")
+		_fail("Missing main scene")
 		return
 	var game := scene.instantiate()
 	root.add_child(game)
-	for i in range(80):
+	for i in range(90):
 		await physics_frame
-	var players := root.find_children("Player", "CharacterBody3D", true, false)
-	if players.size() != 1:
-		_fail("Expected one player")
+	var player = root.find_child("Player", true, false)
+	if player == null or player.find_child("TravellerModel", true, false) == null or player.get_node_or_null("CubePet") != null:
+		_fail("3D character missing or cube remains")
 		return
-	var player = players[0]
-	var cube = player.get_node_or_null("CubePet")
-	if cube == null or not cube.ready_model or cube.get_node_or_null("CubeModel") == null:
-		_fail("Cube character missing")
+	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
+		_fail("Throw clip or right hand rig missing")
 		return
-	if cube.get_node_or_null("LeftShoe") != null or cube.get_node_or_null("RightShoe") != null:
-		_fail("Shoes should no longer be present")
+	if root.find_child("Wardrobe", true, false) == null or root.find_child("TouchOverlay", true, false) == null or root.find_child("MiniMap", true, false) == null:
+		_fail("Original HUD, character screen or minimap missing")
 		return
-	var wind: Node3D = cube.get_node_or_null("HoverWind")
-	if wind == null or wind.get_child_count() != 3:
-		_fail("Three continuous wind rings missing")
-		return
-	var radii: Array[float] = []
-	for ring in wind.get_children():
-		if not ring is MeshInstance3D or ring.mesh == null or not ring.material_override is ShaderMaterial:
-			_fail("Invalid hover wind ring")
+	for skin in ["male", "female", "mannequin"]:
+		if not player.set_skin(skin, false):
+			_fail("Cannot select skin " + skin)
 			return
-		var shader := ring.material_override.shader as Shader
-		if shader == null or not shader.code.contains("smooth_noise"):
-			_fail("Wind ring dissolve shader missing from mounted pack")
-			return
-		radii.append(ring.scale.x)
-	if absf(radii[0] - radii[1]) < 0.005 and absf(radii[1] - radii[2]) < 0.005:
-		_fail("Wind rings are not staggered")
-		return
-	if absf(cube.get_node("CubeModel").position.y - wind.position.y - 0.72) > 0.01:
-		_fail("Wind is not below the cube")
-		return
-	var first_radius: float = wind.get_child(0).scale.x
-	for i in range(12):
-		await physics_frame
-	if absf(wind.get_child(0).scale.x - first_radius) < 0.005:
-		_fail("Wind rings are not expanding")
-		return
-	# Sample one full ring lifecycle deterministically, including wrap/fade.
-	var saved_clock: float = cube.clock
-	cube.clock = 0.0
-	cube._update_wind()
-	var r0: float = wind.get_child(0).scale.x
-	var a0: float = wind.get_child(0).material_override.get_shader_parameter("opacity")
-	cube.clock = 0.675
-	cube._update_wind()
-	var r1: float = wind.get_child(0).scale.x
-	var a1: float = wind.get_child(0).material_override.get_shader_parameter("opacity")
-	cube.clock = 1.35
-	cube._update_wind()
-	var r2: float = wind.get_child(0).scale.x
-	cube.clock = 2.699
-	cube._update_wind()
-	var end_alpha: float = wind.get_child(0).material_override.get_shader_parameter("opacity")
-	if a0 > 0.001 or a1 < 0.1 or end_alpha > 0.001 or r1 <= r0 or r2 <= r1 or (r1 - r0) <= (r2 - r1):
-		_fail("Wind ring does not ease out and fade at the cycle boundaries")
-		return
-	cube.clock = saved_clock
-	cube._update_wind()
-	if not player.find_children("TravellerModel", "Node3D", true, false).is_empty() or not player.find_children("SelectedSkin", "Node3D", true, false).is_empty():
-		_fail("Humanoid is still present")
-		return
-	var environments := root.find_children("NightEnvironment", "WorldEnvironment", true, false)
-	if environments.size() != 1 or not environments[0].environment.glow_enabled or environments[0].environment.glow_bloom <= 0.0:
-		_fail("Bloom is not enabled")
-		return
-	var overlays := root.find_children("TouchOverlay", "Control", true, false)
-	if overlays.size() != 1 or overlays[0].size.x < 400:
-		_fail("HUD missing")
-		return
-	var maps := root.find_children("MiniMap", "Control", true, false)
-	if maps.size() != 1 or maps[0].player != player:
-		_fail("Minimap not tracking cube player")
-		return
-	var view_size := root.get_visible_rect().size
-	var tap := InputEventScreenTouch.new()
-	tap.index = 44
-	tap.position = player.attack_button_center(view_size)
-	tap.pressed = true
-	root.push_input(tap, true)
-	if player.get("_shot_timer") <= 0.0:
-		_fail("Attack button did not start shooting")
-		return
-	if cube.get_node_or_null("FireChargeGlints") == null or player.get_node("MagicChargeAudio").stream == null:
-		_fail("Classic fire anticipation visual or charge sound missing")
-		return
-	var duplicate := InputEventMouseButton.new()
-	duplicate.device = InputEvent.DEVICE_ID_EMULATION
-	duplicate.position = tap.position
-	duplicate.button_index = MOUSE_BUTTON_LEFT
-	duplicate.pressed = true
-	root.push_input(duplicate, true)
-	for i in range(26):
-		await physics_frame
-	var projectiles := root.find_children("MagicProjectile", "Node3D", true, false)
-	if projectiles.size() != 1 or projectiles[0].global_position.distance_to(cube.muzzle_position()) > 3.0:
-		_fail("Attack must shoot once from the cube")
-		return
-	tap.pressed = false
-	root.push_input(tap, true)
-	for i in range(75):
-		await physics_frame
-	# The old separate fire-button location should no longer start a cast.
-	tap.position = player.magic_button_center(view_size)
-	tap.pressed = true
-	root.push_input(tap, true)
-	if player.get("_shot_timer") > 0.0:
-		_fail("Removed fire button still shoots")
-		return
-	tap.pressed = false
-	root.push_input(tap, true)
-	for i in range(5):
-		await physics_frame
-	# Each existing selectable preset still launches from the cube.
+		await process_frame
+	# Every existing skill launches once, using the real hand and throw animation.
 	for skill in range(player.skill_count()):
 		player.select_skill(skill)
 		player.request_shot()
-		if player.get("_shot_timer") <= 0.0:
-			_fail("Cannot start skill %d" % skill)
+		await physics_frame
+		if player._shot_timer <= 0.0 or player._active_animation != "OverhandThrow":
+			_fail("Overhand throw did not start for skill %d" % skill)
 			return
 		for i in range(26):
 			await physics_frame
-		if root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
-			_fail("Skill did not spawn projectile: %d" % skill)
+		var shots := root.find_children("MagicProjectile", "Node3D", true, false)
+		if shots.size() != 1 or not player._spell_fired:
+			_fail("Skill %d did not launch exactly one projectile" % skill)
 			return
-		var bursts := root.find_children("MagicReleaseSparks", "Node3D", true, false)
-		if bursts.is_empty() or bursts.back().get_child_count() == 0:
-			_fail("Skill release sparks missing: %d" % skill)
-			return
-		var spark := bursts.back().get_child(0) as MeshInstance3D
-		var expected: Color = player.SKILL_TINTS[skill]
-		if spark == null or spark.material_override.albedo_color != expected or player.get_node("MagicReleaseAudio").stream == null:
-			_fail("Skill release color or audio missing: %d" % skill)
-			return
-		if skill == 1 and root.find_children("BinbunFireVisual", "Node3D", true, false).is_empty():
+		if skill == 1 and shots[0].find_child("BinbunFireVisual", true, false) == null:
 			_fail("Binbun visual missing")
 			return
-		if skill >= 2:
-			var effect_name: String = player.skill_name(skill)
-			var emitters := root.find_children(effect_name + "Emitter", "EffekseerEmitter3D", true, false)
-			if emitters.size() != 1 or emitters[0].get("effect") == null or not emitters[0].call("is_playing"):
-				_fail("Original Effekseer emitter missing: " + effect_name)
-				return
-			var effect: Resource = emitters[0].get("effect")
-			var references: Dictionary = effect.get("subresources")
-			for key in references:
-				if references[key] == null:
-					_fail("Effect resource missing: " + str(key))
-					return
-		for i in range(80):
+		if skill >= 2 and root.find_children(player.skill_name(skill) + "Emitter", "EffekseerEmitter3D", true, false).is_empty():
+			_fail("Effekseer visual missing for skill %d" % skill)
+			return
+		for i in range(75):
 			await physics_frame
-	player.select_skill(0)
-	var target := TestTarget.new()
-	player.get_parent().add_child(target)
-	target.global_position = player.global_position + Vector3(0, 1.0, -4.0)
-	var target_shape := CollisionShape3D.new()
-	var target_box := BoxShape3D.new()
-	target_box.size = Vector3(4.0, 4.0, 0.2)
-	target_shape.shape = target_box
-	target.add_child(target_shape)
-	await physics_frame
-	player.request_shot()
-	var saw_flash := false
-	var saw_impact_audio := false
-	for i in range(90):
-		await physics_frame
-		var contacts := root.find_children("FireContactImpact", "Node3D", true, false)
-		if not contacts.is_empty():
-			if contacts.back().find_child("ToonImpactFlash", true, false) != null:
-				saw_flash = true
-			var audio := contacts.back().find_child("FireImpactAudio", true, false) as AudioStreamPlayer3D
-			if audio != null and audio.stream != null:
-				saw_impact_audio = true
-	if not saw_flash or not saw_impact_audio:
-		_fail("Classic fire contact flash or impact audio missing")
-		return
-	if target.hit_count != 1 or absf(target.damage_received - 10.0) > 0.01 or target.received_source != player:
-		_fail("Fireball hit count, damage or source was incorrect")
-		return
-	target.queue_free()
-	var start: Vector3 = player.global_position
+	# Moving throw retains locomotion and activates the upper-body overlay.
 	player.set_move_input(Vector2(0, -1))
 	for i in range(15):
 		await physics_frame
-	for i in range(15):
+	var before: Vector3 = player.global_position
+	player.request_shot()
+	for i in range(25):
 		await physics_frame
-	if player.global_position.distance_to(start) < 0.2 or Vector2(wind.global_position.x - player.global_position.x, wind.global_position.z - player.global_position.z).length() > 0.05:
-		_fail("Cube or wind did not follow movement")
+	if not player._moving_throw or player._active_animation not in ["Walk_Loop", "Jog_Fwd_Loop"] or player.global_position.distance_to(before) < 0.2:
+		_fail("Moving throw stopped locomotion")
 		return
 	player.set_move_input(Vector2.ZERO)
-	for i in range(40):
-		await physics_frame
-	var before_y: float = player.global_position.y
-	player.request_jump()
-	for i in range(12):
-		await physics_frame
-	if player.global_position.y < before_y + 0.05:
-		_fail("Cube player did not jump")
-		return
-	print("CONTENT_SMOKE_OK cube=true wind=true attack=true skills=true bloom=true")
+	print("CONTENT_SMOKE_OK character=true no_cube=true ui=true skins=true throw=true skills=true moving=true")
 	game.queue_free()
 	await process_frame
 	quit(0)

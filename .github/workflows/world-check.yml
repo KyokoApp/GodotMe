@@ -36,139 +36,29 @@ jobs:
             python3 -c 'p=open("/tmp/world-check.log", errors="replace").read(); print("::error::LOGTAIL " + p[-3500:].replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D"))'
             exit 1
           fi
-      - name: Capture visual preview for review
+      - name: Capture throw and HUD for review
         if: always()
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
           python3 -m pip install --quiet Pillow
-          mkdir -p /tmp/world-shot
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/world-shot > /tmp/render.log 2>&1
-          mkdir -p /tmp/sword-shot
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/sword-shot --capture-sword > /tmp/sword-render.log 2>&1
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-fireimpact=/tmp/world-shot > /tmp/impact-render.log 2>&1
-          mkdir -p /tmp/binbun-shot
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/binbun-shot --capture-binbun > /tmp/binbun-render.log 2>&1
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/world-shot --capture-name=cube-detail --capture-cube > /tmp/cube-render.log 2>&1
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/world-shot --capture-name=skill-picker --capture-skill-picker > /tmp/skill-picker-render.log 2>&1
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/world-shot --capture-name=hud-new > /tmp/hud-render.log 2>&1
-          for skill in 2 3 4; do
-            mkdir -p "/tmp/skill-$skill"
-            xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition="/tmp/skill-$skill" --capture-skill="$skill" > "/tmp/skill-$skill.log" 2>&1
-          done
-          python3 - <<'PY'
-          import base64, io, os
-          from PIL import Image, ImageDraw
-          sword_log = open('/tmp/sword-render.log', errors='replace').read()
-          if '[GAME] transition capture complete' not in sword_log or 'SCRIPT ERROR' in sword_log:
-              raise SystemExit('Sword capture failed: ' + sword_log[-2500:])
-          sword = Image.open('/tmp/sword-shot/transition_105.png').convert('RGB')
-          w, h = sword.size
-          sword = sword.crop((w//2 - 240, h//2 - 150, w//2 + 240, h//2 + 330)).resize((480, 480))
-          image_bytes = io.BytesIO()
-          sword.save(image_bytes, 'JPEG', quality=36, optimize=True)
-          encoded = base64.b64encode(image_bytes.getvalue()).decode()
-          for i in range(0, len(encoded), 3500):
-              print('::warning::SWORD_%03d:' % (i // 3500) + encoded[i:i + 3500])
-          impact_image = Image.open('/tmp/world-shot/impact_013.png').convert('RGB')
-          impact_image.thumbnail((480, 270))
-          impact_bytes = io.BytesIO()
-          impact_image.save(impact_bytes, 'JPEG', quality=28, optimize=True)
-          impact_data = base64.b64encode(impact_bytes.getvalue()).decode()
-          for i in range(0, len(impact_data), 3500):
-              print('::warning::TOONIMPACT_%03d:' % (i // 3500) + impact_data[i:i + 3500])
-          hud_log = open('/tmp/hud-render.log', errors='replace').read()
-          if '[GAME] capture hud-new' not in hud_log or 'SCRIPT ERROR' in hud_log:
-              raise SystemExit('HUD capture failed: ' + hud_log[-2500:])
-          hud = Image.open('/tmp/world-shot/hud-new.png').convert('RGB')
-          hud.thumbnail((720, 405))
-          image_bytes = io.BytesIO()
-          hud.save(image_bytes, 'JPEG', quality=40, optimize=True)
-          encoded = base64.b64encode(image_bytes.getvalue()).decode()
-          for i in range(0, len(encoded), 3500):
-              print('::warning::HUD_%03d:' % (i // 3500) + encoded[i:i + 3500])
-          for skill in [2, 3, 4]:
-              skill_log = open('/tmp/skill-%d.log' % skill, errors='replace').read()
-              if '[GAME] transition capture complete' not in skill_log or 'SCRIPT ERROR' in skill_log:
-                  raise SystemExit('Effect visual capture failed: ' + skill_log[-2500:])
-              im = Image.open('/tmp/skill-%d/transition_%03d.png' % (skill, {2: 170, 3: 142, 4: 142}[skill])).convert('RGB')
-              im.thumbnail((480, 270))
-              out = io.BytesIO()
-              im.save(out, 'JPEG', quality=25, optimize=True)
-              data = base64.b64encode(out.getvalue()).decode()
+          mkdir -p /tmp/throw-shot
+          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/throw-shot --capture-sword > /tmp/throw-render.log 2>&1
+          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/throw-shot --capture-name=hud-new > /tmp/hud-render.log 2>&1
+          python3 - <<'PYCODE'
+          import base64, io
+          from PIL import Image
+          for log, expected in [('/tmp/throw-render.log', '[GAME] transition capture complete'), ('/tmp/hud-render.log', '[GAME] capture hud-new')]:
+              text = open(log, errors='replace').read()
+              if expected not in text or 'SCRIPT ERROR' in text or 'ERROR:' in text:
+                  raise SystemExit('Capture failed: ' + text[-2500:])
+          for label, path in [('THROW', '/tmp/throw-shot/transition_105.png'), ('HUD', '/tmp/throw-shot/hud-new.png')]:
+              im = Image.open(path).convert('RGB')
+              im.thumbnail((720,405))
+              buf = io.BytesIO()
+              im.save(buf, 'JPEG', quality=40, optimize=True)
+              data = base64.b64encode(buf.getvalue()).decode()
               for i in range(0, len(data), 3500):
-                  print('::warning::EFK%d_%03d:' % (skill, i // 3500) + data[i:i + 3500])
-          log = open('/tmp/render.log', errors='replace').read()
-          for line in log.splitlines():
-              if 'SCRIPT ERROR' in line or 'ERROR:' in line:
-                  print('::warning::RENDER_ERROR:' + line)
-          if '[GAME] transition capture complete' not in log:
-              raise SystemExit('transition capture failed')
-          impact_log = open('/tmp/impact-render.log', errors='replace').read()
-          for line in impact_log.splitlines():
-              if 'SCRIPT ERROR' in line or 'ERROR:' in line:
-                  print('::warning::IMPACT_RENDER_ERROR:' + line)
-          if '[GAME] fire impact capture complete' not in impact_log:
-              raise SystemExit('impact capture failed')
-          picker_log = open('/tmp/skill-picker-render.log', errors='replace').read()
-          if '[GAME] capture skill-picker' not in picker_log or 'SCRIPT ERROR' in picker_log:
-              raise SystemExit('Skill picker visual capture failed: ' + picker_log[-3000:])
-          im = Image.open('/tmp/world-shot/skill-picker.png').convert('RGB')
-          im.thumbnail((720, 405))
-          b = io.BytesIO()
-          im.save(b, 'JPEG', quality=38, optimize=True)
-          data = base64.b64encode(b.getvalue()).decode()
-          for i in range(0, len(data), 3500):
-              print('::warning::PICKER_%03d:' % (i // 3500) + data[i:i + 3500])
-          cube_log = open('/tmp/cube-render.log', errors='replace').read()
-          if '[GAME] capture cube-detail' not in cube_log or 'SCRIPT ERROR' in cube_log:
-              raise SystemExit('Cube detail capture failed: ' + cube_log[-3000:])
-          im = Image.open('/tmp/world-shot/cube-detail.png').convert('RGB')
-          w, h = im.size
-          im = im.crop((w//2-175, h//2-175, w//2+175, h//2+175)).resize((350, 350))
-          b = io.BytesIO()
-          im.save(b, 'JPEG', quality=42, optimize=True)
-          data = base64.b64encode(b.getvalue()).decode()
-          for i in range(0, len(data), 3500):
-              print('::warning::CUBE_%03d:' % (i // 3500) + data[i:i + 3500])
-          binbun_log = open('/tmp/binbun-render.log', errors='replace').read()
-          if '[GAME] transition capture complete' not in binbun_log or 'SCRIPT ERROR' in binbun_log:
-              raise SystemExit('Binbun visual capture failed: ' + binbun_log[-3000:])
-          bs = Image.new('RGB', (960, 180), '#090f1c')
-          for index, frame in enumerate([98, 110, 114, 118, 122, 130]):
-              im = Image.open('/tmp/binbun-shot/transition_%03d.png' % frame).convert('RGB')
-              w, h = im.size
-              im = im.crop((w//2-250, h//2-210, w//2+250, h//2+290)).resize((160, 160))
-              bs.paste(im, (index * 160, 20))
-          b = io.BytesIO()
-          bs.save(b, 'JPEG', quality=38, optimize=True)
-          data = base64.b64encode(b.getvalue()).decode()
-          for i in range(0, len(data), 3500):
-              print('::warning::BINBUN_%03d:' % (i // 3500) + data[i:i + 3500])
-          # Each cell is a crop around the avatar, with original world camera unchanged.
-          frames = [90,110,114,122,130,138, 10,13,16,20,25,30]
-          labels = ['cast', '+0.33s', '+0.40s', '+0.53s', '+0.67s', '+0.80s',
-                    'fall', 'hit', '+0.05s', '+0.12s', '+0.20s', '+0.28s']
-          sheet = Image.new('RGB', (960, 360), '#090f1c')
-          draw = ImageDraw.Draw(sheet)
-          for index, (frame, label) in enumerate(zip(frames, labels)):
-              prefix = 'transition' if index < 6 else 'impact'
-              im = Image.open('/tmp/world-shot/%s_%03d.png' % (prefix, frame)).convert('RGB')
-              w, h = im.size
-              # Show a 500 x 500 region containing the character and some ground.
-              im = im.crop((w//2-250, h//2-210, w//2+250, h//2+290)).resize((160, 160))
-              x, y = (index % 6) * 160, (index // 6) * 180
-              sheet.paste(im, (x, y + 20))
-              draw.text((x + 5, y + 4), label, fill='white')
-          for quality in (48, 38, 28, 18):
-              b = io.BytesIO()
-              sheet.save(b, 'JPEG', quality=quality, optimize=True)
-              encoded = base64.b64encode(b.getvalue()).decode()
-              if len(encoded) <= 35000:
-                  break
-          if len(encoded) > 35000:
-              raise SystemExit('contact sheet too large: %d bytes' % len(encoded))
-          for i in range(0, len(encoded), 3500):
-              print('::warning::SHOT_%03d:' % (i // 3500) + encoded[i:i + 3500])
-          PY
+                  print('::warning::%s_%03d:' % (label, i // 3500) + data[i:i+3500])
+          PYCODE
