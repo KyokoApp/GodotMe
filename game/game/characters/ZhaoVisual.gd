@@ -6,7 +6,7 @@ const MODEL := "res://game/characters/zhao/Zhao.fbx"
 const TEXTURES := "res://game/characters/zhao/Textures/"
 const TARGET_MAP := preload("res://game/characters/ZhaoBoneMap.gd")
 const SOURCE_MAP := preload("res://game/characters/BowBoneMap.gd")
-const DIFFUSE := ["XiaoZhao_Body_Map1_D.png", "XiaoZhao_Body_Map2_D.png", "XiaoZhao_Face_D.png", "XiaoZhao_Weapon_D.png"]
+const DIFFUSE := ["XiaoZhao_Body_Map1_D.png", "XiaoZhao_Body_Map2_D.png", "XiaoZhao_Face_D.png", "XiaoZhao_Weapon_D.png", "XiaoZhao_WeaponFX_A.png"]
 const SECONDARY := ["Ctr_B_HairA_01", "Ctr_B_HairB_01", "Ctr_F_Skirt_01", "Ctr_B_Skirt_02"]
 var skeleton: Skeleton3D
 var weapon: Node3D

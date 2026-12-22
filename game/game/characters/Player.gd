@@ -34,6 +34,8 @@ var _mouse_looking := false
 var _yaw := 0.0
 var _pitch := -0.20
 var _pivot: Node3D
+var _spring: SpringArm3D
+var _camera_distance := 4.8
 var _visual: Node3D
 var _animation: AnimationPlayer
 var _active_animation := ""
@@ -86,6 +88,7 @@ var _evade_direction := Vector3.ZERO
 var _evade_cooldown := 0.0
 var _combo_queued := false
 var _sword_trail: CPUParticles3D
+var _weapon_fx_texture: Texture2D
 var _skill_impact_done := false
 
 func _ready() -> void:
@@ -133,18 +136,18 @@ func _ready() -> void:
 	_pivot.name = "CameraRig"
 	_pivot.position.y = 1.35
 	add_child(_pivot)
-	var spring := SpringArm3D.new()
-	spring.name = "SpringArm"
-	spring.spring_length = 5.0
-	spring.margin = 0.15
-	_pivot.add_child(spring)
+	_spring = SpringArm3D.new()
+	_spring.name = "SpringArm"
+	_spring.spring_length = _camera_distance
+	_spring.margin = 0.15
+	_pivot.add_child(_spring)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
 	camera.fov = 60.0
 	camera.near = 0.1
 	camera.far = 180.0
 	camera.current = true
-	spring.add_child(camera)
+	_spring.add_child(camera)
 	_update_camera()
 	_held_spear = SPEAR_VISUAL.create()
 	_held_spear.name = "HeldSpear"
@@ -357,7 +360,17 @@ func _ice_material() -> StandardMaterial3D:
 	material.albedo_color = Color(0.5, 0.9, 1.0, 0.65)
 	material.emission_enabled = true
 	material.emission = Color(0.25, 0.7, 1.0)
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.albedo_texture = _get_weapon_fx_texture()
 	return material
+
+func _get_weapon_fx_texture() -> Texture2D:
+	if _weapon_fx_texture == null:
+		var image := Image.new()
+		var path := "res://game/characters/zhao/Textures/XiaoZhao_WeaponFX_A.png"
+		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
+			_weapon_fx_texture = ImageTexture.create_from_image(image)
+	return _weapon_fx_texture
 
 func _update_sword_trail() -> void:
 	if _sword_trail == null:
@@ -376,7 +389,9 @@ func _update_sword_trail() -> void:
 		var sphere := SphereMesh.new()
 		sphere.radius = 0.5
 		sphere.height = 1.0
-		sphere.material = _ice_material()
+		var trail_material := _ice_material()
+		trail_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sphere.material = trail_material
 		_sword_trail.mesh = sphere
 		get_parent().add_child(_sword_trail)
 	_sword_trail.global_position = _zhao.sword_tip_position()
@@ -534,6 +549,7 @@ func _physics_process(delta: float) -> void:
 				_zhao.play_original("Idle_Loop", false)
 		return
 	_damage_invulnerability = maxf(0.0, _damage_invulnerability - delta)
+	_update_combat_camera(delta)
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
@@ -892,6 +908,18 @@ func _spawn_release_sparks(origin: Vector3) -> void:
 	var cleanup := burst.create_tween()
 	cleanup.tween_interval(0.40)
 	cleanup.tween_callback(burst.queue_free)
+
+func _update_combat_camera(delta: float) -> void:
+	if _spring == null:
+		return
+	var combat := _sword_time > 0.0 or _shot_timer > 0.0 or _evade_timer > 0.0
+	if not combat:
+		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+			if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and enemy is Node3D and global_position.distance_to((enemy as Node3D).global_position) < 8.0:
+				combat = true
+				break
+	var target_distance := 5.0 if combat else 3.25
+	_spring.spring_length = lerpf(_spring.spring_length, target_distance, 1.0 - exp(-delta * 3.2))
 
 func _orbit(delta: Vector2) -> void:
 	_yaw -= delta.x * 0.004

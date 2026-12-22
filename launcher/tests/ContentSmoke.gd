@@ -381,6 +381,13 @@ func _run() -> void:
 	for yaw in [0.0, PI * 0.5, PI, -PI * 0.5]:
 		player._visual.rotation.y = yaw
 		var expected := Vector3(sin(yaw), 0.0, cos(yaw))
+		var action_wait := 0
+		while player._zhao._native_action and action_wait < 240:
+			await physics_frame
+			action_wait += 1
+		if player._zhao._native_action:
+			_fail("Previous skill animation did not complete before the next cast")
+			return
 		player.request_shot()
 		for i in range(27):
 			await physics_frame
