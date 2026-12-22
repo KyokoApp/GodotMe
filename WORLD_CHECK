@@ -185,3 +185,5 @@
 # Ornate spear held through the wind-up and thrown long-range.
 
 # Facing-relative spear and hold-to-charge input.
+
+# Verify keyboard, mouse and focus-loss charge handling.

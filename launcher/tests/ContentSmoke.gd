@@ -193,7 +193,55 @@ func _run() -> void:
 		_fail("Spear sweep did not hit distant target exactly once")
 		return
 	target.queue_free()
-	print("CONTENT_SMOKE_OK character=true skins=true spear=true skills=true moving=true range=true collision=true touch=true facing=true")
+	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
+		shot.queue_free()
+	for i in range(60):
+		await physics_frame
+	# F key and mouse both use press/hold/release, including mouse-up outside.
+	var key := InputEventKey.new()
+	key.keycode = KEY_F
+	key.pressed = true
+	root.push_input(key, true)
+	for i in range(15):
+		await physics_frame
+	if not player._charging:
+		_fail("F key did not begin charge")
+		return
+	key.pressed = false
+	root.push_input(key, true)
+	if player._charging or player._throw_power <= 0.0:
+		_fail("F key release did not launch")
+		return
+	for i in range(95):
+		await physics_frame
+	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
+		shot.queue_free()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = player.attack_button_center(viewport_size)
+	click.pressed = true
+	root.push_input(click, true)
+	for i in range(8):
+		await physics_frame
+	if not player._mouse_charging or not player._charging:
+		_fail("Mouse press did not begin charge")
+		return
+	click.position = Vector2(5, 5)
+	click.pressed = false
+	root.push_input(click, true)
+	if player._mouse_charging or player._charging:
+		_fail("Mouse release outside left charge stuck")
+		return
+	for i in range(95):
+		await physics_frame
+	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
+		shot.queue_free()
+	player.begin_spear_charge()
+	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	if player._charging or player._shot_timer != 0.0:
+		_fail("Focus loss did not cancel the held throw")
+		return
+	print("CONTENT_SMOKE_OK character=true skins=true spear=true skills=true moving=true range=true collision=true touch=true facing=true keyboard=true mouse=true focus=true")
 	game.queue_free()
 	await process_frame
 	quit(0)
