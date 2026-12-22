@@ -39,6 +39,8 @@ func _ready() -> void:
 	_report_healthy_boot()
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
+	if "--capture-arena-boss" in OS.get_cmdline_user_args():
+		get_tree().root.set_meta("arena_test_mode", true)
 	_build_world()
 	_build_hud()
 	_fade_in()
@@ -112,7 +114,7 @@ func _build_hud() -> void:
 
 	# --- one-time control hint near the bottom centre
 	_hint = Label.new()
-	_hint.text = "Gerak untuk menghindar · serang otomatis mengarah ke musuh"
+	_hint.text = "Jelajahi jalur · dekat api unggun, tekan Nyalakan"
 	_hint.add_theme_font_override("font", _font_body)
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", CREAM)

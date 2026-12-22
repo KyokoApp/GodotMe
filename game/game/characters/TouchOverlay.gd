@@ -4,6 +4,8 @@ extends Control
 var player
 var _icons := {}
 var _retry: Button
+var _interact: Button
+var _portrait: Texture2D
 const ICON_DIR := "res://game/characters/ui/"
 const INK := Color(0.94, 0.97, 0.98, 0.96)
 
@@ -18,6 +20,16 @@ func _ready() -> void:
 	_retry.visible = false
 	_retry.pressed.connect(_restart)
 	add_child(_retry)
+	_interact = Button.new()
+	_interact.name = "InteractButton"
+	_interact.custom_minimum_size = Vector2(170, 48)
+	_interact.visible = false
+	_interact.pressed.connect(_interact_with_fire)
+	add_child(_interact)
+	var image := Image.new()
+	if image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://game/characters/lpc/walk.png")) == OK:
+		var portrait := image.get_region(Rect2i(16, 128 + 8, 32, 40))
+		_portrait = ImageTexture.create_from_image(portrait)
 	for icon in ["swords", "arrow-up", "sparkles", "flame"]:
 		var image := Image.new()
 		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(ICON_DIR + icon + ".png")) == OK:
@@ -28,7 +40,18 @@ func _process(_delta: float) -> void:
 		var arena: Node = player.get_parent().get_node_or_null("ArenaDirector")
 		_retry.visible = arena != null and arena.get("state") in ["victory", "defeat"]
 		_retry.position = size * Vector2(0.5, 0.61) - Vector2(75, 23)
+		var exploration: Node = player.get_parent().get_node_or_null("Exploration")
+		_interact.visible = exploration != null and bool(exploration.call("can_interact"))
+		_interact.position = Vector2(size.x * 0.5 - 85, size.y * 0.70)
+		if exploration != null:
+			_interact.text = "ISTIRAHAT" if exploration.get("lit") else "NYALAKAN"
 	queue_redraw()
+
+func _interact_with_fire() -> void:
+	if is_instance_valid(player):
+		var exploration: Node = player.get_parent().get_node_or_null("Exploration")
+		if exploration != null:
+			exploration.call("interact")
 
 func _restart() -> void:
 	if not is_instance_valid(player):
@@ -53,13 +76,18 @@ func _draw() -> void:
 	var arena: Node = player.get_parent().get_node_or_null("ArenaDirector")
 	var font := ThemeDB.fallback_font
 	var label := maxi(11, int(15 * scale))
-	var bar_origin := Vector2(22, 22) * scale
+	if _portrait != null:
+		draw_texture_rect(_portrait, Rect2(Vector2(16, 12) * scale, Vector2(46, 58) * scale), false)
+	var bar_origin := Vector2(70, 22) * scale
 	var bar_width := 170.0 * scale
 	for data in [[float(player.hp) / player.max_hp, Color(0.72, 0.18, 0.18), "HP"], [float(player.stamina) / player.max_stamina, Color(0.27, 0.68, 0.49), "ST"]]:
 		draw_rect(Rect2(bar_origin, Vector2(bar_width, 12 * scale)), Color(0.02, 0.02, 0.03, 0.8))
 		draw_rect(Rect2(bar_origin + Vector2.ONE * 2 * scale, Vector2((bar_width - 4 * scale) * clampf(data[0], 0.0, 1.0), 8 * scale)), data[1])
 		draw_string(font, bar_origin + Vector2(bar_width + 6 * scale, 10 * scale), data[2], HORIZONTAL_ALIGNMENT_LEFT, -1, label, INK)
 		bar_origin.y += 18 * scale
+	var exploration: Node = player.get_parent().get_node_or_null("Exploration")
+	if exploration != null and float(exploration.get("message_time")) > 0.0:
+		draw_string(font, Vector2(size.x * 0.5 - 200 * scale, 36 * scale), str(exploration.get("message")), HORIZONTAL_ALIGNMENT_CENTER, 400 * scale, label, INK)
 	if arena != null:
 		var state: String = arena.get("state")
 		var boss: Node3D = arena.get("boss")

@@ -15,6 +15,7 @@ var dead := false
 var marker: MeshInstance3D
 var body_mesh: MeshInstance3D
 var bob := 0.0
+var home := Vector3.ZERO
 
 func configure(player: CharacterBody3D, boss: bool) -> void:
 	target = player
@@ -86,6 +87,11 @@ func _physics_process(delta: float) -> void:
 	if distance > 0.01:
 		rotation.y = lerp_angle(rotation.y, atan2(-toward.x, -toward.z), minf(1.0, delta * 6.0))
 	if state == "approach":
+		# Enemies guard their local section instead of swarming across the map.
+		if distance > 6.0:
+			if global_position.distance_to(home) > 0.15:
+				global_position += (home - global_position).normalized() * speed * delta
+			return
 		if distance <= attack_radius * 0.78:
 			state = "warning"
 			timer = 1.15 if is_boss else 0.9

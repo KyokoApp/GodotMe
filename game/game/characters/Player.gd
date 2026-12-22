@@ -28,6 +28,7 @@ var _yaw := 0.0
 var _pitch := -0.92
 var _pivot: Node3D
 var _visual: Node3D
+var _lpc: Sprite3D
 var hp := 100.0
 var max_hp := 100.0
 var stamina := 100.0
@@ -63,6 +64,9 @@ func _ready() -> void:
 	_visual.name = "CharacterVisual"
 	_visual.rotation.y = PI
 	add_child(_visual)
+	_lpc = Sprite3D.new()
+	_lpc.set_script(load("res://game/characters/LPCVisual.gd"))
+	add_child(_lpc)
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraRig"
@@ -86,6 +90,7 @@ func _ready() -> void:
 	_pet.name = "CubePet"
 	_pet.set_script(load("res://game/characters/CubePet.gd"))
 	add_child(_pet)
+	_pet.position = Vector3(0.9, 0.15, 0.35)
 	_pet.call("configure", self)
 	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -6.0)
 	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
@@ -152,6 +157,8 @@ func receive_arena_damage(amount: float) -> void:
 	if hp <= 0.0 or _invulnerable > 0.0:
 		return
 	hp = maxf(0.0, hp - amount)
+	if is_instance_valid(_lpc):
+		_lpc.call("play_hurt")
 	_invulnerable = 0.8
 	if hp <= 0.0:
 		set_move_input(Vector2.ZERO)
@@ -262,10 +269,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_SPEED
 	_jump_requested = false
 	move_and_slide()
-	# The playable area is circular even though the visual horizon continues.
-	var horizontal := Vector2(position.x, position.z).limit_length(world_radius)
-	position.x = horizontal.x
-	position.z = horizontal.y
+	# Semi-open zone boundary (not an arena circle).
+	position.x = clampf(position.x, -18.0, 18.0)
+	position.z = clampf(position.z, -30.0, 12.0)
+	_lpc.call("update_visual", direction, direction.length_squared() > 0.01, _shot_timer, delta)
 	# While moving, face the actual travel direction rather than the aim ray.
 	# This keeps a forward walk/run cycle aligned with the feet.
 	var facing_direction := direction
@@ -328,7 +335,11 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
-			if key.keycode == KEY_R:
+			if key.keycode == KEY_E:
+				var exploration := get_parent().get_node_or_null("Exploration")
+				if exploration != null:
+					exploration.call("interact")
+			elif key.keycode == KEY_R:
 				var arena := get_parent().get_node_or_null("ArenaDirector")
 				if arena != null and arena.get("state") in ["victory", "defeat"]:
 					arena.call("start_run")

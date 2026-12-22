@@ -219,7 +219,7 @@ func _run() -> void:
 		await physics_frame
 	for i in range(15):
 		await physics_frame
-	if player.global_position.distance_to(start) < 0.2 or Vector2(wind.global_position.x - player.global_position.x, wind.global_position.z - player.global_position.z).length() > 0.05:
+	if player.global_position.distance_to(start) < 0.2 or absf(Vector2(wind.global_position.x - player.global_position.x, wind.global_position.z - player.global_position.z).length() - Vector2(0.9, 0.35).length()) > 0.05:
 		_fail("Cube or wind did not follow movement")
 		return
 	player.set_move_input(Vector2.ZERO)
@@ -318,7 +318,65 @@ func _run() -> void:
 	if arena.state != "waiting" or player.hp != player.max_hp:
 		_fail("Defeat retry failed")
 		return
-	print("CONTENT_SMOKE_OK cube=true wind=true skills=true waves=true boss=true retry=true")
+	game.queue_free()
+	await process_frame
+	root.remove_meta("arena_test_mode")
+	game = scene.instantiate()
+	root.add_child(game)
+	for i in range(20):
+		await physics_frame
+	player = root.find_child("Player", true, false)
+	var exploration = player.get_parent().get_node_or_null("Exploration")
+	var lpc = player.get_node_or_null("LPCVisual")
+	if exploration == null or lpc == null or lpc.textures.size() != 4 or get_nodes_in_group("arena_enemies").size() != 4:
+		_fail("Exploration zone, LPC sheets, or scattered enemies missing")
+		return
+	for direction in [Vector3.FORWARD, Vector3.LEFT, Vector3.BACK, Vector3.RIGHT]:
+		lpc.update_visual(direction, true, 0.0, 0.1)
+		var expected: int = [Vector3.FORWARD, Vector3.LEFT, Vector3.BACK, Vector3.RIGHT].find(direction)
+		if lpc.facing != expected:
+			_fail("LPC facing direction is incorrect")
+			return
+	lpc.update_visual(Vector3.ZERO, false, 0.8, 0.1)
+	if lpc.animation != "slash":
+		_fail("Slash animation missing")
+		return
+	lpc.update_visual(Vector3.ZERO, false, 0.4, 0.1)
+	if lpc.animation != "spellcast":
+		_fail("Spellcast animation missing")
+		return
+	player._invulnerable = 0.0
+	player.receive_arena_damage(20.0)
+	lpc.update_visual(Vector3.ZERO, false, 0.0, 0.01)
+	if lpc.animation != "hurt":
+		_fail("Hurt animation missing")
+		return
+	player.global_position = exploration.FIRE + Vector3(1.2, 0.05, 0)
+	await process_frame
+	await process_frame
+	var interact := root.find_child("InteractButton", true, false) as Button
+	if interact == null or not interact.visible:
+		_fail("Bonfire interaction button missing")
+		return
+	var fire_click := InputEventMouseButton.new()
+	fire_click.button_index = MOUSE_BUTTON_LEFT
+	fire_click.position = interact.global_position + interact.size * 0.5
+	fire_click.pressed = true
+	root.push_input(fire_click, true)
+	fire_click.pressed = false
+	root.push_input(fire_click, true)
+	await process_frame
+	if not exploration.lit or player.hp != player.max_hp:
+		_fail("Bonfire did not light and heal")
+		return
+	player._invulnerable = 0.0
+	player.receive_arena_damage(999.0)
+	for i in range(80):
+		await physics_frame
+	if player.hp != player.max_hp or player.global_position.distance_to(exploration.respawn) > 0.6:
+		_fail("Bonfire respawn failed")
+		return
+	print("CONTENT_SMOKE_OK companion=true skills=true lpc=true exploration=true bonfire=true respawn=true")
 	game.queue_free()
 	await process_frame
 	quit(0)

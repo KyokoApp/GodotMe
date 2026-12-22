@@ -28,8 +28,17 @@ var player: CharacterBody3D
 func _ready() -> void:
 	_build_environment()
 	_build_terrain()
-	_build_ruins()
+	_build_exploration()
 	_build_player()
+	if not get_tree().root.has_meta("arena_test_mode"):
+		var exploration := Node3D.new()
+		exploration.name = "Exploration"
+		exploration.set_script(load("res://game/world/Exploration.gd"))
+		add_child(exploration)
+		exploration.call("configure", player)
+		return
+	# Legacy isolated arena fixture, used only by existing combat regression tests.
+	_build_ruins()
 	var arena := Node3D.new()
 	arena.name = "ArenaDirector"
 	arena.set_script(load("res://game/world/ArenaDirector.gd"))
@@ -90,15 +99,16 @@ func _build_environment() -> void:
 func _build_terrain() -> void:
 	# The visible plane extends beyond the playable collision. Its edge is past
 	# the camera's far clip even from the map boundary, fading into the fog.
-	var visual_size := Vector2(28.0, 28.0)
+	var visual_size := Vector2(44.0, 50.0)
 	var stone := WorldArtwork.tex(TEX_DIR + "stone_anime.png")
-	var stone_mat := WorldArtwork.ground_material(stone, 7, 7, Color(0.63, 0.61, 0.59))
+	var stone_mat := WorldArtwork.ground_material(stone, 11, 12, Color(0.52, 0.57, 0.49))
 	stone_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var meadow := MeshInstance3D.new()
 	meadow.name = "LowerMeadow"
 	var plane := PlaneMesh.new()
 	plane.size = visual_size
 	meadow.mesh = plane
+	meadow.position.z = -9.0
 	meadow.material_override = stone_mat
 	add_child(meadow)
 
@@ -244,6 +254,95 @@ func _add_multimesh(parent: Node3D, kind: String, variant: int, transforms: Arra
 
 # Repeated stone slabs, moss and four unshadowed torches keep draw and light
 # counts bounded for mobile. The play boundary remains clear of obstacles.
+func _build_exploration() -> void:
+	var root := Node3D.new()
+	root.name = "ExplorationScenery"
+	add_child(root)
+	var rock := StandardMaterial3D.new()
+	rock.albedo_color = Color(0.29, 0.30, 0.28)
+	rock.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	var path := StandardMaterial3D.new()
+	path.albedo_color = Color(0.48, 0.46, 0.40)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.35, 0.22, 0.14)
+	var leaves := StandardMaterial3D.new()
+	leaves.albedo_color = Color(0.20, 0.30, 0.22)
+	leaves.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	# A central route with two short branching ruin paths.
+	for spec in [[Vector3(0, 0.025, -9), Vector3(3.2, 0.05, 37)], [Vector3(-5, 0.03, -13), Vector3(10, 0.06, 2.1)], [Vector3(5, 0.03, -2), Vector3(10, 0.06, 2.1)]]:
+		_box(root, "StonePath", spec[0], spec[1], path)
+	for i in range(20):
+		var z := 10.0 - i * 2.0
+		for side in [-1.0, 1.0]:
+			if i % 4 != 1:
+				_box(root, "BrokenWall", Vector3(side * (10.0 + float(i % 3)), 0.65, z), Vector3(1.2, 1.3 + float(i % 3) * 0.3, 1.8), rock)
+			if i % 3 == 0:
+				var tree := Node3D.new()
+				tree.position = Vector3(side * (6.5 + float(i % 4)), 0, z)
+				root.add_child(tree)
+				_box(tree, "Trunk", Vector3(0, 1, 0), Vector3(0.32, 2, 0.32), wood)
+				var crown := MeshInstance3D.new()
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.0
+				cone.bottom_radius = 1.15
+				cone.height = 2.5
+				cone.radial_segments = 6
+				crown.mesh = cone
+				crown.material_override = leaves
+				crown.position.y = 2.4
+				tree.add_child(crown)
+	# A plank bridge over a shallow dark ravine, followed by a closed distant gate.
+	_box(root, "Ravine", Vector3(0, 0.06, -19), Vector3(10, 0.08, 3), rock)
+	for i in range(8):
+		_box(root, "BridgePlank", Vector3(0, 0.16, -20.4 + i * 0.4), Vector3(3.1, 0.18, 0.34), wood)
+	for x in [-2.0, 2.0]:
+		_box(root, "GatePillar", Vector3(x, 1.5, -28), Vector3(0.8, 3.0, 0.8), rock)
+	_box(root, "GateLintel", Vector3(0, 3.0, -28), Vector3(4.8, 0.7, 0.8), rock)
+	_box(root, "SealedGate", Vector3(0, 1.3, -28), Vector3(3.2, 2.6, 0.3), wood)
+	var bonfire := Node3D.new()
+	bonfire.name = "Bonfire"
+	bonfire.position = Vector3(0, 0, -6)
+	root.add_child(bonfire)
+	for i in range(3):
+		var log := _box(bonfire, "Log", Vector3(0, 0.15, 0), Vector3(1.1, 0.22, 0.2), wood)
+		log.rotation.y = i * PI / 3.0
+	var flame := MeshInstance3D.new()
+	flame.name = "Flame"
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.2
+	mesh.height = 0.7
+	mesh.radial_segments = 7
+	mesh.rings = 4
+	flame.mesh = mesh
+	var fire := StandardMaterial3D.new()
+	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fire.albedo_color = Color(1.0, 0.46, 0.12)
+	fire.emission_enabled = true
+	fire.emission = fire.albedo_color
+	flame.material_override = fire
+	flame.position.y = 0.55
+	flame.visible = false
+	bonfire.add_child(flame)
+	for z in [6.0, -6.0, -17.0, -26.0]:
+		var light := OmniLight3D.new()
+		light.position = Vector3(3, 2, z)
+		light.light_color = Color(1, 0.62, 0.30)
+		light.light_energy = 1.2
+		light.omni_range = 7
+		root.add_child(light)
+		_box(root, "Torch", Vector3(3, 1, z), Vector3(0.2, 2, 0.2), wood)
+
+func _box(root: Node3D, label: String, pos: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	node.mesh = mesh
+	node.material_override = material
+	node.position = pos
+	root.add_child(node)
+	return node
+
 func _build_ruins() -> void:
 	var root := Node3D.new()
 	root.name = "RuinedArena"
@@ -348,5 +447,5 @@ func _build_player() -> void:
 	player = PlayerController.new()
 	player.name = "Player"
 	player.world_radius = WORLD_RADIUS
-	player.position = Vector3(0.0, 0.05, 0.0)
+	player.position = Vector3(0.0, 0.05, 0.0) if get_tree().root.has_meta("arena_test_mode") else Vector3(0.0, 0.05, 8.0)
 	add_child(player)
