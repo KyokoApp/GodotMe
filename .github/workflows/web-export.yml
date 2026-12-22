@@ -63,7 +63,7 @@ jobs:
           if gh release view web-v0.5.49 >/dev/null 2>&1; then
             echo 'Web release already exists; leaving it unchanged'
           else
-            gh release create web-v0.5.49 /tmp/zhao-web-v0.5.49.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.49" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android is unchanged." --prerelease --latest=false
+            gh release create web-v0.5.49 /tmp/zhao-web-v0.5.49.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.49" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android content is published separately as demo-v0.5.49." --prerelease --latest=false
           fi
       - uses: actions/upload-artifact@v4
         with:
