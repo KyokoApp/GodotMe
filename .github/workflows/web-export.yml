@@ -55,6 +55,18 @@ jobs:
           mkdir -p /tmp/web-output
           godot --headless --path /tmp/webgame --export-release Web /tmp/web-output/index.html
           cd /tmp/web-output && zip -q -r /tmp/zhao-web-v0.5.49.zip .
+      - name: Stage verified ZIP for Drive transfer
+        run: |
+          set -euo pipefail
+          mkdir -p .web-delivery
+          cp /tmp/zhao-web-v0.5.49.zip .web-delivery/zhao-web-v0.5.49.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .web-delivery/zhao-web-v0.5.49.zip
+          if ! git diff --cached --quiet; then
+            git commit -m 'Stage verified 0.5.49 web ZIP for Drive transfer'
+            git push origin HEAD:arena/c0e176b1-godotme
+          fi
       - name: Publish standalone downloadable build, without changing latest Android release
         env:
           GH_TOKEN: ${{ github.token }}
