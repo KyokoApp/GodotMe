@@ -31,6 +31,16 @@ var _native_action := false
 var _locomotion_state := "idle"
 var _original_root_tracks: Dictionary = {}
 const NATIVE_CLIPS := "res://game/characters/zhao/animations/"
+const ATTACK_ENDS := {
+	"Attack_Normal_01": "Attack_Normal_01_End",
+	"Attack_Normal_02": "Attack_Normal_02_End",
+	"Attack_Normal_03": "Attack_Normal_03_End",
+	"Attack_Normal_04": "Attack_Normal_04_End",
+	"Attack_Normal_05": "Attack_Normal_05_End",
+	"Attack_Special_01": "Attack_Special_01_End",
+	"Attack_ExSpecial_01": "Attack_ExSpecial_01_End",
+	"Attack_Rush": "Attack_Rush_End",
+}
 
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
@@ -150,7 +160,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	set_sword_visible(true)
 	return true
 
-func play_original(clip: String, action: bool = true) -> float:
+func play_original(clip: String, action: bool = true, blend_time: float = -1.0) -> float:
 	if native_animator == null:
 		return 0.0
 	if not _native_library.has_animation(clip):
@@ -174,7 +184,10 @@ func play_original(clip: String, action: bool = true) -> float:
 				animation.track_set_key_value(track, key, point)
 		_native_library.add_animation(clip, animation)
 	_native_action = action
-	native_animator.play(clip, 0.0 if action else 0.08)
+	# A short manual crossfade keeps authored hands, sword and feet continuous
+	# across action starts, recovery clips, locomotion and the return to idle.
+	var blend := blend_time if blend_time >= 0.0 else 0.12
+	native_animator.play(clip, blend)
 	return _native_library.get_animation(clip).length
 
 # Advance exactly once per physics tick; attack horizontal displacement comes
@@ -200,12 +213,17 @@ func advance_original(delta: float, freeze: bool = false) -> Vector3:
 	return root_delta
 
 func _on_original_finished(clip: StringName) -> void:
-	if clip == "Run_Start":
+	var name := str(clip)
+	if ATTACK_ENDS.has(name):
+		# Keep action lock/root motion through the authored sheathe/recovery pose;
+		# only hand control back after that exit clip reaches its end.
+		play_original(ATTACK_ENDS[name], true, 0.14)
+	elif name == "Run_Start":
 		_locomotion_state = "run"
-		play_original("Run_Loop", false)
-	elif clip == "Run_End":
+		play_original("Run_Loop", false, 0.12)
+	elif name == "Run_End" or name.ends_with("_End"):
 		_locomotion_state = "idle"
-		play_original("Idle_Loop", false)
+		play_original("Idle_Loop", false, 0.14)
 	else:
 		_native_action = false
 		_locomotion_state = "action_end"

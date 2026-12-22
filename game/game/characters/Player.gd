@@ -392,7 +392,8 @@ func _update_sword_trail() -> void:
 		_sword_trail.mesh = sphere
 		get_parent().add_child(_sword_trail)
 	_sword_trail.global_position = _zhao.sword_tip_position()
-	_sword_trail.emitting = _zhao._native_action and str(_zhao.native_animator.current_animation).begins_with("Attack_")
+	var trail_clip := str(_zhao.native_animator.current_animation)
+	_sword_trail.emitting = _zhao._native_action and trail_clip.begins_with("Attack_") and not trail_clip.ends_with("_End")
 
 func _spawn_ice_impact(heavy: bool = false) -> void:
 	var effect := CPUParticles3D.new()
@@ -529,7 +530,8 @@ func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
-	_combo_expiry = maxf(0.0, _combo_expiry - delta)
+	if not _combo_queued:
+		_combo_expiry = maxf(0.0, _combo_expiry - delta)
 	_evade_cooldown = maxf(0.0, _evade_cooldown - delta)
 	if _death_timer > 0.0:
 		if is_instance_valid(_zhao):
@@ -549,6 +551,10 @@ func _physics_process(delta: float) -> void:
 	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	var input := requested_input
 	var hitstop_active := _sword_hitstop > 0.0
+	if playing_action and _evade_timer <= 0.0:
+		# All attack starts and exit clips are input-locked; only sampled animation
+		# displacement moves Zhao, and evade remains the explicit cancel route.
+		input = Vector2.ZERO
 	if hitstop_active:
 		_sword_hitstop = maxf(0.0, _sword_hitstop - delta)
 	if _sword_time > 0.0:
@@ -561,7 +567,9 @@ func _physics_process(delta: float) -> void:
 				on_fireball_ground_hit(global_position)
 				_sword_hitstop = SWORD_HITSTOP
 		_sword_time = maxf(0.0, _sword_duration - _sword_elapsed)
-	var playing_attack: bool = is_instance_valid(_zhao) and _zhao._native_action and str(_zhao.native_animator.current_animation).begins_with("Attack_")
+	var action_clip := str(_zhao.native_animator.current_animation) if is_instance_valid(_zhao) else ""
+	var playing_attack: bool = is_instance_valid(_zhao) and _zhao._native_action and action_clip.begins_with("Attack_") and not action_clip.ends_with("_End")
+	var playing_action: bool = is_instance_valid(_zhao) and _zhao._native_action and action_clip.begins_with("Attack_") and _evade_timer <= 0.0
 	if playing_attack and str(_zhao.native_animator.current_animation) == "Attack_ExSpecial_01" and not _skill_impact_done:
 		var skill_animation: Animation = _zhao.native_animator.get_animation("Attack_ExSpecial_01")
 		if _zhao.native_animator.current_animation_position >= skill_animation.length * 0.55:
@@ -586,9 +594,9 @@ func _physics_process(delta: float) -> void:
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var target_velocity := direction * SPEED
-	if playing_attack:
+	if playing_action:
 		# Root displacement is sampled from the original clip; walking velocity
-		# does not contribute while any attack or skill is playing.
+		# does not contribute while any attack or recovery clip is playing.
 		horizontal_velocity = root_delta / delta if delta > 0.0 else Vector3.ZERO
 	elif _evade_timer > 0.0:
 		_evade_timer = maxf(0.0, _evade_timer - delta)
