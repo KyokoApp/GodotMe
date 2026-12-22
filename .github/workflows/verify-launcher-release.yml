@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Download latest manifest and packages without credentials
+      - name: Download latest 0.5.49 manifest and packages without credentials
         run: |
           set -euo pipefail
           base='https://github.com/KyokoApp/GodotMe/releases/latest/download'
