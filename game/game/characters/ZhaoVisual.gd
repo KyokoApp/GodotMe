@@ -14,6 +14,7 @@ var weapon02: Node3D
 var _source: Skeleton3D
 var _source_indices: Array[int] = []
 var _target_indices: Array[int] = []
+var _profile_bones: Array[String] = []
 var _baseline: Array[Basis] = []
 var _target_rest: Array[Basis] = []
 var _secondary_indices: Array[int] = []
@@ -113,6 +114,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 			return false
 		_source_indices.append(source_index)
 		_target_indices.append(target_index)
+		_profile_bones.append(profile_bone)
 		_baseline.append(source.get_bone_global_pose(source_index).basis.orthonormalized())
 		_target_rest.append(skeleton.get_bone_global_rest(target_index).basis.orthonormalized())
 	for secondary_name in SECONDARY:
@@ -129,7 +131,20 @@ func update_pose(delta: float, speed: float, sword_active: bool = false) -> void
 		var target_index := _target_indices[i]
 		var parent := skeleton.get_bone_parent(target_index)
 		var source_pose := _source.get_bone_global_pose(_source_indices[i]).basis.orthonormalized()
-		var desired := source_pose * _baseline[i].inverse() * _target_rest[i]
+		# Mannequin rotations are too large for this short-legged rig. Blend
+		# the global motion delta towards Zhao's own rest pose, rather than
+		# scaling her bones or applying the mannequin's joint translations.
+		var weight := 1.0
+		var bone_name := _profile_bones[i]
+		if bone_name == "Head" or bone_name == "Neck":
+			weight = 0.45
+		elif not sword_active and speed > 0.3:
+			if bone_name.contains("Leg") or bone_name.ends_with("Foot") or bone_name.ends_with("Toes"):
+				weight = 0.35
+			elif bone_name in ["Root", "Hips", "Spine", "Chest", "UpperChest"]:
+				weight = 0.55
+		var motion := (source_pose * _baseline[i].inverse()).get_rotation_quaternion()
+		var desired := Basis(Quaternion.IDENTITY.slerp(motion, weight)) * _target_rest[i]
 		var parent_pose := Basis.IDENTITY if parent < 0 else skeleton.get_bone_global_pose(parent).basis.orthonormalized()
 		skeleton.set_bone_pose_rotation(target_index, (parent_pose.inverse() * desired).get_rotation_quaternion())
 	# This asset's Prop1 rests at world origin, not at the hand. Removing its
