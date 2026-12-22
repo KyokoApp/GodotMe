@@ -25,6 +25,7 @@ func _run() -> void:
 		return
 	var rig := rigs[0] as Skeleton3D
 	DirAccess.make_dir_recursive_absolute(args[1])
+	var path_map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0].path_join("paths.json")))
 	for clip_name in CLIPS:
 		var bytes := FileAccess.get_file_as_bytes(args[0].path_join(clip_name + ".json.gz"))
 		var data := bytes.decompress_dynamic(128 * 1024 * 1024, FileAccess.COMPRESSION_GZIP)
@@ -42,7 +43,8 @@ func _run() -> void:
 		var unknown := 0
 		for kind in ["rotation", "position", "scale"]:
 			var curves: Dictionary = parsed[kind]
-			for path: String in curves:
+			for key_path: String in curves:
+				var path: String = path_map.get(key_path, key_path)
 				if not path.begins_with("Bone_Root/Bip001"):
 					continue
 				var bone_name := path.get_file()
@@ -53,7 +55,7 @@ func _run() -> void:
 				var track := anim.add_track(track_type)
 				anim.track_set_path(track, NodePath(".:" + bone_name))
 				anim.track_set_interpolation_type(track, Animation.INTERPOLATION_LINEAR)
-				for key: Array in curves[path]:
+				for key: Array in curves[key_path]:
 					var t := float(key[0])
 					var value: Variant
 					if kind == "rotation":

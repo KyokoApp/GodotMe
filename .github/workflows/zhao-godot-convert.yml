@@ -27,6 +27,19 @@ jobs:
           for clip in Idle_Loop Walk_Loop Run_Start Run_Loop Run_End Attack_Normal_01 Attack_Normal_02 Attack_Normal_03 Attack_Normal_04 Attack_Normal_05 Attack_Special_01 Attack_ExSpecial_01 Evade_Front Evade_Back Hit_Shake Death; do
             git show 839fdaf:.animation-converted/$clip.json.gz > /tmp/curves/$clip.json.gz || exit 1
           done
+          python3 - <<'PY'
+          import gzip, json, pathlib, zlib
+          directory=pathlib.Path('/tmp/curves'); paths={}
+          for f in directory.glob('*.json.gz'):
+              with gzip.open(f,'rt') as src: data=json.load(src)
+              for name in data['rotation']:
+                  if not name.startswith('path_'):
+                      key='path_'+str(zlib.crc32(name.encode()))
+                      if key in paths and paths[key] != name: raise ValueError('CRC collision '+key)
+                      paths[key]=name
+          (directory/'paths.json').write_text(json.dumps(paths))
+          print('resolved hash paths:',len(paths))
+          PY
           godot --headless --path game --import >/tmp/import-zhao.log 2>&1 && godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves "$PWD/game/game/characters/zhao/animations" > /tmp/convert.log 2>&1
           code=$?
           python3 - <<'PY'
