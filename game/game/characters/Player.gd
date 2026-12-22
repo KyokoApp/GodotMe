@@ -549,9 +549,12 @@ func _physics_process(delta: float) -> void:
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
+	var action_clip := str(_zhao.native_animator.current_animation) if is_instance_valid(_zhao) else ""
+	var playing_attack: bool = is_instance_valid(_zhao) and _zhao._native_action and action_clip.begins_with("Attack_") and not action_clip.ends_with("_End")
+	var playing_action: bool = is_instance_valid(_zhao) and _zhao._native_action and action_clip.begins_with("Attack_") and _evade_timer <= 0.0
 	var input := requested_input
 	var hitstop_active := _sword_hitstop > 0.0
-	if playing_action and _evade_timer <= 0.0:
+	if playing_action:
 		# All attack starts and exit clips are input-locked; only sampled animation
 		# displacement moves Zhao, and evade remains the explicit cancel route.
 		input = Vector2.ZERO
@@ -567,9 +570,6 @@ func _physics_process(delta: float) -> void:
 				on_fireball_ground_hit(global_position)
 				_sword_hitstop = SWORD_HITSTOP
 		_sword_time = maxf(0.0, _sword_duration - _sword_elapsed)
-	var action_clip := str(_zhao.native_animator.current_animation) if is_instance_valid(_zhao) else ""
-	var playing_attack: bool = is_instance_valid(_zhao) and _zhao._native_action and action_clip.begins_with("Attack_") and not action_clip.ends_with("_End")
-	var playing_action: bool = is_instance_valid(_zhao) and _zhao._native_action and action_clip.begins_with("Attack_") and _evade_timer <= 0.0
 	if playing_attack and str(_zhao.native_animator.current_animation) == "Attack_ExSpecial_01" and not _skill_impact_done:
 		var skill_animation: Animation = _zhao.native_animator.get_animation("Attack_ExSpecial_01")
 		if _zhao.native_animator.current_animation_position >= skill_animation.length * 0.55:
