@@ -431,14 +431,14 @@ func _update_sword_trail(delta: float) -> void:
 		_sword_trail = SWORD_TRAIL.new()
 		_sword_trail.name = "SwordIceTrail"
 		get_parent().add_child(_sword_trail)
-	var tip: Vector3 = _zhao.sword_tip_position()
-	var inner := tip.lerp(_zhao.sword_grip_position(), 0.24)
-	_sword_trail.sample(tip, inner, global_position, _zhao.action_clip().begins_with("Attack_"), delta)
+	_sword_trail.sample(_zhao.sword_tip_position(), _zhao.sword_grip_position(), global_position, _zhao.action_clip().begins_with("Attack_"), delta)
 
 # A few slim ice slivers that fly off the contact point and shrink away.
 func _spawn_ice_sparks(point: Vector3, heavy: bool = false) -> void:
 	var effect := CPUParticles3D.new()
 	effect.name = "SwordIceSparks"
+	# Stay silent until positioned, or the burst appears at the world origin.
+	effect.emitting = false
 	effect.one_shot = true
 	effect.explosiveness = 1.0
 	effect.amount = 16 if heavy else 9

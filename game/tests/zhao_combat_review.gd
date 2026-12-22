@@ -48,13 +48,17 @@ func _run() -> void:
 		_press(KEY_Q)
 		await _step(6)
 	var shown := {}
+	var due := {}
 	for i in 420:
 		var index: int = _player._combo_index
 		if _player._sword_time > 0.0:
 			var key := "%d_%d" % [index, _player._sword_strikes]
 			if _player._sword_strikes > 0 and not shown.has(key):
 				shown[key] = true
+				due[_tick + 3] = "combo_%02d_sparks%d" % [index, _player._sword_strikes]
 				await _shot("combo_%02d_strike%d" % [index, _player._sword_strikes])
+		if due.has(_tick):
+			await _shot(due[_tick])
 		await _step()
 	print("== presses separated by 0.75 s (combo window)")
 	_player.position = Vector3(4.0, 0.05, 8.0)
