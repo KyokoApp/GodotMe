@@ -1,6 +1,5 @@
 extends Node3D
-## The former companion is now the player body. Shoes are separate from the
-## spinning cube; there are deliberately no legs between the two.
+## Floating cube player, with independent soft wind wisps underneath.
 const CUBE_SIZE := 0.65
 const ATTACK_DURATION := 0.875
 var owner_player: CharacterBody3D
@@ -12,8 +11,7 @@ var _random := RandomNumberGenerator.new()
 var _axis := Vector3(0.6, 0.8, 0.1).normalized()
 var _next_axis := Vector3(0.1, 0.7, 0.7).normalized()
 var _axis_time := 0.0
-var _shoes: Array[Node3D] = []
-var _stride := 0.0
+var _wind: Node3D
 
 func configure(player: CharacterBody3D) -> void:
 	owner_player = player
@@ -31,7 +29,7 @@ func configure(player: CharacterBody3D) -> void:
 	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(model)
 	_add_ink_details()
-	_make_shoes()
+	_make_wind()
 	process_priority = 110
 	ready_model = true
 
@@ -103,33 +101,52 @@ func _add_ink_details() -> void:
 	cracks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	model.add_child(cracks)
 
-func _make_shoes() -> void:
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	var bytes := FileAccess.get_file_as_bytes("res://game/characters/shoes/sneaker.glb")
-	if doc.append_from_buffer(bytes, "", state) != OK:
-		push_error("Shoe model could not be loaded")
-		return
-	var image := Image.new()
-	if image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://game/characters/shoes/sneaker_gray.png")) != OK:
-		push_error("Shoe texture could not be loaded")
-		return
-	var texture := ImageTexture.create_from_image(image)
-	for i in range(2):
-		var shoe := doc.generate_scene(state) as Node3D
-		shoe.name = "LeftShoe" if i == 0 else "RightShoe"
-		add_child(shoe)
-		# Source toe points +X. Rotate to the avatar's +Z forward direction.
-		shoe.rotation.y = -PI / 2.0
-		shoe.scale = Vector3.ONE * 1.28
-		for mesh in shoe.find_children("*", "MeshInstance3D", true, false):
-			var original := mesh.mesh.surface_get_material(0) as StandardMaterial3D
-			if original != null:
-				var material := original.duplicate() as StandardMaterial3D
-				material.albedo_texture = texture
-				material.albedo_color = Color(0.9, 0.9, 0.92)
-				mesh.material_override = material
-		_shoes.append(shoe)
+# Three tapered strokes are animated as continuous flowing air, rather than
+# stacked rings. Their vertical plane always faces the camera at any orbit.
+func _make_wind() -> void:
+	_wind = Node3D.new()
+	_wind.name = "HoverWind"
+	add_child(_wind)
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+uniform float phase = 0.0;
+void vertex() {
+    float x = UV.x;
+    VERTEX.y += 0.035 * sin(x * 8.0 - TIME * 2.0 + phase);
+    VERTEX.x += 0.045 * sin(TIME * 1.15 + phase);
+}
+void fragment() {
+    float ends = pow(max(0.0, sin(UV.x * 3.14159265)), 1.3);
+    float edge = 1.0 - abs(UV.y * 2.0 - 1.0);
+    float pulse = 0.72 + 0.28 * sin(UV.x * 9.0 - TIME * 2.0 + phase);
+    ALBEDO = vec3(0.65, 0.82, 0.96);
+    ALPHA = ends * edge * pulse * 0.44;
+}
+"""
+	for i in range(3):
+		var ribbon := MeshInstance3D.new()
+		ribbon.name = "WindWisp%d" % i
+		ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var length := 0.96 - 0.13 * i
+		var height := 0.065
+		var y := 0.16 + i * 0.105
+		# Subdivide for gentle, genuinely curved motion in the vertex shader.
+		for segment in range(24):
+			var u0 := float(segment) / 24.0
+			var u1 := float(segment + 1) / 24.0
+			for uv in [Vector2(u0, 0), Vector2(u1, 0), Vector2(u0, 1), Vector2(u0, 1), Vector2(u1, 0), Vector2(u1, 1)]:
+				surface.set_uv(uv)
+				surface.add_vertex(Vector3((uv.x - 0.5) * length, y + (uv.y - 0.5) * height, 0.012 * i))
+		ribbon.mesh = surface.commit()
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		material.set_shader_parameter("phase", float(i) * 1.7)
+		ribbon.material_override = material
+		_wind.add_child(ribbon)
 
 func _physics_process(delta: float) -> void:
 	if not ready_model or not is_instance_valid(owner_player):
@@ -138,15 +155,12 @@ func _physics_process(delta: float) -> void:
 	var visual := owner_player.get_node_or_null("CharacterVisual") as Node3D
 	if visual != null:
 		rotation.y = visual.rotation.y
-	var speed := Vector2(owner_player.velocity.x, owner_player.velocity.z).length()
-	var stride_weight := clampf(speed / 3.0, 0.0, 1.0)
-	_stride += delta * (4.0 + speed * 1.6)
 	model.position = Vector3(0.0, 0.91 + 0.035 * sin(clock * 3.0), 0.0)
-	for i in range(_shoes.size()):
-		var phase := _stride + PI * i
-		var shoe := _shoes[i]
-		shoe.position = Vector3(-0.21 if i == 0 else 0.21, 0.02 + maxf(0.0, sin(phase)) * 0.12 * stride_weight, cos(phase) * 0.17 * stride_weight)
-		shoe.rotation.z = sin(phase) * 0.20 * stride_weight
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and is_instance_valid(_wind):
+		var toward := camera.global_position - _wind.global_position
+		if Vector2(toward.x, toward.z).length_squared() > 0.001:
+			_wind.global_rotation.y = atan2(toward.x, toward.z)
 	_axis_time -= delta
 	if _axis_time <= 0.0:
 		_next_axis = Vector3(_random.randf_range(-1, 1), _random.randf_range(-1, 1), _random.randf_range(-1, 1)).normalized()

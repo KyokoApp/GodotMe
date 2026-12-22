@@ -38,11 +38,22 @@ func _run() -> void:
 	if cube == null or not cube.ready_model or cube.get_node_or_null("CubeModel") == null:
 		_fail("Cube character missing")
 		return
-	if cube.get_node_or_null("LeftShoe") == null or cube.get_node_or_null("RightShoe") == null:
-		_fail("Both shoe models must load from mounted pack")
+	if cube.get_node_or_null("LeftShoe") != null or cube.get_node_or_null("RightShoe") != null:
+		_fail("Shoes should no longer be present")
 		return
-	if cube.get_node("LeftShoe").find_children("*", "MeshInstance3D", true, false).is_empty():
-		_fail("Shoe mesh missing")
+	var wind: Node3D = cube.get_node_or_null("HoverWind")
+	if wind == null or wind.get_child_count() != 3:
+		_fail("Continuous wind wisps missing")
+		return
+	for wisp in wind.get_children():
+		if not wisp is MeshInstance3D or wisp.mesh == null or not wisp.material_override is ShaderMaterial:
+			_fail("Invalid hover wind wisp")
+			return
+		if not wisp.material_override.shader.code.contains("TIME"):
+			_fail("Wind shader is not continuously animated")
+			return
+	if cube.get_node("CubeModel").position.y < 0.7:
+		_fail("Cube is not hovering above wind")
 		return
 	if not player.find_children("TravellerModel", "Node3D", true, false).is_empty() or not player.find_children("SelectedSkin", "Node3D", true, false).is_empty():
 		_fail("Humanoid is still present")
@@ -142,15 +153,13 @@ func _run() -> void:
 		return
 	target.queue_free()
 	var start: Vector3 = player.global_position
-	var shoe: Node3D = cube.get_node("LeftShoe")
 	player.set_move_input(Vector2(0, -1))
 	for i in range(15):
 		await physics_frame
-	var shoe_before := shoe.position
 	for i in range(15):
 		await physics_frame
-	if player.global_position.distance_to(start) < 0.2 or shoe.position.distance_to(shoe_before) < 0.01:
-		_fail("Cube or shoes did not move")
+	if player.global_position.distance_to(start) < 0.2 or wind.global_position.distance_to(player.global_position) > 0.05:
+		_fail("Cube or wind did not follow movement")
 		return
 	player.set_move_input(Vector2.ZERO)
 	for i in range(40):
@@ -162,7 +171,7 @@ func _run() -> void:
 	if player.global_position.y < before_y + 0.05:
 		_fail("Cube player did not jump")
 		return
-	print("CONTENT_SMOKE_OK cube=true shoes=true attack=true skills=true bloom=true")
+	print("CONTENT_SMOKE_OK cube=true wind=true attack=true skills=true bloom=true")
 	game.queue_free()
 	await process_frame
 	quit(0)
