@@ -27,16 +27,21 @@ jobs:
           godot --headless --path game --import > /tmp/import.log 2>&1
           godot --headless --path game --script res://tests/zhao_motion_probe.gd > /tmp/probe.log 2>&1
           mkdir -p /tmp/zhao
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 -- --capture=/tmp/zhao --capture-name=carry --capture-character > /tmp/render.log 2>&1
+          cp game/game/characters/ZhaoVisual.gd /tmp/carry.gd
+          for variant in -130 0 130; do
+            sed "s/deg_to_rad(-65.0)/deg_to_rad($variant.0)/" /tmp/carry.gd > game/game/characters/ZhaoVisual.gd
+            xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 -- --capture=/tmp/zhao --capture-name="carry$variant" --capture-character > /tmp/render.log 2>&1
+          done
+          cp /tmp/carry.gd game/game/characters/ZhaoVisual.gd
           python3 - <<'PY'
           from pathlib import Path
           import base64, io
           from PIL import Image
           t = Path('/tmp/probe.log').read_text(errors='replace')
           print('::warning::LOG ' + t[-3500:].replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
-          for variant in ['carry']:
-              im=Image.open('/tmp/zhao/'+variant+'.png').convert('RGB'); im.thumbnail((640,360))
-              b=io.BytesIO(); im.save(b,'JPEG',quality=30,optimize=True)
+          for variant in ['carry-130','carry0','carry130']:
+              im=Image.open('/tmp/zhao/'+variant+'.png').convert('RGB'); im.thumbnail((400,225))
+              b=io.BytesIO(); im.save(b,'JPEG',quality=25,optimize=True)
               data=base64.b64encode(b.getvalue()).decode()
               for i in range(0,len(data),3500): print('::warning::POSE_%s_%03d:' % (variant,i//3500)+data[i:i+3500])
           PY
