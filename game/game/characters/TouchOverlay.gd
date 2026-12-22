@@ -3,6 +3,8 @@ extends Control
 ## docs/REFERENSI_UI.md. Icons are Lucide, not artwork from either game.
 var player
 var _icons := {}
+var _fight: Button
+var _auto: Button
 const ICON_DIR := "res://game/characters/ui/"
 const INK := Color(0.94, 0.97, 0.98, 0.96)
 
@@ -10,13 +12,42 @@ func _ready() -> void:
 	name = "TouchOverlay"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fight = Button.new()
+	_fight.name = "FightButton"
+	_fight.text = "FIGHT"
+	_fight.custom_minimum_size = Vector2(150, 46)
+	_fight.visible = false
+	_fight.pressed.connect(_start_fight)
+	add_child(_fight)
+	_auto = Button.new()
+	_auto.name = "AutoAimButton"
+	_auto.custom_minimum_size = Vector2(160, 42)
+	_auto.pressed.connect(_toggle_aim)
+	add_child(_auto)
 	for icon in ["swords", "arrow-up", "sparkles", "flame"]:
 		var image := Image.new()
 		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(ICON_DIR + icon + ".png")) == OK:
 			_icons[icon] = ImageTexture.create_from_image(image)
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(player):
+		var artifact: Node = player.get_parent().get_node_or_null("HologramArtifact")
+		_fight.visible = artifact != null and bool(artifact.call("can_start")) and not player.get("wardrobe_open")
+		_fight.position = Vector2(size.x * 0.5 - 75, size.y * 0.67)
+		_auto.position = Vector2(size.x * 0.5 - 80, 18)
+		_auto.text = "AUTO AIM: ON" if player.get("auto_aim_enabled") else "AUTO AIM: OFF"
+		_auto.visible = not player.get("wardrobe_open")
 	queue_redraw()
+
+func _start_fight() -> void:
+	if is_instance_valid(player):
+		var artifact: Node = player.get_parent().get_node_or_null("HologramArtifact")
+		if artifact != null:
+			artifact.call("start_fight")
+
+func _toggle_aim() -> void:
+	if is_instance_valid(player):
+		player.call("toggle_auto_aim")
 
 func _action(center: Vector2, radius: float, icon: String, icon_size: float) -> void:
 	# Transparent charcoal disc, soft inner outline, and white icon hierarchy.
@@ -31,6 +62,10 @@ func _draw() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var scale: float = player.hud_scale(size)
+	var hp_width := 140.0 * scale
+	var hp_pos := Vector2(size.x * 0.5 - hp_width * 0.5, 68.0 * scale)
+	draw_rect(Rect2(hp_pos, Vector2(hp_width, 10 * scale)), Color(0.03, 0.03, 0.04, 0.8))
+	draw_rect(Rect2(hp_pos + Vector2.ONE * 2 * scale, Vector2((hp_width - 4 * scale) * clampf(float(player.health) / float(player.max_health), 0.0, 1.0), 6 * scale)), Color(0.85, 0.24, 0.23))
 	# Floating left joystick, matching the input's movable touch origin.
 	var center := Vector2(110, size.y - 105)
 	if player.stick_touch != -1:
@@ -62,7 +97,7 @@ func _draw() -> void:
 		draw_rect(panel, Color(0.045, 0.065, 0.09, 0.95))
 		draw_rect(panel, Color(0.83, 0.9, 0.93, 0.60), false, 1.0)
 		draw_string(label_font, panel.position + Vector2(14, 29) * scale, "PILIH SKILL", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(12, int(17 * scale)), INK)
-		var colors := [Color(1.0, 0.44, 0.08), Color(1.0, 0.74, 0.25), Color(0.65, 0.9, 1.0), Color(0.98, 0.87, 0.30), Color(0.2, 0.65, 1.0)]
+		var colors := [Color(1.0, 0.44, 0.08), Color(0.98, 0.87, 0.30)]
 		for i in range(player.skill_count()):
 			var row: Rect2 = player.skill_option_rect(size, i)
 			var active: bool = player.selected_skill == i

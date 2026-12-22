@@ -30,6 +30,11 @@ func _ready() -> void:
 	_build_terrain()
 	_build_path()
 	_build_player()
+	var artifact := Node3D.new()
+	artifact.name = "HologramArtifact"
+	artifact.set_script(load("res://game/world/HologramArtifact.gd"))
+	add_child(artifact)
+	artifact.call("configure", player)
 
 func _exit_tree() -> void:
 	for template in _templates.values():

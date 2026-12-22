@@ -39,7 +39,10 @@ func _run() -> void:
 			_fail("Cannot select skin " + skin)
 			return
 		await process_frame
-	# Every existing skill launches once, using the real hand and throw animation.
+	if player.skill_count() != 2 or player.skill_name(0) != "Api Klasik" or player.skill_name(1) != "MagicThunder":
+		_fail("Unexpected skill list")
+		return
+	# Both remaining skills launch once, using the real hand and throw animation.
 	for skill in range(player.skill_count()):
 		player.select_skill(skill)
 		player.request_shot()
@@ -61,10 +64,7 @@ func _run() -> void:
 		if player._held_spear.visible or not shots[0].get("spear_mode") or shots[0].find_child("FlightSpear", true, false) == null:
 			_fail("Spear did not transfer from hand to projectile")
 			return
-		if skill == 1 and shots[0].find_child("BinbunFireVisual", true, false) == null:
-			_fail("Binbun visual missing")
-			return
-		if skill >= 2 and root.find_children(player.skill_name(skill) + "Emitter", "EffekseerEmitter3D", true, false).is_empty():
+		if skill == 1 and root.find_children(player.skill_name(skill) + "Emitter", "EffekseerEmitter3D", true, false).is_empty():
 			_fail("Effekseer visual missing for skill %d" % skill)
 			return
 		for shot in shots:
@@ -241,7 +241,102 @@ func _run() -> void:
 	if player._charging or player._shot_timer != 0.0:
 		_fail("Focus loss did not cancel the held throw")
 		return
-	print("CONTENT_SMOKE_OK character=true skins=true spear=true skills=true moving=true range=true collision=true touch=true facing=true keyboard=true mouse=true focus=true")
+	# Artifact is centered, prompt gated by distance, actual button starts the
+	# animated scan; two UAL-zombie skeletons appear and can be targeted/hit.
+	var artifact = player.get_parent().get_node_or_null("HologramArtifact")
+	var overlay = root.find_child("TouchOverlay", true, false)
+	var fight := overlay.get_node_or_null("FightButton") as Button
+	var auto := overlay.get_node_or_null("AutoAimButton") as Button
+	if artifact == null or artifact.global_position.distance_to(Vector3.ZERO) > 0.01 or fight == null or auto == null:
+		_fail("Artifact or encounter controls missing")
+		return
+	player.global_position = Vector3(0, 0.05, 10)
+	await process_frame
+	await process_frame
+	if fight.visible or artifact.call("start_fight"):
+		_fail("Artifact fight can start from too far away")
+		return
+	player.global_position = Vector3(0, 0.05, 3)
+	await process_frame
+	await process_frame
+	if not fight.visible:
+		_fail("Fight prompt not shown near artifact")
+		return
+	click.position = fight.global_position + fight.size * 0.5
+	click.pressed = true
+	root.push_input(click, true)
+	click.pressed = false
+	root.push_input(click, true)
+	await process_frame
+	if artifact.state != "descending" or artifact.call("start_fight"):
+		_fail("Fight button did not start exactly one descent")
+		return
+	for i in range(95):
+		await physics_frame
+	if artifact.state != "scanning" or not artifact.scanner.visible:
+		_fail("Smooth ground scanner did not appear")
+		return
+	for i in range(110):
+		await physics_frame
+	var skeletons := get_nodes_in_group("targetable_enemies")
+	if skeletons.size() != 2:
+		_fail("Scanner did not spawn exactly two skeletons")
+		return
+	for enemy in skeletons:
+		if enemy.animator == null or not enemy.animator.has_animation("Zombie_Walk_Loop") or not enemy.animator.is_playing():
+			_fail("UAL zombie walking animation missing on skeleton")
+			return
+	click.position = auto.global_position + auto.size * 0.5
+	click.pressed = true
+	root.push_input(click, true)
+	click.pressed = false
+	root.push_input(click, true)
+	await process_frame
+	if not player.auto_aim_enabled:
+		_fail("Auto aim button did not turn on")
+		return
+	var nearest: Node3D
+	var distance := INF
+	for enemy in skeletons:
+		var d: float = player.global_position.distance_to(enemy.global_position)
+		if d < distance:
+			distance = d
+			nearest = enemy
+	var aim: Vector3 = nearest.global_position - player.global_position
+	aim.y = 0.0
+	player.request_shot()
+	if player._shot_direction.dot(aim.normalized()) < 0.99 or player._visual.global_basis.z.normalized().dot(aim.normalized()) < 0.98:
+		_fail("Auto aim did not turn character toward nearest skeleton")
+		return
+	for i in range(28):
+		await physics_frame
+	var actual_projectile := root.find_child("MagicProjectile", true, false)
+	if actual_projectile == null:
+		_fail("Auto-aim shot did not launch")
+		return
+	for i in range(60):
+		await physics_frame
+	if not is_instance_valid(nearest) or nearest.hp >= 20.0:
+		_fail("Auto-aim projectile did not hit the skeleton")
+		return
+	# Verify damage/defeat and encounter resets without unbounded spawns.
+	for enemy in skeletons:
+		if is_instance_valid(enemy):
+			enemy.receive_fireball_hit(1000.0, player, enemy.global_position, Vector3.FORWARD)
+	for i in range(100):
+		await physics_frame
+	if artifact.state != "idle" or get_nodes_in_group("targetable_enemies").size() != 0:
+		_fail("Encounter did not cleanly reset")
+		return
+	click.position = auto.global_position + auto.size * 0.5
+	click.pressed = true
+	root.push_input(click, true)
+	click.pressed = false
+	root.push_input(click, true)
+	if player.auto_aim_enabled:
+		_fail("Auto aim button did not turn off")
+		return
+	print("CONTENT_SMOKE_OK character=true spear=true skills=true charge=true artifact=true skeletons=true autoaim=true")
 	game.queue_free()
 	await process_frame
 	quit(0)

@@ -43,8 +43,7 @@ var _landing_time := 0.0
 var _shot_timer := 0.0
 var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
-const SKILL_NAMES := ["Api Klasik", "Api Binbun", "MagicCold", "MagicThunder", "MagicWater"]
-const EFFEKSEER_SKILLS := ["MagicCold", "MagicThunder", "MagicWater"]
+const SKILL_NAMES := ["Api Klasik", "MagicThunder"]
 var selected_skill := 0
 var skill_menu_open := false
 var _shot_skill := 0
@@ -63,6 +62,10 @@ var _moving_throw := false
 var _charging := false
 var _charge_time := 0.0
 var _throw_power := 0.0
+var auto_aim_enabled := false
+var max_health := 100.0
+var health := 100.0
+var _damage_invulnerability := 0.0
 var _attack_touch := -1
 var _mouse_charging := false
 var _held_spear: Node3D
@@ -278,6 +281,20 @@ func begin_spear_charge() -> bool:
 	if facing.length_squared() < 0.001:
 		facing = Vector3.FORWARD
 	_shot_direction = facing.normalized()
+	if auto_aim_enabled:
+		var closest := 35.0
+		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+			if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+				continue
+			var offset: Vector3 = enemy.global_position - global_position
+			offset.y = 0.0
+			var distance := offset.length()
+			if distance > 0.01 and distance < closest:
+				closest = distance
+				_shot_direction = offset / distance
+		# Turn the body as well as the spear so auto aim never fires backwards.
+		if closest < 35.0:
+			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
 	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
@@ -306,6 +323,26 @@ func _notification(what: int) -> void:
 		_mouse_charging = false
 		if _charge_audio != null:
 			_charge_audio.stop()
+
+func toggle_auto_aim() -> void:
+	auto_aim_enabled = not auto_aim_enabled
+
+func receive_enemy_damage(amount: float) -> void:
+	if _damage_invulnerability > 0.0:
+		return
+	health = maxf(0.0, health - maxf(amount, 0.0))
+	_damage_invulnerability = 0.8
+	if health <= 0.0:
+		health = max_health
+		velocity = Vector3.ZERO
+		global_position = Vector3(4.0, 0.05, 8.0)
+		_charging = false
+		_shot_timer = 0.0
+		_attack_touch = -1
+		_mouse_charging = false
+		var artifact := get_parent().get_node_or_null("HologramArtifact")
+		if artifact != null:
+			artifact.call("cancel_encounter")
 
 func skill_count() -> int:
 	return SKILL_NAMES.size()
@@ -369,6 +406,7 @@ func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
+	_damage_invulnerability = maxf(0.0, _damage_invulnerability - delta)
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
@@ -519,6 +557,12 @@ func _input(event: InputEvent) -> void:
 				select_skill(0)
 			elif key.keycode == KEY_2:
 				select_skill(1)
+			elif key.keycode == KEY_G:
+				toggle_auto_aim()
+			elif key.keycode == KEY_E:
+				var artifact := get_parent().get_node_or_null("HologramArtifact")
+				if artifact != null:
+					artifact.call("start_fight")
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
@@ -566,17 +610,11 @@ func _spawn_spell() -> void:
 	orb.call("launch", _shot_direction, self)
 	if _shot_skill == 1:
 		var effect := Node3D.new()
-		effect.name = "BinbunProjectile"
-		effect.set_script(load("res://game/characters/BinbunProjectile.gd"))
-		orb.add_child(effect)
-		effect.call("configure", orb)
-	elif _shot_skill >= 2 and _shot_skill < SKILL_NAMES.size():
-		var effect := Node3D.new()
 		effect.name = "EffekseerSkill"
 		effect.set_script(load("res://game/characters/EffekseerSkill.gd"))
 		get_parent().add_child(effect)
 		orb.set("fire_impact", false)
-		effect.call("configure", EFFEKSEER_SKILLS[_shot_skill - 2], orb)
+		effect.call("configure", "MagicThunder", orb)
 	else:
 		var fire_effects = load("res://game/characters/FireEffects.gd")
 		if fire_effects != null:
