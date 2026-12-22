@@ -8,9 +8,10 @@ const SPEED := 4.8
 const ACCEL := 18.0
 const DECEL := 24.0 # 4.8 m/s -> 0 in 0.20 seconds
 const ANIMATION_BLEND := 0.12
-# Measured foot contact speed from the supplied non-root-motion GLB, m/s at 1x.
-const JOG_STRIDE_SPEED := 5.9
-const WALK_STRIDE_SPEED := 0.98
+# Approximate contact speeds sampled on the shorter Zhao rig at 1x, m/s.
+# The gameplay velocity is unchanged; the shorter steps cycle faster.
+const JOG_STRIDE_SPEED := 1.7
+const WALK_STRIDE_SPEED := 0.54
 const LEAN_MAX := deg_to_rad(5.0)
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
@@ -481,9 +482,9 @@ func _physics_process(delta: float) -> void:
 		_play_animation("Idle_Loop")
 	if _animation != null:
 		if _active_animation == "Jog_Fwd_Loop":
-			_animation.speed_scale = clampf(horizontal_velocity.length() / JOG_STRIDE_SPEED, 0.25, 1.1)
+			_animation.speed_scale = clampf(horizontal_velocity.length() / JOG_STRIDE_SPEED, 0.25, 3.0)
 		elif _active_animation == "Walk_Loop":
-			_animation.speed_scale = clampf(horizontal_velocity.length() / WALK_STRIDE_SPEED, 0.25, 2.7)
+			_animation.speed_scale = clampf(horizontal_velocity.length() / WALK_STRIDE_SPEED, 0.25, 3.5)
 		else:
 			_animation.speed_scale = 1.0
 		if _charging and not _moving_throw and _shot_timer <= FIREBALL_DURATION - CHARGE_WINDUP_TIME + 0.001:

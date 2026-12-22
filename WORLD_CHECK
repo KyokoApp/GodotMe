@@ -219,3 +219,4 @@
 Zhao direct FBX retarget, sword and locomotion visual check.
 Zhao opaque materials and non-emissive sword verification.
 Zhao vertex colours are shader masks, not albedo.
+Short chibi stride cadence with unchanged controller speed.
