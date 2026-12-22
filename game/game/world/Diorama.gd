@@ -1,15 +1,19 @@
 class_name Diorama
 extends Node3D
-## Flat moonlit valley for the first third-person exploration prototype.
+## A spacious, mostly flat moonlit island, ready for future building systems.
 
 const WORLD_DIR := "res://game/world/"
 const TEX_DIR := WORLD_DIR + "textures/"
 const WorldArtwork = preload("res://game/world/WorldArt.gd")
 const PlayerController = preload("res://game/characters/Player.gd")
-const AREA_NAME := "Lembah Senja"
-const AREA_SUBTITLE := "Jalan di bawah cahaya bulan"
-const GROUND_SIZE := Vector2(44.0, 36.0) * 4.47213595 # 20x the original area
-const WORLD_RADIUS := GROUND_SIZE.y * 0.5 - 0.8
+const AREA_NAME := "Pulau Senja"
+const AREA_SUBTITLE := "Pulau luas di bawah cahaya bulan"
+# Maximum radius includes the most prominent headland. Playable interior is
+# ~250-300 metres across; centre remains level for encounters and buildings.
+const ISLAND_RADIUS := 135.0
+const WORLD_RADIUS := 160.0
+const SHORE_SEGMENTS := 192
+const RADIAL_SEGMENTS := 32
 const PATH_WIDTH := 2.0
 # The approach runs from the south of the map to the cottage clearing.
 const PATH := [Vector2(10, 17), Vector2(7, 12), Vector2(3, 8),
@@ -28,7 +32,6 @@ var player: CharacterBody3D
 func _ready() -> void:
 	_build_environment()
 	_build_terrain()
-	_build_path()
 	_build_player()
 	var artifact := Node3D.new()
 	artifact.name = "HologramArtifact"
@@ -64,7 +67,7 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.13, 0.18, 0.27)
 	env.fog_light_energy = 0.85
-	env.fog_density = 0.035
+	env.fog_density = 0.009
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
@@ -87,31 +90,77 @@ func _build_environment() -> void:
 	moon.shadow_blur = 1.4
 	add_child(moon)
 
-func _build_terrain() -> void:
-	# The visible plane extends beyond the playable collision. Its edge is past
-	# the camera's far clip even from the map boundary, fading into the fog.
-	var visual_size := Vector2(800.0, 800.0)
-	var stone := WorldArtwork.tex(TEX_DIR + "stone_anime.png")
-	var stone_mat := WorldArtwork.ground_material(stone, 160, 160, Color(0.78, 0.81, 0.85))
-	stone_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var meadow := MeshInstance3D.new()
-	meadow.name = "LowerMeadow"
-	var plane := PlaneMesh.new()
-	plane.size = visual_size
-	meadow.mesh = plane
-	meadow.material_override = stone_mat
-	add_child(meadow)
+# Single shared outline for geometry, movement boundary and minimap.
+static func coast_radius(angle: float) -> float:
+	return ISLAND_RADIUS * (1.0 + 0.085 * sin(angle * 3.0 + 0.6) + 0.045 * sin(angle * 5.0 - 1.2) + 0.025 * sin(angle * 8.0 + 1.4))
 
-	# Physics floor for the third-person prototype.
-	var floor_body := StaticBody3D.new()
-	floor_body.name = "GroundCollision"
-	var shape_node := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(GROUND_SIZE.x, 0.2, GROUND_SIZE.y)
-	shape_node.shape = shape
-	shape_node.position.y = -0.1
-	floor_body.add_child(shape_node)
-	add_child(floor_body)
+static func playable_radius(angle: float) -> float:
+	return coast_radius(angle) - 3.0
+
+static func island_height(fraction: float) -> float:
+	# Flat building area, then a gentle beach descending into the sea.
+	return -1.35 * smoothstep(0.88, 1.0, fraction)
+
+static func coast_outline() -> PackedVector2Array:
+	var result := PackedVector2Array()
+	for i in range(SHORE_SEGMENTS):
+		var angle := TAU * float(i) / float(SHORE_SEGMENTS)
+		var radius := coast_radius(angle)
+		result.append(Vector2(cos(angle), sin(angle)) * radius)
+	return result
+
+static func _island_vertex(ring: int, segment: int) -> Vector3:
+	var angle := TAU * float(segment) / float(SHORE_SEGMENTS)
+	var fraction := float(ring) / float(RADIAL_SEGMENTS)
+	var radius := coast_radius(angle) * fraction
+	return Vector3(cos(angle) * radius, island_height(fraction), sin(angle) * radius)
+
+static func _add_terrain_vertex(surface: SurfaceTool, ring: int, segment: int) -> void:
+	surface.set_uv(Vector2(float(ring) / float(RADIAL_SEGMENTS), float(segment) / float(SHORE_SEGMENTS)))
+	surface.add_vertex(_island_vertex(ring, segment))
+
+func _build_terrain() -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring in range(RADIAL_SEGMENTS):
+		for segment in range(SHORE_SEGMENTS):
+			# Viewed from above, this winding gives an upward-facing surface.
+			_add_terrain_vertex(surface, ring, segment)
+			_add_terrain_vertex(surface, ring + 1, segment + 1)
+			_add_terrain_vertex(surface, ring + 1, segment)
+			if ring > 0:
+				_add_terrain_vertex(surface, ring, segment)
+				_add_terrain_vertex(surface, ring, segment + 1)
+				_add_terrain_vertex(surface, ring + 1, segment + 1)
+	surface.generate_normals()
+	var island_mesh := surface.commit()
+	var ground := MeshInstance3D.new()
+	ground.name = "IslandGround"
+	ground.mesh = island_mesh
+	var ground_mat := ShaderMaterial.new()
+	ground_mat.shader = load(WORLD_DIR + "island_ground.gdshader")
+	ground.material_override = ground_mat
+	add_child(ground)
+	var body := StaticBody3D.new()
+	body.name = "GroundCollision"
+	var collision := CollisionShape3D.new()
+	collision.shape = island_mesh.create_trimesh_shape()
+	body.add_child(collision)
+	add_child(body)
+
+	var sea := MeshInstance3D.new()
+	sea.name = "Ocean"
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(2400, 2400)
+	water_mesh.subdivide_width = 1
+	water_mesh.subdivide_depth = 1
+	sea.mesh = water_mesh
+	sea.position.y = -0.72
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var water_mat := ShaderMaterial.new()
+	water_mat.shader = load(WORLD_DIR + "island_water.gdshader")
+	sea.material_override = water_mat
+	add_child(sea)
 
 func _build_path() -> void:
 	var root := Node3D.new()

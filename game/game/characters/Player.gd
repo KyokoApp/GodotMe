@@ -439,8 +439,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_SPEED
 	_jump_requested = false
 	move_and_slide()
-	# The playable area is circular even though the visual horizon continues.
-	var horizontal := Vector2(position.x, position.z).limit_length(world_radius)
+	# Stay on the beach until swimming is implemented. The boundary follows the
+	# same irregular coastline used by the island mesh and minimap.
+	var horizontal := Vector2(position.x, position.z)
+	var allowed_radius := world_radius
+	if get_parent().has_method("playable_radius") and horizontal.length_squared() > 0.01:
+		allowed_radius = get_parent().call("playable_radius", horizontal.angle())
+	horizontal = horizontal.limit_length(allowed_radius)
 	position.x = horizontal.x
 	position.z = horizontal.y
 	# While moving, face the actual travel direction rather than the aim ray.

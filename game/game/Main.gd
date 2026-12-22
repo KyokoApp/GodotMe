@@ -82,7 +82,7 @@ func _build_hud() -> void:
 		minimap.set_script(load("res://game/world/MiniMap.gd"))
 		minimap.set("player", _diorama.get("player"))
 		minimap.set("world_radius", WORLD_SCRIPT.WORLD_RADIUS)
-		minimap.set("path_points", WORLD_SCRIPT.PATH)
+		minimap.set("coastline", WORLD_SCRIPT.coast_outline())
 		root.add_child(minimap)
 	else:
 		var error_label := Label.new()
@@ -235,7 +235,20 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-artifact" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-coast" in OS.get_cmdline_user_args() and _diorama != null:
+				await get_tree().create_timer(1.4).timeout
+				var player = _diorama.get("player")
+				var coast: float = _diorama.call("coast_radius", 0.0)
+				player.global_position = Vector3(coast * 0.90, 0.05, 0.0)
+				player.velocity = Vector3.ZERO
+				var coast_camera := Camera3D.new()
+				coast_camera.fov = 55.0
+				_diorama.add_child(coast_camera)
+				coast_camera.global_position = Vector3(coast * 0.90 - 18.0, 13.0, 18.0)
+				coast_camera.look_at(Vector3(coast + 5.0, 0.0, 0.0), Vector3.UP)
+				coast_camera.current = true
+				await get_tree().create_timer(0.4).timeout
+			elif "--capture-artifact" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")
 				player.global_position = Vector3(0, 0.05, 3.0)

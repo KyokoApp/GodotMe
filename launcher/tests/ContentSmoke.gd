@@ -28,6 +28,46 @@ func _run() -> void:
 	if player == null or player.find_child("TravellerModel", true, false) == null or player.get_node_or_null("CubePet") != null:
 		_fail("3D character missing or cube remains")
 		return
+	# Real collision follows the visible irregular shore, with open water outside.
+	var world = player.get_parent()
+	if world.get_node_or_null("IslandGround") == null or world.get_node_or_null("Ocean") == null or world.get_node_or_null("WindingPath") != null or world.get_node_or_null("Nature3D") != null:
+		_fail("Island, open sea or empty building area is missing")
+		return
+	if world.ISLAND_RADIUS < 125.0 or world.coast_outline().size() < 32:
+		_fail("Island is too small or lacks an outlined coastline")
+		return
+	var space := player.get_world_3d().direct_space_state
+	for angle in [0.0, 0.8, 1.7, 2.8, 4.0, 5.2]:
+		var shore: float = world.coast_radius(angle)
+		var dir := Vector2(cos(angle), sin(angle))
+		for fraction in [0.55, 0.97, 1.05]:
+			var p: Vector2 = dir * shore * fraction
+			var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 8, p.y), Vector3(p.x, -4, p.y))
+			query.collision_mask = 1
+			var hit := space.intersect_ray(query)
+			if (fraction < 1.0) != (not hit.is_empty()):
+				_fail("Terrain collision does not match coast at %s %s" % [angle, fraction])
+				return
+			if fraction == 0.55 and absf(hit.position.y) > 0.01:
+				_fail("Island interior must remain flat")
+				return
+		if world.playable_radius(angle) >= shore or world.playable_radius(angle) < shore - 4.0:
+			_fail("Playable beach boundary does not follow shore")
+			return
+	var original_position: Vector3 = player.global_position
+	var edge_angle := 0.8
+	var edge: float = world.coast_radius(edge_angle) + 10.0
+	player.global_position = Vector3(cos(edge_angle) * edge, 1.0, sin(edge_angle) * edge)
+	await physics_frame
+	await physics_frame
+	var actual_radius := Vector2(player.position.x, player.position.z).length()
+	if actual_radius > world.playable_radius(edge_angle) + 0.1:
+		_fail("Player escaped the shoreline boundary")
+		return
+	player.global_position = original_position
+	player.velocity = Vector3.ZERO
+	for i in range(12):
+		await physics_frame
 	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
 		_fail("Throw clip or right hand rig missing")
 		return

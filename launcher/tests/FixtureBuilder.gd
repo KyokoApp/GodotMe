@@ -71,6 +71,8 @@ const PACK_FILES := {
 			"game/world/HologramArtifact.gd",
 			"game/world/hologram.gdshader",
 			"game/world/scanner.gdshader",
+			"game/world/island_ground.gdshader",
+			"game/world/island_water.gdshader",
 			"game/world/MiniMap.gd",
 			"game/world/night_sky.gdshader",
 			"game/world/DioramaCamera.gd",
