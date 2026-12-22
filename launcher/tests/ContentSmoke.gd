@@ -418,6 +418,13 @@ func _run() -> void:
 		for i in range(65):
 			await physics_frame
 	# Fully charged shot is still swept against a real distant collider.
+	var prior_cast_wait := 0
+	while (player._zhao._native_action or player._shot_timer > 0.0) and prior_cast_wait < 300:
+		await physics_frame
+		prior_cast_wait += 1
+	if player._zhao._native_action or player._shot_timer > 0.0:
+		_fail("Facing casts did not finish before charged collision test")
+		return
 	player._visual.rotation.y = PI
 	var target := Target.new()
 	var shape_node := CollisionShape3D.new()
@@ -427,7 +434,9 @@ func _run() -> void:
 	target.add_child(shape_node)
 	player.get_parent().add_child(target)
 	target.global_position = player.global_position + Vector3(0, 1.3, -30)
-	player.begin_spear_charge()
+	if not player.begin_spear_charge():
+		_fail("Charged shot did not start after the previous authored cast")
+		return
 	for i in range(100):
 		await physics_frame
 	player.release_spear_charge()
