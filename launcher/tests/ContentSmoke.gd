@@ -304,8 +304,16 @@ func _run() -> void:
 	if player.get("_melee_charging") or animator.current_animation_position <= started or not pet.get("_slash_recording"):
 		_fail("Release did not start the swing and slash trail")
 		return
+	await process_frame
+	var trail: MeshInstance3D = pet.get_node_or_null("SwordSlashTrail")
+	if trail == null or trail.mesh == null:
+		_fail("Released sword did not generate a visible trail mesh")
+		return
 	for i in range(50):
 		await physics_frame
+	if pet.get("_slash_recording") or not pet.get("_slash_points").is_empty():
+		_fail("Sword trail did not fade after release")
+		return
 	if animator.current_animation != "Idle_Loop" or not root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
 		_fail("Single sword attack chained or spawned magic")
 		return

@@ -71,6 +71,15 @@ jobs:
           encoded = base64.b64encode(image_bytes.getvalue()).decode()
           for i in range(0, len(encoded), 3500):
               print('::warning::SWORD_%03d:' % (i // 3500) + encoded[i:i + 3500])
+          for frame in [138, 142, 146, 150]:
+              im = Image.open('/tmp/sword-shot/transition_%03d.png' % frame).convert('RGB')
+              w, h = im.size
+              im = im.crop((w//2 - 240, h//2 - 150, w//2 + 240, h//2 + 330))
+              out = io.BytesIO()
+              im.save(out, 'JPEG', quality=40, optimize=True)
+              data = base64.b64encode(out.getvalue()).decode()
+              for i in range(0, len(data), 3500):
+                  print('::warning::SLASH%d_%03d:' % (frame, i // 3500) + data[i:i + 3500])
           hud_log = open('/tmp/hud-render.log', errors='replace').read()
           if '[GAME] capture hud-new' not in hud_log or 'SCRIPT ERROR' in hud_log:
               raise SystemExit('HUD capture failed: ' + hud_log[-2500:])
