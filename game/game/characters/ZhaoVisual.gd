@@ -30,6 +30,9 @@ var _native_library: AnimationLibrary
 var _native_action := false
 var _locomotion_state := "idle"
 var _original_root_tracks: Dictionary = {}
+# Outermost blade vertex, stored in the space of the weapon bone that moves it.
+var _tip_bone := -1
+var _tip_offset := Vector3.ZERO
 const NATIVE_CLIPS := "res://game/characters/zhao/animations/"
 const ATTACK_ENDS := {
 	"Attack_Normal_01": "Attack_Normal_01_End",
@@ -148,6 +151,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 		var secondary_index := skeleton.find_bone(secondary_name)
 		if secondary_index >= 0:
 			_secondary_indices.append(secondary_index)
+	_locate_blade_tip()
 	native_animator = AnimationPlayer.new()
 	native_animator.name = "OriginalAnimationPlayer"
 	native_animator.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -184,6 +188,12 @@ func play_original(clip: String, action: bool = true, blend_time: float = -1.0) 
 				animation.track_set_key_value(track, key, point)
 		_native_library.add_animation(clip, animation)
 	_native_action = action
+	if action:
+		# Forget the previous walk/run. Without this, a run that was cut by a dash
+		# still counted as "already running" and the idle pose slid along frozen.
+		_locomotion_state = "action"
+		if str(native_animator.current_animation) == clip:
+			native_animator.seek(0.0, true)
 	# A short manual crossfade keeps authored hands, sword and feet continuous
 	# across action starts, recovery clips, locomotion and the return to idle.
 	var blend := blend_time if blend_time >= 0.0 else 0.12
@@ -215,39 +225,54 @@ func advance_original(delta: float, freeze: bool = false) -> Vector3:
 func _on_original_finished(clip: StringName) -> void:
 	var name := str(clip)
 	if ATTACK_ENDS.has(name):
-		# Keep action lock/root motion through the authored sheathe/recovery pose;
-		# only hand control back after that exit clip reaches its end.
-		play_original(ATTACK_ENDS[name], true, 0.14)
+		# The strike is over, so control returns at once. The authored recovery is
+		# only decoration while standing still; any input replaces it.
+		_locomotion_state = "attack_end"
+		play_original(ATTACK_ENDS[name], false, 0.14)
 	elif name == "Run_Start":
 		_locomotion_state = "run"
 		play_original("Run_Loop", false, 0.12)
-	elif name == "Run_End" or name.ends_with("_End"):
+	elif name.ends_with("_End"):
 		_locomotion_state = "idle"
 		play_original("Idle_Loop", false, 0.14)
 	else:
-		_native_action = false
-		_locomotion_state = "action_end"
+		release_action()
 
-func update_pose(_delta: float, speed: float, _sword_active: bool = false, _grounded: bool = true, _cycle_position: float = 0.0, _cycle_length: float = 1.0) -> void:
-	# All visible motion now comes from the matching Zhao clips. The mannequin
-	# remains invisible only for existing gameplay timing and compatibility.
+## Hand the body back to locomotion; update_pose() picks the clip this same tick.
+func release_action() -> void:
+	_native_action = false
+	_locomotion_state = "free"
+
+func action_clip() -> String:
+	return str(native_animator.current_animation) if native_animator != null and _native_action else ""
+
+func action_position() -> float:
+	return native_animator.current_animation_position if native_animator != null and native_animator.is_playing() else 0.0
+
+## Locomotion follows the stick (0..1) first, so a held stick can never leave the
+## body gliding in idle. Speed only decides when a released run has stopped.
+func update_pose(speed: float, input_strength: float) -> void:
 	if native_animator == null or _native_action:
 		return
-	if speed > 2.7:
-		if _locomotion_state not in ["run", "run_start"]:
-			_locomotion_state = "run_start"
-			play_original("Run_Start", false)
-	elif speed > 0.3:
-		if _locomotion_state != "walk":
+	if input_strength > 0.1:
+		var running := _locomotion_state in ["run", "run_start"]
+		if input_strength >= (0.45 if running else 0.55):
+			if not running:
+				# Launch from a standstill, but resume at full stride after an action.
+				var standing := _locomotion_state in ["idle", "run_end"] and speed < 2.0
+				_locomotion_state = "run_start" if standing else "run"
+				play_original("Run_Start" if standing else "Run_Loop", false)
+		elif _locomotion_state != "walk":
 			_locomotion_state = "walk"
 			play_original("Walk_Loop", false)
-	else:
-		if _locomotion_state in ["run", "run_start"]:
-			_locomotion_state = "run_end"
-			play_original("Run_End", false)
-		elif _locomotion_state not in ["idle", "run_end"]:
-			_locomotion_state = "idle"
-			play_original("Idle_Loop", false)
+	elif speed > 0.3 and _locomotion_state in ["run", "run_start", "walk"]:
+		return
+	elif _locomotion_state in ["run", "run_start"]:
+		_locomotion_state = "run_end"
+		play_original("Run_End", false)
+	elif _locomotion_state not in ["idle", "run_end", "attack_end"]:
+		_locomotion_state = "idle"
+		play_original("Idle_Loop", false, 0.16)
 
 func set_sword_visible(value: bool) -> void:
 	if is_instance_valid(weapon):
@@ -255,13 +280,47 @@ func set_sword_visible(value: bool) -> void:
 	if is_instance_valid(weapon02):
 		weapon02.visible = value
 
+func _locate_blade_tip() -> void:
+	var blade := weapon as MeshInstance3D
+	var prop := skeleton.find_bone("Bip001 Prop1")
+	if blade == null or blade.skin == null or prop < 0:
+		return
+	var grip := skeleton.get_bone_global_rest(prop).origin
+	var farthest := 0.0
+	for surface in blade.mesh.get_surface_count():
+		var arrays := blade.mesh.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var stride := bones.size() / maxi(vertices.size(), 1)
+		for v in vertices.size():
+			var best := 0
+			for k in stride:
+				if weights[v * stride + k] > weights[v * stride + best]:
+					best = k
+			var bind := bones[v * stride + best]
+			var bone := blade.skin.get_bind_bone(bind)
+			if bone < 0:
+				bone = skeleton.find_bone(blade.skin.get_bind_name(bind))
+			if bone < 0:
+				continue
+			var offset := blade.skin.get_bind_pose(bind) * vertices[v]
+			var distance := grip.distance_squared_to(skeleton.get_bone_global_rest(bone) * offset)
+			if distance > farthest:
+				farthest = distance
+				_tip_bone = bone
+				_tip_offset = offset
+
 func sword_tip_position() -> Vector3:
 	if skeleton == null:
 		return global_position
-	var prop := skeleton.find_bone("Bip001 Prop1")
-	if prop < 0:
+	if _tip_bone < 0:
 		return hand_position()
-	return skeleton.global_transform * (skeleton.get_bone_global_pose(prop) * Vector3(0.0, -0.55, 0.0))
+	return skeleton.global_transform * (skeleton.get_bone_global_pose(_tip_bone) * _tip_offset)
+
+func sword_grip_position() -> Vector3:
+	var prop := skeleton.find_bone("Bip001 Prop1") if skeleton != null else -1
+	return skeleton.global_transform * skeleton.get_bone_global_pose(prop).origin if prop >= 0 else hand_position()
 
 func hand_position() -> Vector3:
 	if skeleton == null:

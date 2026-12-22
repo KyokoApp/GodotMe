@@ -18,9 +18,9 @@ request), lalu menjalankan tiap skenario di sandbox `user://` sendiri.
 
 | # | Yang diuji (brief §1.5) | Cara diuji | Hasil |
 | --- | --- | --- | --- |
-| 1 | Instalasi pertama | `first_install`: manifest v1.0.0, enam paket baru | ✅ 7 check lulus |
+| 1 | Instalasi pertama | `first_install`: manifest v1.0.0, tujuh paket baru | ✅ 7 check lulus |
 | 2 | Update normal | `partial_update`: v1.0.0 → v1.1.0 | ✅ 8 check lulus |
-| 3 | Update sebagian (delta) | `partial_update`: hanya `characters.pck` berubah | ✅ jumlah berkas 6 → 7 (hanya satu paket baru); server mencatat 1 permintaan untuk paket itu |
+| 3 | Update sebagian (delta) | `partial_update`: hanya `characters.pck` berubah | ✅ jumlah berkas 7 → 8 (hanya satu paket baru); server mencatat 1 permintaan untuk paket itu |
 | 4 | Unduhan terputus lalu lanjut | `resume`: unduhan 1,1 MB diperlambat, dijeda di ~25%, dilanjutkan | ✅ 7 check lulus; log "Melanjutkan …" + berkas `.tmp` bertambah, bukan mulai dari nol |
 | 5 | Hash salah | `bad_hash`: manifest dengan `sha256` yang dirusak | ✅ ERROR `kind=hash`, `.tmp` dihapus, tidak ada versi aktif |
 | 6 | Offline dengan versi lama | `offline`: v1.0.0 terpasang, lalu manifest server mati | ✅ state `OFFLINE_READY`, tombol MAIN aktif |
@@ -82,7 +82,7 @@ berisi `version.json` + 6 `.pck` + `re-traveller-launcher.apk` (29.428.024 byte)
 
 ```
 launcher/tests/TestRunner.gd      # 12 skenario + screenshot capture
-launcher/tests/FixtureBuilder.gd  # membuat 6 paket + 8 manifest uji
+launcher/tests/FixtureBuilder.gd  # membuat 7 paket + 8 manifest uji
 tools/run_launcher_tests.sh       # driver (lokal & CI)
 tools/testserver.py               # server uji: Range, throttle, audit request
 .github/workflows/ci.yml          # matrix 11 job + parse check + screenshot + APK

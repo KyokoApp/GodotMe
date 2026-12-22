@@ -42,7 +42,7 @@ Aturan:
 * `url` boleh absolut atau relatif terhadap lokasi `version.json`.
 * `size` dan `sha256` **wajib** dan harus cocok dengan berkas di server.
   Launcher menghapus berkas dan mengunduh ulang bila tidak cocok.
-* `load_order` unik; paket dimuat berurutan menaik (core dulu, audio terakhir).
+* `load_order` unik; paket dimuat berurutan menaik (enam paket aset dulu, lalu `code`, lalu `patch_*`; yang belakangan menimpa).
 * `min_launcher_version` menaik **hanya** bila game butuh API launcher baru
   atau engine lebih baru. Bila lebih besar dari versi launcher, game tidak
   dipasang dan pemain diminta memasang APK baru.

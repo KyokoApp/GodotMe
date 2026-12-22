@@ -24,6 +24,24 @@ yang perlu dipasang di komputer kalau memakai jalur CI.
 
 ---
 
+## 1b. Update kecil: paket dasar + `code` + `patch_*`
+
+Rilis Android dibangun oleh `release-demo.yml` lewat `FixtureBuilder.gd` dengan
+`--base=release/base_packs.json`:
+
+* **Enam paket aset** (`core` … `audio`) diambil dari rilis yang tertulis di
+  `release/base_packs.json` dan diterbitkan ulang **byte demi byte sama**.
+  Karena SHA-256-nya sama, launcher tidak mengunduhnya lagi.
+* **`code`** berisi semua `.gd`, `.tscn`, dan shader (urutan muat 100, menimpa
+  salinan lama di paket aset).
+* **`patch_animations`, `patch_character_art`, `patch_enemy_art`,
+  `patch_world_art`, `patch_ui_art`, `patch_sounds`** hanya dibuat bila ada aset
+  yang berbeda dari paket dasar, dan hanya berisi aset itu.
+
+Berkas baru cukup didaftarkan di `PACK_FILES`. Jangan mengubah
+`release/base_packs.json` untuk rilis biasa: mengganti paket dasar membuat semua
+pemain mengunduh ulang sekitar 115 MB.
+
 ## 2. Ekspor paket game (PCK)
 
 Proyek game ada di `game/` (sekarang masih paket contoh; nanti diganti proyek

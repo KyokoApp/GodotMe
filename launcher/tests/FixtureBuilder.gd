@@ -1,5 +1,11 @@
 extends Node
-## Builds the test fixtures: six modular .pck files plus a family of manifests.
+## Builds the game packs and a family of manifests.
+##
+## PACK_FILES lists the six asset packs. A seventh pack, "code", holds every
+## script, scene and shader and loads after them, so gameplay changes never touch
+## the big packs. With --base=<release/base_packs.json> --base-dir=<folder> the six
+## asset packs are the already published files, byte for byte, and every asset that
+## differs from them ships in a small "patch_<part>" pack instead.
 ## Dev tool only - excluded from the exported launcher APK.
 ##
 ## Run:
@@ -29,6 +35,7 @@ const PACK_FILES := {
 			"game/characters/ZhaoBoneMap.gd",
 			"game/characters/BowBoneMap.gd",
 			"game/characters/ZhaoVisual.gd",
+			"game/characters/SwordTrail.gd",
 			"game/characters/zhao/Zhao.fbx",
 			"game/characters/zhao/animations/Idle_Loop.res",
 			"game/characters/zhao/animations/Walk_Loop.res",
@@ -161,6 +168,15 @@ const PACK_FILES := {
 	},
 }
 
+const CODE_EXTENSIONS := ["gd", "tscn", "gdshader", "gdshaderinc"]
+const CODE_ORDER := 100
+const PATCH_ORDER := {
+	"animations": 110, "character_art": 120, "enemy_art": 130,
+	"world_art": 140, "ui_art": 150, "sounds": 160,
+}
+
+var base_path := ""
+var base_dir := ""
 var game_dir := ""
 var out_dir := ""
 var private_key_path := ""
@@ -175,14 +191,91 @@ func _ready() -> void:
 			out_dir = a.substr("--out=".length())
 		elif a.begins_with("--private-key="):
 			private_key_path = a.substr("--private-key=".length())
+		elif a.begins_with("--base="):
+			base_path = a.substr("--base=".length())
+		elif a.begins_with("--base-dir="):
+			base_dir = a.substr("--base-dir=".length())
 	if game_dir == "" or out_dir == "":
 		printerr("Butuh --game-dir= dan --out=")
 		get_tree().quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(out_dir.path_join("packs"))
 	DirAccess.make_dir_recursive_absolute(out_dir.path_join("manifests"))
+	if base_path != "":
+		get_tree().quit(0 if _build_on_base() else 1)
+		return
 	_build_all()
 	get_tree().quit(0)
+
+
+static func is_code(rel: String) -> bool:
+	return rel.get_extension() in CODE_EXTENSIONS
+
+
+static func all_files() -> Array:
+	var seen := {}
+	for name in PACK_FILES:
+		for rel in PACK_FILES[name]["files"]:
+			seen[rel] = true
+	return seen.keys()
+
+
+static func part_of(rel: String) -> String:
+	if rel.begins_with("game/characters/zhao/animations/"):
+		return "animations"
+	if rel.begins_with("game/characters/ui/") or rel.begins_with("game/assets/"):
+		return "ui_art"
+	if rel.begins_with("game/audio/"):
+		return "sounds"
+	if rel.begins_with("game/enemies/"):
+		return "enemy_art"
+	if rel.begins_with("game/world/"):
+		return "world_art"
+	return "character_art"
+
+
+func _code_pack(tag: String) -> Dictionary:
+	return _write_pack("code", tag, all_files().filter(is_code), CODE_ORDER,
+		{"code/stamp.txt": "stamp code v1.0.0\n"})
+
+
+## Release build: published packs unchanged + code + patches for changed assets.
+func _build_on_base() -> bool:
+	var base := Util.read_json(base_path)
+	var known: Dictionary = base.get("files", {})
+	var packs := {}
+	for pkg in base.get("packages", []):
+		var file_name := String(pkg["file"])
+		var target := out_dir.path_join("packs").path_join(file_name)
+		if DirAccess.copy_absolute(base_dir.path_join(file_name), target) != OK \
+				or Hasher.sha256_file(target) != String(pkg["sha256"]):
+			printerr("Paket dasar hilang atau berubah: %s" % file_name)
+			return false
+		packs[pkg["name"]] = {
+			"name": pkg["name"], "url": "packs/" + file_name, "size": int(pkg["size"]),
+			"sha256": pkg["sha256"], "load_order": int(pkg["load_order"]),
+		}
+		print("[FIXTURES] %s  dasar, tidak berubah" % file_name)
+	if packs.size() != PACK_FILES.size():
+		printerr("Daftar paket dasar tidak lengkap.")
+		return false
+	packs["code"] = _code_pack("100")
+	var changed := {}
+	for rel in all_files():
+		if is_code(rel) or Hasher.sha256_file(game_dir.path_join(rel)) == String(known.get(rel, "")):
+			continue
+		var part := part_of(rel)
+		if not changed.has(part):
+			changed[part] = []
+		changed[part].append(rel)
+	for part in changed:
+		print("[FIXTURES] aset berubah (%s): %s" % [part, ", ".join(changed[part])])
+		packs["patch_" + part] = _write_pack("patch_" + part, "100", changed[part], PATCH_ORDER[part], {})
+	for name in packs:
+		if packs[name].is_empty():
+			return false
+	_write_manifest("v100", "1.0.0", 1, packs, ["Rilis."])
+	return true
 
 
 func _build_all() -> void:
@@ -193,8 +286,9 @@ func _build_all() -> void:
 		if name == "audio":
 			extra["audio/silence.txt"] = "placeholder audio payload for the demo pack\n"
 		v100[name] = _pack(name, "100", extra)
+	v100["code"] = _code_pack("100")
 	_write_manifest("v100", "1.0.0", 1, v100, [
-		"Rilis pertama: enam paket modular.",
+		"Rilis pertama: enam paket aset dan satu paket kode.",
 		"Dunia contoh dimuat dari paket, bukan dari APK.",
 	])
 
@@ -248,14 +342,19 @@ func _build_all() -> void:
 
 func _pack(name: String, tag: String, extra_files: Dictionary,
 		url_prefix: String = "packs/") -> Dictionary:
+	var spec: Dictionary = PACK_FILES[name]
+	return _write_pack(name, tag, spec["files"], int(spec["order"]), extra_files, url_prefix)
+
+
+func _write_pack(name: String, tag: String, files: Array, order: int,
+		extra_files: Dictionary, url_prefix: String = "packs/") -> Dictionary:
 	var file_name := "%s_%s.pck" % [name, tag]
 	var pck_path := out_dir.path_join("packs").path_join(file_name)
 	var pck := PCKPacker.new()
 	if pck.pck_start(pck_path, 32) != OK:
 		printerr("pck_start gagal: %s" % pck_path)
 		return {}
-	var spec: Dictionary = PACK_FILES[name]
-	for rel in spec["files"]:
+	for rel in files:
 		var src := game_dir.path_join(rel)
 		if not FileAccess.file_exists(src):
 			printerr("Hilang: %s" % src)
@@ -280,7 +379,7 @@ func _pack(name: String, tag: String, extra_files: Dictionary,
 		"url": url_prefix + file_name,
 		"size": size,
 		"sha256": sha,
-		"load_order": int(spec["order"]),
+		"load_order": order,
 	}
 
 

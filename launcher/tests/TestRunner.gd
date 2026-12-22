@@ -37,6 +37,8 @@ func _ready() -> void:
 			await _scenario_first_install()
 		"partial_update":
 			await _scenario_partial_update()
+		"release_delta":
+			await _scenario_release_delta()
 		"resume":
 			await _scenario_resume()
 		"bad_hash":
@@ -206,13 +208,13 @@ func _scenario_first_install() -> void:
 	_check(r["state"] == Updater.State.READY, "state READY", str(r))
 	_check(Store.active_version() == "1.0.0", "versi aktif 1.0.0", Store.active_version())
 	_check(Updater.has_playable_version(), "versi bisa dimainkan")
-	_check(_pack_count() == 6, "enam paket tersimpan", str(_pack_count()))
+	_check(_pack_count() == 7, "tujuh paket tersimpan", str(_pack_count()))
 	var meta := Store.active_meta()
-	var all_ok := (meta.get("packages", []) as Array).size() == 6
+	var all_ok := (meta.get("packages", []) as Array).size() == 7
 	for pkg in meta.get("packages", []):
 		if not Store.pack_ready(pkg):
 			all_ok = false
-	_check(all_ok, "keenam paket ada dan berukuran tepat", JSON.stringify(meta.get("packages", [])))
+	_check(all_ok, "ketujuh paket ada dan berukuran tepat", JSON.stringify(meta.get("packages", [])))
 	var prev: Variant = Util.read_json(Cfg.active_file()).get("previous", "")
 	_check(String(prev) == "", "instalasi pertama tanpa versi sebelumnya", String(prev))
 	# pretend the player has progress: save data lives OUTSIDE the pack tree
@@ -229,7 +231,7 @@ func _scenario_partial_update() -> void:
 	var r1 := await _install(_base() + "/v100.json")
 	_check(r1["state"] == Updater.State.READY, "instalasi 1.0.0 selesai", str(r1))
 	var before := _pack_count()
-	_check(before == 6, "enam paket setelah instalasi awal", str(before))
+	_check(before == 7, "tujuh paket setelah instalasi awal", str(before))
 	DirAccess.make_dir_recursive_absolute("user://save")
 	var sf := FileAccess.open("user://save/slot1.json", FileAccess.WRITE)
 	sf.store_string(JSON.stringify({"slot": 1, "gold": 4242, "chapter": 3}))
@@ -251,7 +253,41 @@ func _scenario_partial_update() -> void:
 	for pkg in meta.get("packages", []):
 		if not Store.pack_ready(pkg):
 			all_ok = false
-	_check(all_ok, "keenam paket lengkap setelah delta")
+	_check(all_ok, "ketujuh paket lengkap setelah delta")
+
+
+## Real release data: --manifest is the new version, --old-manifest the installed
+## one (leave it out for a fresh install). Prints what the launcher downloaded.
+func _scenario_release_delta() -> void:
+	var target := Cfg.manifest_url()
+	var old := ""
+	var limit := -1
+	for arg in OS.get_cmdline_user_args():
+		if String(arg).begins_with("--old-manifest="):
+			old = String(arg).trim_prefix("--old-manifest=")
+		elif String(arg).begins_with("--max-bytes="):
+			limit = int(String(arg).trim_prefix("--max-bytes="))
+	if old != "":
+		var r1 := await _install(old, 240.0)
+		_check(r1["state"] == Updater.State.READY, "versi lama terpasang", str(r1))
+		print("INSTALLED %s" % Store.active_version())
+	var had := Util.list_files(Cfg.packs_dir())
+	var r2 := await _install(target, 240.0)
+	_check(r2["state"] == Updater.State.READY, "versi baru terpasang", str(r2))
+	var bytes := 0
+	for file in Util.list_files(Cfg.packs_dir()):
+		if not had.has(file):
+			var size := Util.file_size(Cfg.packs_dir().path_join(file))
+			bytes += size
+			print("DOWNLOADED %s %d" % [file, size])
+	var ready := true
+	for pkg in Store.active_meta().get("packages", []):
+		ready = ready and Store.pack_ready(pkg)
+	_check(ready, "semua paket versi baru lengkap")
+	print("UPDATE_BYTES %s -> %s %d" % ["kosong" if old == "" else Store.previous_version(), Store.active_version(), bytes])
+	_check(limit < 0 or bytes <= limit, "ukuran unduhan di bawah batas", "%d > %d" % [bytes, limit])
+	var loaded := PackLoader.new().load_version(Store.active_meta())
+	_check(loaded["ok"], "paket versi baru bisa dimuat", str(loaded))
 
 
 func _scenario_resume() -> void:

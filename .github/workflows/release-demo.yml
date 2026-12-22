@@ -3,7 +3,7 @@ name: Re Traveller content update
 on:
   workflow_dispatch:
   push:
-    branches: ["arena/c0e176b1-godotme"]
+    branches: ["arena/54c84671-godotme"]
     paths: ["RELEASE_DEMO"]
 
 permissions:
@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.49
-      VERSION: 0.5.49
+      TAG: demo-v0.5.51
+      VERSION: 0.5.51
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -36,8 +36,10 @@ jobs:
           python3 -m unittest discover -s tests -v
           timeout 240 godot --headless --path launcher --import
           timeout 240 godot --headless --path game --import
-          mkdir -p /tmp/rel
-          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel
+          mkdir -p /tmp/rel /tmp/base
+          base=$(python3 -c 'import json; print(json.load(open("release/base_packs.json"))["release"])')
+          gh release download "$base" --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
       - name: Smoke test mounted packages before publishing
         run: |
           set -euo pipefail
@@ -62,7 +64,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Animasi asli Zhao: serangan kini memakai klip recovery dan transisi halus untuk setiap kombo, skill, rush dan berhenti berlari;  jalan, lari, lima kombo, skill, evade, terkena serangan dan kalah; HUD diperbarui.']
+          manifest['changelog'] = ['Kamera stabil saat menyerang dan kombo: tidak lagi melompat dekat ke karakter.', 'Jarak kamera hanya berubah lewat transisi halus.', 'Update jauh lebih kecil: hanya bagian yang berubah yang diunduh.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -75,6 +77,45 @@ jobs:
               json.dump(manifest, f, indent=2, ensure_ascii=False)
               f.write('\n')
           PY
+      - name: Prove that one changed animation ships alone
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/changed /tmp/rel2
+          cp -r game/game /tmp/changed/game
+          printf 'x' >> /tmp/changed/game/characters/zhao/animations/Hit_Shake.res
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir=/tmp/changed --out=/tmp/rel2 --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
+          python3 - <<'PY'
+          import json, os
+          a, b = ({p['name']: p for p in json.load(open(d + '/v100.json'))['packages']} for d in ('/tmp/rel', '/tmp/rel2'))
+          diff = [n for n in b if n not in a or a[n]['sha256'] != b[n]['sha256']]
+          asset = os.path.getsize('/tmp/changed/game/characters/zhao/animations/Hit_Shake.res')
+          assert diff == ['patch_animations'], diff
+          assert b['patch_animations']['size'] < asset + 4096, b['patch_animations']
+          print('::notice::PATCH_ONLY', diff, b['patch_animations']['size'], 'bytes')
+          PY
+      - name: Prove the update size with the real launcher
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/site
+          gh release download demo-v0.5.50 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          cp -r /tmp/release /tmp/site/new
+          python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
+          server=$!
+          trap 'kill $server' EXIT
+          for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
+          run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=5000000 | tee /tmp/delta.log
+          curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
+          run --data-root=user://t_fresh | tee /tmp/fresh.log
+          python3 - <<'PY'
+          import json
+          got = [r for r in json.load(open('/tmp/requests.json')) if r['path'].startswith('/new/')]
+          packs = [r for r in got if r['path'].endswith('.pck')]
+          print('::notice::SERVER_DELTA packs=%d pack_bytes=%d total_bytes=%d %s' % (len(packs), sum(r['bytes'] for r in packs), sum(r['bytes'] for r in got), [r['path'] for r in packs]))
+          for log in ('/tmp/delta.log', '/tmp/fresh.log'):
+              for line in open(log):
+                  if line.startswith(('UPDATE_BYTES', 'RESULT')): print('::notice::' + line.strip())
+          PY
       - name: Publish complete release as latest
         run: |
           set -euo pipefail
@@ -82,7 +123,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.49" --notes "Gerak tempur memakai root motion asli, dash evade menggantikan lompat, hit-stop dan kombo pedang utuh, efek es WeaponFX, serta kamera dekat-jauh yang halus. Launcher mengunduh paket konten baru. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.51" --notes "Kamera tetap di jarak bertarung saat serangan dan kombo, tanpa lompatan ke dekat karakter. Skrip dipisah ke paket kecil code_100.pck; model, animasi, dan tekstur memakai paket 0.5.50 yang sama persis sehingga tidak diunduh ulang. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |

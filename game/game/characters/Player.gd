@@ -36,6 +36,13 @@ var _pitch := -0.20
 var _pivot: Node3D
 var _spring: SpringArm3D
 var _camera_distance := 4.8
+var _combat_hold := 0.0
+const CAMERA_HEIGHT := 1.35
+const CAMERA_FOLLOW_RATE := 16.0
+const CAMERA_FIGHT_SIDE_RATE := 5.0
+const CAMERA_FIGHT_DEPTH_RATE := 10.0
+var _follow_ease := 0.0
+const CAMERA_CUT_DISTANCE := 6.0
 var _visual: Node3D
 var _animation: AnimationPlayer
 var _active_animation := ""
@@ -70,14 +77,32 @@ var _mouse_charging := false
 var _held_spear: Node3D
 const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
+const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 var _zhao: Node3D
 var _sword_time := 0.0
 var _sword_duration := 0.0
 var _sword_strikes := 0
 const SWORD_WINDUP := 0.25
 const SWORD_FALL := 0.16
-const SWORD_HITSTOP := 0.08
+const SWORD_HITSTOP := 0.05 # Only when an enemy is actually struck.
 const SWORD_RECOVERY := 0.35
+const SWORD_DAMAGE := 8.0
+const COMBO_STEPS := 5
+const COMBO_WINDOW := 1.2 # Seconds after a strike clip in which the chain continues.
+const EVADE_DURATION := 0.32
+# Seconds inside each authored clip, measured from the blade tip's speed
+# (game/tests/zhao_clip_probe.gd). strikes: blade contact. chain: the next
+# buffered step may start. free: the swing has settled, a held stick may walk away.
+const ATTACK_TIMING := {
+	"Attack_Normal_01": {"strikes": [0.27], "chain": 0.50, "free": 1.00},
+	"Attack_Normal_02": {"strikes": [0.37], "chain": 0.60, "free": 0.90},
+	"Attack_Normal_03": {"strikes": [0.10, 0.28, 0.57], "chain": 0.70, "free": 0.80},
+	"Attack_Normal_04": {"strikes": [0.42, 0.74], "chain": 0.90, "free": 1.10},
+	"Attack_Normal_05": {"strikes": [0.27, 0.53, 0.80, 1.33], "chain": 1.50, "free": 1.60},
+	"Attack_Rush": {"strikes": [0.17, 0.30], "chain": 0.55, "free": 0.90},
+	"Attack_Special_01": {"strikes": [], "chain": 1.20, "free": 1.20},
+	"Attack_ExSpecial_01": {"strikes": [], "chain": 2.30, "free": 2.30},
+}
 var _sword_elapsed := 0.0
 var _sword_hitstop := 0.0
 var _combo_index := 0
@@ -86,9 +111,10 @@ var _death_timer := 0.0
 var _evade_timer := 0.0
 var _evade_direction := Vector3.ZERO
 var _evade_cooldown := 0.0
-var _combo_queued := false
-var _sword_trail: CPUParticles3D
-var _weapon_fx_texture: Texture2D
+# One entry per buffered press: the stick's world direction at that moment.
+var _combo_queue: Array[Vector3] = []
+var _sword_clip := ""
+var _sword_trail: MeshInstance3D
 var _skill_impact_done := false
 
 func _ready() -> void:
@@ -134,12 +160,19 @@ func _ready() -> void:
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraRig"
-	_pivot.position.y = 1.35
 	add_child(_pivot)
+	# The rig follows a fixed point above the body on its own. It never reads a
+	# bone or the sword, and a lunge reaches it only through the smooth follow.
+	_pivot.top_level = true
+	_pivot.global_position = _camera_anchor()
 	_spring = SpringArm3D.new()
 	_spring.name = "SpringArm"
 	_spring.spring_length = _camera_distance
-	_spring.margin = 0.15
+	# No built-in collision: the arm used to hit the player's own capsule, which
+	# physics still held at the previous tick's place during fast root motion,
+	# and snapped from 5 m to the skin in one tick. See _update_combat_camera().
+	_spring.collision_mask = 0
+	_spring.add_excluded_object(get_rid())
 	_pivot.add_child(_spring)
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
@@ -182,10 +215,8 @@ func _process(_delta: float) -> void:
 				var target := clip.rotation_track_interpolate(track, elapsed)
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
 	if is_instance_valid(_zhao):
-		_zhao.update_pose(_delta, Vector2(velocity.x, velocity.z).length(), _sword_time > 0.0, is_on_floor(), _animation.current_animation_position if _animation != null else 0.0, _animation.get_animation(_active_animation).length if _animation != null and _animation.has_animation(_active_animation) else 1.0)
 		# Zhao carries her sword even outside the attack animation.
 		_zhao.set_sword_visible(true)
-		_update_sword_trail()
 	_update_held_spear()
 
 func _update_held_spear() -> void:
@@ -231,7 +262,10 @@ func set_wardrobe_open(value: bool) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_shot_timer = 0.0
-		_sword_time = 0.0
+		_cancel_sword()
+		_evade_timer = 0.0
+		if is_instance_valid(_zhao):
+			_zhao.release_action()
 		_charging = false
 		_attack_touch = -1
 		_mouse_charging = false
@@ -241,31 +275,41 @@ func set_wardrobe_open(value: bool) -> void:
 func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)
 
-func request_evade() -> void:
-	if wardrobe_open or skill_menu_open or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
-		return
+# Current keyboard/analog input, before any action lock.
+func _requested_input() -> Vector2:
+	if wardrobe_open:
+		return Vector2.ZERO
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
 		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	var input := keyboard.normalized() if keyboard.length() > 0.0 else move_input
-	var moving := input.length() > 0.1
+	return keyboard.normalized() if keyboard.length() > 0.0 else move_input
+
+# World-space stick direction, or ZERO inside the dead zone.
+func _stick_direction() -> Vector3:
+	var input := _requested_input()
+	if input.length() <= 0.1:
+		return Vector3.ZERO
+	return (Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)).normalized()
+
+func request_evade() -> void:
+	if wardrobe_open or skill_menu_open or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
+		return
+	var stick := _stick_direction()
+	var moving := stick != Vector3.ZERO
 	if moving:
-		_evade_direction = (Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)).normalized()
+		_evade_direction = stick
 		_visual.rotation.y = atan2(_evade_direction.x, _evade_direction.z)
 	else:
 		_evade_direction = -_visual.global_basis.z.normalized()
 	_evade_direction.y = 0.0
-	_sword_time = 0.0
-	_sword_hitstop = 0.0
-	_combo_queued = false
-	_combo_expiry = 0.0
+	_cancel_sword()
 	_shot_timer = 0.0
 	_charging = false
 	_attack_touch = -1
 	_mouse_charging = false
 	if _charge_audio != null:
 		_charge_audio.stop()
-	_evade_timer = 0.32
+	_evade_timer = EVADE_DURATION
 	_evade_cooldown = 0.65
 	_damage_invulnerability = maxf(_damage_invulnerability, 0.22)
 	_zhao.play_original("Evade_Front" if moving else "Evade_Back")
@@ -315,121 +359,143 @@ func begin_spear_charge() -> bool:
 	return true
 
 # Melee is separate from the existing hold-to-throw skill input.
+# Every press is one combo step: it starts at once when the current swing is
+# past its chain point, otherwise it waits in the queue with its own direction.
 func request_sword_attack() -> bool:
-	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _death_timer > 0.0 or not is_on_floor() or _animation == null:
+	if wardrobe_open or skill_menu_open or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
 		return false
+	var direction := _stick_direction()
 	if _sword_time > 0.0:
-		# Buffer one press during the latter part of the current move, but never
-		# interrupt the source clip. It starts after attack and exit clips finish.
-		if _sword_elapsed >= _sword_duration * 0.25 and _combo_index < 5:
-			_combo_queued = true
+		if _combo_queue.is_empty() and _sword_elapsed >= float(ATTACK_TIMING[_sword_clip].chain):
+			_start_sword_step(direction)
 			return true
+		# Buffer up to the end of the chain; during the finisher, one new opener.
+		var remaining := COMBO_STEPS - _combo_index if _combo_index < COMBO_STEPS else 1
+		if _combo_queue.size() >= remaining:
+			return false
+		_combo_queue.append(direction)
+		return true
+	if not is_on_floor():
 		return false
-	if is_instance_valid(_zhao) and _zhao._native_action and _evade_timer <= 0.0:
-		var active_clip := str(_zhao.native_animator.current_animation)
-		if active_clip.ends_with("_End") and _combo_index < 5:
-			_combo_queued = true
-			return true
+	# A skill keeps its own swing; once that settles the sword is available again.
+	var skill_clip: String = _zhao.action_clip()
+	if "Special" in skill_clip:
+		if not _spell_fired or _zhao.action_position() < float(ATTACK_TIMING[skill_clip].free):
+			return false
+		_finish_attack()
+	elif _shot_timer > 0.0:
 		return false
+	_start_sword_step(direction)
+	return true
+
+func _start_sword_step(direction: Vector3) -> void:
 	var rushing := _evade_timer > 0.0
 	_evade_timer = 0.0
-	_combo_index = ((_combo_index % 5) + 1 if _combo_expiry > 0.0 else 1) if not rushing else 0
-	var clip := "Attack_Rush" if rushing else "Attack_Normal_%02d" % _combo_index
-	_sword_duration = _zhao.play_original(clip) if is_instance_valid(_zhao) else SWORD_WINDUP + SWORD_FALL + SWORD_RECOVERY
-	var recovery_time := 0.0
-	if not rushing and is_instance_valid(_zhao):
-		var recovery_clip := "Attack_Normal_%02d_End" % _combo_index
-		if _zhao.native_animator.has_animation(recovery_clip):
-			recovery_time = _zhao.native_animator.get_animation(recovery_clip).length
-	_combo_expiry = _sword_duration + recovery_time + 1.0 if not rushing else 0.0
+	if direction != Vector3.ZERO:
+		# Root motion follows the body, so turning first also steers the step.
+		_visual.rotation.y = atan2(direction.x, direction.z)
+	if rushing:
+		_combo_index = 0
+	else:
+		_combo_index = _combo_index % COMBO_STEPS + 1 if _combo_expiry > 0.0 else 1
+	_sword_clip = "Attack_Rush" if rushing else "Attack_Normal_%02d" % _combo_index
+	_sword_duration = _zhao.play_original(_sword_clip, true, 0.08)
+	_combo_expiry = COMBO_WINDOW
 	_sword_elapsed = 0.0
 	_sword_hitstop = 0.0
 	_sword_time = _sword_duration
 	_sword_strikes = 0
 	_play_animation("Sword_Heavy_Combo", false)
-	return true
 
-func _sword_hit() -> void:
+# The attack no longer owns the body: locomotion can take over in this tick.
+func _finish_attack() -> void:
+	_sword_time = 0.0
+	_sword_hitstop = 0.0
+	if _spell_fired:
+		_shot_timer = 0.0
+	_zhao.release_action()
+
+func _cancel_sword() -> void:
+	_sword_time = 0.0
+	_sword_hitstop = 0.0
+	_combo_queue.clear()
+	_combo_expiry = 0.0
+
+# Returns the contact points of the enemies this strike reached.
+func _sword_hit(damage: float) -> Array[Vector3]:
+	var contacts: Array[Vector3] = []
 	var facing := _visual.global_basis.z
 	facing.y = 0.0
 	facing = facing.normalized()
+	var blade_height: float = _zhao.sword_tip_position().y
 	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
 		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or not enemy.has_method("receive_fireball_hit"):
 			continue
 		var offset: Vector3 = enemy.global_position - global_position
 		offset.y = 0.0
 		if offset.length() <= 2.0 and (offset.length_squared() < 0.01 or facing.dot(offset.normalized()) >= 0.0):
-			enemy.call("receive_fireball_hit", 8.0, self, enemy.global_position, facing)
+			var point: Vector3 = enemy.global_position - offset.normalized() * 0.25
+			point.y = clampf(blade_height, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
+			contacts.append(point)
+			enemy.call("receive_fireball_hit", damage, self, point, facing)
+	return contacts
 
-# Lightweight CPU particles keep the effect available on both Android and web.
-func _ice_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.5, 0.9, 1.0, 0.65)
-	material.emission_enabled = true
-	material.emission = Color(0.25, 0.7, 1.0)
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.albedo_texture = _get_weapon_fx_texture()
-	return material
-
-func _get_weapon_fx_texture() -> Texture2D:
-	if _weapon_fx_texture == null:
-		_weapon_fx_texture = ResourceLoader.load("res://game/characters/zhao/Textures/XiaoZhao_WeaponFX_A.png") as Texture2D
-	return _weapon_fx_texture
-
-func _update_sword_trail() -> void:
+func _update_sword_trail(delta: float) -> void:
 	if _sword_trail == null:
-		_sword_trail = CPUParticles3D.new()
+		_sword_trail = SWORD_TRAIL.new()
 		_sword_trail.name = "SwordIceTrail"
-		_sword_trail.amount = 42
-		_sword_trail.lifetime = 0.22
-		_sword_trail.local_coords = false
-		_sword_trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		_sword_trail.emission_sphere_radius = 0.05
-		_sword_trail.initial_velocity_min = 0.03
-		_sword_trail.initial_velocity_max = 0.12
-		_sword_trail.gravity = Vector3.ZERO
-		_sword_trail.scale_amount_min = 0.025
-		_sword_trail.scale_amount_max = 0.06
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.5
-		sphere.height = 1.0
-		var trail_material := _ice_material()
-		trail_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		sphere.material = trail_material
-		_sword_trail.mesh = sphere
 		get_parent().add_child(_sword_trail)
-	_sword_trail.global_position = _zhao.sword_tip_position()
-	var trail_clip := str(_zhao.native_animator.current_animation)
-	_sword_trail.emitting = _zhao._native_action and trail_clip.begins_with("Attack_") and not trail_clip.ends_with("_End")
+	_sword_trail.sample(_zhao.sword_tip_position(), _zhao.sword_grip_position(), global_position, _zhao.action_clip().begins_with("Attack_"), delta)
 
-func _spawn_ice_impact(heavy: bool = false) -> void:
+# A few slim ice slivers that fly off the contact point and shrink away.
+func _spawn_ice_sparks(point: Vector3, heavy: bool = false) -> void:
 	var effect := CPUParticles3D.new()
-	effect.name = "SwordIceShards" if heavy else "SwordIceSparks"
+	effect.name = "SwordIceSparks"
+	# Stay silent until positioned, or the burst appears at the world origin.
+	effect.emitting = false
 	effect.one_shot = true
 	effect.explosiveness = 1.0
-	effect.amount = 36 if heavy else 16
-	effect.lifetime = 0.9 if heavy else 0.45
-	effect.direction = Vector3.UP
-	effect.spread = 75.0
-	effect.initial_velocity_min = 1.0
-	effect.initial_velocity_max = 3.0 if heavy else 2.0
-	effect.gravity = Vector3(0.0, -6.0, 0.0)
-	effect.scale_amount_min = 0.035
-	effect.scale_amount_max = 0.11 if heavy else 0.06
-	var shard := BoxMesh.new()
-	shard.size = Vector3(0.5, 1.2, 0.25)
-	shard.material = _ice_material()
-	effect.mesh = shard
+	effect.amount = 16 if heavy else 9
+	effect.lifetime = 0.34 if heavy else 0.26
+	effect.local_coords = false
+	effect.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	effect.direction = (_visual.global_basis.z + Vector3.UP * 1.2).normalized()
+	effect.spread = 60.0
+	effect.initial_velocity_min = 1.4
+	effect.initial_velocity_max = 4.2 if heavy else 3.2
+	effect.gravity = Vector3(0.0, -7.0, 0.0)
+	effect.particle_flag_align_y = true
+	effect.scale_amount_min = 0.5
+	effect.scale_amount_max = 1.0
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(1.0, 0.0))
+	effect.scale_amount_curve = shrink
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.72, 0.94, 1.0)
+	var sliver := BoxMesh.new()
+	sliver.size = Vector3(0.010, 0.085, 0.010)
+	sliver.material = material
+	effect.mesh = sliver
 	get_parent().add_child(effect)
-	var tip: Vector3 = _zhao.sword_tip_position() if is_instance_valid(_zhao) else global_position
-	var query := PhysicsRayQueryParameters3D.create(tip + Vector3.UP * 1.5, tip - Vector3.UP * 3.0)
-	query.exclude = [get_rid()]
-	var ground := get_world_3d().direct_space_state.intersect_ray(query)
-	effect.global_position = ground.position + Vector3.UP * 0.03 if not ground.is_empty() else global_position + Vector3.UP * 0.04
+	effect.global_position = Vector3(point.x, maxf(point.y, global_position.y + 0.04), point.z)
 	effect.emitting = true
 	get_tree().create_timer(effect.lifetime + 0.2).timeout.connect(effect.queue_free)
+
+func _strike() -> void:
+	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
+	_sword_strikes += 1
+	var finisher := _combo_index == COMBO_STEPS and _sword_strikes == strikes.size()
+	var contacts := _sword_hit(SWORD_DAMAGE / strikes.size())
+	if contacts.is_empty():
+		_spawn_ice_sparks(_zhao.sword_tip_position(), finisher)
+	for point in contacts:
+		_spawn_ice_sparks(point, finisher)
+	if not contacts.is_empty():
+		_sword_hitstop = SWORD_HITSTOP
+	if finisher or not contacts.is_empty():
+		on_fireball_ground_hit(global_position)
 
 func release_spear_charge() -> void:
 	if not _charging:
@@ -462,9 +528,16 @@ func receive_enemy_damage(amount: float) -> void:
 	health = maxf(0.0, health - maxf(amount, 0.0))
 	_damage_invulnerability = 0.8
 	if health > 0.0:
-		if is_instance_valid(_zhao):
+		on_fireball_ground_hit(global_position)
+		# Flinch only while standing. Cutting a swing, dash or run with this pose
+		# broke the combo and let the body slide without walking.
+		if is_instance_valid(_zhao) and _sword_time <= 0.0 and _shot_timer <= 0.0 and _evade_timer <= 0.0 and _stick_direction() == Vector3.ZERO:
 			_zhao.play_original("Hit_Shake")
 	else:
+		_cancel_sword()
+		_evade_timer = 0.0
+		if is_instance_valid(_sword_trail):
+			_sword_trail.clear()
 		_death_timer = _zhao.play_original("Death") if is_instance_valid(_zhao) else 0.1
 		velocity = Vector3.ZERO
 		_charging = false
@@ -539,7 +612,7 @@ func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
-	if not _combo_queued and not (is_instance_valid(_zhao) and _zhao._native_action):
+	if _sword_time <= 0.0:
 		_combo_expiry = maxf(0.0, _combo_expiry - delta)
 	_evade_cooldown = maxf(0.0, _evade_cooldown - delta)
 	if _death_timer > 0.0:
@@ -550,48 +623,44 @@ func _physics_process(delta: float) -> void:
 			health = max_health
 			global_position = Vector3(4.0, 0.05, 8.0)
 			if is_instance_valid(_zhao):
-				_zhao.play_original("Idle_Loop", false)
+				_zhao.release_action()
+		_follow_camera(delta)
 		return
 	_damage_invulnerability = maxf(0.0, _damage_invulnerability - delta)
 	_update_combat_camera(delta)
-	var keyboard := Vector2(
-		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
-		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
-	var action_clip := str(_zhao.native_animator.current_animation) if is_instance_valid(_zhao) else ""
-	var playing_attack: bool = is_instance_valid(_zhao) and _zhao._native_action and action_clip.begins_with("Attack_") and not action_clip.ends_with("_End")
-	var playing_action: bool = is_instance_valid(_zhao) and _zhao._native_action and action_clip.begins_with("Attack_") and _evade_timer <= 0.0
-	var input := requested_input
-	var hitstop_active := _sword_hitstop > 0.0
-	if playing_action:
-		# All attack starts and exit clips are input-locked; only sampled animation
-		# displacement moves Zhao, and evade remains the explicit cancel route.
-		input = Vector2.ZERO
-	if hitstop_active:
-		_sword_hitstop = maxf(0.0, _sword_hitstop - delta)
-	if _sword_time > 0.0:
-		if not hitstop_active:
-			_sword_elapsed = minf(_sword_duration, _sword_elapsed + delta)
-			if _sword_elapsed >= _sword_duration * 0.45 and _sword_strikes == 0:
-				_sword_strikes = 1
-				_sword_hit()
-				_spawn_ice_impact(_combo_index == 5)
-				on_fireball_ground_hit(global_position)
-				_sword_hitstop = SWORD_HITSTOP
-		_sword_time = maxf(0.0, _sword_duration - _sword_elapsed)
-	if playing_attack and str(_zhao.native_animator.current_animation) == "Attack_ExSpecial_01" and not _skill_impact_done:
-		var skill_animation: Animation = _zhao.native_animator.get_animation("Attack_ExSpecial_01")
-		if _zhao.native_animator.current_animation_position >= skill_animation.length * 0.55:
-			_skill_impact_done = true
-			_spawn_ice_impact(true)
-			on_fireball_ground_hit(global_position)
-			_sword_hitstop = SWORD_HITSTOP
+	var requested_input := _requested_input()
 	var root_delta := Vector3.ZERO
+	var playing_attack := false
 	if is_instance_valid(_zhao):
-		root_delta = _zhao.advance_original(delta, hitstop_active or _sword_hitstop > 0.0)
-	if _combo_queued and _sword_time <= 0.0 and not _zhao._native_action:
-		_combo_queued = false
-		request_sword_attack()
+		var hitstop_active := _sword_hitstop > 0.0
+		_sword_hitstop = maxf(0.0, _sword_hitstop - delta)
+		root_delta = _zhao.advance_original(delta, hitstop_active)
+		if _sword_time > 0.0:
+			if not hitstop_active:
+				_sword_elapsed = minf(_sword_duration, _sword_elapsed + delta)
+			_sword_time = maxf(0.0, _sword_duration - _sword_elapsed)
+			var timing: Dictionary = ATTACK_TIMING[_sword_clip]
+			if _sword_strikes < timing.strikes.size() and _sword_elapsed >= timing.strikes[_sword_strikes]:
+				_strike()
+			if not _combo_queue.is_empty() and (_sword_elapsed >= timing.chain or _sword_time <= 0.0):
+				_start_sword_step(_combo_queue.pop_front())
+		var clip: String = _zhao.action_clip()
+		playing_attack = clip.begins_with("Attack_")
+		if clip == "Attack_ExSpecial_01" and not _skill_impact_done and _zhao.action_position() >= 1.66:
+			_skill_impact_done = true
+			_spawn_ice_sparks(_zhao.sword_tip_position(), true)
+			on_fireball_ground_hit(global_position)
+		if requested_input.length() > 0.1:
+			if clip == "Hit_Shake":
+				_zhao.release_action()
+			elif playing_attack and _combo_queue.is_empty() and _zhao.action_position() >= float(ATTACK_TIMING[clip].free) and (_sword_time > 0.0 or _spell_fired):
+				_finish_attack()
+				playing_attack = false
+				root_delta = Vector3.ZERO
+		if not playing_attack and _spell_fired:
+			_shot_timer = 0.0
+	# Only the strike clip itself locks the stick; sampled root motion moves Zhao.
+	var input := Vector2.ZERO if playing_attack else requested_input
 	if _shot_timer > 0.0 and requested_input.length() > 0.1:
 		_moving_throw = true
 	if _shot_timer > 0.0:
@@ -603,15 +672,18 @@ func _physics_process(delta: float) -> void:
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var target_velocity := direction * SPEED
-	if playing_action:
+	if playing_attack:
 		# Root displacement is sampled from the original clip; walking velocity
-		# does not contribute while any attack or recovery clip is playing.
+		# does not contribute while a strike clip is playing.
 		horizontal_velocity = root_delta / delta if delta > 0.0 else Vector3.ZERO
 	elif _evade_timer > 0.0:
 		_evade_timer = maxf(0.0, _evade_timer - delta)
-		horizontal_velocity = _evade_direction * (SPEED * 1.5)
+		# Ease out of the dash into the speed the stick asks for, so it ends in
+		# a run (stick held) or a standstill (released), never in a glide.
+		var ease_out := smoothstep(0.0, EVADE_DURATION * 0.35, _evade_timer)
+		horizontal_velocity = target_velocity.lerp(_evade_direction * (SPEED * 1.5), ease_out)
 		if _evade_timer <= 0.0 and is_instance_valid(_zhao):
-			_zhao.play_original("Idle_Loop", false)
+			_zhao.release_action()
 	else:
 		var rate := ACCEL if target_velocity.length() > horizontal_velocity.length() else DECEL
 		horizontal_velocity = horizontal_velocity.move_toward(target_velocity, rate * delta)
@@ -620,6 +692,9 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	if is_instance_valid(_zhao):
+		_zhao.update_pose(Vector2(velocity.x, velocity.z).length(), input.length())
+		_update_sword_trail(delta)
 	# Reattach the held spear after this tick's authored skeleton animation has
 	# advanced, avoiding a frame of lag at the hand during cast/recovery blends.
 	_update_held_spear()
@@ -632,6 +707,7 @@ func _physics_process(delta: float) -> void:
 	horizontal = horizontal.limit_length(allowed_radius)
 	position.x = horizontal.x
 	position.z = horizontal.y
+	_follow_camera(delta)
 	# While moving, face the actual travel direction rather than the aim ray.
 	# This keeps a forward walk/run cycle aligned with the feet.
 	var facing_direction := Vector3.ZERO if playing_attack or _evade_timer > 0.0 else (_shot_direction if _shot_timer > 0.0 else direction)
@@ -922,6 +998,29 @@ func _spawn_release_sparks(origin: Vector3) -> void:
 	cleanup.tween_interval(0.40)
 	cleanup.tween_callback(burst.queue_free)
 
+func _camera_anchor() -> Vector3:
+	return global_position + Vector3.UP * CAMERA_HEIGHT
+
+# Ease after the body; only a respawn or teleport cuts straight there. Combo 4
+# zigzags several metres within a few ticks, so attacks follow gently sideways
+# and faster along the view axis: the frame stays calm and she never rushes the lens.
+func _follow_camera(delta: float) -> void:
+	if _pivot == null:
+		return
+	var anchor := _camera_anchor()
+	var lag := _pivot.global_position - anchor
+	if lag.length() > CAMERA_CUT_DISTANCE:
+		_pivot.global_position = anchor
+		return
+	var fighting := _sword_time > 0.0 or _shot_timer > 0.0 or _evade_timer > 0.0
+	_follow_ease = lerpf(_follow_ease, 1.0 if fighting else 0.0, 1.0 - exp(-delta * (20.0 if fighting else 4.0)))
+	var axis := Vector3(sin(_yaw), 0.0, cos(_yaw))
+	var depth := lag.dot(axis)
+	var side := lag - axis * depth
+	side *= exp(-delta * lerpf(CAMERA_FOLLOW_RATE, CAMERA_FIGHT_SIDE_RATE, _follow_ease))
+	depth *= exp(-delta * lerpf(CAMERA_FOLLOW_RATE, CAMERA_FIGHT_DEPTH_RATE, _follow_ease))
+	_pivot.global_position = anchor + side + axis * depth
+
 func _update_combat_camera(delta: float) -> void:
 	if _spring == null:
 		return
@@ -931,8 +1030,21 @@ func _update_combat_camera(delta: float) -> void:
 			if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and enemy is Node3D and global_position.distance_to((enemy as Node3D).global_position) < 8.0:
 				combat = true
 				break
-	var target_distance := 5.0 if combat else 3.25
-	_spring.spring_length = lerpf(_spring.spring_length, target_distance, 1.0 - exp(-delta * 3.2))
+	# Hold the fight distance between combo steps instead of drifting in and out.
+	_combat_hold = COMBO_WINDOW + 0.3 if combat else maxf(0.0, _combat_hold - delta)
+	var target_distance := 5.0 if _combat_hold > 0.0 else 3.25
+	var rate := 3.2
+	# Only the ground may shorten the arm, and that is eased as well.
+	var eye_axis := _spring.global_basis.z.normalized()
+	var query := PhysicsRayQueryParameters3D.create(_pivot.global_position, _pivot.global_position + eye_axis * (target_distance + 0.15), 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var clear := maxf(1.8, _pivot.global_position.distance_to(hit.position) - 0.15)
+		if clear < target_distance:
+			target_distance = clear
+			if clear < _spring.spring_length:
+				rate = 7.0
+	_spring.spring_length = lerpf(_spring.spring_length, target_distance, 1.0 - exp(-delta * rate))
 
 func _orbit(delta: Vector2) -> void:
 	_yaw -= delta.x * 0.004

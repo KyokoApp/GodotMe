@@ -1,7 +1,7 @@
 name: Verify public launcher content update
 on:
   push:
-    branches: ["arena/c0e176b1-godotme"]
+    branches: ["arena/54c84671-godotme"]
     paths: [".github/workflows/verify-launcher-release.yml"]
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Download latest 0.5.49 manifest and packages without credentials
+      - name: Download latest 0.5.51 manifest and packages without credentials
         run: |
           set -euo pipefail
           base='https://github.com/KyokoApp/GodotMe/releases/latest/download'
@@ -20,8 +20,8 @@ jobs:
           from pathlib import Path
           base='https://github.com/KyokoApp/GodotMe/releases/latest/download/'
           data=json.load(open('/tmp/version.json'))
-          assert data['version']=='0.5.49', data['version']
-          assert len(data['packages'])==6
+          assert data['version']=='0.5.51', data['version']
+          assert len(data['packages'])==7
           for pack in data['packages']:
               url=urllib.parse.urljoin(base,pack['url'])
               h=hashlib.sha256(); size=0
@@ -30,7 +30,18 @@ jobs:
               assert size==pack['size'], (pack['name'],size,pack['size'])
               assert h.hexdigest()==pack['sha256'], pack['name']
               print('VERIFIED',pack['name'],size,h.hexdigest())
-          print('LAUNCHER_LATEST_VERIFIED',data['version'])
+          print('::notice::LAUNCHER_LATEST_VERIFIED',data['version'],data['changelog'])
           PY
           curl -fLsS --retry 5 "$base/re-traveller-effekseer.apk" -o /tmp/launcher.apk
           unzip -t /tmp/launcher.apk | tail -1
+      - uses: actions/checkout@v4
+      - name: Update an installed 0.5.50 from the public links with the real launcher
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          godot=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          timeout 240 $godot --headless --path launcher --import > /dev/null 2>&1
+          base='https://github.com/KyokoApp/GodotMe/releases'
+          timeout 600 $godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --data-root=user://t_live --manifest=$base/latest/download/version.json --old-manifest=$base/download/demo-v0.5.50/version.json --max-bytes=5000000 | tee /tmp/live.log
+          grep -E 'DOWNLOADED|UPDATE_BYTES|RESULT' /tmp/live.log | sed 's/^/::notice::LIVE /'

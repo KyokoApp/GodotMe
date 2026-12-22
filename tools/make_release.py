@@ -52,7 +52,17 @@ PACK_ORDER = [
     ("ui", 50),
     ("audio", 60),
 ]
-ORDER = dict(PACK_ORDER)
+# Small packs that load on top of the six asset packs.
+OVERLAY_ORDER = {
+    "code": 100,
+    "patch_animations": 110,
+    "patch_character_art": 120,
+    "patch_enemy_art": 130,
+    "patch_world_art": 140,
+    "patch_ui_art": 150,
+    "patch_sounds": 160,
+}
+ORDER = dict(PACK_ORDER) | OVERLAY_ORDER
 
 
 def sha256_file(path: str) -> str:
