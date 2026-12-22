@@ -121,8 +121,8 @@ void fragment() {
     float ends = pow(max(0.0, sin(UV.x * 3.14159265)), 1.3);
     float edge = 1.0 - abs(UV.y * 2.0 - 1.0);
     float pulse = 0.72 + 0.28 * sin(UV.x * 9.0 - TIME * 2.0 + phase);
-    ALBEDO = vec3(0.65, 0.82, 0.96);
-    ALPHA = ends * edge * pulse * 0.44;
+    ALBEDO = vec3(0.82, 0.93, 1.0);
+    ALPHA = ends * edge * pulse * 0.78;
 }
 """
 	for i in range(3):
@@ -132,7 +132,7 @@ void fragment() {
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var length := 0.96 - 0.13 * i
-		var height := 0.065
+		var height := 0.09
 		var y := 0.16 + i * 0.105
 		# Subdivide for gentle, genuinely curved motion in the vertex shader.
 		for segment in range(24):
