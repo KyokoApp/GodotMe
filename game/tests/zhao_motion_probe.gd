@@ -1,7 +1,7 @@
 extends SceneTree
 
 const ZHAO_VISUAL = preload("res://game/characters/ZhaoVisual.gd")
-const CLIPS := ["Idle_Loop", "Walk_Loop", "Run_Start", "Run_Loop", "Run_End", "Attack_Normal_01", "Attack_Normal_02", "Attack_Normal_03", "Attack_Normal_04", "Attack_Normal_05", "Attack_Special_01", "Attack_ExSpecial_01", "Evade_Front", "Evade_Back", "Hit_Shake", "Death"]
+const CLIPS := ["Idle_Loop", "Walk_Loop", "Run_Start", "Run_Loop", "Run_End", "Attack_Normal_01", "Attack_Normal_01_End", "Attack_Normal_02", "Attack_Normal_02_End", "Attack_Normal_03", "Attack_Normal_03_End", "Attack_Normal_04", "Attack_Normal_04_End", "Attack_Normal_05", "Attack_Normal_05_End", "Attack_Special_01", "Attack_Special_01_End", "Attack_ExSpecial_01", "Attack_ExSpecial_01_End", "Attack_Rush", "Attack_Rush_End", "Evade_Front", "Evade_Back", "Hit_Shake", "Death"]
 
 func _initialize() -> void:
 	call_deferred("_probe")
