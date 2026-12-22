@@ -177,3 +177,5 @@
 # Capture diagnostics for throw render.
 
 # Improve capture error output.
+
+# Use dummy audio driver for headless visual capture.

@@ -45,8 +45,8 @@ jobs:
           python3 -m pip install --quiet Pillow
           mkdir -p /tmp/throw-shot
           set +e
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/throw-shot --capture-sword > /tmp/throw-render.log 2>&1
-          xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/throw-shot --capture-name=hud-new > /tmp/hud-render.log 2>&1
+          xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 -- --capture-transition=/tmp/throw-shot --capture-sword > /tmp/throw-render.log 2>&1
+          xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 -- --capture=/tmp/throw-shot --capture-name=hud-new > /tmp/hud-render.log 2>&1
           set -e
           python3 - <<'PYCODE'
           import base64, io, os
