@@ -10,9 +10,9 @@ const DECEL := 24.0 # 4.8 m/s -> 0 in 0.20 seconds
 const ANIMATION_BLEND := 0.12
 # Approximate contact speeds sampled on the shorter Zhao rig at 1x, m/s.
 # The gameplay velocity is unchanged; the shorter steps cycle faster.
-const JOG_STRIDE_SPEED := 1.7
+const JOG_STRIDE_SPEED := 0.95
 const WALK_STRIDE_SPEED := 0.54
-const LEAN_MAX := deg_to_rad(5.0)
+const LEAN_MAX := deg_to_rad(8.0)
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
@@ -74,6 +74,12 @@ var _zhao: Node3D
 var _sword_time := 0.0
 var _sword_duration := 0.0
 var _sword_strikes := 0
+const SWORD_WINDUP := 0.25
+const SWORD_FALL := 0.16
+const SWORD_HITSTOP := 0.08
+const SWORD_RECOVERY := 0.35
+var _sword_elapsed := 0.0
+var _sword_hitstop := 0.0
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -166,7 +172,7 @@ func _process(_delta: float) -> void:
 				var target := clip.rotation_track_interpolate(track, elapsed)
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
 	if is_instance_valid(_zhao):
-		_zhao.update_pose(_delta, Vector2(velocity.x, velocity.z).length(), _sword_time > 0.0, is_on_floor())
+		_zhao.update_pose(_delta, Vector2(velocity.x, velocity.z).length(), _sword_time > 0.0, is_on_floor(), _animation.current_animation_position if _animation != null else 0.0, _animation.get_animation(_active_animation).length if _animation != null and _animation.has_animation(_active_animation) else 1.0)
 		# Zhao carries her sword even outside the attack animation.
 		_zhao.set_sword_visible(true)
 	_update_held_spear()
@@ -274,7 +280,9 @@ func begin_spear_charge() -> bool:
 func request_sword_attack() -> bool:
 	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _sword_time > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Sword_Heavy_Combo"):
 		return false
-	_sword_duration = _animation.get_animation("Sword_Heavy_Combo").length
+	_sword_duration = SWORD_WINDUP + SWORD_FALL + SWORD_RECOVERY
+	_sword_elapsed = 0.0
+	_sword_hitstop = 0.0
 	_sword_time = _sword_duration
 	_sword_strikes = 0
 	_play_animation("Sword_Heavy_Combo", false)
@@ -291,6 +299,33 @@ func _sword_hit() -> void:
 		offset.y = 0.0
 		if offset.length() <= 2.0 and (offset.length_squared() < 0.01 or facing.dot(offset.normalized()) >= 0.0):
 			enemy.call("receive_fireball_hit", 8.0, self, enemy.global_position, facing)
+
+# Brief, ring-free ice splinters along the sword's strike direction.
+func _spawn_ice_impact() -> void:
+	var trace := Node3D.new()
+	trace.name = "SwordIceImpact"
+	get_parent().add_child(trace)
+	var facing := _visual.global_basis.z
+	facing.y = 0.0
+	facing = facing.normalized()
+	trace.global_position = global_position + facing * 1.0 + Vector3.UP * 0.035
+	trace.rotation.y = atan2(facing.x, facing.z)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(0.55, 0.88, 1.0, 0.8)
+	for i in range(7):
+		var piece := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.065 + 0.025 * (i % 2), 0.025 + 0.03 * (i % 3), 0.32 + 0.1 * (i % 2))
+		piece.mesh = mesh
+		piece.material_override = material
+		piece.position = Vector3((float(i % 3) - 1.0) * 0.12, 0.02, (float(i) - 3.0) * 0.12)
+		piece.rotation.y = deg_to_rad(float((i % 3) - 1) * 18.0)
+		trace.add_child(piece)
+	var tween := trace.create_tween()
+	tween.tween_property(material, "albedo_color:a", 0.0, 1.0)
+	tween.tween_callback(trace.queue_free)
 
 func release_spear_charge() -> void:
 	if not _charging:
@@ -402,13 +437,17 @@ func _physics_process(delta: float) -> void:
 	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	var input := requested_input
 	if _sword_time > 0.0:
-		_sword_time = maxf(0.0, _sword_time - delta)
-		var elapsed := _sword_duration - _sword_time
-		for phase in [0.24, 0.52, 0.78]:
-			var bit := 1 << [0.24, 0.52, 0.78].find(phase)
-			if elapsed >= _sword_duration * phase and (_sword_strikes & bit) == 0:
-				_sword_strikes |= bit
+		if _sword_hitstop > 0.0:
+			_sword_hitstop = maxf(0.0, _sword_hitstop - delta)
+		else:
+			_sword_elapsed = minf(_sword_duration, _sword_elapsed + delta)
+			if _sword_elapsed >= SWORD_WINDUP + SWORD_FALL and _sword_strikes == 0:
+				_sword_strikes = 1
 				_sword_hit()
+				_spawn_ice_impact()
+				on_fireball_ground_hit(global_position)
+				_sword_hitstop = SWORD_HITSTOP
+		_sword_time = maxf(0.0, _sword_duration - _sword_elapsed)
 	if _shot_timer > 0.0 and requested_input.length() > 0.1:
 		_moving_throw = true
 	if _shot_timer > 0.0:
@@ -418,7 +457,6 @@ func _physics_process(delta: float) -> void:
 		else:
 			_shot_timer = maxf(0.0, _shot_timer - delta)
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
-	var old_speed := Vector2(velocity.x, velocity.z).length()
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var target_velocity := direction * SPEED
 	var rate := ACCEL if target_velocity.length() > horizontal_velocity.length() else DECEL
@@ -451,8 +489,9 @@ func _physics_process(delta: float) -> void:
 	if _shot_timer > 0.0 and not _spell_fired and _shot_timer <= FIREBALL_DURATION - FIREBALL_RELEASE_TIME:
 		_spell_fired = true
 		_spawn_spell()
-	var accelerating := direction.length_squared() > 0.01 and horizontal_velocity.length() > old_speed + 0.001
-	var lean_forward := LEAN_MAX * clampf(direction.length(), 0.0, 1.0) if accelerating else 0.0
+	var lean_forward := LEAN_MAX * clampf(horizontal_velocity.length() / SPEED, 0.0, 1.0) if grounded_or_walking() else 0.0
+	if _sword_time > 0.0 and _sword_elapsed < SWORD_WINDUP:
+		lean_forward = -deg_to_rad(5.0) * sin(PI * _sword_elapsed / SWORD_WINDUP)
 	var lean_side := clampf(-turn_delta * 0.14, -LEAN_MAX, LEAN_MAX) if horizontal_velocity.length() > 0.3 and direction.length_squared() > 0.01 else 0.0
 	var lean_weight := 1.0 - exp(-delta * 8.0)
 	_visual.rotation.x = lerpf(_visual.rotation.x, lean_forward, lean_weight)
@@ -483,13 +522,28 @@ func _physics_process(delta: float) -> void:
 		_play_animation("Idle_Loop")
 	if _animation != null:
 		if _active_animation == "Jog_Fwd_Loop":
-			_animation.speed_scale = clampf(horizontal_velocity.length() / JOG_STRIDE_SPEED, 0.25, 3.0)
+			_animation.speed_scale = clampf(horizontal_velocity.length() / JOG_STRIDE_SPEED, 0.25, 5.0)
 		elif _active_animation == "Walk_Loop":
 			_animation.speed_scale = clampf(horizontal_velocity.length() / WALK_STRIDE_SPEED, 0.25, 3.5)
 		else:
 			_animation.speed_scale = 1.0
-		if _charging and not _moving_throw and _shot_timer <= FIREBALL_DURATION - CHARGE_WINDUP_TIME + 0.001:
+		if _sword_time > 0.0:
+			# Sample the existing clip deterministically: slow lift, fast fall,
+			# hold at contact for hit-stop, then finish the recovery.
 			_animation.speed_scale = 0.0
+			var fraction := 0.0
+			if _sword_elapsed < SWORD_WINDUP:
+				fraction = 0.25 * (_sword_elapsed / SWORD_WINDUP)
+			elif _sword_elapsed < SWORD_WINDUP + SWORD_FALL:
+				fraction = lerpf(0.25, 0.75, (_sword_elapsed - SWORD_WINDUP) / SWORD_FALL)
+			else:
+				fraction = lerpf(0.75, 1.0, (_sword_elapsed - SWORD_WINDUP - SWORD_FALL) / SWORD_RECOVERY)
+			_animation.seek(_animation.get_animation("Sword_Heavy_Combo").length * clampf(fraction, 0.0, 1.0), true)
+		elif _charging and not _moving_throw and _shot_timer <= FIREBALL_DURATION - CHARGE_WINDUP_TIME + 0.001:
+			_animation.speed_scale = 0.0
+
+func grounded_or_walking() -> bool:
+	return is_on_floor() and _shot_timer <= 0.0
 
 func _play_animation(anim_name: String, looping: bool = true) -> void:
 	if _animation == null or anim_name == _active_animation:

@@ -24,6 +24,7 @@ var _spring_velocity := 0.0
 var _carry_weight := 1.0
 var _feet: Array[int] = []
 var _rest_foot_y := 0.0
+var _idle_clock := 0.0
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	_source = source
@@ -133,7 +134,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	set_sword_visible(true)
 	return true
 
-func update_pose(delta: float, speed: float, sword_active: bool = false, grounded: bool = true) -> void:
+func update_pose(delta: float, speed: float, sword_active: bool = false, grounded: bool = true, cycle_position: float = 0.0, cycle_length: float = 1.0) -> void:
 	if skeleton == null or _source == null:
 		return
 	for i in _target_indices.size():
@@ -163,7 +164,15 @@ func update_pose(delta: float, speed: float, sword_active: bool = false, grounde
 	if grounded and (speed > 0.3 or sword_active) and _feet.size() == 2:
 		var low_foot := minf(skeleton.get_bone_global_pose(_feet[0]).origin.y, skeleton.get_bone_global_pose(_feet[1]).origin.y)
 		floor_offset = -clampf(low_foot - _rest_foot_y, -0.04, 0.08)
-	position.y = lerpf(position.y, floor_offset, 1.0 - exp(-18.0 * delta))
+	_idle_clock += delta
+	var bob := 0.0
+	if grounded and not sword_active:
+		if speed > 0.3:
+			# Two small lifts per full gait cycle, zero at the contacts.
+			bob = 0.022 * clampf(speed / 4.8, 0.0, 1.0) * (0.5 - 0.5 * cos(TAU * 2.0 * cycle_position / maxf(cycle_length, 0.01)))
+		else:
+			bob = 0.003 * sin(_idle_clock * 2.1)
+	position.y = lerpf(position.y, floor_offset + bob, 1.0 - exp(-18.0 * delta))
 	# This asset's Prop1 rests at world origin, not at the hand. Removing its
 	# local offset places the skinned weapon at the animated wrist.
 	var prop := skeleton.find_bone("Bip001 Prop1")
