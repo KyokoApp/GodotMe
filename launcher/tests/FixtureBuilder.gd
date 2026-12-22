@@ -22,6 +22,9 @@ const PACK_FILES := {
 		"files": [
 			"game/assets/parchment.png",
 			"game/characters/Player.gd",
+			"game/characters/SpearVisual.gd",
+			"game/characters/weapons/Spear.glb",
+			"game/characters/weapons/CREDITS.txt",
 			"game/characters/traveller.glb",
 			"game/characters/skins/male.glb",
 			"game/characters/skins/female.glb",

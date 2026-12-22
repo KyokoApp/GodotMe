@@ -15,21 +15,31 @@ var source: CollisionObject3D
 var age := 0.0
 var _hit := false
 var fire_impact := true
+var spear_mode := false
+const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
+const SPEAR_SPEED := 42.0
+const SPEAR_GRAVITY := 3.0
+const SPEAR_LIFETIME := 3.5
 
 func launch(direction: Vector3, shooter: CollisionObject3D) -> void:
 	source = shooter
-	velocity = direction.normalized() * SPEED + Vector3.UP * 0.7
+	velocity = direction.normalized() * (SPEAR_SPEED if spear_mode else SPEED) + Vector3.UP * (1.3 if spear_mode else 0.7)
+	_orient_spear()
 
 func _physics_process(delta: float) -> void:
 	if _hit:
 		return
 	age += delta
-	if age >= LIFETIME:
+	if age >= (SPEAR_LIFETIME if spear_mode else LIFETIME):
 		queue_free()
 		return
 	var start := global_position
-	var end := start + velocity * delta + Vector3.DOWN * (0.5 * GRAVITY * delta * delta)
-	var query := PhysicsRayQueryParameters3D.create(start, end)
+	var gravity := SPEAR_GRAVITY if spear_mode else GRAVITY
+	var end := start + velocity * delta + Vector3.DOWN * (0.5 * gravity * delta * delta)
+	var tip_offset := velocity.normalized() * SPEAR_VISUAL.TIP_FROM_GRIP if spear_mode else Vector3.ZERO
+	# On the first tick sweep from the hand through the tip, then sweep the tip.
+	var ray_start := start + tip_offset if spear_mode and age > delta * 1.5 else start
+	var query := PhysicsRayQueryParameters3D.create(ray_start, end + tip_offset)
 	query.collision_mask = 0xffffffff
 	query.collide_with_bodies = true
 	query.collide_with_areas = true
@@ -39,7 +49,7 @@ func _physics_process(delta: float) -> void:
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if not result.is_empty():
 		_hit = true
-		global_position = result.position
+		global_position = result.position - tip_offset if spear_mode else result.position
 		var collider: Object = result.collider
 		hit.emit(collider, result.position, result.normal)
 		if result.normal.y > 0.55:
@@ -56,7 +66,17 @@ func _physics_process(delta: float) -> void:
 				effects.spawn_contact_impact(get_parent(), result.position, result.normal)
 		if is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
 			collider.call("receive_fireball_hit", DAMAGE, source, result.position, velocity.normalized())
-		queue_free()
+		if spear_mode:
+			get_tree().create_timer(1.2).timeout.connect(queue_free)
+		else:
+			queue_free()
 		return
 	global_position = end
-	velocity.y -= GRAVITY * delta
+	velocity.y -= gravity * delta
+	_orient_spear()
+
+func _orient_spear() -> void:
+	if spear_mode:
+		var model := get_node_or_null("FlightSpear") as Node3D
+		if model != null:
+			model.basis = SPEAR_VISUAL.aim(velocity)

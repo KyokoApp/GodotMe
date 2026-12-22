@@ -58,6 +58,8 @@ var _charge_audio: AudioStreamPlayer
 var _release_audio: AudioStreamPlayer
 var _impact_shake: Tween
 var _moving_throw := false
+var _held_spear: Node3D
+const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -108,6 +110,10 @@ func _ready() -> void:
 	camera.current = true
 	spring.add_child(camera)
 	_update_camera()
+	_held_spear = SPEAR_VISUAL.create()
+	_held_spear.name = "HeldSpear"
+	_held_spear.visible = false
+	add_child(_held_spear)
 	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -6.0)
 	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
 	process_priority = 100
@@ -139,6 +145,7 @@ func _process(_delta: float) -> void:
 				var target := clip.rotation_track_interpolate(track, elapsed)
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
 	if _skin_skeleton == null:
+		_update_held_spear()
 		return
 	for pair in _skin_bones:
 		var source_rest := _source_skeleton.get_bone_rest(pair.x)
@@ -148,6 +155,16 @@ func _process(_delta: float) -> void:
 		if _source_skeleton.get_bone_name(pair.x) == "root" or _source_skeleton.get_bone_name(pair.x) == "pelvis":
 			var delta_position := _source_skeleton.get_bone_pose_position(pair.x) - source_rest.origin
 			_skin_skeleton.set_bone_pose_position(pair.y, target_rest.origin + delta_position)
+	_update_held_spear()
+
+func _update_held_spear() -> void:
+	if not is_instance_valid(_held_spear):
+		return
+	_held_spear.visible = _shot_timer > 0.0 and not _spell_fired and not wardrobe_open
+	if _held_spear.visible:
+		_held_spear.global_position = _fireball_hand_position()
+		# Aim toward target while the animated hand winds up and releases.
+		_held_spear.global_basis = SPEAR_VISUAL.aim((_shot_direction + Vector3.UP * 0.055).normalized())
 
 func set_skin(skin: String, save: bool = true) -> bool:
 	if skin not in ["mannequin", "male", "female"] or _source_model == null or _source_skeleton == null:
@@ -469,13 +486,20 @@ func _input(event: InputEvent) -> void:
 func _spawn_spell() -> void:
 	if _release_audio != null and _release_audio.stream != null:
 		_release_audio.play()
-	var origin := _fireball_hand_position() + _shot_direction * 0.18
+	var origin := _fireball_hand_position()
+	_held_spear.visible = false
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))
 	orb.name = "MagicProjectile"
 	get_parent().add_child(orb)
 	orb.global_position = origin
+	var projectile_spear := _held_spear.duplicate() as Node3D
+	projectile_spear.name = "FlightSpear"
+	projectile_spear.visible = true
+	orb.add_child(projectile_spear)
+	projectile_spear.position = Vector3.ZERO
+	orb.set("spear_mode", true)
 	orb.call("launch", _shot_direction, self)
 	if _shot_skill == 1:
 		var effect := Node3D.new()
