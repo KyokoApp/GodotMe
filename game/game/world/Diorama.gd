@@ -14,6 +14,7 @@ const ISLAND_RADIUS := 135.0
 const WORLD_RADIUS := 160.0
 const SHORE_SEGMENTS := 192
 const RADIAL_SEGMENTS := 32
+const SEA_LEVEL := -1.30
 const PATH_WIDTH := 2.0
 # The approach runs from the south of the map to the cottage clearing.
 const PATH := [Vector2(10, 17), Vector2(7, 12), Vector2(3, 8),
@@ -155,7 +156,7 @@ func _build_terrain() -> void:
 	water_mesh.subdivide_width = 1
 	water_mesh.subdivide_depth = 1
 	sea.mesh = water_mesh
-	sea.position.y = -0.72
+	sea.position.y = SEA_LEVEL
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var water_mat := ShaderMaterial.new()
 	water_mat.shader = load(WORLD_DIR + "island_water.gdshader")

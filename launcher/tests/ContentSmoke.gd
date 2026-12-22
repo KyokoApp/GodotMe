@@ -54,6 +54,9 @@ func _run() -> void:
 		if world.playable_radius(angle) >= shore or world.playable_radius(angle) < shore - 4.0:
 			_fail("Playable beach boundary does not follow shore")
 			return
+		if world.island_height(world.playable_radius(angle) / shore) < world.SEA_LEVEL:
+			_fail("Playable beach is submerged before swimming exists")
+			return
 	var original_position: Vector3 = player.global_position
 	var edge_angle := 0.8
 	var edge: float = world.coast_radius(edge_angle) + 10.0
