@@ -54,16 +54,16 @@ jobs:
           cp game/game/characters/ZhaoVisual.gd /tmp/webgame/game/characters/ZhaoVisual.gd
           mkdir -p /tmp/web-output
           godot --headless --path /tmp/webgame --export-release Web /tmp/web-output/index.html
-          cd /tmp/web-output && zip -q -r /tmp/zhao-web-v0.5.46.zip .
+          cd /tmp/web-output && zip -q -r /tmp/zhao-web-v0.5.47.zip .
       - name: Publish standalone downloadable build, without changing latest Android release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view web-v0.5.46 >/dev/null 2>&1; then
+          if gh release view web-v0.5.47 >/dev/null 2>&1; then
             echo 'Web release already exists; leaving it unchanged'; exit 0
           fi
-          gh release create web-v0.5.46 /tmp/zhao-web-v0.5.46.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.46" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android is unchanged." --prerelease --latest=false
+          gh release create web-v0.5.47 /tmp/zhao-web-v0.5.47.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.47" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android is unchanged." --prerelease --latest=false
       - uses: actions/upload-artifact@v4
         if: always()
         with:

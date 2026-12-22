@@ -24,3 +24,13 @@ non-prerelease release with a new manifest and package hashes, verify the
 latest manifest and package downloads anonymously, and distinguish that from
 an actual physical-device test. The compatible launcher APK is reused by the
 release workflow; it does not itself contain these content packs.
+
+## Native resources and rig validation
+
+Sixteen requested clips were converted into Godot Animation resources with
+linear interpolation. CRC32 recovers hashed paths using named paths in the
+same archive. The imported FBX basis requires an X reflection (position x
+negated; quaternion y and z negated), verified with idle and attack pose
+screenshots. Runtime playback removes horizontal root displacement because
+the CharacterBody controls world movement; source resources retain the keys.
+The real pose, mounted-pack, and browser checks run in GitHub Actions.
