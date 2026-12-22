@@ -25,7 +25,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(player):
-		var arena := player.get_parent().get_node_or_null("ArenaDirector")
+		var arena: Node = player.get_parent().get_node_or_null("ArenaDirector")
 		_retry.visible = arena != null and arena.get("state") in ["victory", "defeat"]
 		_retry.position = size * Vector2(0.5, 0.61) - Vector2(75, 23)
 	queue_redraw()
@@ -33,7 +33,7 @@ func _process(_delta: float) -> void:
 func _restart() -> void:
 	if not is_instance_valid(player):
 		return
-	var arena := player.get_parent().get_node_or_null("ArenaDirector")
+	var arena: Node = player.get_parent().get_node_or_null("ArenaDirector")
 	if arena != null:
 		arena.call("start_run")
 
@@ -50,7 +50,7 @@ func _draw() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var scale: float = player.hud_scale(size)
-	var arena := player.get_parent().get_node_or_null("ArenaDirector")
+	var arena: Node = player.get_parent().get_node_or_null("ArenaDirector")
 	var font := ThemeDB.fallback_font
 	var label := maxi(11, int(15 * scale))
 	var bar_origin := Vector2(22, 22) * scale
