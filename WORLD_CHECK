@@ -159,3 +159,5 @@
 # Dark fantasy cube arena vertical slice.
 
 # Fix typed arena HUD lookup.
+
+# Clear boss reference and validate arena retry; add peripheral debris.

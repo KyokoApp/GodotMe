@@ -291,6 +291,7 @@ func _run() -> void:
 		_fail("Defeating boss did not win")
 		return
 	await process_frame
+	await process_frame
 	var retry := overlays[0].get_node_or_null("RetryButton") as Button
 	if retry == null or not retry.visible:
 		_fail("Victory retry button missing")

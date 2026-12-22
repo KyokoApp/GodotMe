@@ -288,6 +288,30 @@ func _build_ruins() -> void:
 	moss_batch.multimesh = growth
 	moss_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(moss_batch)
+	# Peripheral rubble and sparse grass accents, batched and outside combat space.
+	var rubble := MultiMesh.new()
+	rubble.transform_format = MultiMesh.TRANSFORM_3D
+	rubble.mesh = block
+	rubble.instance_count = 24
+	var grass := MultiMesh.new()
+	grass.transform_format = MultiMesh.TRANSFORM_3D
+	grass.mesh = moss_block
+	grass.instance_count = 32
+	for i in range(32):
+		var angle := TAU * i / 32.0
+		var dist := 9.6 + 0.24 * float(i % 3)
+		var at := Vector3(cos(angle) * dist, 0.14, sin(angle) * dist)
+		grass.set_instance_transform(i, Transform3D(Basis(Vector3.UP, angle).scaled(Vector3(0.07, 0.28 + 0.05 * float(i % 3), 0.07)), at))
+		if i < 24:
+			var rubble_angle := TAU * i / 24.0
+			var location := Vector3(cos(rubble_angle) * 9.8, 0.12, sin(rubble_angle) * 9.8)
+			rubble.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rubble_angle * 2.0).scaled(Vector3(0.38, 0.24, 0.26)), location))
+	for item in [["Rubble", rubble], ["GrassAccents", grass]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = item[0]
+		batch.multimesh = item[1]
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(batch)
 	var flame_mat := StandardMaterial3D.new()
 	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame_mat.albedo_color = Color(1.0, 0.57, 0.18)

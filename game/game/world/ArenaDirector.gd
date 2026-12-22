@@ -53,6 +53,8 @@ func _spawn_next_wave() -> void:
 			boss = enemy
 
 func _on_enemy_defeated(_enemy: Node3D) -> void:
+	if _enemy == boss:
+		boss = null
 	if state != "fighting":
 		return
 	remaining = maxi(0, remaining - 1)

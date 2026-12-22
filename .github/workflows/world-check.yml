@@ -60,6 +60,13 @@ jobs:
           python3 - <<'PY'
           import base64, io, os
           from PIL import Image, ImageDraw
+          arena_image = Image.open('/tmp/world-shot/hud-new.png').convert('RGB')
+          arena_image.thumbnail((640, 360))
+          arena_bytes = io.BytesIO()
+          arena_image.save(arena_bytes, 'JPEG', quality=32, optimize=True)
+          arena_data = base64.b64encode(arena_bytes.getvalue()).decode()
+          for i in range(0, len(arena_data), 3500):
+              print('::warning::ARENA_%03d:' % (i // 3500) + arena_data[i:i + 3500])
           sword_log = open('/tmp/sword-render.log', errors='replace').read()
           if '[GAME] transition capture complete' not in sword_log or 'SCRIPT ERROR' in sword_log:
               raise SystemExit('Sword capture failed: ' + sword_log[-2500:])
