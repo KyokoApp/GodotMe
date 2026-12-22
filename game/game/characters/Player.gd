@@ -620,6 +620,9 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	# Reattach the held spear after this tick's authored skeleton animation has
+	# advanced, avoiding a frame of lag at the hand during cast/recovery blends.
+	_update_held_spear()
 	# Stay on the beach until swimming is implemented. The boundary follows the
 	# same irregular coastline used by the island mesh and minimap.
 	var horizontal := Vector2(position.x, position.z)
