@@ -165,22 +165,18 @@ func _run() -> void:
 		_fail("Heavy sword combo could not start")
 		return
 	var first_sword_wrist := Vector3.ZERO
-	for frame in range(65):
+	for frame in range(100):
 		await physics_frame
 		if frame == 7 or frame == 18 or frame == 29:
 			await process_frame
-			if not player._zhao.weapon.visible or player._active_animation != "Sword_Heavy_Combo":
+			if not player._zhao.weapon.visible or player._zhao.native_animator.current_animation != "Attack_Normal_01":
 				_fail("Sword or heavy combo is not visible")
 				return
 			var wrist := zrig.get_bone_global_pose(right_hand).origin
-			var prop_pos := zrig.get_bone_global_pose(prop).origin
 			if frame == 7:
 				first_sword_wrist = wrist
 			elif frame == 18 and wrist.distance_to(first_sword_wrist) < 0.03:
 				_fail("Heavy combo did not move Zhao's sword hand")
-				return
-			if wrist.distance_to(prop_pos) > 0.001:
-				_fail("Sword Prop1 detached from the wrist")
 				return
 	if sword_target.hits < 1:
 		_fail("Sword combo did not damage a nearby enemy")

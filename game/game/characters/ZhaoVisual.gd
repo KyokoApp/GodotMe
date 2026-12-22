@@ -25,6 +25,12 @@ var _carry_weight := 1.0
 var _feet: Array[int] = []
 var _rest_foot_y := 0.0
 var _idle_clock := 0.0
+var native_animator: AnimationPlayer
+var _native_library: AnimationLibrary
+var _native_action := false
+var _locomotion_state := "idle"
+const NATIVE_CLIPS := "res://game/characters/zhao/animations/"
+
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	_source = source
@@ -131,67 +137,61 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 		var secondary_index := skeleton.find_bone(secondary_name)
 		if secondary_index >= 0:
 			_secondary_indices.append(secondary_index)
+	native_animator = AnimationPlayer.new()
+	native_animator.name = "OriginalAnimationPlayer"
+	native_animator.root_node = NodePath("..")
+	skeleton.add_child(native_animator)
+	_native_library = AnimationLibrary.new()
+	native_animator.add_animation_library("", _native_library)
+	native_animator.animation_finished.connect(_on_original_finished)
+	play_original("Idle_Loop", false)
 	set_sword_visible(true)
 	return true
 
-func update_pose(delta: float, speed: float, sword_active: bool = false, grounded: bool = true, cycle_position: float = 0.0, cycle_length: float = 1.0) -> void:
-	if skeleton == null or _source == null:
+func play_original(clip: String, action: bool = true) -> float:
+	if native_animator == null:
+		return 0.0
+	if not _native_library.has_animation(clip):
+		var animation := load(NATIVE_CLIPS + clip + ".res") as Animation
+		if animation == null:
+			push_error("Missing Zhao animation: " + clip)
+			return 0.0
+		_native_library.add_animation(clip, animation)
+	_native_action = action
+	native_animator.play(clip, 0.08)
+	return _native_library.get_animation(clip).length
+
+func _on_original_finished(clip: StringName) -> void:
+	if clip == "Run_Start":
+		_locomotion_state = "run"
+		play_original("Run_Loop", false)
+	elif clip == "Run_End":
+		_locomotion_state = "idle"
+		play_original("Idle_Loop", false)
+	else:
+		_native_action = false
+		_locomotion_state = "action_end"
+
+func update_pose(_delta: float, speed: float, _sword_active: bool = false, _grounded: bool = true, _cycle_position: float = 0.0, _cycle_length: float = 1.0) -> void:
+	# All visible motion now comes from the matching Zhao clips. The mannequin
+	# remains invisible only for existing gameplay timing and compatibility.
+	if native_animator == null or _native_action:
 		return
-	for i in _target_indices.size():
-		var target_index := _target_indices[i]
-		var parent := skeleton.get_bone_parent(target_index)
-		var source_pose := _source.get_bone_global_pose(_source_indices[i]).basis.orthonormalized()
-		# Mannequin rotations are too large for this short-legged rig. Blend
-		# the global motion delta towards Zhao's own rest pose, rather than
-		# scaling her bones or applying the mannequin's joint translations.
-		var weight := 1.0
-		var bone_name := _profile_bones[i]
-		if bone_name == "Head" or bone_name == "Neck":
-			weight = 0.45
-		elif sword_active or speed > 0.3:
-			if bone_name.contains("Leg") or bone_name.ends_with("Foot") or bone_name.ends_with("Toes"):
-				weight = 0.35
-			elif bone_name in ["Root", "Hips", "Spine", "Chest", "UpperChest"]:
-				weight = 0.55
-		var motion := (source_pose * _baseline[i].inverse()).get_rotation_quaternion()
-		var desired := Basis(Quaternion.IDENTITY.slerp(motion, weight)) * _target_rest[i]
-		var parent_pose := Basis.IDENTITY if parent < 0 else skeleton.get_bone_global_pose(parent).basis.orthonormalized()
-		skeleton.set_bone_pose_rotation(target_index, (parent_pose.inverse() * desired).get_rotation_quaternion())
-	# Keep the lower foot near the bind-pose floor when grounded. The source
-	# clip's pelvis and knees otherwise leave both short legs visibly airborne.
-	# This is visual only: jumps and the CharacterBody collision are untouched.
-	var floor_offset := 0.0
-	if grounded and (speed > 0.3 or sword_active) and _feet.size() == 2:
-		var low_foot := minf(skeleton.get_bone_global_pose(_feet[0]).origin.y, skeleton.get_bone_global_pose(_feet[1]).origin.y)
-		floor_offset = -clampf(low_foot - _rest_foot_y, -0.04, 0.08)
-	_idle_clock += delta
-	var bob := 0.0
-	if grounded and not sword_active:
-		if speed > 0.3:
-			# Two small lifts per full gait cycle, zero at the contacts.
-			bob = 0.022 * clampf(speed / 4.8, 0.0, 1.0) * (0.5 - 0.5 * cos(TAU * 2.0 * cycle_position / maxf(cycle_length, 0.01)))
-		else:
-			bob = 0.003 * sin(_idle_clock * 2.1)
-	position.y = lerpf(position.y, floor_offset + bob, 1.0 - exp(-18.0 * delta))
-	# This asset's Prop1 rests at world origin, not at the hand. Removing its
-	# local offset places the skinned weapon at the animated wrist.
-	var prop := skeleton.find_bone("Bip001 Prop1")
-	if prop >= 0:
-		skeleton.set_bone_pose_position(prop, Vector3.ZERO)
-		# Aim the blade down beside the hand while carrying it. Blend this
-		# offset away for the attack rather than snapping the weapon at start.
-		_carry_weight = move_toward(_carry_weight, 0.0 if sword_active else 1.0, delta * 8.0)
-		var carry := Quaternion(Vector3.RIGHT, deg_to_rad(130.0) * _carry_weight)
-		skeleton.set_bone_pose_rotation(prop, skeleton.get_bone_rest(prop).basis.get_rotation_quaternion() * carry)
-	# Four small damped secondary springs; no simulated cloth or fluid.
-	var goal := clampf(speed / 4.8, 0.0, 1.0) * 0.08
-	var step := minf(delta, 0.05)
-	_spring_velocity += (goal - _spring) * 18.0 * step
-	_spring_velocity *= exp(-7.0 * step)
-	_spring += _spring_velocity * step
-	for index in _secondary_indices:
-		var rest := skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
-		skeleton.set_bone_pose_rotation(index, rest * Quaternion(Vector3.RIGHT, _spring))
+	if speed > 2.7:
+		if _locomotion_state not in ["run", "run_start"]:
+			_locomotion_state = "run_start"
+			play_original("Run_Start", false)
+	elif speed > 0.3:
+		if _locomotion_state != "walk":
+			_locomotion_state = "walk"
+			play_original("Walk_Loop", false)
+	else:
+		if _locomotion_state in ["run", "run_start"]:
+			_locomotion_state = "run_end"
+			play_original("Run_End", false)
+		elif _locomotion_state not in ["idle", "run_end"]:
+			_locomotion_state = "idle"
+			play_original("Idle_Loop", false)
 
 func set_sword_visible(value: bool) -> void:
 	if is_instance_valid(weapon):

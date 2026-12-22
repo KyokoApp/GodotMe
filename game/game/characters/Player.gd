@@ -80,6 +80,11 @@ const SWORD_HITSTOP := 0.08
 const SWORD_RECOVERY := 0.35
 var _sword_elapsed := 0.0
 var _sword_hitstop := 0.0
+var _combo_index := 0
+var _combo_expiry := 0.0
+var _death_timer := 0.0
+var _evade_timer := 0.0
+var _evade_direction := Vector3.ZERO
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -231,6 +236,16 @@ func set_wardrobe_open(value: bool) -> void:
 func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)
 
+func request_evade() -> void:
+	if wardrobe_open or _death_timer > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
+		return
+	var backwards := move_input.y > 0.2 or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+	_evade_direction = _visual.global_basis.z.normalized() * (-1.0 if backwards else 1.0)
+	_evade_direction.y = 0.0
+	_evade_timer = 0.3
+	_damage_invulnerability = maxf(_damage_invulnerability, 0.3)
+	_zhao.play_original("Evade_Back" if backwards else "Evade_Front")
+
 func request_jump() -> void:
 	if not wardrobe_open:
 		_jump_requested = true
@@ -268,6 +283,8 @@ func begin_spear_charge() -> bool:
 	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
+	if is_instance_valid(_zhao):
+		_zhao.play_original("Attack_Special_01" if selected_skill == 0 else "Attack_ExSpecial_01")
 	_spell_fired = false
 	_charging = true
 	_charge_time = 0.0
@@ -280,7 +297,10 @@ func begin_spear_charge() -> bool:
 func request_sword_attack() -> bool:
 	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _sword_time > 0.0 or not is_on_floor() or _animation == null or not _animation.has_animation("Sword_Heavy_Combo"):
 		return false
-	_sword_duration = SWORD_WINDUP + SWORD_FALL + SWORD_RECOVERY
+	_combo_index = (_combo_index % 5) + 1 if _combo_expiry > 0.0 else 1
+	var clip := "Attack_Normal_%02d" % _combo_index
+	_sword_duration = _zhao.play_original(clip) if is_instance_valid(_zhao) else SWORD_WINDUP + SWORD_FALL + SWORD_RECOVERY
+	_combo_expiry = _sword_duration + 1.0
 	_sword_elapsed = 0.0
 	_sword_hitstop = 0.0
 	_sword_time = _sword_duration
@@ -349,14 +369,16 @@ func toggle_auto_aim() -> void:
 	auto_aim_enabled = not auto_aim_enabled
 
 func receive_enemy_damage(amount: float) -> void:
-	if _damage_invulnerability > 0.0:
+	if _damage_invulnerability > 0.0 or _death_timer > 0.0:
 		return
 	health = maxf(0.0, health - maxf(amount, 0.0))
 	_damage_invulnerability = 0.8
-	if health <= 0.0:
-		health = max_health
+	if health > 0.0:
+		if is_instance_valid(_zhao):
+			_zhao.play_original("Hit_Shake")
+	else:
+		_death_timer = _zhao.play_original("Death") if is_instance_valid(_zhao) else 0.1
 		velocity = Vector3.ZERO
-		global_position = Vector3(4.0, 0.05, 8.0)
 		_charging = false
 		_shot_timer = 0.0
 		_attack_touch = -1
@@ -389,8 +411,10 @@ func sword_button_center(viewport_size: Vector2) -> Vector2:
 	return viewport_size - Vector2(105.0, 135.0) * hud_scale(viewport_size)
 
 func jump_button_center(viewport_size: Vector2) -> Vector2:
-	var scale := hud_scale(viewport_size)
-	return viewport_size - Vector2(115.0, 245.0) * scale
+	return viewport_size - Vector2(205.0, 260.0) * hud_scale(viewport_size)
+
+func evade_button_center(viewport_size: Vector2) -> Vector2:
+	return viewport_size - Vector2(105.0, 245.0) * hud_scale(viewport_size)
 
 func skill_button_rect(viewport_size: Vector2) -> Rect2:
 	var scale := hud_scale(viewport_size)
@@ -430,6 +454,15 @@ func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
+	_combo_expiry = maxf(0.0, _combo_expiry - delta)
+	if _death_timer > 0.0:
+		_death_timer = maxf(0.0, _death_timer - delta)
+		if _death_timer <= 0.0:
+			health = max_health
+			global_position = Vector3(4.0, 0.05, 8.0)
+			if is_instance_valid(_zhao):
+				_zhao.play_original("Idle_Loop", false)
+		return
 	_damage_invulnerability = maxf(0.0, _damage_invulnerability - delta)
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
@@ -459,6 +492,9 @@ func _physics_process(delta: float) -> void:
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var target_velocity := direction * SPEED
+	if _evade_timer > 0.0:
+		_evade_timer = maxf(0.0, _evade_timer - delta)
+		target_velocity = _evade_direction * (SPEED * 1.5)
 	var rate := ACCEL if target_velocity.length() > horizontal_velocity.length() else DECEL
 	horizontal_velocity = horizontal_velocity.move_toward(target_velocity, rate * delta)
 	velocity.x = horizontal_velocity.x
@@ -573,12 +609,15 @@ func _input(event: InputEvent) -> void:
 				stick_touch = touch.index
 				stick_center = touch.position
 				stick_knob = touch.position
-			elif touch.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
+			elif touch.position.distance_to(attack_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				if _attack_touch == -1 and begin_spear_charge():
 					_attack_touch = touch.index
 				get_viewport().set_input_as_handled()
-			elif touch.position.distance_to(sword_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
+			elif touch.position.distance_to(sword_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
 				request_sword_attack()
+				get_viewport().set_input_as_handled()
+			elif touch.position.distance_to(evade_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
+				request_evade()
 				get_viewport().set_input_as_handled()
 			elif touch.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
 				request_jump()
@@ -614,6 +653,8 @@ func _input(event: InputEvent) -> void:
 		elif key.pressed and not key.echo:
 			if key.keycode == KEY_SPACE:
 				request_jump()
+			elif key.keycode == KEY_SHIFT:
+				request_evade()
 			elif key.keycode == KEY_1:
 				select_skill(0)
 			elif key.keycode == KEY_2:
@@ -638,12 +679,16 @@ func _input(event: InputEvent) -> void:
 				_mouse_looking = false
 				get_viewport().set_input_as_handled()
 				return
-			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
+			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				_mouse_charging = begin_spear_charge()
 				get_viewport().set_input_as_handled()
 				return
-			if button.pressed and button.position.distance_to(sword_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
+			if button.pressed and button.position.distance_to(sword_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
 				request_sword_attack()
+				get_viewport().set_input_as_handled()
+				return
+			if button.pressed and button.position.distance_to(evade_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
+				request_evade()
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and button.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):

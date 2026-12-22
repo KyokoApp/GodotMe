@@ -8,9 +8,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name = "MiniMap"
 	offset_left = 24.0
-	offset_top = 22.0
+	offset_top = 105.0
 	offset_right = 188.0
-	offset_bottom = 186.0
+	offset_bottom = 269.0
 
 func _process(_delta: float) -> void:
 	queue_redraw()
