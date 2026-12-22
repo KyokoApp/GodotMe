@@ -112,6 +112,9 @@ func _run() -> void:
 	if player.get("_shot_timer") <= 0.0:
 		_fail("Attack button did not start shooting")
 		return
+	if cube.get_node_or_null("FireChargeGlints") == null or player.get_node("MagicChargeAudio").stream == null:
+		_fail("Classic fire anticipation visual or charge sound missing")
+		return
 	var duplicate := InputEventMouseButton.new()
 	duplicate.device = InputEvent.DEVICE_ID_EMULATION
 	duplicate.position = tap.position
@@ -179,8 +182,20 @@ func _run() -> void:
 	target.add_child(target_shape)
 	await physics_frame
 	player.request_shot()
+	var saw_flash := false
+	var saw_impact_audio := false
 	for i in range(90):
 		await physics_frame
+		var contacts := root.find_children("FireContactImpact", "Node3D", true, false)
+		if not contacts.is_empty():
+			if contacts.back().find_child("ToonImpactFlash", true, false) != null:
+				saw_flash = true
+			var audio := contacts.back().find_child("FireImpactAudio", true, false) as AudioStreamPlayer3D
+			if audio != null and audio.stream != null:
+				saw_impact_audio = true
+	if not saw_flash or not saw_impact_audio:
+		_fail("Classic fire contact flash or impact audio missing")
+		return
 	if target.hit_count != 1 or absf(target.damage_received - 10.0) > 0.01 or target.received_source != player:
 		_fail("Fireball hit count, damage or source was incorrect")
 		return

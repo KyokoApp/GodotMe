@@ -33,6 +33,7 @@ var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
 const SKILL_NAMES := ["Api Klasik", "Api Binbun", "MagicCold", "MagicThunder", "MagicWater"]
 const EFFEKSEER_SKILLS := ["MagicCold", "MagicThunder", "MagicWater"]
+const SKILL_TINTS := [Color(1.0, 0.62, 0.18), Color(1.0, 0.72, 0.25), Color(0.65, 0.9, 1.0), Color(1.0, 0.9, 0.25), Color(0.28, 0.7, 1.0)]
 var selected_skill := 0
 var skill_menu_open := false
 var _shot_skill := 0
@@ -121,6 +122,8 @@ func request_shot() -> void:
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
 	_spell_fired = false
+	if _shot_skill == 0:
+		_pet.call("show_fire_anticipation")
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
 
@@ -319,7 +322,7 @@ func _spawn_spell() -> void:
 	if aligned.length_squared() > 0.001:
 		_shot_direction = aligned.normalized()
 	var origin: Vector3 = muzzle + _shot_direction * 0.36
-	_spawn_release_sparks(origin)
+	_spawn_release_sparks(origin, SKILL_TINTS[_shot_skill])
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))
 	orb.name = "MagicProjectile"
@@ -362,17 +365,16 @@ func on_fireball_ground_hit(point: Vector3) -> void:
 	_impact_shake.tween_property(camera, "v_offset", 0.0, 0.07)
 
 # Existing release sparks, not an impact effect.
-func _spawn_release_sparks(origin: Vector3) -> void:
+func _spawn_release_sparks(origin: Vector3, tint: Color) -> void:
 	var burst := Node3D.new()
 	burst.name = "MagicReleaseSparks"
 	get_parent().add_child(burst)
 	burst.global_position = origin
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(1.0, 0.66, 0.20)
-	var spark_mesh := SphereMesh.new()
-	spark_mesh.radius = 0.012
-	spark_mesh.height = 0.024
+	material.albedo_color = tint
+	var spark_mesh := BoxMesh.new()
+	spark_mesh.size = Vector3(0.018, 0.045, 0.018)
 	var right := _shot_direction.cross(Vector3.UP).normalized()
 	for i in range(6):
 		var spark := MeshInstance3D.new()

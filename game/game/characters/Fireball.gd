@@ -49,6 +49,11 @@ func _physics_process(delta: float) -> void:
 					effects.spawn_ground_impact(get_parent(), result.position, result.normal)
 			if is_instance_valid(source) and source.has_method("on_fireball_ground_hit"):
 				source.call("on_fireball_ground_hit", result.position)
+		# Fire presets get a brief, non-ring contact flash on non-ground hits too.
+		if result.normal.y <= 0.55 and fire_impact:
+			var effects = load("res://game/characters/FireEffects.gd")
+			if effects != null:
+				effects.spawn_contact_impact(get_parent(), result.position, result.normal)
 		if is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
 			collider.call("receive_fireball_hit", DAMAGE, source, result.position, velocity.normalized())
 		queue_free()

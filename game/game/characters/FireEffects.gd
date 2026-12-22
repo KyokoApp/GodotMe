@@ -17,6 +17,7 @@ static func spawn_ground_impact(parent: Node, point: Vector3, normal: Vector3) -
 	parent.add_child(impact)
 	impact.global_position = point + normal * 0.025
 	impact.scale = Vector3.ONE * 0.68
+	_add_toon_flash(impact)
 
 	var plume := Node3D.new()
 	plume.name = "GroundFirePlume"
@@ -45,6 +46,55 @@ static func spawn_ground_impact(parent: Node, point: Vector3, normal: Vector3) -
 		audio.play()
 	var cleanup := impact.create_tween()
 	cleanup.tween_interval(1.0)
+	cleanup.tween_callback(impact.queue_free)
+	return impact
+
+# Small camera-independent, four-point toon flash; no concentric shockwave.
+static func _add_toon_flash(parent: Node3D) -> void:
+	var flash := MeshInstance3D.new()
+	flash.name = "ToonImpactFlash"
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(8):
+		var a := TAU * float(i) / 8.0
+		var b := TAU * float(i + 1) / 8.0
+		var ra := 0.34 if i % 2 == 0 else 0.08
+		var rb := 0.34 if (i + 1) % 2 == 0 else 0.08
+		mesh.add_vertex(Vector3.ZERO)
+		mesh.add_vertex(Vector3(cos(a) * ra, sin(a) * ra, 0.0))
+		mesh.add_vertex(Vector3(cos(b) * rb, sin(b) * rb, 0.0))
+	flash.mesh = mesh.commit()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.77, 0.35, 0.85)
+	flash.material_override = mat
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(flash)
+	flash.scale = Vector3.ONE * 0.35
+	var tw := flash.create_tween().set_parallel(true)
+	tw.tween_property(flash, "scale", Vector3.ONE * 1.1, 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.12)
+	tw.chain().tween_callback(flash.queue_free)
+
+static func spawn_contact_impact(parent: Node, point: Vector3, normal: Vector3) -> Node3D:
+	var impact := Node3D.new()
+	impact.name = "FireContactImpact"
+	parent.add_child(impact)
+	impact.global_position = point + normal * 0.025
+	_add_toon_flash(impact)
+	var audio := AudioStreamPlayer3D.new()
+	audio.name = "FireImpactAudio"
+	audio.stream = _impact_sound()
+	audio.volume_db = -6.0
+	audio.max_distance = 30.0
+	impact.add_child(audio)
+	if audio.stream != null:
+		audio.play()
+	var cleanup := impact.create_tween()
+	cleanup.tween_interval(0.75)
 	cleanup.tween_callback(impact.queue_free)
 	return impact
 

@@ -35,6 +35,12 @@ func configure(player: CharacterBody3D) -> void:
 	mat.albedo_color = Color(0.56, 0.57, 0.59)
 	mat.roughness = 0.9
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mat.rim_enabled = true
+	mat.rim = 0.22
+	mat.rim_tint = 0.15
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.36, 0.08)
+	mat.emission_energy_multiplier = 0.0
 	model.material_override = mat
 	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(model)
@@ -183,6 +189,41 @@ func _physics_process(delta: float) -> void:
 	if _axis.length_squared() > 0.1:
 		model.rotate(_axis, delta * 1.1)
 	attack_left = maxf(0.0, attack_left - delta)
+
+# Anticipation is visual only: no aim, cooldown, or movement changes.
+func show_fire_anticipation() -> void:
+	if not is_instance_valid(model):
+		return
+	var material := model.material_override as StandardMaterial3D
+	if material == null:
+		return
+	var tween := create_tween()
+	tween.tween_property(material, "emission_energy_multiplier", 0.65, 0.18).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(material, "emission_energy_multiplier", 0.0, 0.22).set_trans(Tween.TRANS_SINE)
+	# Four small diamonds gather toward the cube, then vanish before release.
+	var glints := Node3D.new()
+	glints.name = "FireChargeGlints"
+	add_child(glints)
+	glints.position = model.position
+	var glint_mesh := BoxMesh.new()
+	glint_mesh.size = Vector3(0.025, 0.075, 0.025)
+	var glint_material := StandardMaterial3D.new()
+	glint_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glint_material.albedo_color = Color(1.0, 0.72, 0.27)
+	glint_mesh.material = glint_material
+	for i in range(4):
+		var glint := MeshInstance3D.new()
+		glint.mesh = glint_mesh
+		glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var angle := TAU * i / 4.0 + PI / 4.0
+		var start := Vector3(cos(angle) * 0.58, sin(angle) * 0.58, 0.0)
+		glint.position = start
+		glint.rotation.z = -angle
+		glints.add_child(glint)
+		var t := glint.create_tween().set_parallel(true)
+		t.tween_property(glint, "position", start * 0.68, 0.35).set_trans(Tween.TRANS_SINE)
+		t.tween_property(glint, "scale", Vector3.ZERO, 0.14).set_delay(0.25)
+	get_tree().create_timer(0.41).timeout.connect(glints.queue_free)
 
 func begin_attack(_direction: Vector3) -> bool:
 	if not ready_model or attack_left > 0.0 or not is_instance_valid(owner_player):
