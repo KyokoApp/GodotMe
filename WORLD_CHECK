@@ -211,3 +211,5 @@
 # Verify modular clothes animate and preview reflects selection.
 
 # Reset movement after clothing animation test.
+
+# Separate controls for each supplied Ranger accessory.

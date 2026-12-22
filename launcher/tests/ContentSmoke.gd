@@ -108,6 +108,21 @@ func _run() -> void:
 			if not player.set_outfit_slots(complete, false):
 				_fail("Could not select " + style + " for " + skin)
 				return
+		var ranger_parts = player._outfit_models["ranger"]
+		var extras := {"pauldrons": "*Acc_Pauldron*", "bracers": "*Arms_Bracer*", "belts": "*Body_Belts*", "kneepads": "*Feet_Knee*"}
+		for extra in extras:
+			var part = ranger_parts.find_child(extras[extra], true, false)
+			if part == null or not part.visible:
+				_fail("Ranger accessory missing " + extra + " for " + skin)
+				return
+			var settings := {"body": "ranger", "arms": "ranger", "legs": "ranger", "feet": "ranger", "hood": true}
+			settings[extra] = false
+			player.set_outfit_slots(settings, false)
+			if part.visible:
+				_fail("Accessory could not be switched off: " + extra)
+				return
+			settings[extra] = true
+			player.set_outfit_slots(settings, false)
 		# Walking actually animates the clothing skeleton, not just the base.
 		player.set_move_input(Vector2(0, -1))
 		for frame in range(22):

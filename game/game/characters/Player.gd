@@ -56,7 +56,7 @@ var _skin_skeleton: Skeleton3D
 var _skin_bones: Array[Vector2i] = []
 var selected_skin := "mannequin"
 # Four main slots remain dressed; Ranger's hood can be toggled independently.
-var outfit_slots := {"body": "none", "arms": "none", "legs": "none", "feet": "none", "hood": false}
+var outfit_slots := {"body": "none", "arms": "none", "legs": "none", "feet": "none", "hood": false, "pauldrons": true, "bracers": true, "belts": true, "kneepads": true}
 var _outfit_models: Dictionary = {}
 var _outfit_rigs: Dictionary = {}
 var _charge_audio: AudioStreamPlayer
@@ -219,7 +219,7 @@ func set_skin(skin: String, save: bool = true) -> bool:
 			return false
 		new_rig = rigs[0] as Skeleton3D
 	_clear_outfit_models()
-	outfit_slots = {"body": "none", "arms": "none", "legs": "none", "feet": "none", "hood": false}
+	outfit_slots = {"body": "none", "arms": "none", "legs": "none", "feet": "none", "hood": false, "pauldrons": true, "bracers": true, "belts": true, "kneepads": true}
 	if _skin_model != null:
 		_visual.remove_child(_skin_model)
 		_skin_model.queue_free()
@@ -305,7 +305,7 @@ func set_outfit_slots(slots: Dictionary, save := true) -> bool:
 			_visual.add_child(entry[1])
 			_outfit_models[entry[0]] = entry[1]
 			_outfit_rigs[entry[0]] = entry[2]
-	outfit_slots = {"body": str(slots.body), "arms": str(slots.arms), "legs": str(slots.legs), "feet": str(slots.feet), "hood": bool(slots.get("hood", false))}
+	outfit_slots = {"body": str(slots.body), "arms": str(slots.arms), "legs": str(slots.legs), "feet": str(slots.feet), "hood": bool(slots.get("hood", false)), "pauldrons": bool(slots.get("pauldrons", true)), "bracers": bool(slots.get("bracers", true)), "belts": bool(slots.get("belts", true)), "kneepads": bool(slots.get("kneepads", true))}
 	for style in _outfit_models:
 		for mesh in _outfit_models[style].find_children("*", "MeshInstance3D", true, false):
 			var key := str(mesh.name).to_lower()
@@ -315,7 +315,12 @@ func set_outfit_slots(slots: Dictionary, save := true) -> bool:
 			elif "_legs" in key: slot = "legs"
 			elif "_feet" in key: slot = "feet"
 			elif "_body" in key or "_acc_" in key: slot = "body"
-			mesh.visible = bool(outfit_slots.hood) and style == "ranger" if slot == "hood" else (slot != "" and outfit_slots.get(slot) == style)
+			var enabled: bool = bool(outfit_slots.hood) and style == "ranger" if slot == "hood" else (slot != "" and outfit_slots.get(slot) == style)
+			if "_acc_" in key: enabled = enabled and outfit_slots.pauldrons
+			elif "_bracer" in key: enabled = enabled and outfit_slots.bracers
+			elif "_belts" in key: enabled = enabled and outfit_slots.belts
+			elif "_kneepad" in key: enabled = enabled and outfit_slots.kneepads
+			mesh.visible = enabled
 	if save: _save_appearance()
 	return true
 

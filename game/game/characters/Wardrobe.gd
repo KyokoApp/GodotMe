@@ -93,10 +93,10 @@ func _ready() -> void:
 		_choices.add_child(b)
 		b.pressed.connect(_select_skin.bind(option[0]))
 	var heading := Label.new()
-	heading.text = "OUTFIT  ·  ketuk untuk ganti"
+	heading.text = "OUTFIT  ·  ketuk untuk ganti / geser"
 	heading.add_theme_font_size_override("font_size", 15)
 	_choices.add_child(heading)
-	for slot in ["body", "arms", "legs", "feet", "hood"]:
+	for slot in ["body", "arms", "legs", "feet", "hood", "pauldrons", "bracers", "belts", "kneepads"]:
 		var b := Button.new()
 		b.name = "Outfit_" + slot
 		b.custom_minimum_size = Vector2(220, 40)
@@ -133,11 +133,11 @@ func _refresh_choices() -> void:
 			b.modulate = Color(1.0, 0.83, 0.48) if selected else Color.WHITE
 			b.tooltip_text = "Dipakai" if selected else "Pakai penampilan ini"
 
-	var labels := {"body": "Atasan", "arms": "Lengan", "legs": "Celana", "feet": "Sepatu", "hood": "Tudung"}
+	var labels := {"body": "Atasan", "arms": "Lengan", "legs": "Celana", "feet": "Sepatu", "hood": "Tudung", "pauldrons": "Pelindung bahu", "bracers": "Pelindung lengan", "belts": "Sabuk", "kneepads": "Pelindung lutut"}
 	for slot in _outfit_buttons:
 		var value: Variant = player.outfit_slots[slot]
 		var desc := ""
-		if slot == "hood":
+		if slot in ["hood", "pauldrons", "bracers", "belts", "kneepads"]:
 			desc = "Aktif" if value == true else "Mati"
 		else:
 			desc = {"none": "Belum dipakai", "peasant": "Peasant", "ranger": "Ranger"}.get(str(value), "—")
@@ -151,8 +151,8 @@ func _cycle_outfit(slot: String) -> void:
 	var slots: Dictionary = player.outfit_slots.duplicate()
 	if str(slots.body) == "none":
 		slots = {"body": "peasant", "arms": "peasant", "legs": "peasant", "feet": "peasant", "hood": false}
-	elif slot == "hood":
-		slots.hood = not bool(slots.hood)
+	elif slot in ["hood", "pauldrons", "bracers", "belts", "kneepads"]:
+		slots[slot] = not bool(slots.get(slot, false))
 	else:
 		slots[slot] = "ranger" if slots[slot] == "peasant" else "peasant"
 	if player.set_outfit_slots(slots):
