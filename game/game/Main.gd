@@ -235,7 +235,16 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-coast" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-outfit" in OS.get_cmdline_user_args() and _diorama != null:
+				await get_tree().create_timer(1.0).timeout
+				var player = _diorama.get("player")
+				var skin := "female" if "--capture-female" in OS.get_cmdline_user_args() else "male"
+				player.set_skin(skin, false)
+				player.set_outfit_slots({"body": "ranger", "arms": "ranger", "legs": "peasant", "feet": "ranger", "hood": true}, false)
+				var wardrobe = find_child("Wardrobe", true, false)
+				wardrobe.open_wardrobe()
+				await get_tree().create_timer(1.1).timeout
+			elif "--capture-coast" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")
 				var coast: float = _diorama.call("coast_radius", 0.0)

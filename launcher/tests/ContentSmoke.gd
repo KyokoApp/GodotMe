@@ -85,6 +85,35 @@ func _run() -> void:
 			_fail("Cannot select skin " + skin)
 			return
 		await process_frame
+	# Both body types support every supplied family and a mixed modular outfit.
+	for skin in ["male", "female"]:
+		if not player.set_skin(skin, false):
+			_fail("Failed to select outfit body " + skin)
+			return
+		var gear := {"body": "ranger", "arms": "peasant", "legs": "ranger", "feet": "peasant", "hood": true}
+		if not player.set_outfit_slots(gear, false) or player._outfit_models.size() != 2 or player._outfit_rigs.size() != 2:
+			_fail("Failed to load modular outfits for " + skin)
+			return
+		await process_frame
+		var visible_parts := 0
+		for model in player._outfit_models.values():
+			for mesh in model.find_children("*", "MeshInstance3D", true, false):
+				if mesh.visible: visible_parts += 1
+		if visible_parts < 5:
+			_fail("Mixed outfit parts not visible for " + skin + " count=" + str(visible_parts))
+			return
+		gear.hood = false
+		if not player.set_outfit_slots(gear, false):
+			_fail("Could not toggle hood")
+			return
+		var hood = player._outfit_models["ranger"].find_child("*Head_Hood*", true, false)
+		if hood == null or hood.visible:
+			_fail("Ranger hood toggle failed for " + skin)
+			return
+		if not player.set_skin(skin, false) or not player._outfit_models.is_empty():
+			_fail("Removing outfit did not restore body")
+			return
+	player.set_skin("mannequin", false)
 	if player.skill_count() != 2 or player.skill_name(0) != "Api Klasik" or player.skill_name(1) != "MagicThunder":
 		_fail("Unexpected skill list")
 		return
