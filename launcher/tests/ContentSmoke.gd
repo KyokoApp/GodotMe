@@ -352,7 +352,9 @@ func _run() -> void:
 		return
 	for shot in short_shots:
 		shot.queue_free()
-	for i in range(30):
+	for i in range(900):
+		if not player._zhao._native_action and player._shot_timer <= 0.0:
+			break
 		await physics_frame
 	# Long charge freezes in the wind-up, then travels substantially farther.
 	player._visual.rotation.y = PI
