@@ -426,10 +426,6 @@ func release_spear_charge() -> void:
 		return
 	_throw_power = clampf(_charge_time / CHARGE_MAX_TIME, 0.0, 1.0)
 	_charging = false
-	if is_instance_valid(_zhao) and _zhao._native_action:
-		_zhao._native_action = false
-		_zhao.native_animator.stop()
-		_zhao.play_original("Idle_Loop", false)
 	if _charge_audio != null:
 		_charge_audio.stop()
 
