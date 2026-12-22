@@ -507,7 +507,7 @@ func _physics_process(delta: float) -> void:
 				on_fireball_ground_hit(global_position)
 				_sword_hitstop = SWORD_HITSTOP
 		_sword_time = maxf(0.0, _sword_duration - _sword_elapsed)
-	var playing_attack := is_instance_valid(_zhao) and _zhao._native_action and str(_zhao.native_animator.current_animation).begins_with("Attack_")
+	var playing_attack: bool = is_instance_valid(_zhao) and _zhao._native_action and str(_zhao.native_animator.current_animation).begins_with("Attack_")
 	var root_delta := Vector3.ZERO
 	if is_instance_valid(_zhao):
 		root_delta = _zhao.advance_original(delta, hitstop_active or _sword_hitstop > 0.0)

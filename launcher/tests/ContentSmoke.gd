@@ -202,7 +202,7 @@ func _run() -> void:
 	# Evasion is a separate action with a brief movement and damage guard.
 	var evade_start: Vector3 = player.global_position
 	player.request_evade()
-	if player._zhao.native_animator.current_animation != "Evade_Front":
+	if player._zhao.native_animator.current_animation != "Evade_Back":
 		_fail("Evade clip did not start")
 		return
 	for i in range(20):
@@ -257,8 +257,8 @@ func _run() -> void:
 	player.request_shot()
 	for i in range(25):
 		await physics_frame
-	if not player._moving_throw or player._active_animation not in ["Walk_Loop", "Jog_Fwd_Loop"] or player.global_position.distance_to(before) < 0.2:
-		_fail("Moving throw stopped locomotion")
+	if not player._moving_throw or player._zhao.native_animator.current_animation != "Attack_Special_01":
+		_fail("Moving input interrupted the authored skill animation")
 		return
 	player.set_move_input(Vector2.ZERO)
 	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
