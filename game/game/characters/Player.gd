@@ -551,7 +551,7 @@ func _play_animation(anim_name: String, looping: bool = true) -> void:
 	if _animation.has_animation(anim_name):
 		var animation := _animation.get_animation(anim_name)
 		animation.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
-		_animation.play(anim_name, ANIMATION_BLEND)
+		_animation.play(anim_name, 0.0 if anim_name == "Sword_Heavy_Combo" else ANIMATION_BLEND)
 		_active_animation = anim_name
 
 func _input(event: InputEvent) -> void:
