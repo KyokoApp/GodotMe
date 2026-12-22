@@ -57,6 +57,7 @@ var _skin_bones: Array[Vector2i] = []
 var selected_skin := "mannequin"
 var _charge_audio: AudioStreamPlayer
 var _release_audio: AudioStreamPlayer
+var _whoosh_audio: AudioStreamPlayer
 var _impact_shake: Tween
 var _moving_throw := false
 var _charging := false
@@ -127,6 +128,7 @@ func _ready() -> void:
 	add_child(_held_spear)
 	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -6.0)
 	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
+	_whoosh_audio = _make_sfx("SpearWhooshAudio", "res://game/audio/sfx/spear_whoosh.wav", -14.0)
 	process_priority = 100
 	var config := ConfigFile.new()
 	if config.load("user://retraveller/appearance.cfg") == OK:
@@ -590,11 +592,15 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
-# The fireball starts at the floating cube and travels in physics ticks.
+# The spear leaves the animated hand and travels in physics ticks.
 # Targets can opt into damage through Fireball.gd's documented callback.
 func _spawn_spell() -> void:
 	if _release_audio != null and _release_audio.stream != null:
 		_release_audio.play()
+	if _whoosh_audio != null and _whoosh_audio.stream != null:
+		_whoosh_audio.volume_db = lerpf(-19.0, -6.0, _throw_power)
+		_whoosh_audio.pitch_scale = lerpf(0.85, 1.1, _throw_power)
+		_whoosh_audio.play()
 	var origin := _fireball_hand_position()
 	_held_spear.visible = false
 	_spawn_release_sparks(origin)
@@ -626,6 +632,11 @@ func _spawn_spell() -> void:
 			offset.y += 1.5 * travel * travel - 1.3 * travel
 			launch_direction = offset.normalized()
 	orb.call("launch", launch_direction, self)
+	var wind := Node3D.new()
+	wind.name = "SpearWind"
+	wind.set_script(load("res://game/characters/SpearWind.gd"))
+	orb.add_child(wind)
+	wind.call("configure", _throw_power, orb.get("velocity"))
 	if _shot_skill == 1:
 		var effect := Node3D.new()
 		effect.name = "EffekseerSkill"

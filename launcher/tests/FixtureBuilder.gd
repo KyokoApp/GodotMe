@@ -32,6 +32,7 @@ const PACK_FILES := {
 			"game/characters/Wardrobe.gd",
 			"game/characters/vfx/hover_wind/wind_ring.gdshader",
 			"game/characters/Fireball.gd",
+			"game/characters/SpearWind.gd",
 			"game/characters/EffekseerSkill.gd",
 			"game/characters/vfx/effekseer/MagicThunder.efkefc",
 			"game/characters/vfx/effekseer/Texture/Burst01.png",
@@ -107,7 +108,7 @@ const PACK_FILES := {
 	},
 	"audio": {
 		"order": 60,
-		"files": ["game/audio/sfx/magic_charge.wav", "game/audio/sfx/magic_release.wav", "game/audio/sfx/fire_impact.wav"],
+		"files": ["game/audio/sfx/magic_charge.wav", "game/audio/sfx/magic_release.wav", "game/audio/sfx/fire_impact.wav", "game/audio/sfx/spear_whoosh.wav"],
 	},
 }
 

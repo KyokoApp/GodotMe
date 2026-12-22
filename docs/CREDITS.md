@@ -106,3 +106,9 @@ scene was adapted to the game's projectile, scaled, and limited to 16 sparks.
 ## Ikon antarmuka
 
 - Lucide Icons and Contributors, lisensi ISC, `swords`, `arrow-up`, `sparkles`, dan `flame` (dirasterisasi dari SVG): https://github.com/lucide-icons/lucide. Lisensi lengkap: `game/game/characters/ui/LICENSE-Lucide.txt`.
+
+### Spear throw whoosh
+`game/audio/sfx/spear_whoosh.wav` is adapted from “whoosh-fast-hard” by
+[levyxdev/sfx](https://github.com/levyxdev/sfx/blob/main/sounds/whooshes/whoosh-fast-hard.wav),
+originally SFX Kit by Wyzowl, distributed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Converted from 48 kHz stereo 24-bit to 22.05 kHz mono 16-bit PCM for the game's raw audio loader.

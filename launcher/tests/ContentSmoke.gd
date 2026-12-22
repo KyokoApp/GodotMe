@@ -110,8 +110,22 @@ func _run() -> void:
 	if player._charging or player._throw_power > 0.15:
 		_fail("Short touch did not release a short throw")
 		return
-	for i in range(95):
+	var short_wait := 0
+	while root.find_child("MagicProjectile", true, false) == null and short_wait < 60:
 		await physics_frame
+		short_wait += 1
+	var short_projectile = root.find_child("MagicProjectile", true, false)
+	var short_wind = short_projectile.get_node_or_null("SpearWind") if short_projectile != null else null
+	if short_wind == null or short_wind.power > 0.15 or short_wind.streaks.size() != 3 or player._whoosh_audio.stream == null or player._whoosh_audio.volume_db > -16.0:
+		_fail("Short throw missing soft wind and whoosh")
+		return
+	var short_lifetime: float = short_wind.lifetime
+	var short_volume: float = player._whoosh_audio.volume_db
+	for i in range(95 - short_wait):
+		await physics_frame
+	if is_instance_valid(short_wind):
+		_fail("Short throw wind did not fade and clean up")
+		return
 	var short_shots := root.find_children("MagicProjectile", "Node3D", true, false)
 	if short_shots.size() != 1:
 		_fail("Short tap did not produce exactly one spear")
@@ -140,8 +154,23 @@ func _run() -> void:
 	var long_start: Vector3 = player._fireball_hand_position()
 	touch.pressed = false
 	root.push_input(touch, true)
-	for i in range(95):
+	var long_wait := 0
+	while root.find_child("MagicProjectile", true, false) == null and long_wait < 60:
 		await physics_frame
+		long_wait += 1
+	var long_projectile = root.find_child("MagicProjectile", true, false)
+	var long_wind = long_projectile.get_node_or_null("SpearWind") if long_projectile != null else null
+	if long_wind == null or long_wind.power < 0.99 or long_wind.streaks.size() != 7 or long_wind.lifetime <= short_lifetime or player._whoosh_audio.volume_db <= short_volume:
+		_fail("Full charge did not create stronger wind and whoosh")
+		return
+	if (-long_wind.global_basis.z).dot(long_projectile.velocity.normalized()) < 0.99:
+		_fail("Wind does not point along spear flight")
+		return
+	for i in range(95 - long_wait):
+		await physics_frame
+	if is_instance_valid(long_wind):
+		_fail("Charged wind did not fade and clean up")
+		return
 	var long_shots := root.find_children("MagicProjectile", "Node3D", true, false)
 	if long_shots.size() != 1:
 		_fail("Charged release did not produce exactly one spear")

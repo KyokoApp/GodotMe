@@ -294,9 +294,12 @@ func _capture_transition_sequence(dir: String) -> void:
 		side_camera.current = true
 		_hud.visible = false
 	var frame_set := [36, 45, 48, 51, 54, 57, 60, 70, 90, 98, 105, 110, 114, 118, 122, 126, 130, 138, 142, 146, 150, 154, 158, 162, 166, 170, 174, 180]
+	var wind_capture := "--capture-wind" in OS.get_cmdline_user_args()
+	if wind_capture:
+		frame_set = [181, 184, 187, 190, 193, 196, 199, 202, 205, 208]
 	if not sword_capture:
 		player.set_move_input(Vector2(0, -1))
-	for frame in range(185):
+	for frame in range(215 if wind_capture else 185):
 		if frame == 45:
 			player.set_move_input(Vector2.ZERO)
 		elif frame == 75 and not sword_capture:
@@ -307,7 +310,7 @@ func _capture_transition_sequence(dir: String) -> void:
 				player.begin_spear_charge()
 			else:
 				player.request_shot()
-		elif frame == 130 and sword_capture:
+		elif frame == (183 if wind_capture else 130) and sword_capture:
 			player.release_spear_charge()
 		elif frame == 170:
 			player.set_move_input(Vector2.ZERO)

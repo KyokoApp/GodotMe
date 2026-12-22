@@ -51,6 +51,9 @@ func _physics_process(delta: float) -> void:
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if not result.is_empty():
 		_hit = true
+		var wind := get_node_or_null("SpearWind")
+		if wind != null:
+			wind.queue_free()
 		global_position = result.position - tip_offset if spear_mode else result.position
 		var collider: Object = result.collider
 		hit.emit(collider, result.position, result.normal)
