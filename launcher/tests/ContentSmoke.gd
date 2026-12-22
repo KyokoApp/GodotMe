@@ -216,7 +216,7 @@ func _run() -> void:
 			await physics_frame
 			start_wait += 1
 		if player._zhao.native_animator.current_animation != expected_combo:
-			_fail("Wrong original combo clip %d (got %s; index=%d; expiry=%.2f; queued=%s)" % [combo, str(player._zhao.native_animator.current_animation), player._combo_index, player._combo_expiry, str(player._combo_queued)])
+			_fail("Wrong original combo clip %d (got %s; index=%d; expiry=%.2f; queued=%d)" % [combo, str(player._zhao.native_animator.current_animation), player._combo_index, player._combo_expiry, player._combo_queue.size()])
 			return
 		var frames := int(ceil((player._sword_duration + 0.13) * 60.0))
 		for i in range(frames):
@@ -234,6 +234,10 @@ func _run() -> void:
 		return
 	for i in range(25):
 		await physics_frame
+	var combat_error: String = await _combat_checks(player)
+	if not combat_error.is_empty():
+		_fail(combat_error)
+		return
 	# Both remaining skills launch once, using the real hand and throw animation.
 	for skill in range(player.skill_count()):
 		var previous_wait := 0
@@ -636,6 +640,85 @@ func _run() -> void:
 	game.queue_free()
 	await process_frame
 	quit(0)
+
+# Playtest regressions: buffered combo, per-press steering, instant recovery,
+# and no frozen pose while the body moves after a dash.
+func _combat_checks(player) -> String:
+	var animator: AnimationPlayer = player._zhao.native_animator
+	await _settle(player)
+	# Five fast presses are five steps, in order.
+	for i in 5:
+		if not player.request_sword_attack():
+			return "Press %d of a fast combo was dropped" % (i + 1)
+		await physics_frame
+		await physics_frame
+	var seen: Array[String] = []
+	for i in 420:
+		var clip: String = player._zhao.action_clip()
+		if not clip.is_empty() and (seen.is_empty() or seen[-1] != clip):
+			seen.append(clip)
+		await physics_frame
+	if seen != (["Attack_Normal_01", "Attack_Normal_02", "Attack_Normal_03", "Attack_Normal_04", "Attack_Normal_05"] as Array[String]):
+		return "Fast combo played the wrong clips: " + str(seen)
+	if player._sword_trail == null or not player._sword_trail.mesh is ImmediateMesh or player._sword_trail.is_drawing():
+		return "Ice trail is missing or did not fade after the combo"
+	# The stick at the moment of the press steers that step, even when buffered.
+	await _settle(player)
+	player._yaw = 0.0
+	player.set_move_input(Vector2.RIGHT)
+	player.request_sword_attack()
+	player.set_move_input(Vector2.LEFT)
+	player.request_sword_attack()
+	player.set_move_input(Vector2.ZERO)
+	var start: Vector3 = player.global_position
+	while player._combo_index == 1:
+		await physics_frame
+	if player.global_position.x - start.x < 0.4:
+		return "First step ignored the stick direction"
+	start = player.global_position
+	for i in 30:
+		await physics_frame
+	if player._combo_index != 2 or player.global_position.x - start.x > -0.4:
+		return "Buffered step ignored the stick direction of its own press"
+	# The stick works on the first ticks after a strike clip ends.
+	await _settle(player)
+	player.request_sword_attack()
+	while player._zhao._native_action:
+		await physics_frame
+	player.set_move_input(Vector2.UP)
+	await physics_frame
+	await physics_frame
+	await physics_frame
+	if animator.current_animation != "Run_Loop" or Vector2(player.velocity.x, player.velocity.z).length() < 0.5:
+		return "Movement was delayed after the attack clip (%s)" % animator.current_animation
+	# Dash out of a run, with the stick held and then with it released.
+	for hold in [true, false]:
+		player.set_move_input(Vector2.UP)
+		for i in 60:
+			await physics_frame
+		player.request_evade()
+		if animator.current_animation != "Evade_Front":
+			return "Dash did not start from a run"
+		if not hold:
+			player.set_move_input(Vector2.ZERO)
+		while player._evade_timer > 0.0:
+			await physics_frame
+		for i in 45:
+			var speed := Vector2(player.velocity.x, player.velocity.z).length()
+			if hold and animator.current_animation != "Run_Loop":
+				return "Dash into run left %s at speed %.2f" % [animator.current_animation, speed]
+			if not hold and (animator.current_animation != "Idle_Loop" or speed > 0.6):
+				return "Released dash slid at speed %.2f in %s" % [speed, animator.current_animation]
+			await physics_frame
+	return ""
+
+func _settle(player) -> void:
+	player.set_move_input(Vector2.ZERO)
+	while player._zhao._native_action or player._sword_time > 0.0 or player._evade_cooldown > 0.0:
+		await physics_frame
+	player._combo_expiry = 0.0
+	for i in 20:
+		await physics_frame
 
 func _fail(message: String) -> void:
 	printerr("CONTENT_SMOKE_FAILED: " + message)

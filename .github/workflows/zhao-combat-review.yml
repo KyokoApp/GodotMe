@@ -2,7 +2,7 @@ name: Zhao combat review
 on:
   push:
     branches: ["arena/54c84671-godotme"]
-    paths: [".github/workflows/zhao-combat-review.yml", "game/tests/**"]
+    paths: [".github/workflows/zhao-combat-review.yml", "game/tests/**", "game/game/characters/*.gd", "launcher/tests/**"]
 permissions:
   contents: write
 jobs:
@@ -24,9 +24,12 @@ jobs:
         run: |
           mkdir -p /tmp/out
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
-          timeout 200 godot --headless --path game --script res://tests/zhao_clip_probe.gd > /tmp/out/clips.log 2>&1
-          timeout 300 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/base_shot.gd > /tmp/out/shots.log 2>&1
-          tail -c 1500 /tmp/out/shots.log
+          timeout 300 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1
+          timeout 240 godot --headless --path launcher --import > /tmp/out/launcher-import.log 2>&1
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel > /tmp/out/build.log 2>&1
+          timeout 200 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/out/smoke.log 2>&1
+          rm -rf /tmp/out/.godot
+          grep -q COMBAT_REVIEW_OK /tmp/out/review.log && grep -q CONTENT_SMOKE_OK /tmp/out/smoke.log && ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/out/review.log /tmp/out/smoke.log
       - name: Hand review files over
         if: always()
         env:

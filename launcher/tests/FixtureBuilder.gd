@@ -29,6 +29,7 @@ const PACK_FILES := {
 			"game/characters/ZhaoBoneMap.gd",
 			"game/characters/BowBoneMap.gd",
 			"game/characters/ZhaoVisual.gd",
+			"game/characters/SwordTrail.gd",
 			"game/characters/zhao/Zhao.fbx",
 			"game/characters/zhao/animations/Idle_Loop.res",
 			"game/characters/zhao/animations/Walk_Loop.res",
