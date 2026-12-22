@@ -92,6 +92,17 @@ func _run() -> void:
 		var bone: int = _player._zhao.skeleton.find_bone(name)
 		if bone >= 0:
 			_bones.append(bone)
+	# Raw path of the body itself, to separate lunges from camera movement.
+	await _reset(-0.2, PI)
+	var last_place: Vector3 = _player.position
+	var path := []
+	for i in 330:
+		if i % 6 == 0 and i < 30:
+			_press(KEY_Q)
+		await physics_frame
+		path.append("%s@%.3f:%.3f,%.3f" % [_player._zhao.action_clip().trim_prefix("Attack_Normal_"), _player._zhao.action_position(), _player.position.x - last_place.x, _player.position.z - last_place.z])
+		last_place = _player.position
+	print("PATH ", " ".join(path))
 	_player.max_health = 1.0e9
 	_player.health = 1.0e9
 	var combo := func(i: int) -> void:
