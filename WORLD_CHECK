@@ -175,3 +175,5 @@
 # Wait for physics animation before checking throw.
 
 # Capture diagnostics for throw render.
+
+# Improve capture error output.
