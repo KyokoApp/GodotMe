@@ -26,9 +26,9 @@ func _ready() -> void:
 	_interact.visible = false
 	_interact.pressed.connect(_interact_with_fire)
 	add_child(_interact)
-	var image := Image.new()
-	if image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://game/characters/lpc/walk.png")) == OK:
-		var portrait := image.get_region(Rect2i(16, 128 + 8, 32, 40))
+	var portrait_image := Image.new()
+	if portrait_image.load_png_from_buffer(FileAccess.get_file_as_bytes("res://game/characters/lpc/walk.png")) == OK:
+		var portrait := portrait_image.get_region(Rect2i(16, 128 + 8, 32, 40))
 		_portrait = ImageTexture.create_from_image(portrait)
 	for icon in ["swords", "arrow-up", "sparkles", "flame"]:
 		var image := Image.new()
