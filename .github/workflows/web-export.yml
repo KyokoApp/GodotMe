@@ -62,7 +62,7 @@ jobs:
           cp /tmp/zhao-web-v0.5.49.zip .web-delivery/zhao-web-v0.5.49.zip
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .web-delivery/zhao-web-v0.5.49.zip
+          git add -f .web-delivery/zhao-web-v0.5.49.zip
           if ! git diff --cached --quiet; then
             git commit -m 'Stage verified 0.5.49 web ZIP for Drive transfer'
             git push origin HEAD:arena/c0e176b1-godotme
