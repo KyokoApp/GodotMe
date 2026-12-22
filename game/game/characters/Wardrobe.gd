@@ -136,8 +136,10 @@ func _refresh_choices() -> void:
 	var labels := {"body": "Atasan", "arms": "Lengan", "legs": "Celana", "feet": "Sepatu", "hood": "Tudung"}
 	for slot in _outfit_buttons:
 		var value: Variant = player.outfit_slots[slot]
-		var desc := "Aktif" if bool(value) else "Mati"
-		if slot != "hood":
+		var desc := ""
+		if slot == "hood":
+			desc = "Aktif" if value == true else "Mati"
+		else:
 			desc = {"none": "Belum dipakai", "peasant": "Peasant", "ranger": "Ranger"}.get(str(value), "—")
 		_outfit_buttons[slot].text = "%s: %s" % [labels[slot], desc]
 		_outfit_buttons[slot].disabled = player.selected_skin == "mannequin"
