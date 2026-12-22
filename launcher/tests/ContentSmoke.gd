@@ -104,9 +104,17 @@ func _run() -> void:
 		return
 	var sword_mesh := player._zhao.weapon as MeshInstance3D
 	var sword_material := sword_mesh.get_surface_override_material(0) as BaseMaterial3D
-	if sword_material == null or sword_material.emission_enabled or sword_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+	if sword_material == null or sword_material.emission_enabled or sword_material.vertex_color_use_as_albedo or sword_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		_fail("Zhao sword material is incorrectly emissive or transparent")
 		return
+	for part in player._zhao.find_children("*", "MeshInstance3D", true, false):
+		if part.name == "XiaoZhao_HairShadow":
+			continue
+		for surface in part.mesh.get_surface_count():
+			var visual_material := part.get_surface_override_material(surface) as BaseMaterial3D
+			if visual_material == null or visual_material.vertex_color_use_as_albedo:
+				_fail("Zhao shader masks must not tint the diffuse textures")
+				return
 	var zrig: Skeleton3D = player._zhao.skeleton
 	var right_hand := zrig.find_bone("Bip001 R Hand")
 	var prop := zrig.find_bone("Bip001 Prop1")

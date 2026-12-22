@@ -85,6 +85,9 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 			var material := original.duplicate() as BaseMaterial3D
 			material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 			material.emission_enabled = false
+			# The supplied vertex colours are Unity shader masks, not albedo.
+			# Multiplying them into the diffuse map turned Zhao green and blue.
+			material.vertex_color_use_as_albedo = false
 			material.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mesh_instance.set_surface_override_material(surface, material)
 	if weapon == null or skeleton.find_bone("Bip001 Prop1") < 0:
