@@ -126,12 +126,12 @@ func _build_terrain() -> void:
 		for segment in range(SHORE_SEGMENTS):
 			# Viewed from above, this winding gives an upward-facing surface.
 			_add_terrain_vertex(surface, ring, segment)
-			_add_terrain_vertex(surface, ring + 1, segment + 1)
 			_add_terrain_vertex(surface, ring + 1, segment)
+			_add_terrain_vertex(surface, ring + 1, segment + 1)
 			if ring > 0:
 				_add_terrain_vertex(surface, ring, segment)
-				_add_terrain_vertex(surface, ring, segment + 1)
 				_add_terrain_vertex(surface, ring + 1, segment + 1)
+				_add_terrain_vertex(surface, ring, segment + 1)
 	surface.generate_normals()
 	var island_mesh := surface.commit()
 	var ground := MeshInstance3D.new()

@@ -197,3 +197,5 @@
 # Soften wind-streak edges.
 
 # Spacious island terrain, coastline and sea.
+
+# Correct island surface winding and verify coastal collision.
