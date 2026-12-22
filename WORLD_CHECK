@@ -189,3 +189,5 @@
 # Verify keyboard, mouse and focus-loss charge handling.
 
 # Artifact encounter, two zombie skeletons and auto aim.
+
+# Correct auto-aim from actual hand to moving target.

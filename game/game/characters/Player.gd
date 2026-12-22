@@ -63,6 +63,7 @@ var _charging := false
 var _charge_time := 0.0
 var _throw_power := 0.0
 var auto_aim_enabled := false
+var _aim_target: Node3D
 var max_health := 100.0
 var health := 100.0
 var _damage_invulnerability := 0.0
@@ -281,6 +282,7 @@ func begin_spear_charge() -> bool:
 	if facing.length_squared() < 0.001:
 		facing = Vector3.FORWARD
 	_shot_direction = facing.normalized()
+	_aim_target = null
 	if auto_aim_enabled:
 		var closest := 35.0
 		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
@@ -292,6 +294,7 @@ func begin_spear_charge() -> bool:
 			if distance > 0.01 and distance < closest:
 				closest = distance
 				_shot_direction = offset / distance
+				_aim_target = enemy
 		# Turn the body as well as the spear so auto aim never fires backwards.
 		if closest < 35.0:
 			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
@@ -607,7 +610,22 @@ func _spawn_spell() -> void:
 	projectile_spear.position = Vector3.ZERO
 	orb.set("spear_mode", true)
 	orb.set("spear_charge", _throw_power)
-	orb.call("launch", _shot_direction, self)
+	var launch_direction := _shot_direction
+	if auto_aim_enabled and is_instance_valid(_aim_target) and not _aim_target.is_queued_for_deletion() and _aim_target.is_in_group("targetable_enemies"):
+		# Solve from the actual hand, not the player's centre, and lead the slow
+		# moving target. Compensate the spear's gravity and upward launch boost.
+		var offset: Vector3 = _aim_target.global_position + Vector3.UP * 0.9 - origin
+		var speed := lerpf(10.0, 42.0, _throw_power)
+		var travel := Vector2(offset.x, offset.z).length() / speed
+		var target_velocity: Vector3 = _aim_target.velocity if _aim_target is CharacterBody3D else Vector3.ZERO
+		offset += Vector3(target_velocity.x, 0.0, target_velocity.z) * travel
+		var flat := Vector3(offset.x, 0.0, offset.z)
+		if flat.length_squared() > 0.01:
+			_shot_direction = flat.normalized()
+			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
+			offset.y += 1.5 * travel * travel - 1.3 * travel
+			launch_direction = offset.normalized()
+	orb.call("launch", launch_direction, self)
 	if _shot_skill == 1:
 		var effect := Node3D.new()
 		effect.name = "EffekseerSkill"
