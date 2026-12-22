@@ -85,6 +85,8 @@ var _evade_timer := 0.0
 var _evade_direction := Vector3.ZERO
 var _evade_cooldown := 0.0
 var _combo_queued := false
+var _sword_trail: CPUParticles3D
+var _skill_impact_done := false
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -180,6 +182,7 @@ func _process(_delta: float) -> void:
 		_zhao.update_pose(_delta, Vector2(velocity.x, velocity.z).length(), _sword_time > 0.0, is_on_floor(), _animation.current_animation_position if _animation != null else 0.0, _animation.get_animation(_active_animation).length if _animation != null and _animation.has_animation(_active_animation) else 1.0)
 		# Zhao carries her sword even outside the attack animation.
 		_zhao.set_sword_visible(true)
+		_update_sword_trail()
 	_update_held_spear()
 
 func _update_held_spear() -> void:
@@ -297,6 +300,7 @@ func begin_spear_charge() -> bool:
 	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
+	_skill_impact_done = false
 	if is_instance_valid(_zhao):
 		_zhao.play_original("Attack_Special_01" if selected_skill == 0 else "Attack_ExSpecial_01")
 	_spell_fired = false
@@ -345,32 +349,65 @@ func _sword_hit() -> void:
 		if offset.length() <= 2.0 and (offset.length_squared() < 0.01 or facing.dot(offset.normalized()) >= 0.0):
 			enemy.call("receive_fireball_hit", 8.0, self, enemy.global_position, facing)
 
-# Brief, ring-free ice splinters along the sword's strike direction.
-func _spawn_ice_impact() -> void:
-	var trace := Node3D.new()
-	trace.name = "SwordIceImpact"
-	get_parent().add_child(trace)
-	var facing := _visual.global_basis.z
-	facing.y = 0.0
-	facing = facing.normalized()
-	trace.global_position = global_position + facing * 1.0 + Vector3.UP * 0.035
-	trace.rotation.y = atan2(facing.x, facing.z)
+# Lightweight CPU particles keep the effect available on both Android and web.
+func _ice_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.55, 0.88, 1.0, 0.8)
-	for i in range(7):
-		var piece := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.065 + 0.025 * (i % 2), 0.025 + 0.03 * (i % 3), 0.32 + 0.1 * (i % 2))
-		piece.mesh = mesh
-		piece.material_override = material
-		piece.position = Vector3((float(i % 3) - 1.0) * 0.12, 0.02, (float(i) - 3.0) * 0.12)
-		piece.rotation.y = deg_to_rad(float((i % 3) - 1) * 18.0)
-		trace.add_child(piece)
-	var tween := trace.create_tween()
-	tween.tween_property(material, "albedo_color:a", 0.0, 1.0)
-	tween.tween_callback(trace.queue_free)
+	material.albedo_color = Color(0.5, 0.9, 1.0, 0.65)
+	material.emission_enabled = true
+	material.emission = Color(0.25, 0.7, 1.0)
+	return material
+
+func _update_sword_trail() -> void:
+	if _sword_trail == null:
+		_sword_trail = CPUParticles3D.new()
+		_sword_trail.name = "SwordIceTrail"
+		_sword_trail.amount = 42
+		_sword_trail.lifetime = 0.22
+		_sword_trail.local_coords = false
+		_sword_trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_sword_trail.emission_sphere_radius = 0.05
+		_sword_trail.initial_velocity_min = 0.03
+		_sword_trail.initial_velocity_max = 0.12
+		_sword_trail.gravity = Vector3.ZERO
+		_sword_trail.scale_amount_min = 0.025
+		_sword_trail.scale_amount_max = 0.06
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.5
+		sphere.height = 1.0
+		sphere.material = _ice_material()
+		_sword_trail.mesh = sphere
+		get_parent().add_child(_sword_trail)
+	_sword_trail.global_position = _zhao.sword_tip_position()
+	_sword_trail.emitting = _zhao._native_action and str(_zhao.native_animator.current_animation).begins_with("Attack_")
+
+func _spawn_ice_impact(heavy: bool = false) -> void:
+	var effect := CPUParticles3D.new()
+	effect.name = "SwordIceShards" if heavy else "SwordIceSparks"
+	effect.one_shot = true
+	effect.explosiveness = 1.0
+	effect.amount = 36 if heavy else 16
+	effect.lifetime = 0.9 if heavy else 0.45
+	effect.direction = Vector3.UP
+	effect.spread = 75.0
+	effect.initial_velocity_min = 1.0
+	effect.initial_velocity_max = 3.0 if heavy else 2.0
+	effect.gravity = Vector3(0.0, -6.0, 0.0)
+	effect.scale_amount_min = 0.035
+	effect.scale_amount_max = 0.11 if heavy else 0.06
+	var shard := BoxMesh.new()
+	shard.size = Vector3(0.5, 1.2, 0.25)
+	shard.material = _ice_material()
+	effect.mesh = shard
+	get_parent().add_child(effect)
+	var tip: Vector3 = _zhao.sword_tip_position() if is_instance_valid(_zhao) else global_position
+	var query := PhysicsRayQueryParameters3D.create(tip + Vector3.UP * 1.5, tip - Vector3.UP * 3.0)
+	query.exclude = [get_rid()]
+	var ground := get_world_3d().direct_space_state.intersect_ray(query)
+	effect.global_position = ground.position + Vector3.UP * 0.03 if not ground.is_empty() else global_position + Vector3.UP * 0.04
+	effect.emitting = true
+	get_tree().create_timer(effect.lifetime + 0.2).timeout.connect(effect.queue_free)
 
 func release_spear_charge() -> void:
 	if not _charging:
@@ -379,6 +416,10 @@ func release_spear_charge() -> void:
 	_charging = false
 	if _charge_audio != null:
 		_charge_audio.stop()
+
+func _exit_tree() -> void:
+	if is_instance_valid(_sword_trail):
+		_sword_trail.queue_free()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _charging:
@@ -495,19 +536,26 @@ func _physics_process(delta: float) -> void:
 	var requested_input := Vector2.ZERO if wardrobe_open else (keyboard.normalized() if keyboard.length() > 0.0 else move_input)
 	var input := requested_input
 	var hitstop_active := _sword_hitstop > 0.0
+	if hitstop_active:
+		_sword_hitstop = maxf(0.0, _sword_hitstop - delta)
 	if _sword_time > 0.0:
-		if hitstop_active:
-			_sword_hitstop = maxf(0.0, _sword_hitstop - delta)
-		else:
+		if not hitstop_active:
 			_sword_elapsed = minf(_sword_duration, _sword_elapsed + delta)
 			if _sword_elapsed >= _sword_duration * 0.45 and _sword_strikes == 0:
 				_sword_strikes = 1
 				_sword_hit()
-				_spawn_ice_impact()
+				_spawn_ice_impact(_combo_index == 5)
 				on_fireball_ground_hit(global_position)
 				_sword_hitstop = SWORD_HITSTOP
 		_sword_time = maxf(0.0, _sword_duration - _sword_elapsed)
 	var playing_attack: bool = is_instance_valid(_zhao) and _zhao._native_action and str(_zhao.native_animator.current_animation).begins_with("Attack_")
+	if playing_attack and str(_zhao.native_animator.current_animation) == "Attack_ExSpecial_01" and not _skill_impact_done:
+		var skill_animation: Animation = _zhao.native_animator.get_animation("Attack_ExSpecial_01")
+		if _zhao.native_animator.current_animation_position >= skill_animation.length * 0.55:
+			_skill_impact_done = true
+			_spawn_ice_impact(true)
+			on_fireball_ground_hit(global_position)
+			_sword_hitstop = SWORD_HITSTOP
 	var root_delta := Vector3.ZERO
 	if is_instance_valid(_zhao):
 		root_delta = _zhao.advance_original(delta, hitstop_active or _sword_hitstop > 0.0)

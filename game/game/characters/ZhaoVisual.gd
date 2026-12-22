@@ -237,6 +237,14 @@ func set_sword_visible(value: bool) -> void:
 	if is_instance_valid(weapon02):
 		weapon02.visible = value
 
+func sword_tip_position() -> Vector3:
+	if skeleton == null:
+		return global_position
+	var prop := skeleton.find_bone("Bip001 Prop1")
+	if prop < 0:
+		return hand_position()
+	return skeleton.global_transform * (skeleton.get_bone_global_pose(prop) * Vector3(0.0, -0.55, 0.0))
+
 func hand_position() -> Vector3:
 	if skeleton == null:
 		return global_position + Vector3.UP * 0.6

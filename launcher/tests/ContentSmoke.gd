@@ -164,6 +164,16 @@ func _run() -> void:
 	if not player.request_sword_attack():
 		_fail("Heavy sword combo could not start")
 		return
+	var root_track: Dictionary = player._zhao._original_root_tracks["Attack_Normal_01"]
+	var authored: Animation = root_track.animation
+	var track_id: int = root_track.track
+	var a: Vector3 = authored.position_track_interpolate(track_id, 0.0)
+	var b: Vector3 = authored.position_track_interpolate(track_id, authored.length * 0.45)
+	var displacement: Vector3 = b - a
+	displacement.y = 0.0
+	displacement = zrig.global_basis * displacement
+	displacement.y = 0.0
+	sword_target.global_position = player.global_position + displacement + player._visual.global_basis.z * 0.5
 	var first_sword_wrist := Vector3.ZERO
 	for frame in range(100):
 		await physics_frame
