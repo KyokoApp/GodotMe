@@ -44,7 +44,7 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
           python3 -m pip install --quiet Pillow
           mkdir -p /tmp/throw-shot
-          trap 'tail -100 /tmp/throw-render.log /tmp/hud-render.log 2>/dev/null || true' EXIT
+          trap 'python3 -c "import os; p="\\n".join(open(f,errors="replace").read()[-3000:] for f in ["/tmp/throw-render.log","/tmp/hud-render.log"] if os.path.exists(f)); print("::error::CAPTURE_LOG " + p.replace("%","%25").replace(chr(10),"%0A").replace(chr(13),"%0D"))"' ERR
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture-transition=/tmp/throw-shot --capture-sword > /tmp/throw-render.log 2>&1
           xvfb-run -a godot --path game --rendering-method gl_compatibility --fixed-fps 60 -- --capture=/tmp/throw-shot --capture-name=hud-new > /tmp/hud-render.log 2>&1
           python3 - <<'PYCODE'
