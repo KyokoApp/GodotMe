@@ -63,7 +63,7 @@ jobs:
           sword_log = open('/tmp/sword-render.log', errors='replace').read()
           if '[GAME] transition capture complete' not in sword_log or 'SCRIPT ERROR' in sword_log:
               raise SystemExit('Sword capture failed: ' + sword_log[-2500:])
-          sword = Image.open('/tmp/sword-shot/transition_146.png').convert('RGB')
+          sword = Image.open('/tmp/sword-shot/transition_105.png').convert('RGB')
           w, h = sword.size
           sword = sword.crop((w//2 - 240, h//2 - 150, w//2 + 240, h//2 + 330)).resize((480, 480))
           image_bytes = io.BytesIO()
@@ -71,6 +71,13 @@ jobs:
           encoded = base64.b64encode(image_bytes.getvalue()).decode()
           for i in range(0, len(encoded), 3500):
               print('::warning::SWORD_%03d:' % (i // 3500) + encoded[i:i + 3500])
+          impact_image = Image.open('/tmp/world-shot/impact_013.png').convert('RGB')
+          impact_image.thumbnail((480, 270))
+          impact_bytes = io.BytesIO()
+          impact_image.save(impact_bytes, 'JPEG', quality=28, optimize=True)
+          impact_data = base64.b64encode(impact_bytes.getvalue()).decode()
+          for i in range(0, len(impact_data), 3500):
+              print('::warning::TOONIMPACT_%03d:' % (i // 3500) + impact_data[i:i + 3500])
           hud_log = open('/tmp/hud-render.log', errors='replace').read()
           if '[GAME] capture hud-new' not in hud_log or 'SCRIPT ERROR' in hud_log:
               raise SystemExit('HUD capture failed: ' + hud_log[-2500:])
