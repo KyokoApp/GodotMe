@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.47
-      VERSION: 0.5.47
+      TAG: demo-v0.5.48
+      VERSION: 0.5.48
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -82,7 +82,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.47" --notes "Animasi asli Zhao untuk gerak, lima kombo pedang, skill, evade, terkena serangan dan kalah. HUD diperbarui; skill dan lempar tombak tetap tersedia. Launcher mengunduh paket konten baru. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.48" --notes "Gerak tempur memakai root motion asli, dash evade menggantikan lompat, hit-stop dan kombo pedang utuh, efek es WeaponFX, serta kamera dekat-jauh yang halus. Launcher mengunduh paket konten baru. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
