@@ -171,3 +171,5 @@
 # Restore pre-arena 3D world and cube gameplay.
 
 # Human character, wardrobe and overhand throw restored.
+
+# Wait for physics animation before checking throw.

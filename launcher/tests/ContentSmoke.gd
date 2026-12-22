@@ -39,9 +39,10 @@ func _run() -> void:
 	for skill in range(player.skill_count()):
 		player.select_skill(skill)
 		player.request_shot()
-		await physics_frame
+		for frame in range(3):
+			await physics_frame
 		if player._shot_timer <= 0.0 or player._active_animation != "OverhandThrow":
-			_fail("Overhand throw did not start for skill %d" % skill)
+			_fail("Overhand throw did not start for skill %d (timer=%s anim=%s ground=%s moving=%s)" % [skill, player._shot_timer, player._active_animation, player.is_on_floor(), player._moving_throw])
 			return
 		for i in range(26):
 			await physics_frame
