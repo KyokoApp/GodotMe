@@ -138,7 +138,7 @@ func update_pose(delta: float, speed: float, sword_active: bool = false) -> void
 		var bone_name := _profile_bones[i]
 		if bone_name == "Head" or bone_name == "Neck":
 			weight = 0.45
-		elif not sword_active and speed > 0.3:
+		elif sword_active or speed > 0.3:
 			if bone_name.contains("Leg") or bone_name.ends_with("Foot") or bone_name.ends_with("Toes"):
 				weight = 0.35
 			elif bone_name in ["Root", "Hips", "Spine", "Chest", "UpperChest"]:
@@ -155,7 +155,7 @@ func update_pose(delta: float, speed: float, sword_active: bool = false) -> void
 		# Aim the blade down beside the hand while carrying it. Blend this
 		# offset away for the attack rather than snapping the weapon at start.
 		_carry_weight = move_toward(_carry_weight, 0.0 if sword_active else 1.0, delta * 8.0)
-		var carry := Quaternion(Vector3.RIGHT, deg_to_rad(-65.0) * _carry_weight)
+		var carry := Quaternion(Vector3.RIGHT, deg_to_rad(130.0) * _carry_weight)
 		skeleton.set_bone_pose_rotation(prop, skeleton.get_bone_rest(prop).basis.get_rotation_quaternion() * carry)
 	# Four small damped secondary springs; no simulated cloth or fluid.
 	var goal := clampf(speed / 4.8, 0.0, 1.0) * 0.08
