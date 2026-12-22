@@ -296,9 +296,16 @@ func _run() -> void:
 	if retry == null or not retry.visible:
 		_fail("Victory retry button missing")
 		return
-	retry.pressed.emit()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = retry.global_position + retry.size * 0.5
+	click.pressed = true
+	root.push_input(click, true)
+	click.pressed = false
+	root.push_input(click, true)
+	await process_frame
 	if arena.state != "waiting" or arena.wave != 0 or player.hp != player.max_hp:
-		_fail("Retry did not reset the arena")
+		_fail("Clicking retry did not reset the arena")
 		return
 	player._invulnerable = 0.0
 	player.receive_arena_damage(999.0)

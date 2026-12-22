@@ -161,3 +161,5 @@
 # Fix typed arena HUD lookup.
 
 # Clear boss reference and validate arena retry; add peripheral debris.
+
+# Review boss telegraph and exercise retry through viewport input.

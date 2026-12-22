@@ -212,7 +212,19 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-arena-boss" in OS.get_cmdline_user_args() and _diorama != null:
+				await get_tree().create_timer(1.4).timeout
+				var arena = _diorama.get_node("ArenaDirector")
+				arena.wave = 2
+				arena._spawn_next_wave()
+				var boss = arena.boss
+				boss.global_position = _diorama.player.global_position + Vector3(0.0, 0.0, -2.0)
+				boss.state = "warning"
+				boss.timer = 20.0
+				boss.marker.visible = true
+				_hint.visible = false
+				await get_tree().process_frame
+			elif "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").set("skill_menu_open", true)
 				_hint.visible = false
