@@ -257,8 +257,14 @@ func _run() -> void:
 			return
 		for shot in shots:
 			shot.queue_free()
-		for i in range(75):
+		for i in range(300):
+			if not player._zhao._native_action and player._shot_timer <= 0.0:
+				break
 			await physics_frame
+		if player._zhao._native_action:
+			_fail("Skill animation did not finish")
+			return
+	player.select_skill(0)
 	# Moving throw retains locomotion and activates the upper-body overlay.
 	player.set_move_input(Vector2(0, -1))
 	for i in range(15):
