@@ -12,7 +12,7 @@ uniform float focus_line : hint_range(0.0, 1.0) = 0.58;
 uniform float sharp_band : hint_range(0.0, 0.6) = 0.20;
 uniform float blur_pixels : hint_range(0.0, 12.0) = 2.0;
 uniform float vignette : hint_range(0.0, 1.5) = 0.34;
-uniform vec3 warm_tint = vec3(1.02, 0.995, 0.94);
+uniform vec3 warm_tint = vec3(0.99, 1.0, 1.02);
 
 void fragment() {
 	vec2 uv = SCREEN_UV;

@@ -9,8 +9,8 @@ extends Node3D
 
 const PITCH_DEG := -38.0
 const YAW_DEG := -22.0
-const ZOOM_MIN := 11.0
-const ZOOM_MAX := 32.0
+const ZOOM_MIN := 9.0
+const ZOOM_MAX := 38.0
 const ZOOM_STEP := 0.9
 
 ## Half extents of the area the camera may look at (metres).
@@ -74,6 +74,11 @@ func _pan_screen(delta: Vector2) -> void:
 	var per_px := _zoom * 0.0016
 	var right := global_transform.basis.x
 	var forward := global_transform.basis.z
+	# Pan across the ground, not upward/downward with the camera pitch.
+	right.y = 0.0
+	forward.y = 0.0
+	right = right.normalized()
+	forward = forward.normalized()
 	_target += (-right * delta.x + forward * -delta.y) * per_px
 	_target.x = clampf(_target.x, -bounds.x, bounds.x)
 	_target.z = clampf(_target.z, -bounds.y, bounds.y)

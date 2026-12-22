@@ -1,0 +1,228 @@
+# World check for moonlit terrain.
+# Test third-person controls and flat ground.
+# Input and visual review.
+# Inspect input checks.
+# Input diagnostics and visual preview.
+# Fantasy avatar and idle/run animations.
+# Touch diagnostics.
+# Viewport-local touch event coordinates.
+# Verify avatar faces movement direction.
+# Hide rocks, trees and grass objects.
+# Remove house and remaining bushes.
+# Tenfold world area and playable bounds.
+# Twice the previous world area and a player minimap.
+# Rocky ground and fogged, visually extended horizon.
+# Soften the horizon and ground path.
+# Circular map and moonlit night.
+# Verify character animation clips and actual bone movement.
+# Visible locomotion and jumping animation.
+# Wait for character landing before idle check.
+# Mobile bow attack, animation and projectile.
+# Inspect bow animation visually.
+# Mage staff, cape, magic cast and visible touch overlay.
+# Size HUD root from viewport so controls are visible.
+# Fill overlay bounds explicitly.
+# Check visible staff and spell release frame.
+# Cast anticipation and clearer mage silhouette.
+# Quaternius UAL2 mannequin and library animations.
+# UAL1 locomotion and magic animations merged with UAL2.
+
+# Verify wardrobe and supplied base characters.
+# Avoid duplicate node names while swapping skins.
+# Review wardrobe camera and model preview.
+# Check retargeted running and preview lighting.
+
+# Test magic sound and release feedback.
+
+# Stage 1 animation transition capture.
+# Retry CI after Godot import aborted.
+# Check skin transition frames.
+
+# Stage 1 fireball animation and projectile physics.
+
+# Fireball flame and real ground impact feedback.
+# Refine flame silhouettes and ground burst.
+
+# Verify world-space fireball trail and CC0 flipbook.
+
+# Review compact anime fireball and moving throw blend.
+# Isolate ground impact test from moving-shot effects.
+
+# Forward-hand magic cast with walk/run blending.
+
+# PYROLUX plume and non-ring ground impact capture.
+# Tune flame color and exposure.
+# Remove duplicate smoke and bound shader culling.
+
+# Body faces movement while upper body aims during cast.
+# Fix directional test type inference.
+
+# Remove procedural waist twist from moving casts.
+# Verify locomotion spine and movement-directed shots.
+
+# Flying CC0 dragon companion fires from its animated nose.
+# Keep dragon preview within annotation size limits.
+# Tune pet size, spacing and night visibility.
+
+# Head-sized shoulder pet turns only when attacking.
+
+# Dragon keeps flying while muzzle flame grows smoothly.
+
+# Dragon follows player rotation and player-centered aim.
+
+# Validate supplied bow target BoneMap on all three player rigs.
+
+# Skill selector and Binbun fire projectile.
+
+# Fix typed skill smoke test.
+
+# Test and preview Binbun skill.
+
+# Replace dragon companion with a freely spinning cube.
+
+# Smaller gray toon cube with black outlines and cracks.
+
+# Capture a close view of cube outline and cracks.
+
+# Single equipped-skill icon opens selection menu.
+
+# Capture skill selection layout.
+
+# Skill menu blocks firing while open.
+
+# Hide hint while picker is open.
+
+# Handle mobile touch and emulated mouse only once.
+
+# Fix selected skill label type.
+
+# Double horizontal projectile reach.
+
+# Check official Effekseer extension compatibility with Godot 4.7.2.
+
+# Validate original Effekseer skills through mounted content.
+
+# Validate corrected Effekseer resource paths.
+
+# Verify actual Effekseer playback and preview.
+
+# Keep original effects alive after projectile impact.
+
+# Verify editor import and later original effect frames.
+
+# Disable unstable editor importer while retaining runtime extension.
+
+# Test reference-informed touch HUD and screenshot.
+
+# Test one sword swing per tap and preserve separate magic.
+
+# Test cube following right hand, hold and return for all three skins.
+
+# Make hand-transition test independent of renderer frame rate.
+
+# Confirm repeated swings restart the hand hold.
+
+# Verify hand_r BoneAttachment and front-of-fist gap on all skins.
+
+# Verify actual attachment and visible gap as cube rotates.
+
+# Test magic muzzle and moving hand attachment.
+
+# Check charged sword hold and release.
+
+# Verify release ribbon mesh and fade.
+
+# Inspect slash release visually.
+
+# Smooth shared slash trail vertices.
+
+# Cube protagonist, shoes, shooting and bloom.
+
+# Recheck projectile damage and original effect emitters.
+
+# Floating cube with continuously flowing wind wisps.
+
+# Improve wind visibility against moonlit ground.
+
+# Slow dissolving hover wind rings.
+
+# Fix ring mesh UV typing.
+
+# Verify wind ring lifecycle and soften opacity.
+
+# Stage 1 toon materials and classic fire anticipation and contact.
+
+# Visually review classic fire anticipation and impact.
+
+# Verify palette and release audio on all equipped skills.
+
+# Dark fantasy cube arena vertical slice.
+
+# Fix typed arena HUD lookup.
+
+# Clear boss reference and validate arena retry; add peripheral debris.
+
+# Review boss telegraph and exercise retry through viewport input.
+
+# LPC exploration, bonfire, companion and respawn.
+
+# Fix portrait loader scope.
+
+# Restore pre-arena 3D world and cube gameplay.
+
+# Human character, wardrobe and overhand throw restored.
+
+# Wait for physics animation before checking throw.
+
+# Capture diagnostics for throw render.
+
+# Improve capture error output.
+
+# Use dummy audio driver for headless visual capture.
+
+# Match throw button icon to magic action.
+
+# Ornate spear held through the wind-up and thrown long-range.
+
+# Facing-relative spear and hold-to-charge input.
+
+# Verify keyboard, mouse and focus-loss charge handling.
+
+# Artifact encounter, two zombie skeletons and auto aim.
+
+# Correct auto-aim from actual hand to moving target.
+
+# Charge-scaled spear wind and whoosh.
+
+# Soften wind-streak edges.
+
+# Spacious island terrain, coastline and sea.
+
+# Correct island surface winding and verify coastal collision.
+
+# Keep the walkable beach above the waterline.
+
+# Remove colored spear boxes and polish island atmosphere.
+
+# Quaternius modular outfits and wardrobe.
+
+# Correct wardrobe labels for all body types.
+
+# Verify modular clothes animate and preview reflects selection.
+
+# Reset movement after clothing animation test.
+
+# Separate controls for each supplied Ranger accessory.
+
+# Remove outfit and alternate bases, retain mannequin only.
+
+Zhao direct FBX retarget, sword and locomotion visual check.
+Zhao opaque materials and non-emissive sword verification.
+Zhao vertex colours are shader masks, not albedo.
+Short chibi stride cadence with unchanged controller speed.
+
+# Zhao carry and chibi retarget investigation
+
+# Verify sword remains visible during run
+
+# Grounded-foot correction regression

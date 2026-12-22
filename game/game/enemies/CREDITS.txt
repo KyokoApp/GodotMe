@@ -1,0 +1,12 @@
+SkeletonZombie.glb: "Free Pack - Human Skeleton" by PolyOne Studio,
+https://sketchfab.com/3d-models/free-pack-human-skeleton-950d0a46531f492ab8715777e312a5bf
+Licensed CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Adapted and rigged by the-lost-storm project: decimated and repainted,
+fitted to the Quaternius humanoid rig. This project further decodes meshopt,
+converts WebP to PNG and joins compatible retargeted zombie clips into the GLB.
+Source: https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md
+Model: https://github.com/marginsystems/the-lost-storm/tree/main/public/models/characters
+Animation: Quaternius Universal Animation Library 2, CC0 1.0,
+https://quaternius.com/packs/universalanimationlibrary2.html
+Zombie clips retargeted by the-lost-storm project to this skeleton's DEF bones:
+https://github.com/marginsystems/the-lost-storm/tree/main/public/models/animations

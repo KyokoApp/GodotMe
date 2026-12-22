@@ -1,0 +1,39 @@
+name: Zhao quick gameplay check
+on:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: [".github/workflows/zhao-quick.yml", "game/game/characters/Player.gd", "game/game/characters/ZhaoVisual.gd", "launcher/tests/ContentSmoke.gd"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Test packed gameplay
+        run: |
+          set +e
+          {
+            timeout 240 godot --headless --path launcher --import &&
+            timeout 240 godot --headless --path game --import &&
+            timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel &&
+            timeout 120 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs
+          } > /tmp/test.log 2>&1
+          code=$?
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('/tmp/test.log').read_text(errors='replace')
+          s='\n'.join(x for x in s.splitlines() if any(k in x for k in ['ERROR', 'Error', 'SMOKE', 'FAILED', 'Killed', 'SCRIPT'])) + '\nTAIL:' + s[-1000:]
+          print('::warning::TEST_LOG '+s[-3500:].replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
+          PY
+          grep -q CONTENT_SMOKE_OK /tmp/test.log || exit 1
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/test.log; then exit 1; fi
+          exit "$code"

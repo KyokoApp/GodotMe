@@ -53,6 +53,7 @@ static func ground_material(texture: Texture2D, tiles_x: float,
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = texture
 	m.albedo_color = tint
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	m.uv1_scale = Vector3(tiles_x, tiles_z, 1.0)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.roughness = 1.0

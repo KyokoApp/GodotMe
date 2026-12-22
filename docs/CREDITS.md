@@ -1,6 +1,7 @@
 # CREDITS — Re - Traveller
 
-Semua aset di proyek ini **orisinil** atau berlisensi bebas. Tidak ada aset,
+Aset di proyek ini adalah aset orisinal atau aset pihak ketiga dengan lisensi
+yang dicatat di bawah. Tidak ada aset,
 karakter, nama, atau UI dari Octopath Traveler (atau game lain) yang disalin.
 
 ## Font
@@ -45,3 +46,69 @@ polygon, gradient prosedural) — kode hanya memuat PNG dan menempatkannya.
 Aset pihak ketiga lain: tidak ada. Jika nanti memakai pack karakter dari
 itch.io/OpenGameArt, tambahkan barisnya di sini **sebelum** dipakai, lengkap
 dengan nama pack, penulis, lisensi, dan URL.
+
+## Pohon 3D — Stylized Nature MegaKit
+
+Model `CommonTree_1`, `CommonTree_2`, `Pine_1`, dan `Pine_2` beserta
+teksturnya, serta model `Rock_Medium_1–3`, `Grass_Common_Short`,
+`Grass_Common_Tall`, `Bush_Common` dan tekstur batu tebing berasal dari
+**Stylized Nature MegaKit (Standard)** karya
+[Quaternius](https://quaternius.com), paket yang diberikan pemilik proyek.
+Lisensi yang disertakan dalam arsip adalah **CC0 1.0**; salinannya disimpan di
+`game/game/world/models/LICENSE_Quaternius.txt`. Model glTF dikemas ulang
+menjadi GLB mandiri dan tekstur diturunkan maksimal 512×512 untuk mengurangi
+ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.
+
+## Karakter dan animasi
+
+`game/game/characters/traveller.glb` berasal dari **Universal Animation Library 2 (Standard)** karya Quaternius, CC0 1.0. Menggunakan `Unreal-Godot/UAL2_Standard.glb` (tanpa root motion) dari arsip yang diberikan pengguna. Lisensi disertakan sebagai `game/game/characters/LICENSE.txt`.
+
+Paket kedua yang diberikan pengguna, **Universal Animation Library (Standard)**, juga karya Quaternius dan berlisensi CC0 1.0. Klip non-root-motion digabungkan ke mannequin yang sama: 85 klip unik dari kedua paket. `Walk_Loop`, `Jog_Fwd_Loop`, `Jump_*`, dan `Spell_Simple_Shoot` dipakai untuk kontrol saat ini.
+
+## Base karakter
+
+Model `male.glb` dan `female.glb` dari **Universal Base Characters (Standard)** karya Quaternius, diberikan pengguna, CC0 1.0. Lisensi: `game/game/characters/skins/LICENSE.txt`. Model dibundel sebagai GLB mandiri; animasi UAL dipetakan berdasarkan nama dan rest pose tulang.
+
+## Efek fireball (2026)
+
+- `game/game/characters/vfx/fire_flipbook.png`: diadaptasi (ukuran 1024 ke 512,
+  susunan 8×8 dipertahankan) dari `fire_01_8x8.tga` dalam [Brackeys VFX Bundle
+  / VFX in Godot](https://github.com/Brackeys/vfx-in-godot), CC0 1.0. Brackeys
+  mengkredit flipbook kepada Thomas Iché; paket juga memuat karya Kenney,
+  Picster dan CodeManu. Tidak memasang plugin eksternal.
+
+- Shader `game/game/characters/vfx/pyrolux/puff.gdshader` dan
+  `common.gdshaderinc` berasal dari **PYROLUX Lite** karya gennai,
+  [godot-4-free-vfx](https://github.com/kai777123/godot-4-free-vfx/tree/main/fire),
+  MIT License, copyright 2026 gennai. Path include diubah untuk PCK game;
+  lisensi lengkap ada di `game/game/characters/vfx/pyrolux/LICENSE.txt`.
+  `FirePlume.gd` adalah adapter ringkas untuk shader tersebut.
+
+## Peliharaan naga
+
+`game/game/characters/pets/dragon.glb` adalah model dan animasi Dragon dari
+[Animated Monsters oleh Quaternius](https://quaternius.com/packs/animatedmonster.html),
+CC0 1.0. GLB diperoleh dari [dragon-skies](https://github.com/prophane/dragon-skies/blob/main/assets/dragon.glb);
+salinan lisensi paket ada di `game/game/characters/pets/LICENSE_Quaternius.txt`.
+Model dan animasi `Dragon_Flying` / `Dragon_Attack` merupakan aset asli, bukan
+model atau animasi naga buatan proyek ini.
+
+### Binbun3D Elemental Magic FX
+Projectile scene and shaders from the free Elemental Magic FX pack supplied by
+the user, by Binbun3D, CC0 1.0 (license in `vfx/binbun/LICENSE.txt`). The
+scene was adapted to the game's projectile, scaled, and limited to 16 sparks.
+
+## Effekseer
+
+- EffekseerForGodot4 1.80.7 oleh Effekseer Project, MIT: https://github.com/effekseer/EffekseerForGodot4
+- Efek MagicCold, MagicThunder dan MagicWater karya kontributor sampel Effekseer, CC0; lisensi terlampir di `game/game/characters/vfx/effekseer/LICENSE.txt`.
+
+## Ikon antarmuka
+
+- Lucide Icons and Contributors, lisensi ISC, `swords`, `arrow-up`, `sparkles`, dan `flame` (dirasterisasi dari SVG): https://github.com/lucide-icons/lucide. Lisensi lengkap: `game/game/characters/ui/LICENSE-Lucide.txt`.
+
+### Spear throw whoosh
+`game/audio/sfx/spear_whoosh.wav` is adapted from “whoosh-fast-hard” by
+[levyxdev/sfx](https://github.com/levyxdev/sfx/blob/main/sounds/whooshes/whoosh-fast-hard.wav),
+originally SFX Kit by Wyzowl, distributed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Converted from 48 kHz stereo 24-bit to 22.05 kHz mono 16-bit PCM for the game's raw audio loader.

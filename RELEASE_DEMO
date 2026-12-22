@@ -29,3 +29,92 @@
 # re-run 15:12:29
 # re-run 18:50:39
 # re-run 19:49:30
+
+# 0.2.0: green 3D trees and compact clearing
+# 0.3.0: moonlit 3D valley, cliffs, grass and rocks
+
+# 0.4.0: third-person flat-world exploration prototype
+# 0.4.1: correct character facing direction
+# 0.4.2: hide trees, rocks and grass objects
+# 0.4.3: hide cottage and bushes
+# 0.4.4: expand world area tenfold
+# 0.4.5: double area and add minimap
+# 0.4.6: stylized stone ground and foggy visual horizon
+# 0.4.7: circular map and moonlit night
+# Retry 0.4.7 build after Godot import crash.
+# 0.4.8: visible locomotion and jump animations
+# 0.4.9: prototype archery action
+# 0.5.0: mage, spell effects and visible mobile controls
+# 0.5.1: supplied UAL2 character and animations
+# 0.5.2: supplied running and magic animations
+# 0.5.3: character wardrobe and supplied base models
+# 0.5.4: synchronized magic sound and visual feedback
+# 0.5.5: stage one transitions and physical fireball throw
+# 0.5.6: fireball flame and ground impact feedback
+# 0.5.7: ballistic fireball trail with CC0 fire flipbook
+# 0.5.8: compact anime fireball and moving throw animation
+# 0.5.9: forward-hand magic cast instead of throwing
+# 0.5.10: PYROLUX fire plumes and ring-free impact
+# 0.5.11: movement-facing legs and bounded upper-body spell aim
+# 0.5.12: natural moving casts without procedural waist twist
+# 0.5.13: animated Quaternius flying dragon companion fires fireballs
+# 0.5.14: head-sized shoulder dragon turns only on attack
+# 0.5.15: growing dragon fireball and stable flying animation
+# 0.5.16: dragon follows player orientation; player-centered aiming
+# 0.5.17: preparatory humanoid bone map only; bow gameplay not yet available
+# 0.5.18: selectable Binbun fire projectile, alongside existing dragon fire
+# 0.5.19: replace dragon with spinning shoulder cube
+# 0.5.20: smaller gray toon cube with outlines and cracks
+# 0.5.21: single skill slot and selection popup, existing two effects only
+# 0.5.22: prevent duplicated touch toggles and show active skill label
+# 0.5.23: double projectile horizontal reach
+
+# 0.5.24: original Effekseer skills and launcher v3
+
+# 0.5.25: reference-informed mobile gameplay HUD
+
+# 0.5.26: single sword animation per tap and separate magic button
+
+# 0.5.27: cube follows right hand for a single sword swing
+
+# 0.5.28: cube floats in front of right fist during sword attack
+
+# 0.5.29: hold to charge cube, release a single sword swing and slash trail
+
+# 0.5.30: playable floating cube with shoes, attack shooting, bloom
+
+# 0.5.31: remove shoes and add continuously flowing hover wind
+
+# 0.5.32: slowly expanding, dissolving teal hover wind rings
+
+# 0.5.33: toon base, classic fire anticipation and contact feedback
+
+# 0.5.34: dark fantasy cube arena, waves, boss and retry
+
+# 0.5.35: restore the pre-arena 3D world and cube gameplay
+
+# 0.5.36: restore 3D character, wardrobe and throwing animation
+
+# 0.5.37: detailed spear and long-range throw
+
+# 0.5.38: facing-relative spear aim and hold-to-charge throw
+
+# 0.5.39: hologram encounter, two zombie skeletons and auto aim
+
+# 0.5.40: charge-scaled spear wind and whoosh
+
+# 0.5.41: spacious island, beach and ocean
+
+# 0.5.42: polish island atmosphere and remove colored spear boxes
+
+# 0.5.43: modular Peasant and Ranger outfits in wardrobe
+
+# 0.5.44: remove outfits and alternate bases; mannequin only
+
+# 0.5.45: Zhao direct FBX, retargeted chibi motion and heavy sword combo
+
+# 0.5.47: original Zhao animation clips and mobile HUD
+# 0.5.48: root-locked combat, dash evade, ice effects and adaptive camera
+
+# 0.5.49: smooth Zhao attack exits, buffered combo recovery and running stop transition
+# Rebuild 0.5.49 after complete end-clip regression fixes

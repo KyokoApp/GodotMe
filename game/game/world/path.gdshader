@@ -29,6 +29,9 @@ void fragment() {
 	// two samples at different scales keep the tile from reading as stripes
 	vec3 dirt = (texture(dirt_tex, duv).rgb * 0.62
 		+ texture(dirt_tex, duv * 0.37 + vec2(0.31, 0.17)).rgb * 0.38) * dirt_tint;
+	// Keep the old path subtle and neutral on the new stone ground.
+	float dirt_gray = dot(dirt, vec3(0.299, 0.587, 0.114));
+	dirt = vec3(dirt_gray * 0.94, dirt_gray * 0.97, dirt_gray);
 	vec3 grass = texture(grass_tex, ground_uv).rgb;
 
 	// noise pushes the boundary in and out so the track looks worn, not painted
@@ -42,7 +45,7 @@ void fragment() {
 	// patch ends in a hard rectangle where the meadow continues.
 	float edge_fade = smoothstep(0.0, 0.10, min(UV.x, 1.0 - UV.x))
 		* smoothstep(0.0, 0.16, min(UV.y, 1.0 - UV.y));
-	ALPHA = mask * edge_fade;
+	ALPHA = mask * edge_fade * 0.18;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

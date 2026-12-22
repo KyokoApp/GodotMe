@@ -1,0 +1,8 @@
+Spear.glb: Quaternius, Modular Weapons Pack, CC0 1.0 Universal.
+Source pack: https://quaternius.com/packs/medievalweapons.html
+Downloaded from the archived showcase copy:
+https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/medieval_weapons_pack/Spear.glb
+License information for this archived pack:
+https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md
+CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
+The in-game gold fittings, jewel and crimson ribbon are original procedural additions.

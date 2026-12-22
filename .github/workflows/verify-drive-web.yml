@@ -1,0 +1,17 @@
+name: Verify public web download
+on:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: [".github/workflows/verify-drive-web.yml"]
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download without login and verify 0.5.49 build
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=15W_pU331Qe8tSu2T1PadfAhFWyOfxzCg&export=download&confirm=t' -o /tmp/zhao-web.zip
+          echo '572980abf849e07cc429e139654a3f6054c8c5c173bcc3b79e09a2a2169e17f8  /tmp/zhao-web.zip' | sha256sum -c -
+          unzip -t /tmp/zhao-web.zip | tail -1

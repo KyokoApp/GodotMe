@@ -1,0 +1,41 @@
+name: Review original Zhao poses
+on:
+  push:
+    branches: ["arena/c0e176b1-godotme"]
+    paths: [".github/workflows/zhao-original-review.yml", "game/tests/zhao_original_pose_review.gd"]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and graphics dependencies
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+          python3 -m pip install --quiet Pillow
+      - name: Capture poses
+        run: |
+          set +e
+          godot --headless --path game --import >/tmp/zhao-import.log 2>&1 && xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_original_pose_review.gd >/tmp/zhao-review.log 2>&1
+          code=$?
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64,io
+          from PIL import Image
+          p=Path('/tmp/zhao-review.log')
+          s=p.read_text(errors='replace') if p.exists() else Path('/tmp/zhao-import.log').read_text(errors='replace')
+          print('::warning::REVIEW_LOG '+s[-3500:].replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
+          for p in [Path('/tmp/zhao-original-Idle_Loop.png'), Path('/tmp/zhao-original-Attack_Normal_01.png'), Path('/tmp/zhao-combo-middle.png'), Path('/tmp/zhao-dash.png')]:
+              im=Image.open(p).convert('RGB'); im.thumbnail((400,225)); b=io.BytesIO(); im.save(b, 'JPEG', quality=24, optimize=True)
+              data=base64.b64encode(b.getvalue()).decode()
+              for i in range(0,len(data),3500): print('::warning::IMG_'+p.stem+'_%03d:'%(i//3500)+data[i:i+3500])
+          PY
+          test "$code" -eq 0 && grep -q POSE_REVIEW_OK /tmp/zhao-review.log && ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/zhao-review.log

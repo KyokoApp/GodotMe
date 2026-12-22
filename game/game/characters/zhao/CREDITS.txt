@@ -1,0 +1,6 @@
+Zhao character FBX and textures were supplied by the project owner in
+"Zhao Cuddly Executor - ZZZ.zip". Their upstream license and redistribution
+terms were not included in that archive; no open-source license is asserted.
+
+Animation clips are provided by the separately credited Quaternius UAL packs
+in ../traveller.glb; see ../LICENSE.txt.

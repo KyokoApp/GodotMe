@@ -1,0 +1,45 @@
+PEMETAAN TULANG MIXAMO -> QUATERNIUS (UAL/Base Characters)
+Diverifikasi dari file asli: FBX standing_draw_arrow.fbx (mixamorig:*)
+dan UAL1_Standard.glb (nama node glTF). Branch game terbaru:
+arena/c0e176b1-godotme (commit c4da97f, 21 Des 2026).
+
+Godot 4: buat BoneMap pada SkeletonProfileHumanoid. Profil humanoid
+memetakan nama tulang profil -> nama tulang skeleton target.
+Di bawah: tulang profil humanoid = tulang Quaternius.
+Saat import FBX Mixamo, Godot mengenali mixamorig:* secara otomatis
+ke profil yang sama, sehingga animasi bisa dipakai di karakter Quaternius.
+
+Hips            = pelvis
+Spine           = spine_01
+Chest           = spine_02
+UpperChest      = spine_03
+Neck            = neck_01
+Head            = Head
+LeftShoulder    = clavicle_l
+LeftUpperArm    = upperarm_l
+LeftLowerArm    = lowerarm_l
+LeftHand        = hand_l
+RightShoulder   = clavicle_r
+RightUpperArm   = upperarm_r
+RightLowerArm   = lowerarm_r
+RightHand       = hand_r
+LeftUpperLeg    = thigh_l
+LeftLowerLeg    = calf_l
+LeftFoot        = foot_l
+LeftToes        = ball_l
+RightUpperLeg   = thigh_r
+RightLowerLeg   = calf_r
+RightFoot       = foot_r
+RightToes       = ball_r
+Jari (opsional): LeftThumbProximal=thumb_01_l dst; index/middle/ring/pinky
+01=Proximal, 02=Intermediate, 03=Distal; akhiran _l/_r.
+
+Padanan langsung Mixamo -> Quaternius:
+mixamorig:Hips=pelvis, Spine=spine_01, Neck=neck_01, Head=Head,
+LeftShoulder=clavicle_l, LeftArm=upperarm_l, LeftForeArm=lowerarm_l,
+LeftHand=hand_l, RightShoulder=clavicle_r, RightArm=upperarm_r,
+RightForeArm=lowerarm_r, RightHand=hand_r, LeftUpLeg=thigh_l,
+LeftLeg=calf_l, LeftFoot=foot_l, LeftToeBase=ball_l,
+RightUpLeg=thigh_r, RightLeg=calf_r, RightFoot=foot_r, RightToeBase=ball_r.
+Catatan: Mixamo hanya punya 1 Spine; Quaternius punya spine_01..03,
+jadi Chest/UpperChest diisi spine_02/spine_03 agar rotasi dada terbagi.
