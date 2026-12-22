@@ -12,9 +12,16 @@ func _run() -> void:
 	if args.is_empty():
 		_fail("Missing package directory")
 		return
-	for name in ["core", "characters", "enemies", "world", "ui", "audio"]:
-		if not ProjectSettings.load_resource_pack(String(args[0]).path_join("%s_100.pck" % name)):
-			_fail("Cannot mount " + name)
+	# Mount exactly what the manifest lists, in the order the launcher uses.
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(args[0]).get_base_dir().path_join("v100.json")))
+	if typeof(manifest) != TYPE_DICTIONARY:
+		_fail("Missing manifest next to the packages")
+		return
+	var packages: Array = manifest["packages"]
+	packages.sort_custom(func(a, b): return int(a["load_order"]) < int(b["load_order"]))
+	for pkg in packages:
+		if not ProjectSettings.load_resource_pack(String(args[0]).path_join(String(pkg["url"]).get_file()), true):
+			_fail("Cannot mount " + String(pkg["name"]))
 			return
 	var scene := load("res://game/Main.tscn") as PackedScene
 	if scene == null:

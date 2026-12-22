@@ -78,7 +78,7 @@ func _measure(label: String, ticks: int, on_tick: Callable) -> void:
 	_worst.slip = maxf(_worst.slip, slip)
 	_worst.follow = maxf(_worst.follow, follow)
 	# The arm may shorten or stretch only by the smooth near/far transition.
-	if near < 2.2 or arm > 0.12 or slip > 0.75 or body < 1.2:
+	if near < 2.4 or arm > 0.12 or follow > 0.6 or body < 1.6:
 		_failures += 1
 
 func _run() -> void:

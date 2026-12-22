@@ -2,7 +2,7 @@ name: Zhao combat review
 on:
   push:
     branches: ["arena/54c84671-godotme"]
-    paths: [".github/workflows/zhao-combat-review.yml", "game/tests/zhao_combat_review.gd", "game/game/characters/*.gd", "launcher/tests/**"]
+    paths: [".github/workflows/zhao-combat-review.yml", "game/tests/zhao_combat_review.gd", "game/game/characters/*.gd", "launcher/tests/**", "release/**"]
 permissions:
   contents: write
 jobs:
@@ -21,15 +21,20 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
       - name: Run probes and capture screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/out
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
           timeout 300 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1
           timeout 240 godot --headless --path launcher --import > /tmp/out/launcher-import.log 2>&1
-          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel > /tmp/out/build.log 2>&1
+          mkdir -p /tmp/base
+          gh release download demo-v0.5.50 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/out/build.log 2>&1
           timeout 200 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/out/smoke.log 2>&1
           rm -rf /tmp/out/.godot
-          grep -q COMBAT_REVIEW_OK /tmp/out/review.log && grep -q CONTENT_SMOKE_OK /tmp/out/smoke.log && ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/out/review.log /tmp/out/smoke.log
+          tools/run_launcher_tests.sh unit first_install partial_update crash > /tmp/out/launcher.log 2>&1
+          grep -q 'SUITE PASSED' /tmp/out/launcher.log && grep -q COMBAT_REVIEW_OK /tmp/out/review.log && grep -q CONTENT_SMOKE_OK /tmp/out/smoke.log && ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/out/review.log /tmp/out/smoke.log
       - name: Hand review files over
         if: always()
         env:

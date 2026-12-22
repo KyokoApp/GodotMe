@@ -39,7 +39,9 @@ var _camera_distance := 4.8
 var _combat_hold := 0.0
 const CAMERA_HEIGHT := 1.35
 const CAMERA_FOLLOW_RATE := 16.0
-const CAMERA_MAX_LAG := 1.0
+const CAMERA_FIGHT_SIDE_RATE := 5.0
+const CAMERA_FIGHT_DEPTH_RATE := 10.0
+var _follow_ease := 0.0
 const CAMERA_CUT_DISTANCE := 6.0
 var _visual: Node3D
 var _animation: AnimationPlayer
@@ -999,16 +1001,25 @@ func _spawn_release_sparks(origin: Vector3) -> void:
 func _camera_anchor() -> Vector3:
 	return global_position + Vector3.UP * CAMERA_HEIGHT
 
-# Ease after the body, never further behind than CAMERA_MAX_LAG so Zhao keeps
-# her place in the frame. Only a respawn or teleport cuts straight there.
+# Ease after the body; only a respawn or teleport cuts straight there. Combo 4
+# zigzags several metres within a few ticks, so attacks follow gently sideways
+# and faster along the view axis: the frame stays calm and she never rushes the lens.
 func _follow_camera(delta: float) -> void:
 	if _pivot == null:
 		return
 	var anchor := _camera_anchor()
 	var lag := _pivot.global_position - anchor
 	if lag.length() > CAMERA_CUT_DISTANCE:
-		lag = Vector3.ZERO
-	_pivot.global_position = anchor + (lag * exp(-delta * CAMERA_FOLLOW_RATE)).limit_length(CAMERA_MAX_LAG)
+		_pivot.global_position = anchor
+		return
+	var fighting := _sword_time > 0.0 or _shot_timer > 0.0 or _evade_timer > 0.0
+	_follow_ease = lerpf(_follow_ease, 1.0 if fighting else 0.0, 1.0 - exp(-delta * (20.0 if fighting else 4.0)))
+	var axis := Vector3(sin(_yaw), 0.0, cos(_yaw))
+	var depth := lag.dot(axis)
+	var side := lag - axis * depth
+	side *= exp(-delta * lerpf(CAMERA_FOLLOW_RATE, CAMERA_FIGHT_SIDE_RATE, _follow_ease))
+	depth *= exp(-delta * lerpf(CAMERA_FOLLOW_RATE, CAMERA_FIGHT_DEPTH_RATE, _follow_ease))
+	_pivot.global_position = anchor + side + axis * depth
 
 func _update_combat_camera(delta: float) -> void:
 	if _spring == null:
