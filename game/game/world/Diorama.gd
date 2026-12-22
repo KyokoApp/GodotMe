@@ -51,6 +51,11 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.88
 	env.tonemap_white = 6.0
+	# Subtle low-end compatible screen-space bloom for bright VFX.
+	env.glow_enabled = true
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 0.85
+	env.glow_intensity = 0.7
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.13, 0.18, 0.27)
 	env.fog_light_energy = 0.85

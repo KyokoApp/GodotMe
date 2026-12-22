@@ -45,8 +45,6 @@ func _draw() -> void:
 	var jump: Vector2 = player.jump_button_center(size)
 	_action(attack, 54 * scale, "swords", 50 * scale)
 	_action(jump, 38 * scale, "arrow-up", 33 * scale)
-	var magic: Vector2 = player.magic_button_center(size)
-	_action(magic, 36 * scale, "flame", 32 * scale)
 	var slot: Rect2 = player.skill_button_rect(size)
 	var skill_pos := slot.get_center()
 	_action(skill_pos, 36 * scale, "sparkles", 32 * scale)

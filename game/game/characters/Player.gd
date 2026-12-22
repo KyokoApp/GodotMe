@@ -3,19 +3,14 @@ extends CharacterBody3D
 ## half to orbit, tap the lower-right button to jump. Desktop: WASD/arrows,
 ## Space, and drag with the left mouse button to orbit.
 
-const MODEL := "res://game/characters/traveller.glb"
 const SPEED := 4.8
 const ACCEL := 18.0
 const DECEL := 24.0 # 4.8 m/s -> 0 in 0.20 seconds
-const ANIMATION_BLEND := 0.12
-# Measured foot contact speed from the supplied non-root-motion GLB, m/s at 1x.
-const JOG_STRIDE_SPEED := 5.9
-const WALK_STRIDE_SPEED := 0.98
 const LEAN_MAX := deg_to_rad(5.0)
 const GRAVITY := 20.0
 const JUMP_SPEED := 6.5
 const STICK_RADIUS := 65.0
-# The pet stays in its flying animation; this is the firing cooldown.
+# Shooting cooldown for the cube character.
 const FIREBALL_DURATION := 0.90
 const FIREBALL_RELEASE_TIME := 0.40
 # Converge the pet's shoulder-offset shot onto the player's camera-facing line.
@@ -33,17 +28,7 @@ var _yaw := 0.0
 var _pitch := -0.20
 var _pivot: Node3D
 var _visual: Node3D
-var _animation: AnimationPlayer
-var _active_animation := ""
-var _was_on_floor := false
-var _landing_time := 0.0
 var _shot_timer := 0.0
-var _melee_timer := 0.0
-var _melee_speed := 1.0
-var _melee_charging := false
-var _attack_touch := -1
-var _attack_mouse := false
-var _attack_key := false
 var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
 const SKILL_NAMES := ["Api Klasik", "Api Binbun", "MagicCold", "MagicThunder", "MagicWater"]
@@ -53,12 +38,6 @@ var skill_menu_open := false
 var _shot_skill := 0
 var _shot_direction := Vector3.FORWARD
 var wardrobe_open := false
-var _source_model: Node3D
-var _source_skeleton: Skeleton3D
-var _skin_model: Node3D
-var _skin_skeleton: Skeleton3D
-var _skin_bones: Array[Vector2i] = []
-var selected_skin := "mannequin"
 var _charge_audio: AudioStreamPlayer
 var _release_audio: AudioStreamPlayer
 var _impact_shake: Tween
@@ -67,42 +46,24 @@ var _pet: Node3D
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.30
-	capsule.height = 1.65
+	capsule.radius = 0.35
+	capsule.height = 1.25
 	hitbox.shape = capsule
-	hitbox.position.y = 0.825
+	hitbox.position.y = 0.625
 	add_child(hitbox)
 
 	_visual = Node3D.new()
 	_visual.name = "CharacterVisual"
 	_visual.rotation.y = PI
 	add_child(_visual)
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	var result := doc.append_from_buffer(FileAccess.get_file_as_bytes(MODEL), "", state)
-	if result == OK:
-		var model := doc.generate_scene(state) as Node3D
-		if model != null:
-			model.name = "TravellerModel"
-			_source_model = model
-			_visual.add_child(model)
-			var players := model.find_children("*", "AnimationPlayer", true, false)
-			if not players.is_empty():
-				_animation = players[0] as AnimationPlayer
-				_play_animation("Idle_Loop")
-			var rigs := model.find_children("*", "Skeleton3D", true, false)
-			if not rigs.is_empty():
-				_source_skeleton = rigs[0] as Skeleton3D
-	else:
-		push_error("Model karakter gagal dimuat: %d" % result)
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraRig"
-	_pivot.position.y = 1.35
+	_pivot.position.y = 0.9
 	add_child(_pivot)
 	var spring := SpringArm3D.new()
 	spring.name = "SpringArm"
-	spring.spring_length = 5.0
+	spring.spring_length = 3.7
 	spring.margin = 0.15
 	_pivot.add_child(spring)
 	var camera := Camera3D.new()
@@ -121,74 +82,6 @@ func _ready() -> void:
 	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -6.0)
 	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
 	process_priority = 100
-	var config := ConfigFile.new()
-	if config.load("user://retraveller/appearance.cfg") == OK:
-		set_skin(str(config.get_value("appearance", "skin", "mannequin")), false)
-
-# The base bodies share bone names with UAL, but have different rest poses.
-# Transfer local rotation deltas instead of substituting animation tracks directly.
-func _process(_delta: float) -> void:
-	if _source_skeleton == null:
-		return
-	if _skin_skeleton == null:
-		return
-	for pair in _skin_bones:
-		var source_rest := _source_skeleton.get_bone_rest(pair.x)
-		var target_rest := _skin_skeleton.get_bone_rest(pair.y)
-		var delta_rotation := source_rest.basis.get_rotation_quaternion().inverse() * _source_skeleton.get_bone_pose_rotation(pair.x)
-		_skin_skeleton.set_bone_pose_rotation(pair.y, target_rest.basis.get_rotation_quaternion() * delta_rotation)
-		if _source_skeleton.get_bone_name(pair.x) == "root" or _source_skeleton.get_bone_name(pair.x) == "pelvis":
-			var delta_position := _source_skeleton.get_bone_pose_position(pair.x) - source_rest.origin
-			_skin_skeleton.set_bone_pose_position(pair.y, target_rest.origin + delta_position)
-
-func set_skin(skin: String, save: bool = true) -> bool:
-	if skin not in ["mannequin", "male", "female"] or _source_model == null or _source_skeleton == null:
-		return false
-	var new_model: Node3D
-	var new_rig: Skeleton3D
-	if skin != "mannequin":
-		var path := "res://game/characters/skins/%s.glb" % skin
-		var doc := GLTFDocument.new()
-		var state := GLTFState.new()
-		if not FileAccess.file_exists(path) or doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state) != OK:
-			return false
-		new_model = doc.generate_scene(state) as Node3D
-		if new_model == null:
-			return false
-		var rigs := new_model.find_children("*", "Skeleton3D", true, false)
-		if rigs.is_empty():
-			new_model.free()
-			return false
-		new_rig = rigs[0] as Skeleton3D
-	# Detach the cube before its old visible skeleton is freed.
-	if is_instance_valid(_pet):
-		_pet.call("reset_hand_follow")
-	if _skin_model != null:
-		_visual.remove_child(_skin_model)
-		_skin_model.queue_free()
-	if new_model != null:
-		new_model.name = "SelectedSkin"
-		_visual.add_child(new_model)
-	_skin_model = new_model
-	_skin_skeleton = new_rig
-	_skin_bones.clear()
-	if new_rig != null:
-		for i in range(_source_skeleton.get_bone_count()):
-			var target_index := new_rig.find_bone(_source_skeleton.get_bone_name(i))
-			if target_index >= 0:
-				_skin_bones.append(Vector2i(i, target_index))
-	_source_model.visible = skin == "mannequin"
-	selected_skin = skin
-	if is_instance_valid(_pet):
-		_pet.call("bind_right_hand", visible_hand_skeleton())
-	if save:
-		DirAccess.make_dir_recursive_absolute("user://retraveller")
-		var config := ConfigFile.new()
-		config.set_value("appearance", "skin", skin)
-		if config.save("user://retraveller/appearance.cfg") != OK:
-			push_warning("Pilihan skin tidak dapat disimpan")
-	return true
-
 # Files are small self-generated PCM WAVs loaded directly from the raw PCK.
 func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStreamPlayer:
 	var audio := AudioStreamPlayer.new()
@@ -212,29 +105,6 @@ func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStream
 	audio.stream = stream
 	return audio
 
-func set_wardrobe_open(value: bool) -> void:
-	wardrobe_open = value
-	skill_menu_open = false
-	stick_touch = -1
-	look_touch = -1
-	_mouse_looking = false
-	move_input = Vector2.ZERO
-	_jump_requested = false
-	if value:
-		velocity.x = 0.0
-		velocity.z = 0.0
-		_shot_timer = 0.0
-		_melee_timer = 0.0
-		_melee_charging = false
-		_attack_touch = -1
-		_attack_mouse = false
-		_attack_key = false
-		if is_instance_valid(_pet):
-			_pet.call("cancel_charge")
-			_pet.call("reset_hand_follow")
-		if _charge_audio != null:
-			_charge_audio.stop()
-
 func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)
 
@@ -242,47 +112,8 @@ func request_jump() -> void:
 	if not wardrobe_open:
 		_jump_requested = true
 
-# A single tap plays only this one original clip. No combo, weapon or damage.
-func request_melee() -> void:
-	if wardrobe_open or skill_menu_open or _melee_timer > 0.0 or _shot_timer > 0.0 or not is_on_floor() or _animation == null:
-		return
-	if not _animation.has_animation("Sword_Regular_A"):
-		return
-	_melee_timer = _animation.get_animation("Sword_Regular_A").length
-	_melee_speed = 0.35
-	_landing_time = 0.0
-	_play_animation("Sword_Regular_A", false)
-	_animation.speed_scale = _melee_speed
-	if is_instance_valid(_pet):
-		_pet.call("begin_hand_follow")
-
-# Input presses hold the first frame until release. request_melee remains a
-# one-shot API for scripted captures and existing non-hold callers.
-func begin_melee_hold() -> bool:
-	if _melee_timer > 0.0:
-		return false
-	request_melee()
-	if _melee_timer <= 0.0:
-		return false
-	_melee_charging = true
-	_melee_speed = 0.0
-	_animation.seek(0.0, true)
-	_animation.speed_scale = 0.0
-	if is_instance_valid(_pet):
-		_pet.call("start_charge")
-	return true
-
-func release_melee_hold() -> void:
-	if not _melee_charging:
-		return
-	_melee_charging = false
-	_melee_speed = 0.35
-	_animation.speed_scale = _melee_speed
-	if is_instance_valid(_pet):
-		_pet.call("release_charge")
-
 func request_shot() -> void:
-	if wardrobe_open or skill_menu_open or _melee_timer > 0.0 or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
+	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
 		return
 	_shot_direction = Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 	if not _pet.call("begin_attack", _shot_direction):
@@ -292,13 +123,6 @@ func request_shot() -> void:
 	_spell_fired = false
 	if _charge_audio != null and _charge_audio.stream != null:
 		_charge_audio.play()
-
-# Skin rigs share names but not rest poses; attach to the currently visible rig.
-func visible_hand_skeleton() -> Skeleton3D:
-	return _skin_skeleton if is_instance_valid(_skin_skeleton) else _source_skeleton
-
-func right_hand_world_position() -> Vector3:
-	return _pet.call("hand_target_world_position") if is_instance_valid(_pet) else global_position
 
 func skill_count() -> int:
 	return SKILL_NAMES.size()
@@ -373,12 +197,6 @@ func _physics_process(delta: float) -> void:
 	var input := requested_input
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
-	if _melee_timer > 0.0 and not _melee_charging:
-		var clip_time := _animation.current_animation_position if _animation != null else 0.0
-		_melee_speed = lerpf(0.35, 1.0, smoothstep(0.09, 0.17, clip_time))
-		_melee_timer = maxf(0.0, _melee_timer - delta * _melee_speed)
-		if _melee_timer <= 0.0 and is_instance_valid(_pet):
-			_pet.call("finish_hand_follow")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var old_speed := Vector2(velocity.x, velocity.z).length()
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
@@ -414,54 +232,6 @@ func _physics_process(delta: float) -> void:
 	var lean_weight := 1.0 - exp(-delta * 8.0)
 	_visual.rotation.x = lerpf(_visual.rotation.x, lean_forward, lean_weight)
 	_visual.rotation.z = lerpf(_visual.rotation.z, lean_side, lean_weight)
-	var grounded := is_on_floor()
-	if grounded and not _was_on_floor and velocity.y <= 0.0:
-		_landing_time = 0.22
-	_was_on_floor = grounded
-	# Shooting belongs to the pet; player locomotion stays independent.
-	if not grounded:
-		if _melee_timer > 0.0 and is_instance_valid(_pet):
-			_pet.call("finish_hand_follow")
-		_melee_timer = 0.0
-		_melee_charging = false
-		_attack_touch = -1
-		_attack_mouse = false
-		_attack_key = false
-		if is_instance_valid(_pet):
-			_pet.call("cancel_charge")
-		_landing_time = 0.0
-		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Loop", velocity.y <= 0.0)
-	elif _melee_timer > 0.0:
-		_play_animation("Sword_Regular_A", false)
-	elif _landing_time > 0.0:
-		_landing_time -= delta
-		_play_animation("Jump_Land", false)
-	elif horizontal_velocity.length() > 0.1:
-		if requested_input.length() > 0.1:
-			_play_animation("Walk_Loop" if requested_input.length() < 0.55 else "Jog_Fwd_Loop")
-		elif _active_animation not in ["Walk_Loop", "Jog_Fwd_Loop"]:
-			_play_animation("Jog_Fwd_Loop")
-	else:
-		_play_animation("Idle_Loop")
-	if _animation != null:
-		if _active_animation == "Jog_Fwd_Loop":
-			_animation.speed_scale = clampf(horizontal_velocity.length() / JOG_STRIDE_SPEED, 0.25, 1.1)
-		elif _active_animation == "Walk_Loop":
-			_animation.speed_scale = clampf(horizontal_velocity.length() / WALK_STRIDE_SPEED, 0.25, 2.7)
-		elif _active_animation == "Sword_Regular_A":
-			_animation.speed_scale = _melee_speed
-		else:
-			_animation.speed_scale = 1.0
-
-func _play_animation(anim_name: String, looping: bool = true) -> void:
-	if _animation == null or anim_name == _active_animation:
-		return
-	if _animation.has_animation(anim_name):
-		var animation := _animation.get_animation(anim_name)
-		animation.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
-		_animation.play(anim_name, ANIMATION_BLEND)
-		_active_animation = anim_name
-
 func _input(event: InputEvent) -> void:
 	if wardrobe_open:
 		return
@@ -482,10 +252,6 @@ func _input(event: InputEvent) -> void:
 				stick_center = touch.position
 				stick_knob = touch.position
 			elif touch.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
-				if begin_melee_hold():
-					_attack_touch = touch.index
-				get_viewport().set_input_as_handled()
-			elif touch.position.distance_to(magic_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				request_shot()
 				get_viewport().set_input_as_handled()
 			elif touch.position.distance_to(jump_button_center(viewport_size)) <= 48.0 * hud_scale(viewport_size):
@@ -494,11 +260,7 @@ func _input(event: InputEvent) -> void:
 			elif touch.position.x >= viewport_size.x * 0.46 and touch.position.y > 85 and look_touch == -1:
 				look_touch = touch.index
 		else:
-			if touch.index == _attack_touch:
-				_attack_touch = -1
-				release_melee_hold()
-				get_viewport().set_input_as_handled()
-			elif touch.index == stick_touch:
+			if touch.index == stick_touch:
 				stick_touch = -1
 				set_move_input(Vector2.ZERO)
 			elif touch.index == look_touch:
@@ -517,33 +279,21 @@ func _input(event: InputEvent) -> void:
 			if key.keycode == KEY_SPACE:
 				request_jump()
 			elif key.keycode == KEY_F:
-				_attack_key = begin_melee_hold()
+				request_shot()
 			elif key.keycode == KEY_G:
 				request_shot()
 			elif key.keycode == KEY_1:
 				select_skill(0)
 			elif key.keycode == KEY_2:
 				select_skill(1)
-		elif not key.pressed and key.keycode == KEY_F and _attack_key:
-			_attack_key = false
-			release_melee_hold()
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
-			if not button.pressed and _attack_mouse:
-				_attack_mouse = false
-				release_melee_hold()
-				get_viewport().set_input_as_handled()
-				return
 			if button.pressed and _handle_skill_pointer(button.position, viewport_size):
 				_mouse_looking = false
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
-				_attack_mouse = begin_melee_hold()
-				get_viewport().set_input_as_handled()
-				return
-			if button.pressed and button.position.distance_to(magic_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				request_shot()
 				get_viewport().set_input_as_handled()
 				return
@@ -568,7 +318,7 @@ func _spawn_spell() -> void:
 	var aligned := Vector3(aim_point.x - muzzle.x, 0.0, aim_point.z - muzzle.z)
 	if aligned.length_squared() > 0.001:
 		_shot_direction = aligned.normalized()
-	var origin: Vector3 = muzzle + _shot_direction * 0.16
+	var origin: Vector3 = muzzle + _shot_direction * 0.36
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))
@@ -647,10 +397,3 @@ func _orbit(delta: Vector2) -> void:
 func _update_camera() -> void:
 	if _pivot != null:
 		_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _melee_charging:
-		_attack_touch = -1
-		_attack_mouse = false
-		_attack_key = false
-		release_melee_hold()

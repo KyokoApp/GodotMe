@@ -106,3 +106,5 @@ scene was adapted to the game's projectile, scaled, and limited to 16 sparks.
 ## Ikon antarmuka
 
 - Lucide Icons and Contributors, lisensi ISC, `swords`, `arrow-up`, `sparkles`, dan `flame` (dirasterisasi dari SVG): https://github.com/lucide-icons/lucide. Lisensi lengkap: `game/game/characters/ui/LICENSE-Lucide.txt`.
+
+- **Materials Variants Shoe** © 2021 Shopify, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); [source and license](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe). Used as two scaled shoes, with the midnight texture desaturated and resized to match the cube.

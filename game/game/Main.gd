@@ -126,7 +126,7 @@ func _build_hud() -> void:
 
 	# --- one-time control hint near the bottom centre
 	_hint = Label.new()
-	_hint.text = "Kiri: gerak · pedang: serang · api: sihir · panah: lompat"
+	_hint.text = "Kiri: gerak · serang: tembak · panah: lompat"
 	_hint.add_theme_font_override("font", _font_body)
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", CREAM)
@@ -146,14 +146,6 @@ func _build_hud() -> void:
 	var tw := create_tween()
 	tw.tween_interval(5.0)
 	tw.tween_property(_hint, "modulate:a", 0.0, 1.2)
-
-	# Character button and wardrobe live above the exploration HUD.
-	if _diorama != null:
-		var wardrobe := Control.new()
-		wardrobe.set_script(load("res://game/characters/Wardrobe.gd"))
-		wardrobe.set("player", _diorama.get("player"))
-		root.add_child(wardrobe)
-		root.move_child(wardrobe, root.get_child_count() - 1)
 
 func _on_back_pressed() -> void:
 	var tree := get_tree()
@@ -234,13 +226,7 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-wardrobe" in OS.get_cmdline_user_args() and _diorama != null:
-				var wardrobe := _hud.find_child("Wardrobe", true, false)
-				wardrobe.open_wardrobe()
-				await get_tree().create_timer(0.8).timeout
-				wardrobe._select_skin("female")
-				await get_tree().create_timer(0.8).timeout
-			elif "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").set("skill_menu_open", true)
 				_hint.visible = false
@@ -251,8 +237,8 @@ func _maybe_capture_or_quit() -> void:
 				var detail_camera := Camera3D.new()
 				detail_camera.fov = 35.0
 				add_child(detail_camera)
-				detail_camera.global_position = pet.global_position + Vector3(0.50, 0.38, 0.65)
-				detail_camera.look_at(pet.global_position, Vector3.UP)
+				detail_camera.global_position = pet.global_position + Vector3(2.0, 1.65, 2.6)
+				detail_camera.look_at(pet.global_position + Vector3.UP * 0.55, Vector3.UP)
 				detail_camera.current = true
 				_hud.visible = false
 				await get_tree().process_frame
@@ -278,7 +264,6 @@ func _maybe_capture_or_quit() -> void:
 func _capture_transition_sequence(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var player = _diorama.get("player")
-	player.set_skin("mannequin", false)
 	if "--capture-binbun" in OS.get_cmdline_user_args():
 		player.select_skill(1)
 	for i in range(2, 5):
@@ -287,7 +272,7 @@ func _capture_transition_sequence(dir: String) -> void:
 	await get_tree().create_timer(1.4).timeout
 	var sword_capture := "--capture-sword" in OS.get_cmdline_user_args()
 	if sword_capture:
-		# Side view of the actual animated right-hand attachment.
+		# Side view of the cube character.
 		var side_camera := Camera3D.new()
 		side_camera.fov = 38.0
 		player.add_child(side_camera)
@@ -306,11 +291,11 @@ func _capture_transition_sequence(dir: String) -> void:
 			player.set_move_input(Vector2(1, 0))
 		elif frame == 90:
 			if "--capture-sword" in OS.get_cmdline_user_args():
-				player.begin_melee_hold()
+				player.request_shot()
 			else:
 				player.request_shot()
 		elif frame == 130 and sword_capture:
-			player.release_melee_hold()
+			pass
 		elif frame == 170:
 			player.set_move_input(Vector2.ZERO)
 		await get_tree().process_frame
@@ -327,7 +312,6 @@ func _capture_transition_sequence(dir: String) -> void:
 func _capture_fire_impact(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var player = _diorama.get("player")
-	player.set_skin("mannequin", false)
 	await get_tree().create_timer(1.4).timeout
 	var projectile := Node3D.new()
 	projectile.set_script(load("res://game/characters/Fireball.gd"))
