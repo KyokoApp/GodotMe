@@ -28,6 +28,13 @@ var _random := RandomNumberGenerator.new()
 var _axis := Vector3(0.6, 0.8, 0.1).normalized()
 var _next_axis := Vector3(0.1, 0.7, 0.7).normalized()
 var _axis_time := 0.0
+var _charging := false
+var _charge := 0.0
+var _glow := 0.0
+var _slash_recording := false
+var _slash_points: Array[Dictionary] = []
+var _slash_mesh: MeshInstance3D
+var _slash_material: StandardMaterial3D
 
 func configure(player: CharacterBody3D) -> void:
 	owner_player = player
@@ -41,6 +48,9 @@ func configure(player: CharacterBody3D) -> void:
 	mat.albedo_color = Color(0.56, 0.57, 0.59)
 	mat.roughness = 0.9
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mat.emission_enabled = true
+	mat.emission = Color(0.3, 0.65, 1.0)
+	mat.emission_energy_multiplier = 0.0
 	model.material_override = mat
 	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(model)
@@ -146,8 +156,14 @@ func _physics_process(delta: float) -> void:
 			_next_axis = Vector3.UP
 		_axis_time = _random.randf_range(1.0, 2.0)
 	_axis = _axis.lerp(_next_axis, 1.0 - exp(-0.6 * delta)).normalized()
+	if _charging:
+		_charge = minf(1.0, _charge + delta / 2.5)
+	_glow = lerpf(_glow, _charge if _charging else 0.0, 1.0 - exp(-delta * (3.0 if _charging else 5.0)))
+	var mat := model.material_override as StandardMaterial3D
+	mat.emission_energy_multiplier = _glow * 2.8
+	mat.albedo_color = Color(0.56, 0.57, 0.59).lerp(Color(0.75, 0.9, 1.0), _glow * 0.7)
 	if _axis.length_squared() > 0.1:
-		model.rotate(_axis, delta * 1.4)
+		model.rotate(_axis, delta * (1.4 + 8.0 * smoothstep(0.0, 1.0, _charge if _charging else 0.0)))
 	if attack_left > 0.0:
 		attack_left = maxf(0.0, attack_left - delta)
 
@@ -156,6 +172,74 @@ func begin_attack(_direction: Vector3) -> bool:
 		return false
 	attack_left = ATTACK_DURATION
 	return true
+
+func start_charge() -> void:
+	_charging = true
+	_charge = 0.0
+
+func release_charge() -> void:
+	_charging = false
+	_slash_recording = true
+	_slash_points.clear()
+	_ensure_slash_mesh()
+
+func cancel_charge() -> void:
+	_charging = false
+	_charge = 0.0
+	_slash_recording = false
+
+func _ensure_slash_mesh() -> void:
+	if is_instance_valid(_slash_mesh):
+		return
+	_slash_mesh = MeshInstance3D.new()
+	_slash_mesh.name = "SwordSlashTrail"
+	_slash_mesh.top_level = true
+	_slash_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_slash_material = StandardMaterial3D.new()
+	_slash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_slash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_slash_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_slash_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_slash_material.vertex_color_use_as_albedo = true
+	_slash_mesh.material_override = _slash_material
+	add_child(_slash_mesh)
+	_slash_mesh.global_transform = Transform3D.IDENTITY
+
+# A tapered ribbon follows actual cube movement, so it never invents a sword
+# or turns the avatar. Samples live in world space and fade individually.
+func _update_slash(delta: float) -> void:
+	for point in _slash_points:
+		point.age += delta
+	while not _slash_points.is_empty() and _slash_points[0].age > 0.22:
+		_slash_points.pop_front()
+	if _slash_recording and is_instance_valid(model) and model.is_visible_in_tree():
+		var pos := model.global_position
+		if _slash_points.is_empty() or pos.distance_to(_slash_points.back().position) > 0.015:
+			_slash_points.append({"position": pos, "age": 0.0})
+	if not is_instance_valid(_slash_mesh):
+		return
+	if _slash_points.size() < 2:
+		_slash_mesh.mesh = null
+		return
+	var camera := get_viewport().get_camera_3d()
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(_slash_points.size() - 1):
+		var a: Dictionary = _slash_points[i]
+		var b: Dictionary = _slash_points[i + 1]
+		var tangent: Vector3 = (b.position - a.position).normalized()
+		var view: Vector3 = ((camera.global_position - a.position).normalized() if camera else Vector3.FORWARD)
+		var side := tangent.cross(view).normalized()
+		if side.length_squared() < 0.01:
+			side = Vector3.UP
+		var wa: float = 0.20 * (1.0 - a.age / 0.22)
+		var wb: float = 0.20 * (1.0 - b.age / 0.22)
+		var ca := Color(0.42, 0.78, 1.0, 0.75 * (1.0 - a.age / 0.22))
+		var cb := Color(0.72, 0.93, 1.0, 0.75 * (1.0 - b.age / 0.22))
+		for vertex in [[a.position - side * wa, ca], [a.position + side * wa, ca], [b.position - side * wb, cb], [b.position - side * wb, cb], [a.position + side * wa, ca], [b.position + side * wb, cb]]:
+			surface.set_color(vertex[1])
+			surface.add_vertex(vertex[0])
+	_slash_mesh.mesh = surface.commit()
 
 func muzzle_position() -> Vector3:
 	return model.global_position if is_instance_valid(model) else global_position
@@ -219,6 +303,7 @@ func begin_hand_follow() -> void:
 	hand_state = HandState.TO_HAND
 
 func finish_hand_follow() -> void:
+	_slash_recording = false
 	if hand_state == HandState.TO_HAND:
 		# If an attack is interrupted before arrival, finish the transition first.
 		_hold_pending = true
@@ -234,13 +319,18 @@ func reset_hand_follow() -> void:
 	position = _desired_offset()
 
 func _process(delta: float) -> void:
-	if not ready_model or not is_instance_valid(owner_player) or hand_state == HandState.FOLLOW:
+	if not ready_model or not is_instance_valid(owner_player):
+		return
+	_update_slash(delta)
+	if hand_state == HandState.FOLLOW:
 		return
 	var hand: Vector3 = owner_player.to_local(hand_target_world_position())
 	if hand_state == HandState.TO_HAND:
 		_transition_elapsed = minf(TO_HAND_TIME, _transition_elapsed + delta)
 		var weight := smoothstep(0.0, 1.0, _transition_elapsed / TO_HAND_TIME)
-		position = _transition_start.lerp(hand, weight)
+		# Arcing, banked travel rather than a rigid straight-line slide.
+		position = _transition_start.lerp(hand, weight) + Vector3.UP * (sin(weight * PI) * 0.12)
+		model.rotate_object_local(Vector3.FORWARD, sin(weight * PI) * delta * 2.0)
 		if _transition_elapsed >= TO_HAND_TIME:
 			_attach_visual()
 			if _hold_pending:

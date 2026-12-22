@@ -40,6 +40,10 @@ var _landing_time := 0.0
 var _shot_timer := 0.0
 var _melee_timer := 0.0
 var _melee_speed := 1.0
+var _melee_charging := false
+var _attack_touch := -1
+var _attack_mouse := false
+var _attack_key := false
 var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
 const SKILL_NAMES := ["Api Klasik", "Api Binbun", "MagicCold", "MagicThunder", "MagicWater"]
@@ -221,7 +225,12 @@ func set_wardrobe_open(value: bool) -> void:
 		velocity.z = 0.0
 		_shot_timer = 0.0
 		_melee_timer = 0.0
+		_melee_charging = false
+		_attack_touch = -1
+		_attack_mouse = false
+		_attack_key = false
 		if is_instance_valid(_pet):
+			_pet.call("cancel_charge")
 			_pet.call("reset_hand_follow")
 		if _charge_audio != null:
 			_charge_audio.stop()
@@ -246,6 +255,31 @@ func request_melee() -> void:
 	_animation.speed_scale = _melee_speed
 	if is_instance_valid(_pet):
 		_pet.call("begin_hand_follow")
+
+# Input presses hold the first frame until release. request_melee remains a
+# one-shot API for scripted captures and existing non-hold callers.
+func begin_melee_hold() -> bool:
+	if _melee_timer > 0.0:
+		return false
+	request_melee()
+	if _melee_timer <= 0.0:
+		return false
+	_melee_charging = true
+	_melee_speed = 0.0
+	_animation.seek(0.0, true)
+	_animation.speed_scale = 0.0
+	if is_instance_valid(_pet):
+		_pet.call("start_charge")
+	return true
+
+func release_melee_hold() -> void:
+	if not _melee_charging:
+		return
+	_melee_charging = false
+	_melee_speed = 0.35
+	_animation.speed_scale = _melee_speed
+	if is_instance_valid(_pet):
+		_pet.call("release_charge")
 
 func request_shot() -> void:
 	if wardrobe_open or skill_menu_open or _melee_timer > 0.0 or _shot_timer > 0.0 or not is_on_floor() or not is_instance_valid(_pet):
@@ -339,7 +373,7 @@ func _physics_process(delta: float) -> void:
 	var input := requested_input
 	if _shot_timer > 0.0:
 		_shot_timer = maxf(0.0, _shot_timer - delta)
-	if _melee_timer > 0.0:
+	if _melee_timer > 0.0 and not _melee_charging:
 		var clip_time := _animation.current_animation_position if _animation != null else 0.0
 		_melee_speed = lerpf(0.35, 1.0, smoothstep(0.09, 0.17, clip_time))
 		_melee_timer = maxf(0.0, _melee_timer - delta * _melee_speed)
@@ -389,6 +423,12 @@ func _physics_process(delta: float) -> void:
 		if _melee_timer > 0.0 and is_instance_valid(_pet):
 			_pet.call("finish_hand_follow")
 		_melee_timer = 0.0
+		_melee_charging = false
+		_attack_touch = -1
+		_attack_mouse = false
+		_attack_key = false
+		if is_instance_valid(_pet):
+			_pet.call("cancel_charge")
 		_landing_time = 0.0
 		_play_animation("Jump_Start" if velocity.y > 0.0 else "Jump_Loop", velocity.y <= 0.0)
 	elif _melee_timer > 0.0:
@@ -442,7 +482,8 @@ func _input(event: InputEvent) -> void:
 				stick_center = touch.position
 				stick_knob = touch.position
 			elif touch.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
-				request_melee()
+				if begin_melee_hold():
+					_attack_touch = touch.index
 				get_viewport().set_input_as_handled()
 			elif touch.position.distance_to(magic_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
 				request_shot()
@@ -453,7 +494,11 @@ func _input(event: InputEvent) -> void:
 			elif touch.position.x >= viewport_size.x * 0.46 and touch.position.y > 85 and look_touch == -1:
 				look_touch = touch.index
 		else:
-			if touch.index == stick_touch:
+			if touch.index == _attack_touch:
+				_attack_touch = -1
+				release_melee_hold()
+				get_viewport().set_input_as_handled()
+			elif touch.index == stick_touch:
 				stick_touch = -1
 				set_move_input(Vector2.ZERO)
 			elif touch.index == look_touch:
@@ -472,22 +517,30 @@ func _input(event: InputEvent) -> void:
 			if key.keycode == KEY_SPACE:
 				request_jump()
 			elif key.keycode == KEY_F:
-				request_melee()
+				_attack_key = begin_melee_hold()
 			elif key.keycode == KEY_G:
 				request_shot()
 			elif key.keycode == KEY_1:
 				select_skill(0)
 			elif key.keycode == KEY_2:
 				select_skill(1)
+		elif not key.pressed and key.keycode == KEY_F and _attack_key:
+			_attack_key = false
+			release_melee_hold()
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
+			if not button.pressed and _attack_mouse:
+				_attack_mouse = false
+				release_melee_hold()
+				get_viewport().set_input_as_handled()
+				return
 			if button.pressed and _handle_skill_pointer(button.position, viewport_size):
 				_mouse_looking = false
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
-				request_melee()
+				_attack_mouse = begin_melee_hold()
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and button.position.distance_to(magic_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
@@ -594,3 +647,10 @@ func _orbit(delta: Vector2) -> void:
 func _update_camera() -> void:
 	if _pivot != null:
 		_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _melee_charging:
+		_attack_touch = -1
+		_attack_mouse = false
+		_attack_key = false
+		release_melee_hold()

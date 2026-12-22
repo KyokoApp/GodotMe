@@ -283,24 +283,41 @@ func _run() -> void:
 		_fail("Attack touch did not start the single sword animation")
 		return
 	var started: float = animator.current_animation_position
-	player.request_melee() # An extra press during the clip cannot restart it.
-	await physics_frame
-	if animator.current_animation_position <= started or animator.current_animation != "Sword_Regular_A":
-		_fail("Repeated tap restarted or changed the active sword clip")
+	player.request_melee() # Extra press cannot restart the held clip.
+	for i in range(90):
+		await physics_frame
+	if absf(animator.current_animation_position - started) > 0.01 or not player.get("_melee_charging"):
+		_fail("Held attack did not remain on its first frame")
 		return
-	for i in range(55):
+	if pet.get("_charge") < 0.45 or pet_model.material_override.emission_energy_multiplier < 0.5:
+		_fail("Held cube did not progressively charge")
+		return
+	if not root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
+		_fail("Holding sword spawned magic")
+		return
+	# Release works even if the finger ends outside the button.
+	melee_tap.position = Vector2.ZERO
+	melee_tap.pressed = false
+	root.push_input(melee_tap, true)
+	for i in range(12):
+		await physics_frame
+	if player.get("_melee_charging") or animator.current_animation_position <= started or not pet.get("_slash_recording"):
+		_fail("Release did not start the swing and slash trail")
+		return
+	for i in range(50):
 		await physics_frame
 	if animator.current_animation != "Idle_Loop" or not root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
 		_fail("Single sword attack chained or spawned magic")
 		return
-	melee_tap.pressed = false
-	root.push_input(melee_tap, true)
+	melee_tap.position = player.attack_button_center(view_size)
 	melee_tap.pressed = true
 	root.push_input(melee_tap, true)
 	await physics_frame
 	if animator.current_animation != "Sword_Regular_A":
 		_fail("Second tap did not start one fresh sword swing")
 		return
+	melee_tap.pressed = false
+	root.push_input(melee_tap, true)
 	for i in range(55):
 		await physics_frame
 	# The cube travels smoothly to the visible right hand for every skin,

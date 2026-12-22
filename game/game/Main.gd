@@ -306,9 +306,11 @@ func _capture_transition_sequence(dir: String) -> void:
 			player.set_move_input(Vector2(1, 0))
 		elif frame == 90:
 			if "--capture-sword" in OS.get_cmdline_user_args():
-				player.request_melee()
+				player.begin_melee_hold()
 			else:
 				player.request_shot()
+		elif frame == 130 and sword_capture:
+			player.release_melee_hold()
 		elif frame == 170:
 			player.set_move_input(Vector2.ZERO)
 		await get_tree().process_frame
