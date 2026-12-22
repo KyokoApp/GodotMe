@@ -277,7 +277,7 @@ func _run() -> void:
 			return
 		for shot in shots:
 			shot.queue_free()
-		for i in range(300):
+		for i in range(900):
 			if not player._zhao._native_action and player._shot_timer <= 0.0:
 				break
 			await physics_frame
