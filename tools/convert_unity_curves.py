@@ -49,17 +49,22 @@ def extract(stream):
     return result
 
 
-def convert(source, out):
+def convert(source, out, selected=None):
     out.mkdir(parents=True, exist_ok=True)
+    selected = set(selected or [])
     with zipfile.ZipFile(source) as archive:
         clips = [i for i in archive.infolist() if i.filename.endswith('.anim')]
         if not clips:
             raise ValueError('Archive contains no .anim files')
+        found = set()
         for info in clips:
             name = pathlib.PurePosixPath(info.filename).name.removesuffix('.anim')
             if not name.startswith(PREFIX):
                 raise ValueError('Unexpected clip name: ' + name)
             name = name.removeprefix(PREFIX)
+            if selected and name not in selected:
+                continue
+            found.add(name)
             path = out / (name + '.json.gz')
             if path.exists():
                 raise ValueError('Duplicate clip: ' + name)
@@ -68,10 +73,14 @@ def convert(source, out):
             encoded = json.dumps(clip, separators=(',', ':'), allow_nan=False).encode()
             path.write_bytes(gzip.compress(encoded, compresslevel=9, mtime=0))
             print(name, len(encoded), path.stat().st_size, flush=True)
+        missing = selected - found
+        if missing:
+            raise ValueError('Requested clips missing from archive: ' + ', '.join(sorted(missing)))
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('archive', type=pathlib.Path)
     p.add_argument('output', type=pathlib.Path)
+    p.add_argument('--clip', action='append', default=[], help='extract only this clip name; repeatable')
     args = p.parse_args()
-    convert(args.archive, args.output)
+    convert(args.archive, args.output, args.clip)

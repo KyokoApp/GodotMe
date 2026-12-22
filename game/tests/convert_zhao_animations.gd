@@ -1,7 +1,12 @@
 extends SceneTree
 ## Offline conversion of extracted Unity samples to native Godot Animation files.
 ## Run after importing the project: --script res://tests/convert_zhao_animations.gd -- <input> <output>
-const CLIPS := ["Attack_Rush"]
+const CLIPS := [
+	"Attack_Rush",
+	"Attack_Normal_01_End", "Attack_Normal_02_End", "Attack_Normal_03_End",
+	"Attack_Normal_04_End", "Attack_Normal_05_End", "Attack_Special_01_End",
+	"Attack_ExSpecial_01_End", "Attack_Rush_End",
+]
 const LOOPS := ["Idle_Loop", "Walk_Loop", "Run_Loop"]
 
 func _initialize() -> void:

@@ -2,7 +2,7 @@ name: Convert Zhao curves to Godot resources
 on:
   push:
     branches: ["arena/c0e176b1-godotme"]
-    paths: [".github/workflows/zhao-godot-convert.yml", "game/tests/convert_zhao_animations.gd"]
+    paths: [".github/workflows/zhao-godot-convert.yml", "game/tests/convert_zhao_animations.gd", "tools/convert_unity_curves.py"]
 permissions:
   contents: write
 jobs:
@@ -27,6 +27,9 @@ jobs:
           for clip in Idle_Loop Walk_Loop Run_Start Run_Loop Run_End Attack_Normal_01 Attack_Normal_02 Attack_Normal_03 Attack_Normal_04 Attack_Normal_05 Attack_Special_01 Attack_ExSpecial_01 Evade_Front Evade_Back Hit_Shake Death Attack_Rush; do
             git show 839fdaf:.animation-converted/$clip.json.gz > /tmp/curves/$clip.json.gz || exit 1
           done
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/zhao-original.zip
+          python3 tools/convert_unity_curves.py /tmp/zhao-original.zip /tmp/end-curves --clip Attack_Normal_01_End --clip Attack_Normal_02_End --clip Attack_Normal_03_End --clip Attack_Normal_04_End --clip Attack_Normal_05_End --clip Attack_Special_01_End --clip Attack_ExSpecial_01_End --clip Attack_Rush_End
+          cp /tmp/end-curves/*.json.gz /tmp/curves/
           python3 - <<'PY'
           import gzip, json, pathlib, zlib
           directory=pathlib.Path('/tmp/curves'); paths={}
