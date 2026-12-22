@@ -61,9 +61,20 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view web-v0.5.48 >/dev/null 2>&1; then
-            echo 'Web release already exists; leaving it unchanged'; exit 0
+            echo 'Web release already exists; leaving it unchanged'
+          else
+            gh release create web-v0.5.48 /tmp/zhao-web-v0.5.48.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.48" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android is unchanged." --prerelease --latest=false
           fi
-          gh release create web-v0.5.48 /tmp/zhao-web-v0.5.48.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.48" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android is unchanged." --prerelease --latest=false
+      - name: Temporarily stage ZIP on this branch for Drive transfer
+        run: |
+          set -euo pipefail
+          mkdir -p .web-delivery
+          cp /tmp/zhao-web-v0.5.48.zip .web-delivery/zhao-web-v0.5.48.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f .web-delivery/zhao-web-v0.5.48.zip
+          git commit -m 'Temporarily stage web ZIP for Drive upload'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4
         with:
           name: zhao-web-release-zip
