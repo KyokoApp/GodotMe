@@ -37,6 +37,16 @@ jobs:
           npm install --prefix /tmp/web-node playwright
           python3 -m http.server 8000 --directory /tmp/web-test >/tmp/web-http.log 2>&1 &
           NODE_PATH=/tmp/web-node/node_modules node web/browser-test.cjs 2>&1 | tee /tmp/browser-test.log
+      - name: Report browser test output
+        if: failure()
+        run: |
+          python3 - <<'PYLOG'
+          import pathlib
+          p = pathlib.Path('/tmp/browser-test.log')
+          if p.exists():
+              t = p.read_text(errors='replace')[-12000:]
+              print('::error::WEB_LOG ' + t.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
+          PYLOG
       - name: Export uninstrumented release
         run: |
           set -euo pipefail
