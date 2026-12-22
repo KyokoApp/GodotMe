@@ -63,5 +63,19 @@ func _run() -> void:
 			printerr("POSE_REVIEW_ERROR save failed ", err)
 			quit(1)
 			return
+	# Capture the actual runtime Zhao rig in the middle of a combo clip and a
+	# forward dash, using the same renderer and camera framing for comparison.
+	for clip in ["Attack_Normal_03", "Evade_Front"]:
+		player._zhao.play_original(clip)
+		var action: Animation = player._zhao.native_animator.get_animation(clip)
+		player._zhao.native_animator.seek(action.length * 0.48, true)
+		for i in range(3): await process_frame
+		await RenderingServer.frame_post_draw
+		var label := "combo-middle" if clip == "Attack_Normal_03" else "dash"
+		var err := root.get_texture().get_image().save_png("/tmp/zhao-" + label + ".png")
+		if err != OK:
+			printerr("POSE_REVIEW_ERROR gameplay capture failed ", label, " ", err)
+			quit(1)
+			return
 	print("POSE_REVIEW_OK")
 	quit(0)
