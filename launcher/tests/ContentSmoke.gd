@@ -299,7 +299,9 @@ func _run() -> void:
 	player.set_move_input(Vector2.ZERO)
 	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
 		shot.queue_free()
-	for i in range(90):
+	for i in range(900):
+		if not player._zhao._native_action and player._shot_timer <= 0.0:
+			break
 		await physics_frame
 	player.select_skill(0)
 	# A normal touch starts charge but does not launch until that finger releases,
