@@ -255,7 +255,7 @@ func _run() -> void:
 			_fail("Overhand throw did not start for skill %d (timer=%s anim=%s ground=%s moving=%s)" % [skill, player._shot_timer, player._active_animation, player.is_on_floor(), player._moving_throw])
 			return
 		await process_frame
-		var spear_hand_error := player._held_spear.global_position.distance_to(player._fireball_hand_position())
+		var spear_hand_error: float = player._held_spear.global_position.distance_to(player._fireball_hand_position())
 		if not player._held_spear.visible or spear_hand_error > 0.15:
 			_fail("Spear is not held at the animated hand (error=%.3f, visible=%s)" % [spear_hand_error, str(player._held_spear.visible)])
 			return
