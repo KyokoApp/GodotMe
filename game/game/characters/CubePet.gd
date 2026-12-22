@@ -224,19 +224,29 @@ func _update_slash(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Share each vertex's direction between adjacent segments to avoid sharp
+	# wedges when the animated hand changes direction between samples.
+	var sides: Array[Vector3] = []
+	for i in range(_slash_points.size()):
+		var previous: Vector3 = _slash_points[maxi(0, i - 1)].position
+		var next: Vector3 = _slash_points[mini(_slash_points.size() - 1, i + 1)].position
+		var current: Vector3 = _slash_points[i].position
+		var tangent := (next - previous).normalized()
+		var view: Vector3 = ((camera.global_position - current).normalized() if camera else Vector3.FORWARD)
+		var side := tangent.cross(view).normalized()
+		if side.length_squared() < 0.01:
+			side = sides.back() if not sides.is_empty() else Vector3.UP
+		if not sides.is_empty() and sides.back().dot(side) < 0.0:
+			side = -side
+		sides.append(side)
 	for i in range(_slash_points.size() - 1):
 		var a: Dictionary = _slash_points[i]
 		var b: Dictionary = _slash_points[i + 1]
-		var tangent: Vector3 = (b.position - a.position).normalized()
-		var view: Vector3 = ((camera.global_position - a.position).normalized() if camera else Vector3.FORWARD)
-		var side := tangent.cross(view).normalized()
-		if side.length_squared() < 0.01:
-			side = Vector3.UP
-		var wa: float = 0.20 * (1.0 - a.age / 0.22)
-		var wb: float = 0.20 * (1.0 - b.age / 0.22)
-		var ca := Color(0.42, 0.78, 1.0, 0.75 * (1.0 - a.age / 0.22))
-		var cb := Color(0.72, 0.93, 1.0, 0.75 * (1.0 - b.age / 0.22))
-		for vertex in [[a.position - side * wa, ca], [a.position + side * wa, ca], [b.position - side * wb, cb], [b.position - side * wb, cb], [a.position + side * wa, ca], [b.position + side * wb, cb]]:
+		var wa: float = 0.12 * (1.0 - a.age / 0.22)
+		var wb: float = 0.12 * (1.0 - b.age / 0.22)
+		var ca := Color(0.42, 0.78, 1.0, 0.65 * (1.0 - a.age / 0.22))
+		var cb := Color(0.72, 0.93, 1.0, 0.65 * (1.0 - b.age / 0.22))
+		for vertex in [[a.position - sides[i] * wa, ca], [a.position + sides[i] * wa, ca], [b.position - sides[i + 1] * wb, cb], [b.position - sides[i + 1] * wb, cb], [a.position + sides[i] * wa, ca], [b.position + sides[i + 1] * wb, cb]]:
 			surface.set_color(vertex[1])
 			surface.add_vertex(vertex[0])
 	_slash_mesh.mesh = surface.commit()
