@@ -212,7 +212,7 @@ func _run() -> void:
 			return
 		var expected_combo := "Attack_Normal_%02d" % combo
 		var start_wait := 0
-		while player._zhao.native_animator.current_animation != expected_combo and start_wait < 120:
+		while player._zhao.native_animator.current_animation != expected_combo and start_wait < 30:
 			await physics_frame
 			start_wait += 1
 		if player._zhao.native_animator.current_animation != expected_combo:
