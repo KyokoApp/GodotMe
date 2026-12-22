@@ -41,6 +41,10 @@ func _probe() -> void:
 			var left := rig.get_bone_global_pose(rig.find_bone("Bip001 L Foot")).origin
 			var right := rig.get_bone_global_pose(rig.find_bone("Bip001 R Foot")).origin
 			print("ORIGINAL_POSE ", clip, " ", fraction, " hand=", hand, " head=", head, " feet=", left, "/", right)
+			if absf(left.z) > 2.0 or absf(right.z) > 2.0:
+				printerr("POSE_ERROR visual root detached from collider: ", clip, " ", left, " ", right)
+				quit(1)
+				return
 			if not hand.is_finite() or not head.is_finite() or not left.is_finite() or not right.is_finite() or head.distance_to(neck) < 0.01:
 				printerr("POSE_ERROR non-finite pose or collapsed neck: ", clip)
 				quit(1)
