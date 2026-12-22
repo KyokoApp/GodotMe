@@ -136,6 +136,10 @@ func _run() -> void:
 			_fail("Removing outfit did not restore body")
 			return
 	player.set_skin("mannequin", false)
+	player.set_move_input(Vector2.ZERO)
+	player.velocity = Vector3.ZERO
+	for i in range(12):
+		await physics_frame
 	if player.skill_count() != 2 or player.skill_name(0) != "Api Klasik" or player.skill_name(1) != "MagicThunder":
 		_fail("Unexpected skill list")
 		return
