@@ -1,11 +1,17 @@
 extends Node3D
-## Layered ice impacts for the sword: contact flash, slivers, tumbling shards,
-## ground shockwave, a short light and, for the finisher, crystals.
+## Layered ice impacts for the sword: contact flash with a feathered frost burst,
+## slivers, tumbling shards, ground shockwave, a short light and, for the
+## finisher, crystals in cold mist that shatter. ULT adds size and a light column.
 ## Everything is created once and reused, so a combo never allocates or piles up.
 
-const FLASH_TIME := 0.17
+signal shattered
+
+const FLASH_TIME := 0.34
 const WAVE_TIME := 0.38
-const SPIKE_TIME := 0.75
+const SPIKE_TIME := 0.85
+const GRAND_TIME := 1.25
+const SHATTER_AT := 0.56 # Share of the crystals' life; the same number as in ice_spikes.gdshader.
+const BEAM_TIME := 0.42
 const LIGHT_TIME := 0.14
 const SMALL_SLOTS := 3
 const SHADERS := "res://game/characters/"
@@ -22,6 +28,10 @@ var _large: Impact
 var _next := 0
 var _spikes: MeshInstance3D
 var _spike_age := INF
+var _spike_time := SPIKE_TIME
+var _mist: MeshInstance3D
+var _beam: MeshInstance3D
+var _beam_age := INF
 var _light: OmniLight3D
 var _light_age := INF
 var _light_energy := 0.0
@@ -36,6 +46,14 @@ func _ready() -> void:
 		_small.append(_make_impact(14, 8))
 	_large = _make_impact(30, 18)
 	_spikes = _quad(_spike_mesh(), "ice_spikes.gdshader")
+	var card := QuadMesh.new()
+	card.size = Vector2(4.4, 1.5)
+	card.center_offset.y = 0.70
+	_mist = _quad(card, "ice_mist.gdshader")
+	var column := QuadMesh.new()
+	column.size = Vector2(1.0, 5.2)
+	column.center_offset.y = 2.6
+	_beam = _quad(column, "ice_beam.gdshader")
 	_light = OmniLight3D.new()
 	_light.light_color = Color(0.45, 0.86, 1.0)
 	_light.omni_range = 4.5
@@ -63,7 +81,7 @@ func follow_blade(tip: Vector3, grip: Vector3, velocity: Vector3, strength: floa
 		_swing.emitting = active
 
 ## power: 0 opener .. 1 finisher. `on_ground` draws the shockwave under the hit.
-func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y: float, finisher: bool) -> void:
+func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y: float, finisher: bool, grand := false) -> void:
 	var slot := _large
 	if not finisher:
 		slot = _small[_next]
@@ -73,9 +91,12 @@ func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y:
 	slot.age = 0.0
 	slot.flash.global_position = point
 	_param(slot.flash, "cut", direction)
-	_param(slot.flash, "size", (1.5 if finisher else 0.95) * strength)
+	_param(slot.flash, "size", (2.0 if finisher else 1.45) * strength)
+	_param(slot.flash, "burst", 1.0 if contact else 0.0)
+	_param(slot.flash, "seed", fmod(absf(point.x * 5.1 + point.z * 8.7) + _next * 3.7, 40.0))
+	_param(slot.flash, "progress", 0.0)
 	slot.wave.global_position = Vector3(point.x, ground_y + 0.045, point.z)
-	slot.wave.scale = Vector3.ONE * (2.5 if finisher else 1.25) * strength
+	slot.wave.scale = Vector3.ONE * (3.4 if grand else 2.5 if finisher else 1.25) * strength
 	_param(slot.wave, "seed", fmod(point.x * 7.3 + point.z * 3.1, 50.0))
 	slot.wave.visible = contact or finisher or point.y - ground_y < 0.55
 	slot.flash.visible = true
@@ -92,8 +113,21 @@ func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y:
 	_light_age = 0.0
 	if finisher:
 		_spike_age = 0.0
-		_spikes.global_position = Vector3(point.x, ground_y, point.z)
+		_spike_time = GRAND_TIME if grand else SPIKE_TIME
+		var size := 1.45 if grand else 1.0
+		_spikes.scale = Vector3.ONE * size
+		_param(_spikes, "progress", 0.0)
+		_mist.global_position = _spikes_at(point, ground_y)
+		_param(_mist, "size", size)
+		_param(_mist, "progress", 0.0)
+		if grand:
+			_beam_age = 0.0
+			_beam.global_position = _spikes_at(point, ground_y)
+		_spikes.global_position = _spikes_at(point, ground_y)
 		_spikes.rotation.y = atan2(direction.x, direction.z)
+
+func _spikes_at(point: Vector3, ground_y: float) -> Vector3:
+	return Vector3(point.x, ground_y, point.z)
 
 func clear() -> void:
 	_swing.emitting = false
@@ -102,7 +136,7 @@ func is_idle() -> bool:
 	for slot in _small + [_large]:
 		if slot.age < WAVE_TIME:
 			return false
-	return _spike_age >= SPIKE_TIME and not _light.visible
+	return _spike_age >= _spike_time and _beam_age >= BEAM_TIME and not _light.visible
 
 func _process(delta: float) -> void:
 	if _warm_frames > 0:
@@ -117,10 +151,20 @@ func _process(delta: float) -> void:
 		_param(slot.wave, "progress", clampf(slot.age / WAVE_TIME, 0.0, 1.0))
 		if slot.age >= WAVE_TIME:
 			slot.wave.visible = false
-	if _spike_age < SPIKE_TIME:
+	if _spike_age < _spike_time:
+		var before := _spike_age / _spike_time
 		_spike_age += delta
-		_spikes.visible = _spike_age < SPIKE_TIME
-		_param(_spikes, "progress", clampf(_spike_age / SPIKE_TIME, 0.0, 1.0))
+		var progress := clampf(_spike_age / _spike_time, 0.0, 1.0)
+		_spikes.visible = progress < 1.0
+		_mist.visible = progress < 1.0
+		_param(_spikes, "progress", progress)
+		_param(_mist, "progress", progress)
+		if before < SHATTER_AT and progress >= SHATTER_AT and _spike_time == GRAND_TIME:
+			shattered.emit()
+	if _beam_age < BEAM_TIME:
+		_beam_age += delta
+		_beam.visible = _beam_age < BEAM_TIME
+		_param(_beam, "progress", clampf(_beam_age / BEAM_TIME, 0.0, 1.0))
 	if _light_age < LIGHT_TIME:
 		_light_age += delta
 		_light.visible = _light_age < LIGHT_TIME
@@ -141,12 +185,14 @@ func _warm_up() -> void:
 			for burst in [slot.slivers, slot.shards]:
 				burst.global_position = camera.global_position - camera.global_basis.z * 3.0
 				burst.emitting = true
-	_spikes.visible = show
+	for node in [_spikes, _mist, _beam]:
+		node.visible = show
 	_light.visible = show
 	_light.light_energy = 0.01
 	if show:
-		_spikes.global_position = camera.global_position - camera.global_basis.z * 3.0
-		_param(_spikes, "progress", 0.5)
+		for node in [_spikes, _mist, _beam]:
+			node.global_position = camera.global_position - camera.global_basis.z * 3.0
+			_param(node, "progress", 0.5)
 
 func _param(node: MeshInstance3D, parameter: String, value: Variant) -> void:
 	(node.material_override as ShaderMaterial).set_shader_parameter(parameter, value)
@@ -242,27 +288,46 @@ func _crystal(radius: float, length: float, sides: int, material: Material) -> M
 	tool.set_material(material)
 	return tool.commit()
 
-# Nine crystals leaning outward, merged into one mesh.
+# A crown of leaning crystals merged into one mesh. Each has two pieces that
+# ice_spikes.gdshader throws apart at the end: UV2 and COLOR.b hold the centre of a
+# piece, COLOR.r its distance, COLOR.g the facet tone, COLOR.a a random number.
 func _spike_mesh() -> Mesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 505
-	for n in 9:
-		var angle := TAU * n / 9.0 + rng.randf_range(-0.2, 0.2)
+	for n in 17:
+		var inner := n < 6
+		var angle := TAU * n / 6.0 if inner else TAU * (n - 6) / 11.0
+		angle += rng.randf_range(-0.22, 0.22)
 		var outward := Vector3(cos(angle), 0.0, sin(angle))
-		var distance := rng.randf_range(0.30, 1.05)
-		var tall := rng.randf_range(0.45, 0.95) * (1.15 - distance * 0.35)
-		var radius := rng.randf_range(0.07, 0.12)
+		var distance := rng.randf_range(0.22, 0.45) if inner else rng.randf_range(0.65, 1.10)
+		var tall := rng.randf_range(0.75, 1.15) if inner else rng.randf_range(0.40, 0.85)
+		var radius := tall * rng.randf_range(0.10, 0.15)
 		var base := outward * distance
-		var top := base + outward * tall * 0.42 + Vector3.UP * tall
+		var top := base + outward * tall * (0.35 if inner else 0.70) + Vector3.UP * tall
+		var waist := base.lerp(top, rng.randf_range(0.42, 0.60))
+		var turn := rng.randf() * TAU
+		var chance := rng.randf()
 		for i in 5:
-			var a := TAU * i / 5.0
-			var b := TAU * (i + 1) / 5.0
-			tool.set_color(Color(distance, [0.95, 0.25, 0.65, 0.1, 0.5][i], 0.0))
-			tool.set_uv(Vector2(0.0, 1.0))
-			tool.add_vertex(top)
-			tool.set_uv(Vector2.ZERO)
-			tool.add_vertex(base + Vector3(cos(a), 0.0, sin(a)) * radius)
-			tool.add_vertex(base + Vector3(cos(b), 0.0, sin(b)) * radius)
+			var tone: float = [0.95, 0.20, 0.60, 0.08, 0.45][i]
+			var a := turn + TAU * i / 5.0
+			var b := turn + TAU * (i + 1) / 5.0
+			var low_a := base + Vector3(cos(a), 0.0, sin(a)) * radius * 0.75
+			var low_b := base + Vector3(cos(b), 0.0, sin(b)) * radius * 0.75
+			var mid_a := waist + Vector3(cos(a), 0.0, sin(a)) * radius
+			var mid_b := waist + Vector3(cos(b), 0.0, sin(b)) * radius
+			var height := waist.y / tall
+			var piece := (base + waist) * 0.5
+			for corner in [[mid_a, 0.0, height], [low_a, 0.0, 0.0], [low_b, 1.0, 0.0], [mid_a, 0.0, height], [low_b, 1.0, 0.0], [mid_b, 1.0, height]]:
+				_spike_vertex(tool, corner, piece, Color(minf(distance, 1.0), tone, piece.y, chance))
+			piece = waist.lerp(top, 0.3)
+			for corner in [[top, 0.5, 1.0], [mid_a, 0.0, height], [mid_b, 1.0, height]]:
+				_spike_vertex(tool, corner, piece, Color(minf(distance, 1.0), tone, piece.y, fmod(chance + 0.37, 1.0)))
 	return tool.commit()
+
+func _spike_vertex(tool: SurfaceTool, corner: Array, piece: Vector3, data: Color) -> void:
+	tool.set_color(data)
+	tool.set_uv(Vector2(corner[1], corner[2]))
+	tool.set_uv2(Vector2(piece.x, piece.z))
+	tool.add_vertex(corner[0])

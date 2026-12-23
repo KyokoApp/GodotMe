@@ -1,18 +1,20 @@
 extends MeshInstance3D
 ## Wide, bright ice ribbon drawn behind the sword's whole blade. The geometry is
 ## built from the real animated blade positions, so it always follows the swing.
-const LIFETIME := 0.20
-const EDGE_WIDTH := 0.030
+const LIFETIME := 0.26
+const EDGE_WIDTH := 0.026
 const RIBBON := 0.88 # Share of the blade, from the tip inward.
 const SUBDIVISIONS := 6
 const MIN_SPEED := 5.0
 const FULL_SPEED := 14.0
 const SHADER := preload("res://game/characters/sword_trail.gdshader")
 # How far the glow runs past the steel, per unit of power.
-const OVERREACH := 0.16
+const OVERREACH := 0.24
 
 # 0 for the opener .. 1 for the finisher: a wider sheet and a longer reach.
 var power := 0.0
+# 1 for a plain steel slash, 0 for ice.
+var steel := 0.0
 var swing_velocity := Vector3.ZERO
 var strength := 0.0
 var _travel := 0.0
@@ -26,6 +28,7 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
+	material.render_priority = 1
 	mesh = _surface
 	material_override = material
 
@@ -58,6 +61,7 @@ func is_drawing() -> bool:
 
 func _rebuild() -> void:
 	_surface.clear_surfaces()
+	(material_override as ShaderMaterial).set_shader_parameter("steel", steel)
 	var visible_run := false
 	for item in _samples:
 		visible_run = visible_run or item.strength > 0.0
@@ -95,7 +99,7 @@ func _rebuild() -> void:
 			var age := clampf(lerpf(p1.age, p2.age, t) / LIFETIME, 0.0, 1.0)
 			tips.append(grip + blade * reach_scale)
 			# The ribbon narrows with age, leaving a pointed tail.
-			inners.append(grip + blade * (reach_scale - ribbon * (1.0 - age * 0.72)))
+			inners.append(grip + blade * (reach_scale - ribbon * (1.0 - age * age * 0.85)))
 			halo_tips.append(grip + blade * (reach_scale + 0.22 * (1.0 - age)))
 			halo_inners.append(grip + blade * (reach_scale - 0.42 * (1.0 - age * 0.5)))
 			lengths.append(lerpf(p1.travel, p2.travel, t))

@@ -1,0 +1,4 @@
+Zhao combat voices and ice sound effects (*.ogg).
+Supplied by the project owner as zhao-suara-tempur.zip; files are unmodified and
+keep their original names. The package carried no licence file and its content
+appears to come from a commercial game, so no open-source licence is asserted.

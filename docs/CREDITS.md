@@ -119,3 +119,7 @@ scene was adapted to the game's projectile, scaled, and limited to 16 sparks.
 originally SFX Kit by Wyzowl, distributed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 Converted from 48 kHz stereo 24-bit to 22.05 kHz mono 16-bit PCM for the game's raw audio loader.
 - DejaVu Sans dan DejaVu Sans Bold (subset ASCII) untuk HUD: https://dejavu-fonts.github.io. Lisensi: `game/game/characters/ui/LICENSE-DejaVu.txt`.
+
+### Suara tempur Zhao
+`game/audio/zhao/*.ogg`: 88 berkas dari `zhao-suara-tempur.zip` yang diberikan pemilik proyek, tidak diubah.
+Paket tidak memuat lisensi; lihat `game/game/audio/zhao/CREDITS.txt`.

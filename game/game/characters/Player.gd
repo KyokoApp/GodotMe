@@ -61,7 +61,6 @@ var wardrobe_open := false
 var _source_model: Node3D
 var _source_skeleton: Skeleton3D
 var _charge_audio: AudioStreamPlayer
-var _release_audio: AudioStreamPlayer
 var _whoosh_audio: AudioStreamPlayer
 var _impact_shake: Tween
 var _moving_throw := false
@@ -80,6 +79,7 @@ const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
+const ZHAO_SOUNDS := preload("res://game/characters/ZhaoSounds.gd")
 const GROUND_MARKS := preload("res://game/characters/GroundMarks.gd")
 var _zhao: Node3D
 var _sword_time := 0.0
@@ -109,6 +109,11 @@ const ATTACK_TIMING := {
 	"Attack_Special_01": {"strikes": [], "chain": 1.20, "free": 1.20},
 	"Attack_ExSpecial_01": {"strikes": [], "chain": 2.30, "free": 2.30},
 }
+# Blade strikes inside the two skill clips, for their effects; damage is separate.
+const SKILL_BEATS := {
+	"Attack_Special_01": [0.25, 0.43],
+	"Attack_ExSpecial_01": [0.10, 0.23, 0.61, 0.98, 1.48],
+}
 var _sword_elapsed := 0.0
 var _sword_hitstop := 0.0
 var _combo_index := 0
@@ -126,7 +131,8 @@ var _sword_trail: MeshInstance3D
 var _sword_vfx: Node3D
 var _ground_marks: Node3D
 var _struck := false
-var _skill_impact_done := false
+var _skill_beat := 0
+var _sounds: Node
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -197,11 +203,13 @@ func _ready() -> void:
 	_held_spear.name = "HeldSpear"
 	_held_spear.visible = false
 	add_child(_held_spear)
-	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -6.0)
-	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
+	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -14.0)
+	_sounds = ZHAO_SOUNDS.new()
+	add_child(_sounds)
 	_whoosh_audio = _make_sfx("SpearWhooshAudio", "res://game/audio/sfx/spear_whoosh.wav", -14.0)
 	process_priority = 100
 	_sword_vfx = SWORD_VFX.new()
+	_sword_vfx.shattered.connect(func() -> void: _sounds.play(_sounds.SHATTER, -3.0))
 	get_parent().add_child.call_deferred(_sword_vfx)
 	_ground_marks = GROUND_MARKS.new()
 	get_parent().add_child.call_deferred(_ground_marks)
@@ -327,6 +335,7 @@ func request_evade() -> void:
 	_evade_cooldown = 0.65
 	_damage_invulnerability = maxf(_damage_invulnerability, 0.22)
 	_zhao.play_original("Evade_Front" if moving else "Evade_Back")
+	_sounds.play(_sounds.DASH, -7.0)
 
 # A short tap remains usable by scripted callers; real input holds until release.
 func request_shot() -> void:
@@ -361,7 +370,7 @@ func begin_spear_charge() -> bool:
 	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
-	_skill_impact_done = false
+	_skill_beat = 0
 	if is_instance_valid(_zhao):
 		_zhao.play_original("Attack_Special_01" if selected_skill == 0 else "Attack_ExSpecial_01")
 	_spell_fired = false
@@ -482,7 +491,28 @@ func _skill_blade() -> void:
 	var contacts := _sword_hit(SKILL_DAMAGE, true)
 	if not contacts.is_empty():
 		_sword_impact(contacts[0], 0.8, true, false)
+		_sounds.play(_sounds.HIT_SKILL if _shot_skill == 0 else _sounds.HIT_ULTIMATE)
 		shake_camera(0.05)
+
+# One visible slash of SKILL or ULT, on an enemy in reach or in the open air.
+func _skill_strike(ultimate: bool, last: bool) -> void:
+	_struck = true
+	var tip: Vector3 = _zhao.sword_tip_position()
+	if ultimate and last:
+		_sword_impact(tip, 1.0, true, true, true)
+		_sounds.play(_sounds.LAND_ULTIMATE, 2.0)
+		shake_camera(0.10)
+		return
+	var target := Vector3.INF
+	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and enemy.global_position.distance_to(global_position) < 2.4:
+			target = enemy.global_position + Vector3.UP * clampf(tip.y - enemy.global_position.y, 0.5, 1.4)
+			break
+	_sword_impact(target if target.is_finite() else tip, 0.65, target.is_finite(), false)
+	if target.is_finite():
+		shake_camera(0.03)
+		if ultimate:
+			_sounds.play(_sounds.HIT_ULTIMATE, -3.0)
 
 func _update_sword_trail(delta: float) -> void:
 	if _sword_trail == null:
@@ -498,6 +528,8 @@ func _update_sword_trail(delta: float) -> void:
 	if _sword_hitstop > 0.0:
 		return # The arc hangs in the air with the frozen blade.
 	_sword_trail.power = _swing_power()
+	# The opener is plain steel; ice joins from the second slash, as in her kit.
+	_sword_trail.steel = 1.0 if _sword_time > 0.0 and _sword_clip == "Attack_Normal_01" else 0.0
 	_sword_trail.sample(tip, grip, global_position, _zhao.action_clip().begins_with("Attack_"), delta)
 	if _sword_vfx != null and _sword_vfx.is_inside_tree():
 		_sword_vfx.follow_blade(tip, grip, _sword_trail.swing_velocity, _sword_trail.strength)
@@ -517,10 +549,10 @@ func _swing_power() -> float:
 		return 1.0 if _shot_timer > 0.0 else 0.0
 	return 0.35 if _sword_clip == "Attack_Rush" else float(_combo_index - 1) / float(COMBO_STEPS - 1)
 
-func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool) -> void:
+func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, grand := false) -> void:
 	if _sword_vfx != null:
 		var cut: Vector3 = _sword_trail.swing_velocity if _sword_trail != null else _visual.global_basis.z
-		_sword_vfx.impact(point, cut, power, contact, global_position.y, finisher)
+		_sword_vfx.impact(point, cut, power, contact, global_position.y, finisher, grand)
 
 func _strike() -> void:
 	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
@@ -540,7 +572,13 @@ func _strike() -> void:
 			if point.distance_squared_to(global_position) < nearest.distance_squared_to(global_position):
 				nearest = point
 		_sword_impact(nearest, power, true, finisher)
+		if _sword_clip == "Attack_Rush":
+			_sounds.play(_sounds.HIT_RUSH_LAST if _sword_strikes == strikes.size() else _sounds.HIT_RUSH)
+		else:
+			_sounds.play(_sounds.HIT_COMBO)
 		_sword_hitstop = FINISHER_HITSTOP if finisher else SWORD_HITSTOP
+	if finisher:
+		_sounds.play(_sounds.HIT_FINISHER)
 	if finisher or not contacts.is_empty():
 		shake_camera(0.085 if finisher else lerpf(0.035, 0.055, power))
 
@@ -578,6 +616,7 @@ func receive_enemy_damage(amount: float) -> void:
 		return
 	health = maxf(0.0, health - maxf(amount, 0.0))
 	_damage_invulnerability = 0.8
+	_sounds.play(_sounds.HURT, -9.0)
 	if health > 0.0:
 		shake_camera(0.045)
 		# Flinch only while standing. Cutting a swing, dash or run with this pose
@@ -679,6 +718,7 @@ func _physics_process(delta: float) -> void:
 	if _death_timer > 0.0:
 		if is_instance_valid(_zhao):
 			_zhao.advance_original(delta)
+			_sounds.follow(_zhao.playing_clip(), _zhao.action_position())
 		_death_timer = maxf(0.0, _death_timer - delta)
 		if _death_timer <= 0.0:
 			health = max_health
@@ -709,11 +749,11 @@ func _physics_process(delta: float) -> void:
 		playing_attack = clip.begins_with("Attack_")
 		if _spell_fired and "Special" in clip:
 			_skill_blade()
-		if clip == "Attack_ExSpecial_01" and not _skill_impact_done and _zhao.action_position() >= 1.66:
-			_skill_impact_done = true
-			_struck = true
-			_sword_impact(_zhao.sword_tip_position(), 1.0, true, true)
-			shake_camera(0.085)
+		if SKILL_BEATS.has(clip) and _skill_beat < SKILL_BEATS[clip].size() and _zhao.action_position() >= float(SKILL_BEATS[clip][_skill_beat]):
+			_skill_beat += 1
+			_skill_strike(clip == "Attack_ExSpecial_01", _skill_beat == SKILL_BEATS[clip].size())
+		_sounds.follow(_zhao.playing_clip(), _zhao.action_position())
+		_sounds.rest(_zhao.playing_clip() == "Idle_Loop" and requested_input == Vector2.ZERO and _combat_hold <= 0.0, delta)
 		if requested_input.length() > 0.1:
 			if clip == "Hit_Shake":
 				_zhao.release_action()
@@ -934,8 +974,9 @@ func _input(event: InputEvent) -> void:
 # The spear leaves the animated hand and travels in physics ticks.
 # Targets can opt into damage through Fireball.gd's documented callback.
 func _spawn_spell() -> void:
-	if _release_audio != null and _release_audio.stream != null:
-		_release_audio.play()
+	_sounds.play(_sounds.BOLT_THROW, 0.0 if _shot_skill == 0 else -8.0)
+	if _throw_power > 0.35:
+		_sounds.say(_sounds.CHARGED, _sounds.HEAVY)
 	if _whoosh_audio != null and _whoosh_audio.stream != null:
 		_whoosh_audio.volume_db = lerpf(-19.0, -6.0, _throw_power)
 		_whoosh_audio.pitch_scale = lerpf(0.85, 1.1, _throw_power)
@@ -995,6 +1036,7 @@ func on_fireball_ground_hit(point: Vector3) -> void:
 
 ## Ice burst where a thrown skill lands; the projectile reports the real contact.
 func on_skill_impact(point: Vector3, normal: Vector3) -> void:
+	_sounds.play(_sounds.BOLT_LAND, clampf(-global_position.distance_to(point) * 0.6, -14.0, 0.0))
 	if _sword_vfx != null:
 		var ground := point.y if normal.y > 0.55 else global_position.y
 		_sword_vfx.impact(point, _shot_direction, 0.8, true, ground, normal.y > 0.55)

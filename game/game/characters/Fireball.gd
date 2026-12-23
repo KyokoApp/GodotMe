@@ -59,7 +59,6 @@ func _physics_process(delta: float) -> void:
 		hit.emit(collider, result.position, result.normal)
 		var on_ground: bool = result.normal.y > 0.55
 		if fire_impact:
-			load("res://game/characters/FireEffects.gd").play_impact_sound(get_parent(), result.position, on_ground)
 			if is_instance_valid(source) and source.has_method("on_skill_impact"):
 				source.call("on_skill_impact", result.position, result.normal)
 		if on_ground and is_instance_valid(source) and source.has_method("on_fireball_ground_hit"):
