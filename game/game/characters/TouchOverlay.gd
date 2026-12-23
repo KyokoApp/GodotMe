@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 		if _damage[i].age >= _damage[i].life:
 			_damage.remove_at(i)
 	if is_instance_valid(player):
-		_refresh(artifact)
+		_refresh(_artifact())
 
 func _part(part: String, paint: Callable) -> void:
 	var layer: Control = HUD_LAYER.new(func(canvas: CanvasItem) -> void:
