@@ -64,7 +64,8 @@ func _physics_process(delta: float) -> void:
 				source.call("on_skill_impact", result.position, result.normal)
 		if on_ground and is_instance_valid(source) and source.has_method("on_fireball_ground_hit"):
 			source.call("on_fireball_ground_hit", result.position)
-		if is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
+		var fresh: bool = not is_instance_valid(source) or not source.has_method("claim_skill_hit") or source.call("claim_skill_hit", collider)
+		if fresh and is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
 			collider.call("receive_fireball_hit", DAMAGE, source, result.position, velocity.normalized())
 		if spear_mode:
 			get_tree().create_timer(1.2).timeout.connect(queue_free)

@@ -98,6 +98,7 @@ const EVADE_DURATION := 0.32
 # Seconds inside each authored clip, measured from the blade tip's speed
 # (game/tests/zhao_clip_probe.gd). strikes: blade contact. chain: the next
 # buffered step may start. free: the swing has settled, a held stick may walk away.
+const SKILL_DAMAGE := 10.0 # Same as the bolt in Fireball.gd.
 const ATTACK_TIMING := {
 	"Attack_Normal_01": {"strikes": [0.27], "chain": 0.50, "free": 1.00},
 	"Attack_Normal_02": {"strikes": [0.37], "chain": 0.60, "free": 0.90},
@@ -113,6 +114,7 @@ var _sword_hitstop := 0.0
 var _combo_index := 0
 var _combo_expiry := 0.0
 var _death_timer := 0.0
+var _skill_victims: Array[Object] = [] # Enemies this SKILL or ULT already hit.
 var _evade_timer := 0.0
 var _evade_direction := Vector3.ZERO
 var _evade_cooldown := 0.0
@@ -362,6 +364,8 @@ func begin_spear_charge() -> bool:
 	if is_instance_valid(_zhao):
 		_zhao.play_original("Attack_Special_01" if selected_skill == 0 else "Attack_ExSpecial_01")
 	_spell_fired = false
+	_skill_victims.clear()
+	_strike_from = global_position
 	_charging = true
 	_charge_time = 0.0
 	_throw_power = 0.0
@@ -434,7 +438,7 @@ func _cancel_sword() -> void:
 	_combo_expiry = 0.0
 
 # Returns the contact points of the enemies this strike reached.
-func _sword_hit(damage: float) -> Array[Vector3]:
+func _sword_hit(damage: float, skill := false) -> Array[Vector3]:
 	var contacts: Array[Vector3] = []
 	var facing := _visual.global_basis.z
 	facing.y = 0.0
@@ -452,6 +456,8 @@ func _sword_hit(damage: float) -> Array[Vector3]:
 		var walked := clampf(ahead.dot(path) / path.length_squared(), 0.0, 1.0) if path.length_squared() > 0.0001 else 0.0
 		var offset := ahead - path * walked
 		if offset.length() <= 2.0 and (ahead.length_squared() < 0.01 or facing.dot(ahead.normalized()) >= 0.0):
+			if skill and not claim_skill_hit(enemy):
+				continue
 			var girth: Variant = enemy.get("hit_radius") # Only wide enemies set it.
 			var point: Vector3 = enemy.global_position - offset.normalized() * minf(offset.length(), 0.25 if girth == null else float(girth))
 			point.y = clampf(blade_height, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
@@ -459,6 +465,21 @@ func _sword_hit(damage: float) -> Array[Vector3]:
 			enemy.call("receive_fireball_hit", damage, self, point, facing)
 	_strike_from = global_position
 	return contacts
+
+# One cast hurts an enemy once, whether the blade or the bolt gets there first.
+func claim_skill_hit(enemy: Object) -> bool:
+	if enemy in _skill_victims:
+		return false
+	_skill_victims.append(enemy)
+	return true
+
+# Both skills lunge with the sword after releasing their bolt. ULT even carries
+# her past the target, so the bolt alone starts behind it and never lands.
+func _skill_blade() -> void:
+	var contacts := _sword_hit(SKILL_DAMAGE, true)
+	if not contacts.is_empty():
+		_sword_impact(contacts[0], 0.8, true, false)
+		shake_camera(0.05)
 
 func _update_sword_trail(delta: float) -> void:
 	if _sword_trail == null:
@@ -681,6 +702,8 @@ func _physics_process(delta: float) -> void:
 				_start_sword_step(_combo_queue.pop_front())
 		var clip: String = _zhao.action_clip()
 		playing_attack = clip.begins_with("Attack_")
+		if _spell_fired and "Special" in clip:
+			_skill_blade()
 		if clip == "Attack_ExSpecial_01" and not _skill_impact_done and _zhao.action_position() >= 1.66:
 			_skill_impact_done = true
 			_struck = true

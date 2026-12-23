@@ -197,7 +197,8 @@ func _run() -> void:
 
 	# SKILL and ULT through their buttons: a hit, then one aimed past it.
 	for button in [["SKILL", _player.skill_button_center(_view)], ["ULT", _player.ult_button_center(_view)]]:
-		for aimed in [true, false]:
+		for try in [[4.5, true], [1.75, true], [4.5, false]]:
+			var aimed: bool = try[1]
 			await _wait_free()
 			await _step(30)
 			_enemy.cooldown = 1000.0
@@ -206,7 +207,7 @@ func _run() -> void:
 			_enemy._staggers = 0
 			_enemy._enter("idle")
 			_freeze(true)
-			_stand(4.5, 0.0 if aimed else 1.2)
+			_stand(try[0], 0.0 if aimed else 1.2)
 			await _step(5)
 			var before: float = _enemy.hp
 			_touch(button[1], true)
@@ -219,13 +220,10 @@ func _run() -> void:
 				await _step()
 				reacted = reacted or _enemy.clip == "Hit" and _enemy.clock < 0.1
 				numbers = maxi(numbers, _numbers())
-				if i % 10 == 0:
-					var orb = scene.find_child("MagicProjectile", true, false)
-					print("  %s %d her %.2f enemy %s shot %.2f fired %s orb %s" % [button[0], i, _player.global_position.distance_to(_enemy.global_position), _enemy.state, _player._shot_timer, _player._spell_fired, _enemy.to_local(orb.global_position) if orb != null else "-"])
 				if aimed and _enemy.hp < before and reacted and numbers > 0 and _enemy.clock > 0.08 and _enemy.clock < 0.1:
-					await _shot("2_%s_hit" % button[0].to_lower())
+					await _shot("2_%s_hit_%.0fm" % [button[0].to_lower(), try[0]])
 			if aimed:
-				_check(_enemy.hp < before and reacted and numbers > 0, "%s hits, staggers and shows its number (%.1f)" % [button[0], before - _enemy.hp])
+				_check(_enemy.hp == before - 10.0 and reacted and numbers > 0, "%s from %.2f m hits once, staggers and shows its number (%.1f)" % [button[0], try[0], before - _enemy.hp])
 			else:
 				_check(_enemy.hp == before and numbers == 0, "%s aimed elsewhere does nothing" % button[0])
 
@@ -275,7 +273,7 @@ func _run() -> void:
 	_check(_enemy.hp == _enemy.max_hp and _enemy.is_in_group("targetable_enemies") and _enemy.visual.visible, "full HP and a new bar")
 	# Runs away: it gives up and goes home.
 	_player.global_position = _enemy.home + Vector3(0, 0.05, 30)
-	await _step(60)
+	await _step(240)
 	_check(_enemy.state in ["return", "idle"], "gives up when she is far")
 	print("ENEMY_REVIEW_FAILED" if _failed else "ENEMY_REVIEW_OK")
 	quit(1 if _failed else 0)
