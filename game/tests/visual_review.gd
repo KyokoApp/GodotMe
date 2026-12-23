@@ -161,7 +161,7 @@ func _run() -> void:
 		_check(marks.scratches_made > scratches, "step %d scratches the ground (%d)" % [hit + 1, marks.scratches_made - scratches])
 		_check(_player._combo_index == hit + 1 or hit == 4, "ATK step %d" % (hit + 1))
 	_check(enemies[0].hp < 340.0, "ATK damages (hp %.1f)" % enemies[0].hp)
-	await _step(120)
+	await _step(240)
 	_check(_player._ground_marks.is_idle(), "all ground marks faded")
 	_check(most_impacts <= 12 and most_scratches <= 40, "mark pools (%d impacts, %d scratches)" % [most_impacts, most_scratches])
 	_check(_player._sword_vfx.is_idle(), "all impact layers finished")

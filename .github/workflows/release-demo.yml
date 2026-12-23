@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.52
-      VERSION: 0.5.52
+      TAG: demo-v0.5.53
+      VERSION: 0.5.53
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -64,7 +64,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Zhao dan pedangnya memakai shader toon: bayangan tegas, garis tepi tipis, warna lebih kuat.', 'Tampilan tombol, HP, tujuan, bar HP musuh, dan angka damage baru.', 'Efek pedang es berlapis: jejak lebar, serpihan, gelombang tanah, kilat, dan getaran singkat.', 'Semua langkah kombo kini mengenai musuh yang dilewati saat menerjang.']
+          manifest['changelog'] = ['Tombol ATK, SKILL, EVADE, dan ULT dirapatkan ke pojok kanan bawah.', 'Hantaman pedang meninggalkan tebasan es, retakan bercabang, dan serpihan di tanah.', 'Bilah yang menyapu tanah selalu meninggalkan goresan es di sepanjang jalurnya.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -97,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.51 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.52 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -123,7 +123,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.52" --notes "Shader toon untuk Zhao dan pedang, HUD baru sesuai mockup dengan bar HP musuh dan angka damage, serta efek pedang es berlapis per langkah kombo. Paket model, animasi, dan dunia sama persis dengan 0.5.51 sehingga tidak diunduh ulang. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.53" --notes "Tombol dirapatkan ke pojok kanan bawah, bekas hantaman es dan goresan pedang di tanah. Paket model, animasi, dan dunia sama persis dengan 0.5.52 sehingga tidak diunduh ulang. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
