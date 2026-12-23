@@ -5,6 +5,7 @@ extends CharacterBody3D
 
 const MODEL := "res://game/characters/traveller.glb"
 const SPEED := 4.8
+const SPRINT_SPEED := 6.0 # After a while at full stick with no enemy near.
 const ACCEL := 18.0
 const DECEL := 24.0 # 4.8 m/s -> 0 in 0.20 seconds
 const ANIMATION_BLEND := 0.12
@@ -37,6 +38,7 @@ var _pivot: Node3D
 var _spring: SpringArm3D
 var _camera_distance := 4.8
 var _combat_hold := 0.0
+var _turn_target := 0.0
 const CAMERA_HEIGHT := 1.35
 const CAMERA_FOLLOW_RATE := 16.0
 const CAMERA_FIGHT_SIDE_RATE := 5.0
@@ -937,7 +939,7 @@ func _physics_process(delta: float) -> void:
 			_struck = true
 			_land_skill(_skill_beat - 1, true)
 		_sounds.follow(_zhao.playing_clip(), _zhao.action_position())
-		_sounds.rest(_zhao.playing_clip() == "Idle_Loop" and requested_input == Vector2.ZERO and _combat_hold <= 0.0, delta)
+		_sounds.rest(_zhao.resting() and requested_input == Vector2.ZERO and _combat_hold <= 0.0, delta)
 		if requested_input.length() > 0.1:
 			if clip == "Hit_Shake":
 				_zhao.release_action()
@@ -959,7 +961,10 @@ func _physics_process(delta: float) -> void:
 			_shot_timer = maxf(0.0, _shot_timer - delta)
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
-	var target_velocity := direction * SPEED
+	var top_speed := SPRINT_SPEED if is_instance_valid(_zhao) and _zhao.sprinting() else SPEED
+	var target_velocity := direction * top_speed
+	if is_instance_valid(_zhao) and _zhao.holds_feet():
+		target_velocity = Vector3.ZERO
 	if playing_attack:
 		# Root displacement is sampled from the original clip; walking velocity
 		# does not contribute while a strike clip is playing.
@@ -975,13 +980,17 @@ func _physics_process(delta: float) -> void:
 	else:
 		var rate := ACCEL if target_velocity.length() > horizontal_velocity.length() else DECEL
 		horizontal_velocity = horizontal_velocity.move_toward(target_velocity, rate * delta)
+		# The last steps of a stop carry her as far as the clip walks.
+		if input.length() <= 0.1 and root_delta.length() > horizontal_velocity.length() * delta and delta > 0.0:
+			horizontal_velocity = root_delta / delta
 	velocity.x = horizontal_velocity.x
 	velocity.z = horizontal_velocity.z
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
 	if is_instance_valid(_zhao):
-		_zhao.update_pose(Vector2(velocity.x, velocity.z).length(), input.length())
+		var turn := angle_difference(_visual.rotation.y, atan2(direction.x, direction.z)) if direction.length_squared() > 0.01 else 0.0
+		_zhao.update_pose(Vector2(velocity.x, velocity.z).length(), input.length(), delta, turn, _combat_hold <= 0.0)
 		_update_sword_trail(delta)
 	# Reattach the held spear after this tick's authored skeleton animation has
 	# advanced, avoiding a frame of lag at the hand during cast/recovery blends.
@@ -999,7 +1008,12 @@ func _physics_process(delta: float) -> void:
 	if facing_direction.length_squared() > 0.01:
 		var target_yaw := atan2(facing_direction.x, facing_direction.z)
 		turn_delta = angle_difference(_visual.rotation.y, target_yaw)
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, minf(1.0, delta * 12.0))
+		_turn_target = target_yaw
+		if not is_instance_valid(_zhao) or not _zhao.turning():
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, minf(1.0, delta * 12.0))
+	if is_instance_valid(_zhao) and _zhao.turning():
+		turn_delta = 0.0
+		_visual.rotation.y = _zhao.turn_toward(_visual.rotation.y, _turn_target)
 	if _shot_timer > 0.0 and not _spell_fired and _shot_timer <= FIREBALL_DURATION - FIREBALL_RELEASE_TIME:
 		_spell_fired = true
 		_spawn_spell()
