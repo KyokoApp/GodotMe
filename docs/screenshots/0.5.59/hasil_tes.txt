@@ -1,0 +1,184 @@
+== SEBELUM (0.5.58), run 51302737916
+  GHOST mash_4.2m_0 Attack_Normal_01#1 gap 2.06 blade-bone 0.13 at 0.28 tip 0.71 dealt 0.0
+  miss  mash_5.0m_29 Attack_Normal_01#1 gap 2.78 blade-bone 0.36 at 0.80 tip 1.43 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_01#1 gap 2.87 blade-bone 0.51 at 0.13 tip 4.11 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_02#1 gap 6.10 blade-bone 2.87 at 1.37 tip 4.54 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_03#1 gap 6.76 blade-bone 3.22 at 0.03 tip 7.01 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_03#2 gap 8.12 blade-bone 4.38 at 0.20 tip 9.26 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_03#3 gap 9.81 blade-bone 7.10 at 0.43 tip 10.36 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_04#1 gap 12.27 blade-bone 7.54 at 0.20 tip 11.58 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_04#2 gap 13.66 blade-bone 11.47 at 0.73 tip 14.27 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_05#1 gap 16.54 blade-bone 12.65 at 0.03 tip 17.99 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_05#2 gap 19.89 blade-bone 16.01 at 0.42 tip 18.59 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_05#3 gap 22.30 blade-bone 18.70 at 0.72 tip 22.69 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_05#4 gap 23.29 blade-bone 20.54 at 1.33 tip 21.95 dealt 0.0
+  miss  mash_2.0m_138 Attack_Normal_01#1 gap 0.00 blade-bone 21.24 at 0.03 tip 0.00 dealt 0.0
+  GHOST mash_1.6m_180 Attack_Normal_01#1 gap 2.70 blade-bone 0.11 at 0.05 tip 4.05 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_02#1 gap 5.99 blade-bone 2.27 at 0.03 tip 4.29 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_03#1 gap 6.69 blade-bone 3.34 at 0.03 tip 7.21 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_03#2 gap 8.08 blade-bone 4.39 at 0.20 tip 9.25 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_03#3 gap 9.79 blade-bone 7.28 at 0.43 tip 10.42 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_04#1 gap 12.14 blade-bone 7.50 at 0.20 tip 11.46 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_04#2 gap 13.66 blade-bone 11.52 at 0.75 tip 14.29 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_05#1 gap 16.56 blade-bone 12.70 at 0.03 tip 18.02 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_05#2 gap 19.93 blade-bone 15.64 at 0.42 tip 18.62 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_05#3 gap 22.30 blade-bone 18.96 at 0.72 tip 22.70 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_05#4 gap 23.20 blade-bone 20.50 at 1.33 tip 21.85 dealt 0.0
+  miss  mash_1.6m_180 Attack_Normal_01#1 gap 0.00 blade-bone 21.11 at 0.03 tip 0.00 dealt 0.0
+TOTAL combo, stick free: 101 strikes, 57 touch the body, 2 of those without damage, 26 without damage in all
+CHECK FAILED combo: every slash that touches the body deals damage (2 of 57 do not)
+CHECK FAILED combo: 26 of 101 strikes miss
+  miss  stick_74 Attack_Normal_02#1 gap 3.88 blade-bone 1.09 at 0.00 tip 2.73 dealt 0.0
+  miss  stick_74 Attack_Normal_03#1 gap 4.90 blade-bone 1.36 at 0.03 tip 4.65 dealt 0.0
+  miss  stick_74 Attack_Normal_03#2 gap 6.08 blade-bone 2.19 at 0.20 tip 7.12 dealt 0.0
+  miss  stick_74 Attack_Normal_03#3 gap 7.50 blade-bone 4.17 at 0.43 tip 7.90 dealt 0.0
+  miss  stick_74 Attack_Normal_04#1 gap 9.81 blade-bone 5.41 at 0.12 tip 9.29 dealt 0.0
+  miss  stick_74 Attack_Normal_04#2 gap 9.90 blade-bone 8.21 at 0.72 tip 10.26 dealt 0.0
+  miss  stick_74 Attack_Normal_05#1 gap 11.22 blade-bone 8.14 at 0.05 tip 12.16 dealt 0.0
+  miss  stick_74 Attack_Normal_05#2 gap 13.36 blade-bone 10.04 at 0.42 tip 12.43 dealt 0.0
+  miss  stick_74 Attack_Normal_05#3 gap 14.87 blade-bone 11.87 at 0.72 tip 15.19 dealt 0.0
+  miss  stick_74 Attack_Normal_05#4 gap 15.26 blade-bone 12.72 at 1.33 tip 14.19 dealt 0.0
+  miss  stick_-74 Attack_Normal_01#1 gap 2.28 blade-bone 0.58 at 0.93 tip 2.91 dealt 0.0
+  miss  stick_-74 Attack_Normal_02#1 gap 3.98 blade-bone 0.88 at 0.03 tip 2.52 dealt 0.0
+  miss  stick_-74 Attack_Normal_03#1 gap 4.77 blade-bone 1.28 at 0.00 tip 6.01 dealt 0.0
+  miss  stick_-74 Attack_Normal_03#2 gap 6.01 blade-bone 3.04 at 0.22 tip 7.12 dealt 0.0
+  miss  stick_-74 Attack_Normal_03#3 gap 7.60 blade-bone 5.87 at 0.43 tip 8.43 dealt 0.0
+  miss  stick_-74 Attack_Normal_04#1 gap 8.35 blade-bone 4.24 at 0.23 tip 8.01 dealt 0.0
+  miss  stick_-74 Attack_Normal_04#2 gap 10.36 blade-bone 7.33 at 0.58 tip 10.94 dealt 0.0
+  miss  stick_-74 Attack_Normal_05#1 gap 12.01 blade-bone 8.61 at 0.07 tip 12.95 dealt 0.0
+  miss  stick_-74 Attack_Normal_05#2 gap 13.68 blade-bone 11.25 at 0.42 tip 12.71 dealt 0.0
+  miss  stick_-74 Attack_Normal_05#3 gap 14.69 blade-bone 12.37 at 0.72 tip 15.02 dealt 0.0
+  miss  stick_-74 Attack_Normal_05#4 gap 14.20 blade-bone 11.87 at 1.33 tip 13.09 dealt 0.0
+  miss  stick_-74 Attack_Normal_01#1 gap 0.00 blade-bone 10.42 at 0.05 tip 0.00 dealt 0.0
+TOTAL combo, stick held: 56 strikes, 24 touch the body, 0 of those without damage, 22 without damage in all
+CHECK ok stick held: every slash that touches deals damage (0 of 24 do not)
+CHECK FAILED stick held: 22 of 56 strikes miss
+  GHOST SKILL_1.6m_0 Attack_Special_01#1 gap 1.25 blade-bone 0.04 at 0.25 tip 0.96 dealt 0.0
+  GHOST SKILL_2.2m_34 Attack_Special_01#1 gap 1.25 blade-bone 0.06 at 0.25 tip 0.96 dealt 0.0
+  GHOST SKILL_3.0m_-34 Attack_Special_01#1 gap 1.25 blade-bone 0.05 at 0.25 tip 0.91 dealt 0.0
+  GHOST SKILL_4.0m_17 Attack_Special_01#1 gap 1.25 blade-bone 0.03 at 0.25 tip 0.89 dealt 0.0
+  GHOST SKILL_5.0m_0 Attack_Special_01#1 gap 1.25 blade-bone 0.10 at 0.25 tip 0.93 dealt 0.0
+  miss  SKILL_2.0m_180 Attack_Special_01#1 gap 5.32 blade-bone 1.51 at 0.03 tip 6.60 dealt 0.0
+  miss  SKILL_2.0m_180 Attack_Special_01#2 gap 6.61 blade-bone 3.54 at 0.35 tip 8.18 dealt 0.0
+TOTAL SKILL: 12 strikes, 10 touch the body, 5 of those without damage, 7 without damage in all
+CHECK FAILED SKILL: every slash that touches deals damage (5 of 10 do not)
+CHECK FAILED SKILL: its last blow deals damage in 5 of 6
+  GHOST ULT_1.6m_0 Attack_ExSpecial_01#1 gap 1.30 blade-bone 0.06 at 0.05 tip 2.48 dealt 0.0
+  GHOST ULT_1.6m_0 Attack_ExSpecial_01#3 gap 1.44 blade-bone 0.01 at 0.62 tip 1.95 dealt 0.0
+  GHOST ULT_1.6m_0 Attack_ExSpecial_01#4 gap 3.71 blade-bone 0.12 at 0.80 tip 4.50 dealt 0.0
+  miss  ULT_1.6m_0 Attack_ExSpecial_01#5 gap 7.29 blade-bone 2.72 at 1.23 tip 8.58 dealt 0.0
+  GHOST ULT_2.2m_34 Attack_ExSpecial_01#1 gap 1.80 blade-bone 0.19 at 0.05 tip 2.96 dealt 0.0
+  GHOST ULT_2.2m_34 Attack_ExSpecial_01#3 gap 1.26 blade-bone 0.18 at 0.75 tip 1.32 dealt 0.0
+  miss  ULT_2.2m_34 Attack_ExSpecial_01#4 gap 2.58 blade-bone 0.35 at 0.80 tip 3.44 dealt 0.0
+  miss  ULT_2.2m_34 Attack_ExSpecial_01#5 gap 6.22 blade-bone 2.23 at 1.23 tip 7.55 dealt 0.0
+  miss  ULT_3.0m_-34 Attack_ExSpecial_01#1 gap 2.49 blade-bone 0.84 at 0.05 tip 3.63 dealt 0.0
+  GHOST ULT_3.0m_-34 Attack_ExSpecial_01#3 gap 1.35 blade-bone 0.19 at 0.62 tip 2.37 dealt 0.0
+  miss  ULT_3.0m_-34 Attack_ExSpecial_01#4 gap 4.01 blade-bone 0.53 at 0.80 tip 4.91 dealt 0.0
+  miss  ULT_3.0m_-34 Attack_ExSpecial_01#5 gap 7.68 blade-bone 3.62 at 1.23 tip 9.01 dealt 0.0
+  miss  ULT_4.0m_17 Attack_ExSpecial_01#1 gap 3.45 blade-bone 1.80 at 0.05 tip 4.59 dealt 0.0
+  GHOST ULT_4.0m_17 Attack_ExSpecial_01#3 gap 1.26 blade-bone 0.23 at 0.70 tip 1.64 dealt 0.0
+  GHOST ULT_4.0m_17 Attack_ExSpecial_01#4 gap 3.01 blade-bone 0.32 at 0.80 tip 3.89 dealt 0.0
+  miss  ULT_4.0m_17 Attack_ExSpecial_01#5 gap 6.64 blade-bone 2.64 at 1.23 tip 7.98 dealt 0.0
+  miss  ULT_5.0m_0 Attack_ExSpecial_01#1 gap 4.42 blade-bone 2.78 at 0.05 tip 5.55 dealt 0.0
+  GHOST ULT_5.0m_0 Attack_ExSpecial_01#3 gap 1.26 blade-bone 0.18 at 0.75 tip 1.37 dealt 0.0
+  miss  ULT_5.0m_0 Attack_ExSpecial_01#4 gap 2.63 blade-bone 0.34 at 0.80 tip 3.50 dealt 0.0
+  miss  ULT_5.0m_0 Attack_ExSpecial_01#5 gap 6.27 blade-bone 2.28 at 1.23 tip 7.61 dealt 0.0
+  GHOST ULT_2.0m_180 Attack_ExSpecial_01#1 gap 2.30 blade-bone 0.17 at 0.10 tip 1.36 dealt 0.0
+  miss  ULT_2.0m_180 Attack_ExSpecial_01#2 gap 5.33 blade-bone 0.93 at 0.17 tip 6.42 dealt 0.0
+  miss  ULT_2.0m_180 Attack_ExSpecial_01#3 gap 8.29 blade-bone 5.66 at 0.43 tip 9.51 dealt 0.0
+  miss  ULT_2.0m_180 Attack_ExSpecial_01#4 gap 11.40 blade-bone 7.04 at 0.80 tip 12.29 dealt 0.0
+  miss  ULT_2.0m_180 Attack_ExSpecial_01#5 gap 16.19 blade-bone 11.00 at 1.23 tip 17.51 dealt 0.0
+TOTAL ULT: 30 strikes, 15 touch the body, 10 of those without damage, 25 without damage in all
+CHECK FAILED ULT: every slash that touches deals damage (10 of 15 do not)
+CHECK FAILED ULT: its last blow deals damage in 0 of 6
+
+== SESUDAH (0.5.59), run 51306662290
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v3@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v4@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v3@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v1@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v3@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v4@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v2@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v2@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v2@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v1@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v1@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v4@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v3@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v3@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v1@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v3@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v2@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v1@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v1@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v1@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v3@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v3@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v3@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v2@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v1@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v3@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v4@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v4@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v1@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v1@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v1@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v1@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v1@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v3@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v1@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v1@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v2@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v2@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v1@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v1@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v3@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v1@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v1@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v3@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v3@0.18"]
+TOTAL combo, stick free: 99 strikes, 74 touch the body, 0 of those without damage, 0 without damage in all
+CHECK ok combo, stick free: strikes were measured
+CHECK ok every combo step has her voice (0 of 45 silent)
+CHECK ok combo: every slash that touches the body deals damage (0 of 74 do not)
+CHECK ok combo: 0 of 99 strikes miss
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v3@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v4@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v4@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v1@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v3@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v3@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v1@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v1@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v2@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v3@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v3@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v2@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v4@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v3@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v3@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v2@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v4@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v1@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v1@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v2@0.18"]
+  VOICE Attack_Normal_01: 1 swings, ["AttackLight_A_v4@0.12"]
+  VOICE Attack_Normal_02: 1 swings, ["AttackLight_B_v2@0.22"]
+  VOICE Attack_Normal_03: 1 swings, ["AttackLight_C_v2@0.03"]
+  VOICE Attack_Normal_04: 1 swings, ["AttackBranch_A_v2@0.13"]
+  VOICE Attack_Normal_05: 1 swings, ["AttackCharge_2_v2@0.18"]
+TOTAL combo, stick held: 55 strikes, 40 touch the body, 0 of those without damage, 0 without damage in all
+CHECK ok combo, stick held: strikes were measured
+CHECK ok stick held: every slash that touches deals damage (0 of 40 do not)
+CHECK ok stick held: 0 of 55 strikes miss
+CHECK ok stick held too: 0 of 70 steps silent
+TOTAL SKILL: 12 strikes, 12 touch the body, 0 of those without damage, 0 without damage in all
+CHECK ok SKILL: strikes were measured
+CHECK ok SKILL: every slash that touches deals damage (0 of 12 do not)
+CHECK ok SKILL: its last blow deals damage in 6 of 6
+  miss  ULT_5.0m_0 Attack_ExSpecial_01#1 gap 3.46 blade-bone 2.20 at 0.05 tip 4.59 dealt 0.0
+TOTAL ULT: 30 strikes, 27 touch the body, 0 of those without damage, 1 without damage in all
+CHECK ok ULT: strikes were measured
+CHECK ok ULT: every slash that touches deals damage (0 of 27 do not)
+CHECK ok ULT: its last blow deals damage in 6 of 6

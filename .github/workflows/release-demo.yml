@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.58
-      VERSION: 0.5.58
+      TAG: demo-v0.5.59
+      VERSION: 0.5.59
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -74,7 +74,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Spam ATK: satu animasi serangan selesai dulu, paling banyak 2 tekanan menunggu, sisanya dibuang.', 'Serangan otomatis menghadap musuh terdekat di depan dan berhenti di depannya, tidak menerobos lagi.']
+          manifest['changelog'] = ['Suara Zhao kini selalu terdengar di setiap langkah combo.', 'Tebasan yang menyentuh musuh selalu memberi damage, termasuk setiap tebasan SKILL dan ULT serta hantaman terakhir ULT.', 'SKILL dan ULT ikut mendekat dan berhenti di depan musuh.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -107,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.57 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.58 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -133,7 +133,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.58" --notes "Input serangan dibatasi: satu animasi selesai dulu dan paling banyak 2 tekanan menunggu. Serangan otomatis mengarah ke musuh terdekat di depan. Dari 0.5.57 hanya paket kode yang diunduh. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.59" --notes "Setiap langkah combo selalu bersuara. Tebasan yang menyentuh musuh selalu memberi damage, termasuk hantaman terakhir ULT. Dari 0.5.58 hanya paket kode yang diunduh. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |

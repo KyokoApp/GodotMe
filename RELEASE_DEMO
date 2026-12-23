@@ -134,3 +134,4 @@
 # 0.5.56: floating damage numbers, big ones for heavy hits
 0.5.57: Zhao's original combat sounds in sync, crescent trails, frost bursts, shattering ULT crystals
 # 0.5.58: a swing plays to its end, two presses wait at most, attacks turn to the enemy in front
+# 0.5.59: every combo step speaks; every slash that touches deals damage, the slam that ends ULT included
