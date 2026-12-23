@@ -114,6 +114,7 @@ var _sword_hitstop := 0.0
 var _combo_index := 0
 var _combo_expiry := 0.0
 var _death_timer := 0.0
+var heavy_hit := false # True only while a finisher, SKILL or ULT deals its damage.
 var _skill_victims: Array[Object] = [] # Enemies this SKILL or ULT already hit.
 var _evade_timer := 0.0
 var _evade_direction := Vector3.ZERO
@@ -438,7 +439,7 @@ func _cancel_sword() -> void:
 	_combo_expiry = 0.0
 
 # Returns the contact points of the enemies this strike reached.
-func _sword_hit(damage: float, skill := false) -> Array[Vector3]:
+func _sword_hit(damage: float, skill := false, heavy := false) -> Array[Vector3]:
 	var contacts: Array[Vector3] = []
 	var facing := _visual.global_basis.z
 	facing.y = 0.0
@@ -462,7 +463,9 @@ func _sword_hit(damage: float, skill := false) -> Array[Vector3]:
 			var point: Vector3 = enemy.global_position - offset.normalized() * minf(offset.length(), 0.25 if girth == null else float(girth))
 			point.y = clampf(blade_height, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
 			contacts.append(point)
+			heavy_hit = skill or heavy
 			enemy.call("receive_fireball_hit", damage, self, point, facing)
+			heavy_hit = false
 	_strike_from = global_position
 	return contacts
 
@@ -524,7 +527,7 @@ func _strike() -> void:
 	_sword_strikes += 1
 	_struck = true
 	var finisher := _combo_index == COMBO_STEPS and _sword_strikes == strikes.size()
-	var contacts := _sword_hit(SWORD_DAMAGE / strikes.size())
+	var contacts := _sword_hit(SWORD_DAMAGE / strikes.size(), false, finisher)
 	var power := _swing_power()
 	if contacts.is_empty():
 		_sword_impact(_zhao.sword_tip_position(), power, false, finisher)

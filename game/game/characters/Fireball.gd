@@ -66,7 +66,11 @@ func _physics_process(delta: float) -> void:
 			source.call("on_fireball_ground_hit", result.position)
 		var fresh: bool = not is_instance_valid(source) or not source.has_method("claim_skill_hit") or source.call("claim_skill_hit", collider)
 		if fresh and is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
+			if is_instance_valid(source):
+				source.set("heavy_hit", true) # SKILL and ULT show the big number.
 			collider.call("receive_fireball_hit", DAMAGE, source, result.position, velocity.normalized())
+			if is_instance_valid(source):
+				source.set("heavy_hit", false)
 		if spear_mode:
 			get_tree().create_timer(1.2).timeout.connect(queue_free)
 		else:

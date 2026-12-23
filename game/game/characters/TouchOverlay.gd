@@ -11,6 +11,8 @@ var _regular: Font
 var _u := 1.0 / 1.5
 var _shown_health := -1.0
 var _damage: Array[Dictionary] = []
+var _damage_lane := 0
+var _warm_scale := 0.0
 const ICON_DIR := "res://game/characters/ui/"
 const PLATE := Color(0.071, 0.078, 0.098, 0.84)
 const GREEN := Color(0.549, 0.863, 0.157)
@@ -18,7 +20,11 @@ const YELLOW := Color(1.0, 0.824, 0.157)
 const RED := Color(0.902, 0.235, 0.235)
 const WHITE := Color.WHITE
 const SEGMENTS := 10
-const DAMAGE_LIFE := 0.85
+const DAMAGE_LIFE := 0.9
+const HEAVY_LIFE := 1.25
+const DAMAGE_MAX := 12
+const DAMAGE_PIXELS := 45.0
+const HEAVY_PIXELS := 82.0
 # Hits show large anime-style numbers. One full 8-point sword hit reads 4310.
 const DAMAGE_DISPLAY := 538.75
 const BAR_RANGE := 30.0
@@ -67,8 +73,9 @@ func _process(delta: float) -> void:
 		_shown_health = player.health if _shown_health < 0.0 else move_toward(_shown_health, player.health, player.max_health * delta * 1.6)
 	for number in _damage:
 		number.age += delta
-	while not _damage.is_empty() and _damage[0].age >= DAMAGE_LIFE:
-		_damage.pop_front()
+	for i in range(_damage.size() - 1, -1, -1):
+		if _damage[i].age >= _damage[i].life:
+			_damage.remove_at(i)
 	queue_redraw()
 
 func _artifact() -> Node:
@@ -84,9 +91,13 @@ func _toggle_aim() -> void:
 
 ## Called on the "combat_hud" group by anything that really lost health.
 func show_damage(enemy: Node3D, amount: float) -> void:
-	if _damage.size() >= 12:
+	if _damage.size() >= DAMAGE_MAX:
 		_damage.pop_front()
-	_damage.append({"place": _bar_anchor(enemy), "text": str(roundi(amount * DAMAGE_DISPLAY)), "age": 0.0, "lane": _damage.size() % 3})
+	# The combo finisher, SKILL and ULT mark their hits as heavy.
+	var heavy: bool = is_instance_valid(player) and player.get("heavy_hit") == true
+	_damage_lane = (_damage_lane + 1) % 3
+	_damage.append({"place": _bar_anchor(enemy), "text": str(roundi(amount * DAMAGE_DISPLAY)), "age": 0.0,
+		"life": HEAVY_LIFE if heavy else DAMAGE_LIFE, "heavy": heavy, "side": 0.0 if heavy else [-84.0, 0.0, 84.0][_damage_lane]})
 
 func _bar_anchor(enemy: Node3D) -> Vector3:
 	var height: Variant = enemy.get("bar_height") # Only tall enemies set it.
@@ -194,14 +205,33 @@ func _draw_enemies() -> void:
 		var full := 216.5
 		var width := maxf(full * share, 17.0)
 		_pill(center + Vector2((width - full) * 0.5 * _u, 0.0), Vector2(width, 17.0), RED)
-	for number in _damage:
-		if camera.is_position_behind(number.place):
-			continue
-		var t: float = number.age / DAMAGE_LIFE
-		var shift := Vector2(21.0 + [0.0, 74.0, -78.0][number.lane], 57.0 - 46.0 * (1.0 - pow(1.0 - t, 2.0)))
-		var pop := 1.0 + 0.55 * pow(1.0 - minf(t / 0.16, 1.0), 2.0)
-		var color := Color(YELLOW, 1.0 - smoothstep(0.65, 1.0, t))
-		_text(_bold, camera.unproject_position(number.place) + shift * _u, number.text, 45.0 * pop, color, 5.0)
+	# Heavy numbers go last, on top of the small ones.
+	for heavy in [false, true]:
+		for number in _damage:
+			if number.heavy == heavy and not camera.is_position_behind(number.place):
+				_draw_damage(number, camera.unproject_position(number.place))
+
+# Rises from the body to just below the HP bar, then fades. The pop scales the
+# canvas, not the font: a new font size each frame would rasterize new glyphs.
+func _draw_damage(number: Dictionary, anchor: Vector2) -> void:
+	var t: float = number.age / number.life
+	var heavy: bool = number.heavy
+	var rise := 1.0 - pow(1.0 - t, 2.0)
+	var shift := Vector2(number.side, lerpf(215.0, 82.0, rise) if heavy else lerpf(180.0, 44.0, rise))
+	var pop := 1.0 + (0.8 if heavy else 0.45) * pow(1.0 - minf(number.age / 0.16, 1.0), 2.0)
+	var flash := 1.0 - minf(number.age / 0.22, 1.0) if heavy else 0.0
+	var color := Color(YELLOW.lerp(Color(1.0, 0.98, 0.78), flash), 1.0 - smoothstep(0.6, 1.0, t))
+	draw_set_transform(anchor + shift * _u, 0.0, Vector2.ONE * pop)
+	_text(_bold, Vector2.ZERO, number.text, HEAVY_PIXELS if heavy else DAMAGE_PIXELS, color, 11.0 if heavy else 5.0)
+	draw_set_transform(Vector2.ZERO)
+
+# Build the digits once per screen size, so the first hit does not hitch.
+func _warm_digits() -> void:
+	if _warm_scale == _u:
+		return
+	_warm_scale = _u
+	for look: Array in [[DAMAGE_PIXELS, 5.0], [HEAVY_PIXELS, 11.0]]:
+		_text(_bold, size * 0.5, "0123456789", look[0], Color(YELLOW, 0.0), look[1])
 
 func _pill(center: Vector2, extent: Vector2, color: Color) -> void:
 	var box := StyleBoxFlat.new()
@@ -214,6 +244,7 @@ func _draw() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	_u = player.hud_scale(size) / 1.5
+	_warm_digits()
 	_draw_enemies()
 	_draw_status()
 	_draw_objectives()
