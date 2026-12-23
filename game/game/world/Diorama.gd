@@ -17,13 +17,13 @@ const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cos
 # How plants are lit and moved, by material name in nature.glb.
 const FOLIAGE := {
 	"TreeLeaves": {"sway": 0.012, "up_light": 0.25, "near_fade": 3.6, "canopy": 1.0, "canopy_span": Vector2(2.2, 7.2), "canopy_low": Vector3(0.026, 0.090, 0.066), "canopy_high": Vector3(0.235, 0.330, 0.085)},
-	"BushLeaves": {"sway": 0.05, "up_light": 0.3, "near_fade": 2.0, "canopy": 1.0, "canopy_span": Vector2(-0.2, 1.35), "canopy_low": Vector3(0.020, 0.070, 0.050), "canopy_high": Vector3(0.135, 0.235, 0.070)},
-	"PlantLeaves": {"sway": 0.10, "up_light": 0.7, "tint": Vector3(0.72, 0.85, 0.80)},
+	"BushLeaves": {"sway": 0.05, "up_light": 0.3, "near_fade": 2.0, "canopy": 1.0, "canopy_span": Vector2(-0.2, 1.35), "canopy_low": Vector3(0.022, 0.085, 0.062), "canopy_high": Vector3(0.150, 0.290, 0.090)},
+	"PlantLeaves": {"sway": 0.10, "up_light": 0.7, "tint": Vector3(0.42, 0.62, 0.55)},
 	"Flowers": {"sway": 0.10, "up_light": 0.7},
 }
 # Bark, rock and the house: tint and unevenness of their pictures.
 const PAINTED := {
-	"Bark": {"tint": Vector3(0.50, 0.47, 0.50), "saturation": 0.85, "uneven": 0.75, "foot": 0.75, "foot_height": 1.6},
+	"Bark": {"tint": Vector3(0.66, 0.61, 0.62), "saturation": 0.80, "uneven": 0.75, "foot": 0.75, "foot_height": 1.6},
 	"Rocks": {"tint": Vector3(1.0, 0.98, 1.0), "saturation": 0.80, "uneven": 0.55, "foot": 0.75, "foot_height": 0.45, "top_light": 0.45},
 	"Pebbles": {"saturation": 0.75, "uneven": 0.4, "foot": 0.35, "foot_height": 0.1},
 	"WoodTrim": {"tint": Vector3(0.74, 0.66, 0.64), "uneven": 0.55, "foot": 0.7},
@@ -152,7 +152,7 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = HORIZON
 	env.fog_light_energy = 1.0
-	env.fog_density = 0.0042
+	env.fog_density = 0.0030
 	env.fog_sky_affect = 0.0
 	var world_env := WorldEnvironment.new()
 	world_env.name = "DayEnvironment"
@@ -326,6 +326,11 @@ func _build_nature() -> void:
 	var root := Node3D.new()
 	root.name = "Nature"
 	add_child(root)
+	var random := RandomNumberGenerator.new()
+	random.seed = 62
+	for middle in PATH_FLOWERS:
+		for i in 3:
+			_plan.props["Flower_3_Group"].append([middle.x + random.randf_range(-0.7, 0.7), middle.y + random.randf_range(-0.7, 0.7), random.randf() * TAU, random.randf_range(0.34, 0.50)])
 	for model: String in _plan.props:
 		var blocks := {}
 		for prop in _plan.props[model]:
@@ -336,14 +341,6 @@ func _build_nature() -> void:
 			blocks[block].append(Transform3D(Basis(Vector3.UP, prop[2]).scaled(Vector3.ONE * float(prop[3])), Vector3(at.x, ground_at(at) - 0.04, at.y)))
 		for block in blocks:
 			_plant(root, model, blocks[block])
-	var random := RandomNumberGenerator.new()
-	random.seed = 62
-	var clumps: Array[Transform3D] = []
-	for middle in PATH_FLOWERS:
-		for i in 3:
-			var at := middle + Vector2(random.randf_range(-0.7, 0.7), random.randf_range(-0.7, 0.7))
-			clumps.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(0.34, 0.50)), Vector3(at.x, ground_at(at) - 0.04, at.y)))
-	_plant(root, "Flower_3_Group", clumps).name = "PathFlowers"
 	_nature.free()
 	var body := StaticBody3D.new()
 	body.name = "Solids"

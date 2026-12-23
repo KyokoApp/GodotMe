@@ -11,8 +11,8 @@ float noise2(vec2 p) { return textureLod(noise_tex, p / 16.0, 0.0).r; }
 
 // Three greens: cool hollows, plain meadow, sun-dried rises.
 vec3 grass_color(float broad, float medium) {
-	vec3 c = mix(vec3(0.036, 0.120, 0.074), vec3(0.082, 0.190, 0.070), smoothstep(0.22, 0.52, broad));
-	c = mix(c, vec3(0.200, 0.245, 0.078), smoothstep(0.52, 0.84, broad) * 0.8);
+	vec3 c = mix(vec3(0.062, 0.182, 0.096), vec3(0.128, 0.262, 0.085), smoothstep(0.22, 0.52, broad));
+	c = mix(c, vec3(0.262, 0.318, 0.100), smoothstep(0.52, 0.84, broad) * 0.8);
 	return c * mix(0.78, 1.24, medium);
 }
 
@@ -22,5 +22,5 @@ vec3 painted_shade(vec2 p, float baked) {
 	float k = clamp((1.0 - baked) * 1.55, 0.0, 0.90);
 	vec2 q = max(abs(p - house.xy) - house.z, vec2(0.0));
 	k = max(k, 0.82 * exp(-length(q) * 1.15));
-	return mix(vec3(1.0), vec3(0.20, 0.27, 0.44), k);
+	return mix(vec3(1.0), vec3(0.27, 0.36, 0.52), k);
 }

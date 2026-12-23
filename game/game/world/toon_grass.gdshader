@@ -26,11 +26,10 @@ void vertex() {
 	float t = UV.y;
 	vec3 to_eye = CAMERA_POSITION_WORLD - VERTEX;
 	float away = length(to_eye);
-	vec4 zones = textureLod(ground_mask, root / world_size + 0.5, 0.0);
+	vec4 zones = textureLod(ground_mask, root / world_size + 0.5, 1.6);
 	float grow = clamp((reach * (1.0 - pow(COLOR.r, 1.0 / thinning)) - away) * 0.45, 0.0, 1.0);
 	// Shorter and shorter toward the path, a few blades into its edge.
-	float worn = textureLod(ground_mask, root / world_size + 0.5, 2.4).g;
-	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + COLOR.b * 0.34, worn));
+	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + COLOR.b * 0.34, zones.g));
 	grow *= smoothstep(1.7, 2.3, distance(root, home));
 	grow *= smoothstep(0.55, 0.85, zones.a) * smoothstep(0.0, 0.7, distance(root, arena.xy) - arena.z - 0.1);
 	float broad = noise2(root * 0.06);
@@ -63,7 +62,7 @@ void vertex() {
 	vec3 foot = grass_color(broad, medium);
 	vec3 tip = foot * vec3(2.05, 1.85, 1.65) + vec3(0.015, 0.030, 0.010);
 	tip = mix(tip, vec3(0.40, 0.42, 0.17), smoothstep(0.55, 0.88, broad) * 0.40);
-	vec3 c = mix(foot * 0.72, tip, pow(t, 1.3));
+	vec3 c = mix(foot * 0.76, tip, pow(t, 1.3));
 	c *= 0.86 + COLOR.b * 0.28;
 	c = mix(c, gust_color, gust * 0.34 * t);
 	v_color = c * painted_shade(root, zones.b);

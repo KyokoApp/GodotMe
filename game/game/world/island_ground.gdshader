@@ -36,44 +36,50 @@ void fragment() {
 	sand *= 1.0 + 0.055 * ripple * near;
 	color = mix(color, sand, smoothstep(0.30, 0.70, zones.r + tooth * 0.5));
 
-	// Trampled earth of the enemy area, with a few dry cracks.
-	float crack = 1.0 - smoothstep(0.006, 0.030, abs(noise2(p * 0.9 + 7.0) - 0.5));
-	vec3 earth = mix(vec3(0.225, 0.135, 0.092), vec3(0.400, 0.270, 0.180), variation) * mix(0.86, 1.14, grain);
-	earth *= 1.0 - 0.30 * crack * near;
+	// Trampled earth of the enemy area.
+	float patches = smoothstep(0.40, 0.62, medium2 * 0.7 + fine * 0.3);
+	vec3 earth = mix(vec3(0.235, 0.145, 0.098), vec3(0.440, 0.300, 0.200), variation) * mix(0.86, 1.14, grain) * mix(0.84, 1.06, patches);
 	color = mix(color, earth, smoothstep(0.28, 0.72, 1.0 - zones.a + tooth * 0.6));
 
 	// The path: dry grass, then dark loose soil at its sides, pale and trodden in the middle.
-	vec3 soil = mix(vec3(0.170, 0.108, 0.066), vec3(0.420, 0.300, 0.190), smoothstep(0.35, 0.95, worn + (medium - 0.5) * 0.35));
+	vec3 soil = mix(vec3(0.200, 0.130, 0.080), vec3(0.470, 0.345, 0.225), smoothstep(0.35, 0.95, worn + (medium - 0.5) * 0.35));
 	soil *= mix(0.78, 1.20, fine * 0.55 + grain * 0.45);
-	float stone = smoothstep(0.70, 0.78, noise2(p * 3.7 + 31.0)) * near;
-	soil = mix(soil, vec3(0.42, 0.37, 0.31) * mix(0.75, 1.1, grain), stone * 0.55);
+	float pebble = noise2(p * 5.1 + 31.0);
+	float stone = smoothstep(0.735, 0.765, pebble) * near;
+	soil *= 1.0 - 0.35 * smoothstep(0.66, 0.735, pebble) * near;
+	soil = mix(soil, vec3(0.50, 0.44, 0.37) * mix(0.75, 1.1, grain), stone * 0.75);
 	color = mix(color, color * vec3(1.20, 0.92, 0.75), smoothstep(0.04, 0.35, worn) * (1.0 - zones.r));
 	color = mix(color, soil, smoothstep(0.30, 0.66, worn + tooth * 0.75));
 
 	// Arena floor with its markers, painted on and partly worn off.
 	vec2 from_arena = p - arena.xy;
 	float reach = length(from_arena);
-	float floor_ = 1.0 - smoothstep(arena.z - 0.45, arena.z, reach + tooth * 0.6);
-	vec3 clay = mix(vec3(0.310, 0.215, 0.140), vec3(0.500, 0.375, 0.245), variation) * mix(0.88, 1.12, grain);
-	clay *= (1.0 - 0.28 * crack * near) * mix(0.72, 1.0, smoothstep(arena.z, arena.z - 3.0, reach));
-	color = mix(color, clay, floor_);
-	float line = max(0.012 * away * 0.12, 0.015); // Keeps the edges smooth far away.
-	float dash = smoothstep(0.0, 0.02, 0.31 - abs(fract(atan(from_arena.y, from_arena.x) / TAU * 26.0) - 0.5));
-	float mark = dash * (1.0 - smoothstep(0.17, 0.19 + line, abs(reach - arena.z + 0.55)));
-	mark = max(mark, 1.0 - smoothstep(0.035, 0.050 + line, abs(reach - arena.z + 0.98)));
-	vec2 fold = vec2(max(abs(from_arena.x), abs(from_arena.y)), min(abs(from_arena.x), abs(from_arena.y)));
-	float along = fold.x - (arena.z - 2.9);
-	mark = max(mark, (1.0 - smoothstep(0.0, 0.03 + line, fold.y - along * 0.42)) * smoothstep(0.0, 0.03, along) * (1.0 - smoothstep(1.25, 1.28 + line, along)));
-	mark *= mix(0.55, 1.0, smoothstep(0.28, 0.50, fine * 0.6 + medium2 * 0.4));
-	color = mix(color, vec3(0.50, 0.050, 0.052), mark);
+	vec3 light = vec3(0.0);
+	if (reach < arena.z + 1.0) {
+		vec3 clay = mix(vec3(0.360, 0.265, 0.180), vec3(0.570, 0.445, 0.305), variation) * mix(0.88, 1.12, grain) * mix(0.86, 1.05, patches);
+		clay *= mix(0.72, 1.0, smoothstep(arena.z, arena.z - 3.0, reach));
+		color = mix(color, clay, 1.0 - smoothstep(arena.z - 0.45, arena.z, reach + tooth * 0.6));
+		float line = max(0.0015 * away, 0.015); // Keeps the edges smooth far away.
+		float dash = smoothstep(0.0, 0.02, 0.31 - abs(fract(atan(from_arena.y, from_arena.x) / TAU * 26.0) - 0.5));
+		float mark = dash * (1.0 - smoothstep(0.17, 0.19 + line, abs(reach - arena.z + 0.55)));
+		mark = max(mark, 1.0 - smoothstep(0.035, 0.050 + line, abs(reach - arena.z + 0.98)));
+		vec2 fold = vec2(max(abs(from_arena.x), abs(from_arena.y)), min(abs(from_arena.x), abs(from_arena.y)));
+		float along = fold.x - (arena.z - 2.9);
+		mark = max(mark, (1.0 - smoothstep(0.0, 0.03 + line, fold.y - along * 0.42)) * smoothstep(0.0, 0.03, along) * (1.0 - smoothstep(1.25, 1.28 + line, along)));
+		mark *= mix(0.50, 0.95, smoothstep(0.32, 0.55, fine * 0.6 + grain * 0.4));
+		color = mix(color, vec3(0.42, 0.055, 0.050), mark);
+		light = vec3(0.10, 0.008, 0.006) * mark;
+	}
 
 	// Teleport point: a pale stone disc with a lit ring.
 	float r = distance(p, home);
-	float disc = 1.0 - smoothstep(1.62, 1.72, r + (fine - 0.5) * 0.12);
-	color = mix(color, vec3(0.27, 0.30, 0.35) * mix(0.8, 1.15, fine * 0.5 + grain * 0.5), disc);
-	float ring = 1.0 - smoothstep(0.045, 0.085, abs(r - 1.42));
-	ring = max(ring, 0.55 * (1.0 - smoothstep(0.02, 0.05, abs(r - 0.92))));
-	float pulse = 0.88 + 0.12 * sin(TIME * 1.6);
+	if (r < 5.0) {
+		float disc = 1.0 - smoothstep(1.62, 1.72, r + (fine - 0.5) * 0.12);
+		color = mix(color, vec3(0.27, 0.30, 0.35) * mix(0.8, 1.15, fine * 0.5 + grain * 0.5), disc);
+		float ring = 1.0 - smoothstep(0.045, 0.085, abs(r - 1.42));
+		ring = max(ring, 0.55 * (1.0 - smoothstep(0.02, 0.05, abs(r - 0.92))));
+		light = vec3(0.10, 0.62, 1.0) * (ring * 1.5 + 0.30 * exp(-r * r * 0.30)) * (0.88 + 0.12 * sin(TIME * 1.6));
+	}
 
 	// Wet sand near the waterline, darker below it, with a thin sheen of sky.
 	float damp = 1.0 - smoothstep(-0.44 + (medium - 0.5) * 0.10, -0.17, world_pos.y);
@@ -81,6 +87,6 @@ void fragment() {
 	color = mix(color, vec3(0.30, 0.42, 0.50), (1.0 - smoothstep(-0.50, -0.40, world_pos.y)) * 0.22);
 
 	ALBEDO = color * painted_shade(p, baked);
-	EMISSION = vec3(0.10, 0.62, 1.0) * (ring * 1.5 + 0.30 * exp(-r * r * 0.30)) * pulse + vec3(0.30, 0.02, 0.02) * mark * 0.35;
+	EMISSION = light;
 	ROUGHNESS = 1.0;
 }

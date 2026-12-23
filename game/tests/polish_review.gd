@@ -2,7 +2,7 @@ extends SceneTree
 ## Photographs and times fixed views of the island. Runs unchanged on older
 ## versions, so both pictures of a pair come from exactly the same camera.
 const VIEWS := {
-	"1_rumah_ke_jalan": [Vector2(-51.0, 30.0), -0.89],
+	"1_rumah_ke_jalan": [Vector2(-51.9, 30.2), -0.873],
 	"2_hutan_danau": [Vector2(-19.0, -2.0), 0.0],
 	"3_arena_tenggara": [Vector2(43.5, 12.5), -2.36],
 	"4_teleport": [Vector2(-37.5, 18.5), 0.55],
@@ -33,7 +33,7 @@ func _run() -> void:
 		player._visual.rotation.y = VIEWS[label][1] + PI
 		player._update_camera()
 		player._pivot.global_position = player._camera_anchor()
-		for i in 5:
+		for i in 12: # the grass looks for the camera every 0.12 s
 			await RenderingServer.frame_post_draw
 		var camera := root.get_camera_3d()
 		print("CAMERA %s %v %v" % [label, camera.global_position, camera.global_rotation])

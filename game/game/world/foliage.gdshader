@@ -39,7 +39,8 @@ void fragment() {
 	}
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = cut;
-	ALBEDO = mix(leaf.rgb * tint, tone, canopy);
+	// Each leaf cluster is a little uneven too, or a bush turns into a flat blob.
+	ALBEDO = mix(leaf.rgb * tint, tone * mix(0.62, 1.38, noise2(UV * 14.0)), canopy);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
