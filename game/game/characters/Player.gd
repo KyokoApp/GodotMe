@@ -1017,17 +1017,8 @@ func _spawn_spell() -> void:
 	wind.set_script(load("res://game/characters/SpearWind.gd"))
 	orb.add_child(wind)
 	wind.call("configure", _throw_power, orb.get("velocity"))
-	if _shot_skill == 1:
-		var effect := Node3D.new()
-		effect.name = "EffekseerSkill"
-		effect.set_script(load("res://game/characters/EffekseerSkill.gd"))
-		get_parent().add_child(effect)
-		orb.set("fire_impact", false)
-		effect.call("configure", "MagicThunder", orb)
-	else:
-		var fire_effects = load("res://game/characters/FireEffects.gd")
-		if fire_effects != null:
-			fire_effects.add_flames(orb, _shot_direction)
+	# SKILL and ULT are both ice: the same plume in flight, the same frost burst.
+	load("res://game/characters/FireEffects.gd").add_flames(orb, _shot_direction)
 # The visible fireball is the plume attached above; no concentric halo or ring.
 
 func on_fireball_ground_hit(point: Vector3) -> void:

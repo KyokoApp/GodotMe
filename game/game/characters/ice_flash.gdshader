@@ -10,6 +10,10 @@ uniform vec3 cut = vec3(1.0, 0.0, 0.0);
 varying flat vec2 axis;
 
 float hash11(float p) { return fract(sin(p * 91.345 + seed * 7.13) * 47453.5453); }
+float noise1(float p) {
+	float f = fract(p);
+	return mix(hash11(floor(p)), hash11(floor(p) + 1.0), f * f * (3.0 - 2.0 * f));
+}
 
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
@@ -22,11 +26,12 @@ void vertex() {
 float feathers(vec2 q, float r, float slices, float salt, float inner, float outer) {
 	float turn = (atan(q.y, q.x) / TAU + 0.5) * slices;
 	float cell = mod(floor(turn), slices) + salt;
-	float lane = abs(fract(turn) - 0.5 + (hash11(cell + 5.0) - 0.5) * 0.25) * 2.0;
+	// Bend and fray every feather so none of them reads as a petal.
+	float lane = abs(fract(turn) - 0.5 + (hash11(cell + 5.0) - 0.5) * 0.30 + (noise1(cell * 9.0 + r * 16.0) - 0.5) * 0.22) * 2.0;
 	float reach = outer * mix(0.45, 1.0, hash11(cell));
 	float along = clamp((r - inner) / max(reach - inner, 0.02), 0.0, 1.0);
-	float body = smoothstep(1.0 - along, (1.0 - along) * 0.35, lane) * step(0.18, hash11(cell + 21.0));
-	return body * smoothstep(inner - 0.05, inner + 0.06, r) * (1.0 - along * along);
+	float body = smoothstep((1.0 - along) * 0.62, 0.0, lane) * step(0.18, hash11(cell + 21.0));
+	return body * smoothstep(inner - 0.05, inner + 0.06, r) * (1.0 - along) * mix(0.45, 1.25, noise1(cell * 5.0 + r * 34.0));
 }
 
 void fragment() {
@@ -50,11 +55,12 @@ void fragment() {
 		float spread = length(oval);
 		float inner = mix(0.02, 0.36, grow);
 		float outer = mix(0.25, 0.72, grow);
-		frost = max(feathers(oval, spread, 9.0, 0.0, inner, outer), feathers(oval, spread, 15.0, 40.0, inner * 0.7, outer * 0.75) * 0.7);
-		frost *= burst * smoothstep(0.0, 0.10, progress) * (1.0 - smoothstep(0.40, 1.0, progress));
+		frost = max(feathers(oval, spread, 13.0, 0.0, inner, outer), feathers(oval, spread, 29.0, 40.0, inner * 0.6, outer * 0.85) * 0.75);
+		frost *= burst * smoothstep(0.0, 0.10, progress) * (1.0 - smoothstep(0.25, 0.85, progress));
+		frost = min(frost * 1.5, 1.0);
 	}
 	vec3 light = vec3(0.10, 0.60, 1.0) * halo + mix(vec3(0.20, 0.75, 1.0), vec3(1.0), clamp(hot, 0.0, 1.0)) * clamp(hot, 0.0, 1.0);
 	vec3 ice = mix(vec3(0.30, 0.72, 1.0), vec3(0.93, 1.0, 1.0), frost);
 	ALBEDO = light + ice * frost * 0.90;
-	ALPHA = clamp(frost * 0.62 + hot * 0.5, 0.0, 1.0);
+	ALPHA = clamp(frost * 0.50 + hot * 0.5, 0.0, 1.0);
 }

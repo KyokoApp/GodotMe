@@ -298,8 +298,14 @@ func _run() -> void:
 		if flying_spear.find_child("TealJewel", true, false) != null or flying_spear.find_child("CrimsonRibbon", true, false) != null:
 			_fail("Unwanted colored boxes remain on flying spear")
 			return
-		if skill == 1 and root.find_children(player.skill_name(skill) + "Emitter", "EffekseerEmitter3D", true, false).is_empty():
-			_fail("Effekseer visual missing for skill %d" % skill)
+		if shots[0].get_node_or_null("FirePlume") == null or not shots[0].fire_impact:
+			_fail("Flight plume or frost burst missing for skill %d" % skill)
+			return
+		var unheard := 0
+		for sound in player._sounds.TRIM:
+			unheard += 1 if player._sounds._stream(sound) == null else 0
+		if unheard > 0:
+			_fail("%d Zhao sounds are missing from the packs" % unheard)
 			return
 		for shot in shots:
 			shot.queue_free()

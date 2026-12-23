@@ -22,14 +22,23 @@ void vertex() {
 }
 
 void fragment() {
-	float x = UV.x * 2.0 - 1.0;
-	float y = 1.0 - UV.y;
-	vec2 drift = vec2(x * 3.2 - x * progress * 1.6, y * 2.2 - progress * 1.1);
-	float cloud = noise2(drift + 3.0) * 0.62 + noise2(drift * 2.3 + 11.0) * 0.38;
-	// Rounded banks: high in the middle, thin at both ends, soft on the ground.
-	float ceiling = (1.0 - x * x) * mix(0.30, 0.95, cloud);
-	float body = smoothstep(ceiling, ceiling * 0.35, y) * smoothstep(0.0, 0.16, y) * smoothstep(1.0, 0.65, abs(x));
-	float lit = smoothstep(ceiling * 0.35, ceiling, y);
-	ALBEDO = mix(vec3(0.50, 0.80, 1.0), vec3(0.95, 1.0, 1.0), clamp(lit * 0.7 + cloud * 0.4, 0.0, 1.0));
-	ALPHA = clamp(body * mix(0.35, 0.95, cloud), 0.0, 1.0) * 0.72 * smoothstep(0.0, 0.06, progress) * (1.0 - smoothstep(0.35, 1.0, progress));
+	// Metres on the card, before its scale.
+	vec2 at = vec2((UV.x * 2.0 - 1.0) * 2.2, (1.0 - UV.y) * 1.5);
+	float torn = noise2(at * 3.1 + vec2(0.0, -progress * 2.0)) * 0.6 + noise2(at * 7.3 + 9.0) * 0.4;
+	float body = 0.0;
+	float lit = 0.0;
+	// Seven round puffs side by side, each a little higher or wider.
+	for (int i = 0; i < 7; i++) {
+		float n = float(i);
+		float dice = hash21(vec2(n, 4.0));
+		vec2 centre = vec2((n - 3.0) * 0.52, 0.16 + dice * 0.16 + progress * 0.14);
+		float radius = mix(0.34, 0.56, hash21(vec2(n, 9.0))) * (1.0 - abs(n - 3.0) * 0.07);
+		vec2 d = (at - centre) / vec2(radius * 1.15, radius * 0.85);
+		float puff = smoothstep(1.0, 0.25, length(d) + (torn - 0.5) * 0.7);
+		lit = mix(lit, clamp(0.5 + d.y * 0.55, 0.0, 1.0), puff);
+		body = max(body, puff);
+	}
+	body *= smoothstep(0.0, 0.14, at.y);
+	ALBEDO = mix(vec3(0.42, 0.76, 1.0), vec3(0.93, 1.0, 1.0), clamp(lit * 0.8 + torn * 0.25, 0.0, 1.0));
+	ALPHA = body * 0.58 * smoothstep(0.0, 0.06, progress) * (1.0 - smoothstep(0.30, 0.95, progress));
 }

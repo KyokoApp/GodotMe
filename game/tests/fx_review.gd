@@ -181,7 +181,7 @@ func _run() -> void:
 			await _step()
 			calls_most = maxf(calls_most, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			most = maxi(most, _sounds.active_players())
-			if i % 4 == 0:
+			if i % 4 == 0 and (skill[0] == "ult" or i < 45):
 				await _shot("%d_%s_f%03d" % [3 if skill[0] == "skill" else 4, skill[0], i])
 		_check(is_equal_approx(hp - _enemy.hp, 10.0), "%s still deals 10 once (%.1f)" % [skill[0], hp - _enemy.hp])
 		_check(_player._skill_beat == _player.SKILL_BEATS[skill[2]].size(), "%s shows all its slashes" % skill[0])

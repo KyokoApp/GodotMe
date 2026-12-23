@@ -114,7 +114,7 @@ func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y:
 	if finisher:
 		_spike_age = 0.0
 		_spike_time = GRAND_TIME if grand else SPIKE_TIME
-		var size := 1.45 if grand else 1.0
+		var size := 1.25 if grand else 1.0
 		_spikes.scale = Vector3.ONE * size
 		_param(_spikes, "progress", 0.0)
 		_mist.global_position = _spikes_at(point, ground_y)
@@ -296,16 +296,16 @@ func _spike_mesh() -> Mesh:
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 505
-	for n in 17:
+	for n in 21:
 		var inner := n < 6
-		var angle := TAU * n / 6.0 if inner else TAU * (n - 6) / 11.0
+		var angle := TAU * n / 6.0 if inner else TAU * (n - 6) / 15.0
 		angle += rng.randf_range(-0.22, 0.22)
 		var outward := Vector3(cos(angle), 0.0, sin(angle))
-		var distance := rng.randf_range(0.22, 0.45) if inner else rng.randf_range(0.65, 1.10)
-		var tall := rng.randf_range(0.75, 1.15) if inner else rng.randf_range(0.40, 0.85)
-		var radius := tall * rng.randf_range(0.10, 0.15)
+		var distance := rng.randf_range(0.15, 0.42) if inner else rng.randf_range(0.52, 1.05)
+		var tall := rng.randf_range(0.50, 1.10) if inner else rng.randf_range(0.18, 0.68)
+		var radius := tall * rng.randf_range(0.075, 0.125)
 		var base := outward * distance
-		var top := base + outward * tall * (0.35 if inner else 0.70) + Vector3.UP * tall
+		var top := base + outward * tall * (rng.randf_range(0.15, 0.50) if inner else rng.randf_range(0.45, 1.0)) + Vector3.UP * tall
 		var waist := base.lerp(top, rng.randf_range(0.42, 0.60))
 		var turn := rng.randf() * TAU
 		var chance := rng.randf()
