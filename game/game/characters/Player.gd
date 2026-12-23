@@ -99,6 +99,7 @@ const ASSIST_RANGE := 6.0 # Attacks turn to an enemy in front, up to this far aw
 const ASSIST_TURN := 9.0 # Radians per second while following it during a swing.
 const ASSIST_GAP := 0.75 # Lunges stop this far from its body.
 const ASSIST_DRIFT := 0.25 # Sidesteps between two strikes stay this close to that.
+const ASSIST_SIDE := 0.3 # Part of a sidestep kept near an enemy, or she would circle behind it.
 const ASSIST_LUNGE := 1.6 # Stretches the authored step towards an enemy out of reach.
 const EVADE_DURATION := 0.32
 # Seconds inside each authored clip, measured from the blade tip's speed
@@ -470,6 +471,8 @@ func _follow_target(root_delta: Vector3, delta: float) -> Vector3:
 	var stop := _girth(_sword_target) + ASSIST_GAP
 	var striking: bool = _sword_strikes < ATTACK_TIMING[_sword_clip].strikes.size()
 	var closing := root_delta.dot(ahead)
+	if distance < stop + 1.5:
+		root_delta = ahead * closing + (root_delta - ahead * closing) * ASSIST_SIDE
 	if closing > 0.0:
 		var step := minf(closing * (ASSIST_LUNGE if striking else 1.0), maxf(0.0, distance - stop))
 		root_delta += ahead * (step - closing)

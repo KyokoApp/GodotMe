@@ -6,7 +6,7 @@ var _player
 var _enemy
 var _view: Vector2
 var _failed := false
-var _hp := 0.0
+var _drawn := DisplayServer.get_name() != "headless" # Slow: only what gets pictures.
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -62,6 +62,10 @@ func _gap() -> float:
 	var offset: Vector3 = _enemy.global_position - _player.global_position
 	return Vector2(offset.x, offset.z).length()
 
+func _bearing() -> float:
+	var offset: Vector3 = _player.global_position - _enemy.global_position
+	return atan2(offset.x, offset.z)
+
 func _facing() -> float:
 	var offset: Vector3 = _enemy.global_position - _player.global_position
 	offset.y = 0.0
@@ -83,7 +87,7 @@ func _mash(ticks: int, every: int, label: String, shots := false) -> Array:
 		if now != clip:
 			clip = now
 			if not now.is_empty():
-				swings.append({"clip": now, "played": 0.0, "length": _player._sword_duration, "hits": 0, "from": _gap(), "gap": 0.0, "facing": 1.0})
+				swings.append({"clip": now, "played": 0.0, "length": _player._sword_duration, "hits": 0, "from": _gap(), "gap": 0.0, "facing": 1.0, "bearing": _bearing(), "swerve": 0.0})
 				last_strikes = 0
 		if now.is_empty():
 			if i > ticks and _player._combo_queue.is_empty() and _player._sword_time <= 0.0:
@@ -92,6 +96,7 @@ func _mash(ticks: int, every: int, label: String, shots := false) -> Array:
 		var swing: Dictionary = swings[-1]
 		swing.played = _player._zhao.action_position()
 		swing.gap = _gap()
+		swing.swerve = maxf(swing.swerve, absf(angle_difference(swing.bearing, _bearing())))
 		if _player._sword_strikes != last_strikes:
 			last_strikes = _player._sword_strikes
 			swing.facing = minf(swing.facing, _facing())
@@ -102,7 +107,7 @@ func _mash(ticks: int, every: int, label: String, shots := false) -> Array:
 				await _step(3)
 				await _shot("%s_%d" % [label, swings.size()])
 	for swing in swings:
-		print("  SWING %s %s played %.2f of %.2f, hits %d, gap %.2f -> %.2f, facing %.2f" % [label, swing.clip, swing.played, swing.length, swing.hits, swing.from, swing.gap, swing.facing])
+		print("  SWING %s %s played %.2f of %.2f, hits %d, gap %.2f -> %.2f, facing %.2f, swerve %.0f" % [label, swing.clip, swing.played, swing.length, swing.hits, swing.from, swing.gap, swing.facing, rad_to_deg(swing.swerve)])
 	_check(queue <= 2, "%s: at most two presses wait (%d)" % [label, queue])
 	_check(swings.all(func(s): return s.played >= s.length - 0.06), "%s: every swing plays to its end" % label)
 	return swings
@@ -123,32 +128,21 @@ func _run() -> void:
 	_enemy.max_hp = 5000.0
 	_enemy.set_physics_process(false)
 
-	# Ten taps inside the first swing: that swing and two more, then she stops.
-	await _calm()
-	_stand(2.5)
-	var swings: Array = await _mash(40, 4, "1_burst")
-	_check(_names(swings) == "01,02,03", "ten quick taps give three swings (%s)" % _names(swings))
-	_check(_gap() < 2.8, "and leave her at the enemy (%.2f m)" % _gap())
-
+	var swings: Array = []
+	if not _drawn:
+		await _burst()
 	# Never letting go of the button: the chain in order, always at the enemy.
 	await _calm()
 	_stand(2.5)
-	swings = await _mash(420, 5, "2_mash", true)
-	_check(_names(swings).begins_with("01,02,03,04,05,01"), "mashing plays the chain in order (%s)" % _names(swings))
+	swings = await _mash(420 if not _drawn else 200, 5, "2_mash", true)
+	_check(_names(swings).begins_with("01,02,03,04,05,01" if not _drawn else "01,02,03,04,05"), "mashing plays the chain in order (%s)" % _names(swings))
 	for swing in swings:
-		_check(swing.hits > 0 and swing.gap < 2.8, "mashed %s hits %d times and ends %.2f m away" % [swing.clip, swing.hits, swing.gap])
+		_check(swing.hits == mini(4, _player.ATTACK_TIMING[swing.clip].strikes.size()) and swing.gap < 2.8 and swing.swerve < 0.8, "mashed %s hits %d times and ends %.2f m away" % [swing.clip, swing.hits, swing.gap])
 
-	# The enemy moves by itself.
-	await _calm()
-	_enemy.set_physics_process(true)
-	_stand(3.0, 0.8)
-	swings = await _mash(300, 5, "3_moving")
-	_check(swings.all(func(s): return s.hits > 0), "every swing hits an enemy that walks")
-	_enemy.set_physics_process(false)
-	_enemy._enter("idle")
-
+	if not _drawn:
+		await _moving()
 	# One tap while looking elsewhere.
-	for try in [[2.5, 0.0], [2.5, 0.8], [2.5, -0.8], [2.5, 1.4], [2.5, -1.4], [3.2, 0.8]]:
+	for try in [[2.5, 1.4]] if _drawn else [[2.5, 0.0], [2.5, 0.8], [2.5, -0.8], [2.5, 1.4], [2.5, -1.4], [3.2, 0.8]]:
 		await _calm()
 		_stand(try[0], try[1])
 		await _step(3)
@@ -167,11 +161,64 @@ func _run() -> void:
 			await _shot("4_turned_after")
 		_check(facing > 0.95 and _enemy.hp < hp, "%.1f m away and turned %.0f degrees: faces it (%.2f) and hits" % [try[0], rad_to_deg(try[1]), facing])
 
+	if not _drawn:
+		await _others()
+	# Of two enemies in front she takes the nearer one.
+	await _calm()
+	_enemy.global_position += Vector3(0, 0, -30)
+	var pair: Array = []
+	_player.global_position = Vector3(4.0, 0.05, 8.0)
+	_player._visual.rotation.y = PI
+	_player._yaw = 0.0
+	_player._update_camera()
+	for at in [Vector3(-2.6, 0, -2.6), Vector3(1.3, 0, -1.6)]:
+		var small := CharacterBody3D.new()
+		small.set_script(load("res://game/enemies/SkeletonEnemy.gd"))
+		_player.get_parent().add_child(small)
+		small.global_position = _player.global_position + at
+		small.configure(_player)
+		small.set_physics_process(false)
+		small.hp = 500.0
+		pair.append(small)
+	_enemy = pair[1]
+	await _step(20)
+	await _shot("5_pair_before")
+	_tap()
+	for i in 60:
+		await _step()
+		if _player._sword_strikes > 0:
+			break
+	await _step(3)
+	await _shot("5_pair_after")
+	_check(pair[1].hp < 500.0 and _facing() > 0.95 and pair[0].hp == 500.0, "she picks the nearer of two")
+	print("ATTACK_REVIEW_FAILED" if _failed else "ATTACK_REVIEW_OK")
+	quit(1 if _failed else 0)
+
+func _burst() -> void:
+	# Ten taps inside the first swing: that swing and two more, then she stops.
+	await _calm()
+	_stand(2.5)
+	var swings: Array = await _mash(40, 4, "1_burst")
+	_check(_names(swings) == "01,02,03", "ten quick taps give three swings (%s)" % _names(swings))
+	_check(_gap() < 2.8, "and leave her at the enemy (%.2f m)" % _gap())
+
+func _moving() -> void:
+	# The enemy moves by itself.
+	await _calm()
+	_enemy.set_physics_process(true)
+	_stand(3.0, 0.8)
+	var swings: Array = await _mash(300, 5, "3_moving")
+	_check(swings.all(func(s): return s.hits > 0), "every swing hits an enemy that walks")
+	_enemy.set_physics_process(false)
+	_enemy._enter("idle")
+
+func _others() -> void:
+	var before := 0.0
 	# Out of a dash.
 	await _calm()
 	_stand(4.0, 0.7)
 	await _step(3)
-	var before: float = _enemy.hp
+	before = _enemy.hp
 	_player.request_evade()
 	await _step(4)
 	_tap()
@@ -211,34 +258,3 @@ func _run() -> void:
 		_touch(button[1], false)
 		await _step(150)
 		_check(is_equal_approx(before - _enemy.hp, 10.0), "%s from 4 m, turned 57 degrees, hits once (%.1f)" % [button[0], before - _enemy.hp])
-
-	# Of two enemies in front she takes the nearer one.
-	await _calm()
-	_enemy.global_position += Vector3(0, 0, -30)
-	var pair: Array = []
-	_player.global_position = Vector3(4.0, 0.05, 8.0)
-	_player._visual.rotation.y = PI
-	_player._yaw = 0.0
-	_player._update_camera()
-	for at in [Vector3(-2.6, 0, -2.6), Vector3(1.3, 0, -1.6)]:
-		var small := CharacterBody3D.new()
-		small.set_script(load("res://game/enemies/SkeletonEnemy.gd"))
-		_player.get_parent().add_child(small)
-		small.global_position = _player.global_position + at
-		small.configure(_player)
-		small.set_physics_process(false)
-		small.hp = 500.0
-		pair.append(small)
-	_enemy = pair[1]
-	await _step(20)
-	await _shot("5_pair_before")
-	_tap()
-	for i in 60:
-		await _step()
-		if _player._sword_strikes > 0:
-			break
-	await _step(3)
-	await _shot("5_pair_after")
-	_check(pair[1].hp < 500.0 and _facing() > 0.95 and pair[0].hp == 500.0, "she picks the nearer of two")
-	print("ATTACK_REVIEW_FAILED" if _failed else "ATTACK_REVIEW_OK")
-	quit(1 if _failed else 0)
