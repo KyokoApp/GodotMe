@@ -12,7 +12,7 @@ name="Web"
 platform="Web"
 runnable=true
 export_filter="all_resources"
-include_filter="*.gd,*.tscn,*.tres,*.res,*.gdshader,*.gdshaderinc,*.glb,*.fbx,*.png,*.wav,*.ogg,*.woff2,*.ttf,*.txt"
+include_filter="*.gd,*.tscn,*.tres,*.res,*.gdshader,*.gdshaderinc,*.glb,*.fbx,*.png,*.wav,*.ogg,*.woff2,*.ttf,*.txt,*.json"
 exclude_filter=""
 export_path=""
 

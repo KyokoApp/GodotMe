@@ -30,7 +30,7 @@ func _reset(pitch: float, facing: float) -> void:
 	_player._zhao.release_action()
 	_player.set_move_input(Vector2.ZERO)
 	_player.velocity = Vector3.ZERO
-	_player.position = Vector3(4.0, 0.05, 8.0)
+	_player.position = Vector3(4.0, 0.05, 12.0) # Flat for 20 m north and south.
 	_player._pitch = pitch
 	_player._yaw = 0.0
 	_player._update_camera()

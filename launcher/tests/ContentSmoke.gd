@@ -670,25 +670,17 @@ func _run() -> void:
 func _combat_checks(player) -> String:
 	var animator: AnimationPlayer = player._zhao.native_animator
 	await _settle(player)
-	# Mashing: the first press swings, two more wait, all others are dropped.
-	for i in 8:
-		if player.request_sword_attack() != (i < 3):
-			return "Press %d of a mashed attack was handled wrongly" % (i + 1)
+	# Five fast presses are five steps, in order.
+	for i in 5:
+		if not player.request_sword_attack():
+			return "Press %d of a fast combo was dropped" % (i + 1)
 		await physics_frame
 		await physics_frame
-	# Two more presses later on complete the chain; no clip is ever cut short.
 	var seen: Array[String] = []
-	var elapsed := 0.0
-	for i in 540:
+	for i in 420:
 		var clip: String = player._zhao.action_clip()
 		if not clip.is_empty() and (seen.is_empty() or seen[-1] != clip):
-			if not seen.is_empty() and elapsed < animator.get_animation(seen[-1]).length - 0.05:
-				return "%s was cut at %.2f s by the next press" % [seen[-1], elapsed]
 			seen.append(clip)
-			if seen.size() in [2, 3]:
-				player.request_sword_attack()
-		if not clip.is_empty():
-			elapsed = player._zhao.action_position()
 		await physics_frame
 	if seen != (["Attack_Normal_01", "Attack_Normal_02", "Attack_Normal_03", "Attack_Normal_04", "Attack_Normal_05"] as Array[String]):
 		return "Fast combo played the wrong clips: " + str(seen)
