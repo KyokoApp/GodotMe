@@ -255,7 +255,7 @@ func _process(_delta: float) -> void:
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
 	if is_instance_valid(_zhao):
 		# Zhao carries her sword even outside the attack animation.
-		_zhao.set_sword_visible(true)
+		_zhao.set_sword_visible(not _zhao.playing_clip().begins_with(_zhao.CITY))
 	_update_held_spear()
 
 func _update_held_spear() -> void:
