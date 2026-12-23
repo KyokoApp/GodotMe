@@ -134,8 +134,12 @@ func _run() -> void:
 	var shot := false
 	hp = _enemy.hp
 	seen = hp
+	var combo_step := 1
 	for i in 700:
 		await _step()
+		if _player._combo_index != combo_step and _player._sword_time > 0.0:
+			combo_step = _player._combo_index
+			_stand(1.75) # Her lunges travel; a player steers back with the stick.
 		if _enemy.hp < seen:
 			seen = _enemy.hp
 			hits += 1
