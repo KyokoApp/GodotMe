@@ -54,33 +54,33 @@ jobs:
           cp game/game/characters/ZhaoVisual.gd /tmp/webgame/game/characters/ZhaoVisual.gd
           mkdir -p /tmp/web-output
           godot --headless --path /tmp/webgame --export-release Web /tmp/web-output/index.html
-          cd /tmp/web-output && zip -q -r /tmp/zhao-web-v0.5.51.zip .
+          cd /tmp/web-output && zip -q -r /tmp/zhao-web-v0.5.52.zip .
       - name: Hand verified ZIP over for Drive transfer
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # Loose blobs keep the large ZIP out of the branch history.
-          split -b 25M -d /tmp/zhao-web-v0.5.51.zip /tmp/webpart.
+          split -b 25M -d /tmp/zhao-web-v0.5.52.zip /tmp/webpart.
           for part in /tmp/webpart.*; do
             { printf '{"encoding":"base64","content":"'; base64 -w0 "$part"; printf '"}'; } > /tmp/blob.json
             echo "::notice::WEB_PART ${part##*.} $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)"
           done
-          echo "::notice::WEB_SHA256 $(sha256sum /tmp/zhao-web-v0.5.51.zip | cut -d' ' -f1)"
+          echo "::notice::WEB_SHA256 $(sha256sum /tmp/zhao-web-v0.5.52.zip | cut -d' ' -f1)"
       - name: Publish standalone downloadable build, without changing latest Android release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view web-v0.5.51 >/dev/null 2>&1; then
+          if gh release view web-v0.5.52 >/dev/null 2>&1; then
             echo 'Web release already exists; leaving it unchanged'
           else
-            gh release create web-v0.5.51 /tmp/zhao-web-v0.5.51.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.51" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android content is published separately as demo-v0.5.51." --prerelease --latest=false
+            gh release create web-v0.5.52 /tmp/zhao-web-v0.5.52.zip --target "$GITHUB_SHA" --title "Zhao web 0.5.52" --notes "Standalone browser build; unzip and serve using python3 -m http.server. Web MagicThunder uses Godot particles instead of native Effekseer. Android content is published separately as demo-v0.5.52." --prerelease --latest=false
           fi
       - uses: actions/upload-artifact@v4
         with:
           name: zhao-web-release-zip
-          path: /tmp/zhao-web-v0.5.51.zip
+          path: /tmp/zhao-web-v0.5.52.zip
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
