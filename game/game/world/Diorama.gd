@@ -331,7 +331,7 @@ func _build_nature() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 62
 	for middle in PATH_FLOWERS:
-		for i in 3:
+		for i in 2:
 			_plan.props["Flower_3_Group"].append([middle.x + random.randf_range(-0.7, 0.7), middle.y + random.randf_range(-0.7, 0.7), random.randf() * TAU, random.randf_range(0.34, 0.50)])
 	for model: String in _plan.props:
 		var blocks := {}

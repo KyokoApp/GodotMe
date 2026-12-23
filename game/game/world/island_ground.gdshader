@@ -16,18 +16,18 @@ void fragment() {
 	float medium = noise2(p * 0.35);
 	float medium2 = noise2(p * 0.35 + 19.0);
 	float fine = noise2(p * 2.6);
-	float grain = mix(0.5, noise2(p * 8.3 + 3.0), near);
+	float grain = near > 0.0 ? mix(0.5, noise2(p * 8.3 + 3.0), near) : 0.5;
 	// A little wobble keeps the painted borders from looking ruled.
 	vec2 wobble = (vec2(medium, medium2) - 0.5) * 0.9 + (fine - 0.5) * 0.25;
 	vec2 uv = (p + wobble) / world_size + 0.5;
-	vec4 zones = textureLod(ground_mask, uv, 0.0);
-	float worn = textureLod(ground_mask, uv, 2.0).g; // 0 off the path, 1 along its middle.
+	vec4 zones = textureLod(ground_mask, uv, 2.0);
+	float worn = zones.g; // 0 off the path, 1 along its middle.
 	float baked = textureLod(ground_mask, p / world_size + 0.5, 0.0).b;
 	float variation = broad * 0.4 + medium * 0.35 + fine * 0.25;
 	float tooth = (fine - 0.5) * 0.55 + (grain - 0.5) * 0.40; // Ragged blending of the borders.
 
 	// Meadow. Far off, where no blade stands, it takes the colour of their tips.
-	vec3 color = grass_color(broad, medium) * mix(0.80, 1.18, fine * 0.6 + grain * 0.4);
+	vec3 color = grass_color(broad, medium) * mix(0.92, 1.32, fine * 0.6 + grain * 0.4);
 	color *= mix(1.0, 1.45, smoothstep(8.0, 30.0, away));
 
 	// Sand: pale and dry above, darker and firm toward the water.
