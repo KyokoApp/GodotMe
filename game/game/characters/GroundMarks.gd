@@ -23,6 +23,7 @@ class Mark:
 	var life := 1.0
 	var a := 0.0
 	var b := 0.0
+	var c := 0.0
 	var born := 0
 
 var impacts_made := 0
@@ -170,6 +171,7 @@ func _drag_to(point: Vector3, body: Vector3, normal: Vector3) -> void:
 		var off := middle - (a + b) * 0.5
 		sagitta = clampf(Vector3(off.x, 0.0, off.y).dot(basis.z), -length * 0.45, length * 0.45)
 	mark.a = sagitta / SCRATCH_WIDTH
+	mark.c = _travelled
 	basis = Basis(basis.x * length, basis.y, basis.z * SCRATCH_WIDTH)
 	_scratch_mesh.multimesh.set_instance_transform(_segment, Transform3D(basis, _anchor + normal * (0.018 + 0.001 * (_segment % 5))))
 	_show_scratch(_segment)
@@ -222,13 +224,8 @@ func _show_impact(i: int) -> void:
 
 func _show_scratch(i: int) -> void:
 	var mark := _scratches[i]
-	_scratch_mesh.multimesh.set_instance_custom_data(i, Color(mark.age / mark.life, mark.a, _travel_of(i), mark.b))
+	_scratch_mesh.multimesh.set_instance_custom_data(i, Color(mark.age / mark.life, mark.a, mark.c, mark.b))
 	_scratch_mesh.visible = true
-
-func _travel_of(i: int) -> float:
-	if i == _segment:
-		_scratch_mesh.set_meta(str(i), _travelled)
-	return _scratch_mesh.get_meta(str(i), 0.0)
 
 func _process(delta: float) -> void:
 	if _warm_frames > 0:
