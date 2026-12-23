@@ -57,18 +57,13 @@ func _physics_process(delta: float) -> void:
 		global_position = result.position - tip_offset if spear_mode else result.position
 		var collider: Object = result.collider
 		hit.emit(collider, result.position, result.normal)
-		if result.normal.y > 0.55:
-			if fire_impact:
-				var effects = load("res://game/characters/FireEffects.gd")
-				if effects != null:
-					effects.spawn_ground_impact(get_parent(), result.position, result.normal)
-			if is_instance_valid(source) and source.has_method("on_fireball_ground_hit"):
-				source.call("on_fireball_ground_hit", result.position)
-		# Fire presets get a brief, non-ring contact flash on non-ground hits too.
-		if result.normal.y <= 0.55 and fire_impact:
-			var effects = load("res://game/characters/FireEffects.gd")
-			if effects != null:
-				effects.spawn_contact_impact(get_parent(), result.position, result.normal)
+		var on_ground: bool = result.normal.y > 0.55
+		if fire_impact:
+			load("res://game/characters/FireEffects.gd").play_impact_sound(get_parent(), result.position, on_ground)
+			if is_instance_valid(source) and source.has_method("on_skill_impact"):
+				source.call("on_skill_impact", result.position, result.normal)
+		if on_ground and is_instance_valid(source) and source.has_method("on_fireball_ground_hit"):
+			source.call("on_fireball_ground_hit", result.position)
 		if is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
 			collider.call("receive_fireball_hit", DAMAGE, source, result.position, velocity.normalized())
 		if spear_mode:

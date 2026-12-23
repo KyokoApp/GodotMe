@@ -3,7 +3,8 @@ extends CharacterBody3D
 signal defeated(enemy: Node3D)
 const MODEL := "res://game/enemies/SkeletonZombie.glb"
 var player: CharacterBody3D
-var hp := 20.0
+var max_hp := 20.0
+var hp := max_hp
 var dead := false
 var cooldown := 0.0
 var attack_time := 0.0
@@ -61,7 +62,7 @@ func _physics_process(delta: float) -> void:
 		if not attack_done and attack_time < 0.5:
 			attack_done = true
 			if distance < 1.7 and player.has_method("receive_enemy_damage"):
-				player.call("receive_enemy_damage", 10.0)
+				player.call("receive_enemy_damage", 125.0)
 		velocity = Vector3.ZERO
 	elif distance < 1.45 and cooldown <= 0.0:
 		attack_time = 1.0
@@ -80,6 +81,7 @@ func receive_fireball_hit(amount: float, _source: Object, _point: Vector3, _dire
 	if dead:
 		return
 	hp -= amount
+	get_tree().call_group("combat_hud", "show_damage", self, amount)
 	if hp <= 0:
 		dead = true
 		remove_from_group("targetable_enemies")

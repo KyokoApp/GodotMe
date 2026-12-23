@@ -1,17 +1,36 @@
 extends Control
-## Gameplay HUD inspired by the mobile gameplay references documented in
-## docs/REFERENSI_UI.md. Icons are Lucide, not artwork from either game.
+## Gameplay HUD drawn from the owner's mockup (mockup-ui.png, 1920x1080).
+## Every number below is a pixel position measured in that picture; `_u` scales
+## it to the current screen. Left parts stick to the left edge, buttons to the right.
 var player
 var _icons := {}
 var _fight: Button
 var _auto: Button
+var _bold: Font
+var _regular: Font
+var _u := 1.0 / 1.5
+var _shown_health := -1.0
+var _damage: Array[Dictionary] = []
 const ICON_DIR := "res://game/characters/ui/"
-const INK := Color(0.94, 0.97, 0.98, 0.96)
+const PLATE := Color(0.071, 0.078, 0.098, 0.84)
+const GREEN := Color(0.549, 0.863, 0.157)
+const YELLOW := Color(1.0, 0.824, 0.157)
+const RED := Color(0.902, 0.235, 0.235)
+const WHITE := Color.WHITE
+const SEGMENTS := 10
+const DAMAGE_LIFE := 0.85
+# Hits show large anime-style numbers. One full 8-point sword hit reads 4310.
+const DAMAGE_DISPLAY := 538.75
+const BAR_RANGE := 30.0
 
 func _ready() -> void:
 	name = "TouchOverlay"
+	add_to_group("combat_hud")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bold = _font("hud_bold.ttf")
+	_regular = _font("hud_regular.ttf")
 	_fight = Button.new()
 	_fight.name = "FightButton"
 	_fight.text = "FIGHT"
@@ -24,87 +43,180 @@ func _ready() -> void:
 	_auto.custom_minimum_size = Vector2(160, 42)
 	_auto.pressed.connect(_toggle_aim)
 	add_child(_auto)
-	for icon in ["swords", "arrow-up", "sparkles", "flame", "zhao_portrait"]:
-		var image := Image.new()
-		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(ICON_DIR + icon + ".png")) == OK:
-			_icons[icon] = ImageTexture.create_from_image(image)
+	var image := Image.new()
+	if image.load_png_from_buffer(FileAccess.get_file_as_bytes(ICON_DIR + "zhao_portrait.png")) == OK:
+		image.generate_mipmaps()
+		_icons["portrait"] = ImageTexture.create_from_image(image)
 
-func _process(_delta: float) -> void:
+func _font(file: String) -> Font:
+	var font := FontFile.new()
+	font.data = FileAccess.get_file_as_bytes(ICON_DIR + file)
+	if font.data.is_empty():
+		return ThemeDB.fallback_font
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	return font
+
+func _process(delta: float) -> void:
 	if is_instance_valid(player):
-		var artifact: Node = player.get_parent().get_node_or_null("HologramArtifact")
+		var artifact := _artifact()
 		_fight.visible = artifact != null and bool(artifact.call("can_start")) and not player.get("wardrobe_open")
 		_fight.position = Vector2(size.x * 0.5 - 75, size.y * 0.67)
 		_auto.position = Vector2(size.x * 0.5 - 80, 18)
 		_auto.text = "AUTO AIM: ON" if player.get("auto_aim_enabled") else "AUTO AIM: OFF"
 		_auto.visible = not player.get("wardrobe_open")
+		_shown_health = player.health if _shown_health < 0.0 else move_toward(_shown_health, player.health, player.max_health * delta * 1.6)
+	for number in _damage:
+		number.age += delta
+	while not _damage.is_empty() and _damage[0].age >= DAMAGE_LIFE:
+		_damage.pop_front()
 	queue_redraw()
 
+func _artifact() -> Node:
+	return player.get_parent().get_node_or_null("HologramArtifact")
+
 func _start_fight() -> void:
-	if is_instance_valid(player):
-		var artifact: Node = player.get_parent().get_node_or_null("HologramArtifact")
-		if artifact != null:
-			artifact.call("start_fight")
+	if is_instance_valid(player) and _artifact() != null:
+		_artifact().call("start_fight")
 
 func _toggle_aim() -> void:
 	if is_instance_valid(player):
 		player.call("toggle_auto_aim")
 
-func _action(center: Vector2, radius: float, icon: String, icon_size: float) -> void:
-	# Transparent charcoal disc, soft inner outline, and white icon hierarchy.
-	draw_circle(center + Vector2(0, 2), radius + 1, Color(0.0, 0.0, 0.0, 0.20), true, -1.0, true)
-	draw_circle(center, radius, Color(0.035, 0.045, 0.025, 0.84), true, -1.0, true)
-	draw_arc(center, radius - 1.0, 0, TAU, 64, Color(0.78, 0.92, 0.14, 0.90), 1.5, true)
-	draw_arc(center, radius - 5.0, 0.22 * PI, 0.78 * PI, 20, Color(0.9, 0.95, 1.0, 0.22), 1.0, true)
-	if _icons.has(icon):
-		draw_texture_rect(_icons[icon], Rect2(center - Vector2.ONE * icon_size * 0.5, Vector2.ONE * icon_size), false, INK)
+## Called on the "combat_hud" group by anything that really lost health.
+func show_damage(enemy: Node3D, amount: float) -> void:
+	if _damage.size() >= 12:
+		_damage.pop_front()
+	_damage.append({"place": _bar_anchor(enemy), "text": str(roundi(amount * DAMAGE_DISPLAY)), "age": 0.0, "lane": _damage.size() % 3})
+
+func _bar_anchor(enemy: Node3D) -> Vector3:
+	return enemy.global_position + Vector3.UP * 2.05
+
+# ---------------------------------------------------------------- drawing ----
+func _left(x: float, y: float) -> Vector2:
+	return Vector2(x, y) * _u
+
+func _text(font: Font, center: Vector2, text: String, pixels: float, color: Color, outline := 0.0) -> void:
+	var font_size := maxi(8, roundi(pixels * _u))
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	# Capital height of this typeface is 0.729 em.
+	var at := center + Vector2(-width * 0.5, font_size * 0.3645)
+	if outline > 0.0:
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(1, roundi(outline * _u)), Color(0.02, 0.03, 0.06, color.a * 0.75))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+func _button(center: Vector2, radius: float, label: String, ring: Color, pressed_at: int) -> void:
+	var heat := clampf(1.0 - float(Time.get_ticks_msec() - pressed_at) / 160.0, 0.0, 1.0) if pressed_at > 0 else 0.0
+	draw_circle(center, (radius - 2.0) * _u, PLATE.lerp(Color(0.36, 0.55, 0.62, 0.9), heat), true, -1.0, true)
+	draw_arc(center, (radius - 2.5) * _u, 0.0, TAU, 96, ring, 5.0 * _u, true)
+	_text(_bold, center, label, 30.0, WHITE)
+
+func _slanted(x: float, width: float, top: float, bottom: float, slant: float) -> PackedVector2Array:
+	return PackedVector2Array([_left(x + slant, top), _left(x + slant + width, top), _left(x + width, bottom), _left(x, bottom)])
+
+func _outline(points: PackedVector2Array, color: Color, width: float) -> void:
+	var closed := points.duplicate()
+	closed.append(points[0])
+	draw_polyline(closed, color, width, true)
+
+func _draw_status() -> void:
+	var center := _left(69.0, 70.5)
+	draw_circle(center, 43.5 * _u, Color(0.04, 0.05, 0.03, 0.95), true, -1.0, true)
+	if _icons.has("portrait"):
+		draw_texture_rect(_icons["portrait"], Rect2(center - Vector2.ONE * 42.0 * _u, Vector2.ONE * 84.0 * _u), false)
+	draw_arc(center, 43.5 * _u, 0.0, TAU, 72, Color(0.85, 0.97, 0.16), 4.5 * _u, true)
+	var plate := _slanted(10.0, 90.0, 36.0, 100.0, 20.0)
+	draw_colored_polygon(plate, Color(PLATE, 0.50))
+	_outline(plate, WHITE, 1.5 * _u)
+	_text(_bold, _left(71.5, 70.0), "01", 34.0, WHITE, 8.0)
+	var share: float = clampf(_shown_health / player.max_health, 0.0, 1.0) * SEGMENTS
+	for i in SEGMENTS:
+		var x := 126.0 + 62.0 * i
+		draw_colored_polygon(_slanted(x, 54.0, 43.0, 70.5, 9.0), Color(0.235, 0.235, 0.235))
+		var fill := clampf(share - i, 0.0, 1.0)
+		if fill > 0.02:
+			draw_colored_polygon(_slanted(x, 54.0 * fill, 43.0, 70.5, 9.0), GREEN)
+		_outline(_slanted(x, 54.0, 43.0, 70.5, 9.0), Color(0.08, 0.09, 0.08), 1.2 * _u)
+	var font_size := roundi(26.0 * _u)
+	draw_string(_bold, _left(136.0, 103.0), "%d / %d" % [ceili(player.health), roundi(player.max_health)], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, WHITE)
+
+func _draw_objectives() -> void:
+	var artifact := _artifact()
+	if artifact == null:
+		return
+	var row := 0
+	for goal in artifact.call("objectives"):
+		var y := 164.0 + 44.0 * row
+		var failed: bool = goal.state == "failed"
+		var color := Color(1, 1, 1, 0.45) if failed else WHITE
+		if goal.state == "done":
+			color = Color(0.80, 0.98, 0.55)
+			draw_polyline(PackedVector2Array([_left(34, 164.0 + 44.0 * row), _left(40, y + 7), _left(51, y - 8)]), GREEN, 4.0 * _u, true)
+		else:
+			draw_circle(_left(41.5, y), 7.8 * _u, Color(0.5, 0.5, 0.5, 0.7) if failed else GREEN, true, -1.0, true)
+		draw_string(_regular, _left(60.0, y + 12.0), goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(28.0 * _u), color)
+		row += 1
+
+func _draw_joystick() -> void:
+	# Rests at the mockup position; a touch moves it under the thumb.
+	var center: Vector2 = player.stick_rest(size)
+	var knob := center
+	if player.stick_touch != -1:
+		center = player.stick_center
+		knob = player.stick_knob
+	draw_circle(center, 149.0 * _u, Color(0.114, 0.110, 0.125, 0.55), true, -1.0, true)
+	draw_arc(center, 149.0 * _u, 0.0, TAU, 96, Color(0.863, 0.863, 0.863, 0.72), 3.0 * _u, true)
+	for side in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_circle(center + side * 122.0 * _u, 9.7 * _u, Color(0.863, 0.871, 0.871, 0.79), true, -1.0, true)
+	draw_circle(knob, 54.5 * _u, Color(0.235, 0.235, 0.275, 0.80), true, -1.0, true)
+	draw_arc(knob, 54.5 * _u, 0.0, TAU, 72, Color(0.90, 0.90, 0.91, 0.86), 3.0 * _u, true)
+
+func _draw_enemies() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+		if not is_instance_valid(enemy) or enemy.get("max_hp") == null:
+			continue
+		var place := _bar_anchor(enemy)
+		if camera.is_position_behind(place) or camera.global_position.distance_to(place) > BAR_RANGE:
+			continue
+		var center := camera.unproject_position(place)
+		_pill(center, Vector2(221.0, 21.5), WHITE)
+		_pill(center, Vector2(216.5, 17.0), Color(0.169, 0.200, 0.184))
+		var share := clampf(float(enemy.hp) / float(enemy.max_hp), 0.0, 1.0)
+		var full := 216.5
+		var width := maxf(full * share, 17.0)
+		_pill(center + Vector2((width - full) * 0.5 * _u, 0.0), Vector2(width, 17.0), RED)
+	for number in _damage:
+		if camera.is_position_behind(number.place):
+			continue
+		var t: float = number.age / DAMAGE_LIFE
+		var shift := Vector2(21.0 + [0.0, 74.0, -78.0][number.lane], 57.0 - 46.0 * (1.0 - pow(1.0 - t, 2.0)))
+		var pop := 1.0 + 0.55 * pow(1.0 - minf(t / 0.16, 1.0), 2.0)
+		var color := Color(YELLOW, 1.0 - smoothstep(0.65, 1.0, t))
+		_text(_bold, camera.unproject_position(number.place) + shift * _u, number.text, 45.0 * pop, color, 5.0)
+
+func _pill(center: Vector2, extent: Vector2, color: Color) -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(roundi(extent.y * 0.5 * _u))
+	box.anti_aliasing = true
+	draw_style_box(box, Rect2(center - extent * 0.5 * _u, extent * _u))
 
 func _draw() -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	var scale: float = player.hud_scale(size)
-	var hp_width := 190.0 * scale
-	var hp_pos := Vector2(85, 34) * scale
-	draw_circle(Vector2(46, 47) * scale, 31 * scale, Color(0.04, 0.05, 0.03, 0.95), true, -1.0, true)
-	if _icons.has("zhao_portrait"):
-		draw_texture_rect(_icons["zhao_portrait"], Rect2(Vector2(20, 21) * scale, Vector2(52, 52) * scale), false)
-	draw_arc(Vector2(46, 47) * scale, 29 * scale, 0, TAU, 48, Color(0.85, 0.97, 0.16), 3 * scale, true)
-	draw_rect(Rect2(hp_pos, Vector2(hp_width, 16 * scale)), Color(0.03, 0.04, 0.02, 0.9))
-	draw_rect(Rect2(hp_pos + Vector2.ONE * 2 * scale, Vector2((hp_width - 4 * scale) * clampf(float(player.health) / float(player.max_health), 0.0, 1.0), 12 * scale)), Color(0.65, 0.86, 0.12))
-	# Floating left joystick, matching the input's movable touch origin.
-	var center := Vector2(110, size.y - 105)
-	if player.stick_touch != -1:
-		center = player.stick_center
-	draw_circle(center, 58 * scale, Color(0.035, 0.05, 0.07, 0.22), true, -1.0, true)
-	draw_arc(center, 58 * scale, 0, TAU, 64, Color(0.9, 0.95, 0.98, 0.30), 1.5, true)
-	var knob: Vector2 = player.stick_knob if player.stick_touch != -1 else center
-	draw_circle(knob, 22 * scale, Color(0.9, 0.96, 1.0, 0.34), true, -1.0, true)
-	draw_arc(knob, 22 * scale, 0, TAU, 48, Color(0.96, 0.98, 1.0, 0.52), 1.0, true)
-
-	var attack: Vector2 = player.attack_button_center(size)
-	_action(attack, 36 * scale, "flame", 32 * scale)
+	_u = player.hud_scale(size) / 1.5
+	_draw_enemies()
+	_draw_status()
+	_draw_objectives()
+	_draw_joystick()
+	_button(player.ult_button_center(size), 72.0, "ULT", YELLOW, player.hud_pressed.get("ult", 0))
+	_button(player.evade_button_center(size), 78.0, "EVADE", WHITE, player.hud_pressed.get("evade", 0))
+	_button(player.skill_button_center(size), 78.0, "SKILL", WHITE, player.hud_pressed.get("skill", 0))
+	_button(player.sword_button_center(size), 105.0, "ATK", WHITE, player.hud_pressed.get("atk", 0))
 	if player.get("_charging"):
 		var power := clampf(float(player.get("_charge_time")) / player.CHARGE_MAX_TIME, 0.0, 1.0)
-		draw_arc(attack, 60 * scale, -PI * 0.5, -PI * 0.5 + TAU * power, 48, Color(1.0, 0.78, 0.3, 0.95), 5 * scale, true)
-	_action(player.sword_button_center(size), 54 * scale, "swords", 50 * scale)
-	_action(player.evade_button_center(size), 38 * scale, "arrow-up", 33 * scale)
-	var slot: Rect2 = player.skill_button_rect(size)
-	var skill_pos := slot.get_center()
-	_action(skill_pos, 36 * scale, "sparkles", 32 * scale)
-	var skill_label: String = player.skill_name(player.selected_skill)
-	var label_font := ThemeDB.fallback_font
-	var label_size := maxi(10, int(13 * scale))
-	var label_width := label_font.get_string_size(skill_label, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
-	draw_string(label_font, skill_pos + Vector2(-label_width * 0.5, 53 * scale), skill_label, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, INK)
-
-	if player.skill_menu_open:
-		var panel: Rect2 = player.skill_menu_rect(size)
-		draw_rect(panel, Color(0.045, 0.065, 0.09, 0.95))
-		draw_rect(panel, Color(0.83, 0.9, 0.93, 0.60), false, 1.0)
-		draw_string(label_font, panel.position + Vector2(14, 29) * scale, "PILIH SKILL", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(12, int(17 * scale)), INK)
-		var colors := [Color(1.0, 0.44, 0.08), Color(0.98, 0.87, 0.30)]
-		for i in range(player.skill_count()):
-			var row: Rect2 = player.skill_option_rect(size, i)
-			var active: bool = player.selected_skill == i
-			draw_rect(row, Color(0.30, 0.39, 0.43, 0.85) if active else Color(0.13, 0.17, 0.21, 0.88))
-			draw_circle(row.position + Vector2(23 * scale, row.size.y * 0.5), 9 * scale, colors[i], true, -1.0, true)
-			draw_string(label_font, row.position + Vector2(43 * scale, row.size.y * 0.5 + 6 * scale), player.skill_name(i), HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 50 * scale, maxi(11, int(17 * scale)), Color.WHITE)
+		var ult: bool = player.get("_shot_skill") == 1
+		var held: Vector2 = player.ult_button_center(size) if ult else player.skill_button_center(size)
+		draw_arc(held, (82.0 if ult else 88.0) * _u, -PI * 0.5, -PI * 0.5 + TAU * power, 64, Color(0.45, 0.92, 1.0), 7.0 * _u, true)

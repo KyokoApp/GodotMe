@@ -45,10 +45,6 @@ func _ready() -> void:
 	_maybe_capture_or_quit()
 
 
-func _process(_delta: float) -> void:
-	if _hint != null and _diorama != null and is_instance_valid(_diorama.get("player")):
-		_hint.visible = not bool(_diorama.get("player").get("skill_menu_open"))
-
 # ------------------------------------------------------------------ world ----
 func _build_world() -> void:
 	if ResourceLoader.exists(DIORAMA):
@@ -126,7 +122,7 @@ func _build_hud() -> void:
 
 	# --- one-time control hint near the bottom centre
 	_hint = Label.new()
-	_hint.text = "Gerak: hadapkan karakter · tahan serang · lepas untuk lempar"
+	_hint.text = "Geser kiri: gerak · tahan SKILL atau ULT · lepas untuk lempar"
 	_hint.add_theme_font_override("font", _font_body)
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", CREAM)
@@ -281,11 +277,6 @@ func _maybe_capture_or_quit() -> void:
 					await get_tree().create_timer(3.6).timeout
 				else:
 					await get_tree().create_timer(0.4).timeout
-			elif "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
-				await get_tree().create_timer(1.4).timeout
-				_diorama.get("player").set("skill_menu_open", true)
-				_hint.visible = false
-				await get_tree().process_frame
 			elif "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").request_shot()

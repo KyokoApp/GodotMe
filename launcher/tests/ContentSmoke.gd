@@ -110,17 +110,17 @@ func _run() -> void:
 		_fail("Removed appearance unexpectedly loaded")
 		return
 	var sword_mesh := player._zhao.weapon as MeshInstance3D
-	var sword_material := sword_mesh.get_surface_override_material(0) as BaseMaterial3D
-	if sword_material == null or sword_material.emission_enabled or sword_material.vertex_color_use_as_albedo or sword_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-		_fail("Zhao sword material is incorrectly emissive or transparent")
+	var sword_material := sword_mesh.get_surface_override_material(0) as ShaderMaterial
+	if sword_material == null or sword_material.shader != player._zhao.TOON or sword_material.get_shader_parameter("albedo_tex") == null or sword_material.next_pass == null:
+		_fail("Zhao sword is missing its texture, toon shading or outline")
 		return
 	for part in player._zhao.find_children("*", "MeshInstance3D", true, false):
 		if part.name == "XiaoZhao_HairShadow":
 			continue
 		for surface in part.mesh.get_surface_count():
-			var visual_material := part.get_surface_override_material(surface) as BaseMaterial3D
-			if visual_material == null or visual_material.vertex_color_use_as_albedo:
-				_fail("Zhao shader masks must not tint the diffuse textures")
+			var visual_material := part.get_surface_override_material(surface) as ShaderMaterial
+			if visual_material == null or visual_material.shader != player._zhao.TOON or visual_material.get_shader_parameter("albedo_tex") == null:
+				_fail("Zhao surface is missing its texture or toon shading: " + part.name)
 				return
 	var zrig: Skeleton3D = player._zhao.skeleton
 	var right_hand := zrig.find_bone("Bip001 R Hand")
@@ -322,7 +322,7 @@ func _run() -> void:
 	var viewport_size := root.get_visible_rect().size
 	var touch := InputEventScreenTouch.new()
 	touch.index = 31
-	touch.position = player.attack_button_center(viewport_size)
+	touch.position = player.skill_button_center(viewport_size)
 	touch.pressed = true
 	root.push_input(touch, true)
 	for i in range(6):
@@ -370,7 +370,7 @@ func _run() -> void:
 	# Long charge freezes in the wind-up, then travels substantially farther.
 	player._visual.rotation.y = PI
 	touch.pressed = true
-	touch.position = player.attack_button_center(viewport_size)
+	touch.position = player.skill_button_center(viewport_size)
 	root.push_input(touch, true)
 	for i in range(110):
 		await physics_frame
@@ -506,7 +506,7 @@ func _run() -> void:
 		return
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = player.attack_button_center(viewport_size)
+	click.position = player.skill_button_center(viewport_size)
 	click.pressed = true
 	root.push_input(click, true)
 	for i in range(8):
@@ -634,7 +634,7 @@ func _run() -> void:
 		_fail("Hit animation did not start")
 		return
 	player._damage_invulnerability = 0.0
-	player.receive_enemy_damage(1000.0)
+	player.receive_enemy_damage(player.max_health * 2.0)
 	if player._zhao.native_animator.current_animation != "Death" or player.health > 0.0:
 		_fail("Death animation did not start")
 		return

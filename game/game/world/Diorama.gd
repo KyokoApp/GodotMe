@@ -88,7 +88,7 @@ func _build_environment() -> void:
 	moon.directional_shadow_max_distance = 70.0
 	moon.shadow_bias = 0.04
 	moon.shadow_normal_bias = 1.2
-	moon.shadow_blur = 1.4
+	moon.shadow_blur = 0.5 # Firm shadow edge under the characters.
 	add_child(moon)
 
 # Single shared outline for geometry, movement boundary and minimap.

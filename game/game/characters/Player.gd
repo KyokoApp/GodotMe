@@ -53,7 +53,8 @@ var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
 const SKILL_NAMES := ["Api Klasik", "MagicThunder"]
 var selected_skill := 0
-var skill_menu_open := false
+# HUD button name -> time of the last press, for its short press flash.
+var hud_pressed := {}
 var _shot_skill := 0
 var _shot_direction := Vector3.FORWARD
 var wardrobe_open := false
@@ -69,8 +70,8 @@ var _charge_time := 0.0
 var _throw_power := 0.0
 var auto_aim_enabled := false
 var _aim_target: Node3D
-var max_health := 100.0
-var health := 100.0
+var max_health := 1248.0
+var health := 1248.0
 var _damage_invulnerability := 0.0
 var _attack_touch := -1
 var _mouse_charging := false
@@ -78,6 +79,7 @@ var _held_spear: Node3D
 const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
+const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
 var _zhao: Node3D
 var _sword_time := 0.0
 var _sword_duration := 0.0
@@ -85,6 +87,7 @@ var _sword_strikes := 0
 const SWORD_WINDUP := 0.25
 const SWORD_FALL := 0.16
 const SWORD_HITSTOP := 0.05 # Only when an enemy is actually struck.
+const FINISHER_HITSTOP := 0.08
 const SWORD_RECOVERY := 0.35
 const SWORD_DAMAGE := 8.0
 const COMBO_STEPS := 5
@@ -115,6 +118,7 @@ var _evade_cooldown := 0.0
 var _combo_queue: Array[Vector3] = []
 var _sword_clip := ""
 var _sword_trail: MeshInstance3D
+var _sword_vfx: Node3D
 var _skill_impact_done := false
 
 func _ready() -> void:
@@ -190,6 +194,8 @@ func _ready() -> void:
 	_release_audio = _make_sfx("MagicReleaseAudio", "res://game/audio/sfx/magic_release.wav", -5.0)
 	_whoosh_audio = _make_sfx("SpearWhooshAudio", "res://game/audio/sfx/spear_whoosh.wav", -14.0)
 	process_priority = 100
+	_sword_vfx = SWORD_VFX.new()
+	get_parent().add_child.call_deferred(_sword_vfx)
 # Old appearance saves are intentionally ignored: the mannequin is now the
 # only character. Other save data remains untouched.
 
@@ -253,7 +259,6 @@ func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStream
 
 func set_wardrobe_open(value: bool) -> void:
 	wardrobe_open = value
-	skill_menu_open = false
 	stick_touch = -1
 	look_touch = -1
 	_mouse_looking = false
@@ -292,7 +297,7 @@ func _stick_direction() -> Vector3:
 	return (Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)).normalized()
 
 func request_evade() -> void:
-	if wardrobe_open or skill_menu_open or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
+	if wardrobe_open or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
 		return
 	var stick := _stick_direction()
 	var moving := stick != Vector3.ZERO
@@ -320,7 +325,7 @@ func request_shot() -> void:
 		release_spear_charge()
 
 func begin_spear_charge() -> bool:
-	if wardrobe_open or skill_menu_open or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action) or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
+	if wardrobe_open or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action) or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return false
 	# The visual body's +Z is its actual forward, regardless of camera yaw.
 	var facing := _visual.global_basis.z
@@ -362,7 +367,7 @@ func begin_spear_charge() -> bool:
 # Every press is one combo step: it starts at once when the current swing is
 # past its chain point, otherwise it waits in the queue with its own direction.
 func request_sword_attack() -> bool:
-	if wardrobe_open or skill_menu_open or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
+	if wardrobe_open or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
 		return false
 	var direction := _stick_direction()
 	if _sword_time > 0.0:
@@ -445,57 +450,44 @@ func _update_sword_trail(delta: float) -> void:
 		_sword_trail = SWORD_TRAIL.new()
 		_sword_trail.name = "SwordIceTrail"
 		get_parent().add_child(_sword_trail)
-	_sword_trail.sample(_zhao.sword_tip_position(), _zhao.sword_grip_position(), global_position, _zhao.action_clip().begins_with("Attack_"), delta)
+	if _sword_hitstop > 0.0:
+		return # The arc hangs in the air with the frozen blade.
+	var tip: Vector3 = _zhao.sword_tip_position()
+	var grip: Vector3 = _zhao.sword_grip_position()
+	_sword_trail.power = _swing_power()
+	_sword_trail.sample(tip, grip, global_position, _zhao.action_clip().begins_with("Attack_"), delta)
+	if _sword_vfx != null:
+		_sword_vfx.follow_blade(tip, grip, _sword_trail.swing_velocity, _sword_trail.strength)
 
-# A few slim ice slivers that fly off the contact point and shrink away.
-func _spawn_ice_sparks(point: Vector3, heavy: bool = false) -> void:
-	var effect := CPUParticles3D.new()
-	effect.name = "SwordIceSparks"
-	# Stay silent until positioned, or the burst appears at the world origin.
-	effect.emitting = false
-	effect.one_shot = true
-	effect.explosiveness = 1.0
-	effect.amount = 16 if heavy else 9
-	effect.lifetime = 0.34 if heavy else 0.26
-	effect.local_coords = false
-	effect.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	effect.direction = (_visual.global_basis.z + Vector3.UP * 1.2).normalized()
-	effect.spread = 60.0
-	effect.initial_velocity_min = 1.4
-	effect.initial_velocity_max = 4.2 if heavy else 3.2
-	effect.gravity = Vector3(0.0, -7.0, 0.0)
-	effect.particle_flag_align_y = true
-	effect.scale_amount_min = 0.5
-	effect.scale_amount_max = 1.0
-	var shrink := Curve.new()
-	shrink.add_point(Vector2(0.0, 1.0))
-	shrink.add_point(Vector2(1.0, 0.0))
-	effect.scale_amount_curve = shrink
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(0.72, 0.94, 1.0)
-	var sliver := BoxMesh.new()
-	sliver.size = Vector3(0.010, 0.085, 0.010)
-	sliver.material = material
-	effect.mesh = sliver
-	get_parent().add_child(effect)
-	effect.global_position = Vector3(point.x, maxf(point.y, global_position.y + 0.04), point.z)
-	effect.emitting = true
-	get_tree().create_timer(effect.lifetime + 0.2).timeout.connect(effect.queue_free)
+# 0 for the first combo step up to 1 for the finisher; skills hit at full power.
+func _swing_power() -> float:
+	if _sword_time <= 0.0:
+		return 1.0 if _shot_timer > 0.0 else 0.0
+	return 0.35 if _sword_clip == "Attack_Rush" else float(_combo_index - 1) / float(COMBO_STEPS - 1)
+
+func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool) -> void:
+	if _sword_vfx != null:
+		var cut: Vector3 = _sword_trail.swing_velocity if _sword_trail != null else _visual.global_basis.z
+		_sword_vfx.impact(point, cut, power, contact, global_position.y, finisher)
 
 func _strike() -> void:
 	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
 	_sword_strikes += 1
 	var finisher := _combo_index == COMBO_STEPS and _sword_strikes == strikes.size()
 	var contacts := _sword_hit(SWORD_DAMAGE / strikes.size())
+	var power := _swing_power()
 	if contacts.is_empty():
-		_spawn_ice_sparks(_zhao.sword_tip_position(), finisher)
-	for point in contacts:
-		_spawn_ice_sparks(point, finisher)
-	if not contacts.is_empty():
-		_sword_hitstop = SWORD_HITSTOP
+		_sword_impact(_zhao.sword_tip_position(), power, false, finisher)
+	else:
+		# One burst per swing, on the nearest enemy: a crowd must not stack layers.
+		var nearest := contacts[0]
+		for point in contacts:
+			if point.distance_squared_to(global_position) < nearest.distance_squared_to(global_position):
+				nearest = point
+		_sword_impact(nearest, power, true, finisher)
+		_sword_hitstop = FINISHER_HITSTOP if finisher else SWORD_HITSTOP
 	if finisher or not contacts.is_empty():
-		on_fireball_ground_hit(global_position)
+		shake_camera(0.085 if finisher else lerpf(0.035, 0.055, power))
 
 func release_spear_charge() -> void:
 	if not _charging:
@@ -508,6 +500,8 @@ func release_spear_charge() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(_sword_trail):
 		_sword_trail.queue_free()
+	if is_instance_valid(_sword_vfx):
+		_sword_vfx.queue_free()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _charging:
@@ -528,7 +522,7 @@ func receive_enemy_damage(amount: float) -> void:
 	health = maxf(0.0, health - maxf(amount, 0.0))
 	_damage_invulnerability = 0.8
 	if health > 0.0:
-		on_fireball_ground_hit(global_position)
+		shake_camera(0.045)
 		# Flinch only while standing. Cutting a swing, dash or run with this pose
 		# broke the combo and let the body slide without walking.
 		if is_instance_valid(_zhao) and _sword_time <= 0.0 and _shot_timer <= 0.0 and _evade_timer <= 0.0 and _stick_direction() == Vector3.ZERO:
@@ -557,58 +551,57 @@ func skill_name(index: int) -> String:
 func select_skill(index: int) -> void:
 	if index >= 0 and index < SKILL_NAMES.size():
 		selected_skill = index
-		skill_menu_open = false
 
-# Positions follow the mobile action cluster shown in the WuWa and Genshin
-# gameplay references. These shared helpers keep artwork and touch targets aligned.
+# Centres and radii come from the owner's 1920x1080 mockup, so /1.5 in the
+# 1280x720 base. Artwork and touch targets share these helpers.
 func hud_scale(viewport_size: Vector2) -> float:
 	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
 
-func attack_button_center(viewport_size: Vector2) -> Vector2:
-	var scale := hud_scale(viewport_size)
-	return viewport_size - Vector2(215.0, 145.0) * scale
+func _from_corner(viewport_size: Vector2, mockup: Vector2) -> Vector2:
+	return viewport_size - (Vector2(1920.0, 1080.0) - mockup) / 1.5 * hud_scale(viewport_size)
 
 func sword_button_center(viewport_size: Vector2) -> Vector2:
-	return viewport_size - Vector2(105.0, 135.0) * hud_scale(viewport_size)
+	return _from_corner(viewport_size, Vector2(1710.5, 870.5))
+
+func skill_button_center(viewport_size: Vector2) -> Vector2:
+	return _from_corner(viewport_size, Vector2(1490.5, 890.5))
 
 func evade_button_center(viewport_size: Vector2) -> Vector2:
-	return viewport_size - Vector2(205.0, 260.0) * hud_scale(viewport_size)
+	return _from_corner(viewport_size, Vector2(1670.5, 630.5))
 
-func skill_button_rect(viewport_size: Vector2) -> Rect2:
-	var scale := hud_scale(viewport_size)
-	var center := viewport_size - Vector2(330.0, 190.0) * scale
-	return Rect2(center - Vector2.ONE * 38.0 * scale, Vector2.ONE * 76.0 * scale)
+func ult_button_center(viewport_size: Vector2) -> Vector2:
+	return _from_corner(viewport_size, Vector2(1450.5, 680.5))
 
-func skill_menu_rect(viewport_size: Vector2) -> Rect2:
-	var scale := hud_scale(viewport_size)
-	var width := minf(320.0 * scale, viewport_size.x - 24.0)
-	var height := 44.0 * scale + SKILL_NAMES.size() * skill_row_height(viewport_size) + 10.0 * scale
-	var anchor := skill_button_rect(viewport_size)
-	var left := clampf(anchor.get_center().x - width * 0.5, 12.0, viewport_size.x - width - 12.0)
-	return Rect2(Vector2(left, maxf(12.0, anchor.position.y - 12.0 * scale - height)), Vector2(width, height))
+func stick_rest(viewport_size: Vector2) -> Vector2:
+	var scale := hud_scale(viewport_size) / 1.5
+	return Vector2(230.5 * scale, viewport_size.y - (1080.0 - 850.5) * scale)
 
-func skill_row_height(viewport_size: Vector2) -> float:
-	return 54.0 * hud_scale(viewport_size)
+# Name of the action button under a finger, or "".
+func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:
+	var scale := hud_scale(viewport_size) / 1.5
+	if point.distance_to(sword_button_center(viewport_size)) <= 109.0 * scale:
+		return "atk"
+	if point.distance_to(skill_button_center(viewport_size)) <= 84.0 * scale:
+		return "skill"
+	if point.distance_to(evade_button_center(viewport_size)) <= 84.0 * scale:
+		return "evade"
+	if point.distance_to(ult_button_center(viewport_size)) <= 80.0 * scale:
+		return "ult"
+	return ""
 
-func skill_option_rect(viewport_size: Vector2, index: int) -> Rect2:
-	var panel := skill_menu_rect(viewport_size)
-	var scale := hud_scale(viewport_size)
-	var row_height := skill_row_height(viewport_size)
-	return Rect2(panel.position + Vector2(10, 44) * scale + Vector2(0, index * row_height), Vector2(panel.size.x - 20 * scale, row_height - 4 * scale))
-
-func _handle_skill_pointer(point: Vector2, viewport_size: Vector2) -> bool:
-	if skill_button_rect(viewport_size).has_point(point):
-		skill_menu_open = not skill_menu_open
-		return true
-	if skill_menu_open:
-		for i in range(SKILL_NAMES.size()):
-			if skill_option_rect(viewport_size, i).has_point(point):
-				select_skill(i)
-				return true
-		# Tap outside closes the picker without firing or moving the camera.
-		if not skill_menu_rect(viewport_size).has_point(point):
-			skill_menu_open = false
-		return true
+# Returns true while the press holds a skill that must be released later.
+func _press_hud_button(button: String) -> bool:
+	hud_pressed[button] = Time.get_ticks_msec()
+	match button:
+		"atk":
+			request_sword_attack()
+		"evade":
+			request_evade()
+		"skill", "ult":
+			if _charging:
+				return false
+			select_skill(0 if button == "skill" else 1)
+			return begin_spear_charge()
 	return false
 
 func _physics_process(delta: float) -> void:
@@ -648,8 +641,8 @@ func _physics_process(delta: float) -> void:
 		playing_attack = clip.begins_with("Attack_")
 		if clip == "Attack_ExSpecial_01" and not _skill_impact_done and _zhao.action_position() >= 1.66:
 			_skill_impact_done = true
-			_spawn_ice_sparks(_zhao.sword_tip_position(), true)
-			on_fireball_ground_hit(global_position)
+			_sword_impact(_zhao.sword_tip_position(), 1.0, true, true)
+			shake_camera(0.085)
 		if requested_input.length() > 0.1:
 			if clip == "Hit_Shake":
 				_zhao.release_action()
@@ -796,23 +789,16 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			if _handle_skill_pointer(touch.position, viewport_size):
+			var pressed := hud_button_at(touch.position, viewport_size)
+			if not pressed.is_empty():
+				if _press_hud_button(pressed):
+					_attack_touch = touch.index
 				get_viewport().set_input_as_handled()
 				return
 			if touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:
 				stick_touch = touch.index
 				stick_center = touch.position
 				stick_knob = touch.position
-			elif touch.position.distance_to(attack_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
-				if _attack_touch == -1 and begin_spear_charge():
-					_attack_touch = touch.index
-				get_viewport().set_input_as_handled()
-			elif touch.position.distance_to(sword_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
-				request_sword_attack()
-				get_viewport().set_input_as_handled()
-			elif touch.position.distance_to(evade_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
-				request_evade()
-				get_viewport().set_input_as_handled()
 			elif touch.position.x >= viewport_size.x * 0.46 and touch.position.y > 85 and look_touch == -1:
 				look_touch = touch.index
 		else:
@@ -864,23 +850,13 @@ func _input(event: InputEvent) -> void:
 				release_spear_charge()
 				get_viewport().set_input_as_handled()
 				return
-			if button.pressed and _handle_skill_pointer(button.position, viewport_size):
+			var pressed := hud_button_at(button.position, viewport_size) if button.pressed else ""
+			if not pressed.is_empty():
 				_mouse_looking = false
+				_mouse_charging = _press_hud_button(pressed)
 				get_viewport().set_input_as_handled()
 				return
-			if button.pressed and button.position.distance_to(attack_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
-				_mouse_charging = begin_spear_charge()
-				get_viewport().set_input_as_handled()
-				return
-			if button.pressed and button.position.distance_to(sword_button_center(viewport_size)) <= 60.0 * hud_scale(viewport_size):
-				request_sword_attack()
-				get_viewport().set_input_as_handled()
-				return
-			if button.pressed and button.position.distance_to(evade_button_center(viewport_size)) <= 43.0 * hud_scale(viewport_size):
-				request_evade()
-				get_viewport().set_input_as_handled()
-				return
-			_mouse_looking = button.pressed and not skill_menu_open and button.position.x > viewport_size.x * 0.46
+			_mouse_looking = button.pressed and button.position.x > viewport_size.x * 0.46
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
@@ -942,9 +918,20 @@ func _spawn_spell() -> void:
 			fire_effects.add_flames(orb, _shot_direction)
 # The visible fireball is the plume attached above; no concentric halo or ring.
 
-# A short, restrained camera impulse only at a nearby actual ground hit.
 func on_fireball_ground_hit(point: Vector3) -> void:
-	if wardrobe_open or global_position.distance_to(point) > 15.0 or _pivot == null:
+	if global_position.distance_to(point) <= 15.0:
+		shake_camera(0.045)
+
+## Ice burst where a thrown skill lands; the projectile reports the real contact.
+func on_skill_impact(point: Vector3, normal: Vector3) -> void:
+	if _sword_vfx != null:
+		var ground := point.y if normal.y > 0.55 else global_position.y
+		_sword_vfx.impact(point, _shot_direction, 0.8, true, ground, normal.y > 0.55)
+
+# A short, decaying lens shift. It never touches the rig, so the fight distance
+# and the smooth follow stay exactly as they are.
+func shake_camera(strength: float) -> void:
+	if wardrobe_open or _pivot == null:
 		return
 	var camera := _pivot.get_node_or_null("SpringArm/Camera3D") as Camera3D
 	if camera == null:
@@ -954,9 +941,14 @@ func on_fireball_ground_hit(point: Vector3) -> void:
 	camera.h_offset = 0.0
 	camera.v_offset = 0.0
 	_impact_shake = create_tween()
-	_impact_shake.tween_property(camera, "v_offset", 0.045, 0.025)
-	_impact_shake.tween_property(camera, "v_offset", -0.025, 0.045)
-	_impact_shake.tween_property(camera, "v_offset", 0.0, 0.07)
+	var last := Vector2.ZERO
+	for kick in [Vector2(0.6, 1.0), Vector2(-0.8, -0.6), Vector2(0.5, 0.35), Vector2(-0.2, -0.15), Vector2.ZERO]:
+		_impact_shake.tween_method(_shift_lens.bind(camera), last, kick * strength, 0.032)
+		last = kick * strength
+
+func _shift_lens(shift: Vector2, camera: Camera3D) -> void:
+	camera.h_offset = shift.x
+	camera.v_offset = shift.y
 
 func _fireball_hand_position() -> Vector3:
 	if is_instance_valid(_zhao):
@@ -978,10 +970,9 @@ func _spawn_release_sparks(origin: Vector3) -> void:
 	burst.global_position = origin
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(1.0, 0.66, 0.20)
-	var spark_mesh := SphereMesh.new()
-	spark_mesh.radius = 0.012
-	spark_mesh.height = 0.024
+	material.albedo_color = Color(0.62, 0.95, 1.0)
+	var spark_mesh := BoxMesh.new()
+	spark_mesh.size = Vector3(0.010, 0.060, 0.010)
 	var right := _shot_direction.cross(Vector3.UP).normalized()
 	for i in range(6):
 		var spark := MeshInstance3D.new()

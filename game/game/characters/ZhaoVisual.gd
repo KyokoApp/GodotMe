@@ -7,6 +7,8 @@ const TEXTURES := "res://game/characters/zhao/Textures/"
 const TARGET_MAP := preload("res://game/characters/ZhaoBoneMap.gd")
 const SOURCE_MAP := preload("res://game/characters/BowBoneMap.gd")
 const DIFFUSE := ["XiaoZhao_Body_Map1_D.png", "XiaoZhao_Body_Map2_D.png", "XiaoZhao_Face_D.png", "XiaoZhao_Weapon_D.png", "XiaoZhao_WeaponFX_A.png"]
+const TOON := preload("res://game/characters/zhao_toon.gdshader")
+const OUTLINE := preload("res://game/characters/zhao_outline.gdshader")
 const SECONDARY := ["Ctr_B_HairA_01", "Ctr_B_HairB_01", "Ctr_F_Skirt_01", "Ctr_B_Skirt_02"]
 var skeleton: Skeleton3D
 var weapon: Node3D
@@ -69,6 +71,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 			# small on-screen character, before any mobile texture overhead.
 			if image.get_width() > 1024 or image.get_height() > 1024:
 				image.resize(1024, 1024, Image.INTERPOLATE_LANCZOS)
+			image.generate_mipmaps()
 		else:
 			image = Image.create(1, 1, false, Image.FORMAT_RGBA8)
 			image.fill(Color.WHITE)
@@ -94,27 +97,18 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	skeleton = rigs[0] as Skeleton3D
 	weapon = model.find_child("XiaoZhao_Weapon", true, false) as Node3D
 	weapon02 = model.find_child("XiaoZhao_Weapon02", true, false) as Node3D
-	# FBX metadata treats packed Unity shader alpha as opacity and marks the
-	# entire weapon emissive white. Those channels are not opacity/emission in
-	# the supplied UI materials: their source settings are opaque.
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.name == "XiaoZhao_HairShadow":
 			# This untextured auxiliary mesh requires the original Unity shadow shader.
 			mesh_instance.visible = false
 			continue
+		var outlined := _store_smooth_normals(mesh_instance)
 		for surface in mesh_instance.mesh.get_surface_count():
 			var original := mesh_instance.mesh.surface_get_material(surface) as BaseMaterial3D
 			if original == null:
 				continue
-			var material := original.duplicate() as BaseMaterial3D
-			material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-			material.emission_enabled = false
-			# The supplied vertex colours are Unity shader masks, not albedo.
-			# Multiplying them into the diffuse map turned Zhao green and blue.
-			material.vertex_color_use_as_albedo = false
-			material.cull_mode = BaseMaterial3D.CULL_DISABLED
-			mesh_instance.set_surface_override_material(surface, material)
+			mesh_instance.set_surface_override_material(surface, _toon_material(original, outlined))
 	if weapon == null or skeleton.find_bone("Bip001 Prop1") < 0:
 		push_error("Zhao sword or Prop1 bone is missing")
 		return false
@@ -163,6 +157,63 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	play_original("Idle_Loop", false)
 	set_sword_visible(true)
 	return true
+
+# The supplied vertex colours and alpha are Unity shader masks, not albedo or
+# opacity, so only the diffuse map reaches the toon shader.
+func _toon_material(original: BaseMaterial3D, outlined: bool) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = TOON
+	material.set_shader_parameter("albedo_tint", original.albedo_color)
+	var texture := original.albedo_texture
+	if texture != null:
+		material.set_shader_parameter("albedo_tex", texture)
+		if "Face" in texture.resource_path:
+			# Keep small facial features clean: fewer light steps across the cheeks.
+			material.set_shader_parameter("lit_edge", 0.12)
+			material.set_shader_parameter("mid_edge", -0.35)
+			material.set_shader_parameter("rim_gain", 0.0)
+	if outlined:
+		var line := ShaderMaterial.new()
+		line.shader = OUTLINE
+		material.next_pass = line
+	return material
+
+# Average the normals of vertices that share a place and keep them in TANGENT
+# (unused here, and skinned with the bones), which closes the outline at seams.
+func _store_smooth_normals(instance: MeshInstance3D) -> bool:
+	var source := instance.mesh as ArrayMesh
+	if source == null or source.get_blend_shape_count() > 0:
+		return false
+	var sums := {}
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		if normals.size() != vertices.size():
+			return false
+		for v in vertices.size():
+			var key := vertices[v].snappedf(0.0001)
+			sums[key] = sums.get(key, Vector3.ZERO) + normals[v]
+	var rebuilt := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var tangents := PackedFloat32Array()
+		tangents.resize(vertices.size() * 4)
+		for v in vertices.size():
+			var sum: Vector3 = sums[vertices[v].snappedf(0.0001)]
+			var smooth_normal := sum.normalized() if sum.length_squared() > 0.0001 else normals[v]
+			tangents[v * 4] = smooth_normal.x
+			tangents[v * 4 + 1] = smooth_normal.y
+			tangents[v * 4 + 2] = smooth_normal.z
+			tangents[v * 4 + 3] = 1.0
+		arrays[Mesh.ARRAY_TANGENT] = tangents
+		var flags := source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		rebuilt.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays, [], {}, flags)
+		rebuilt.surface_set_material(surface, source.surface_get_material(surface))
+	instance.mesh = rebuilt
+	return rebuilt.get_surface_count() > 0
 
 func play_original(clip: String, action: bool = true, blend_time: float = -1.0) -> float:
 	if native_animator == null:
