@@ -1,0 +1,82 @@
+Perf review 51451877271, renderer perangkat lunak CI, 1280x720; BUKAN FPS HP
+
+== before (0.5.62 / 0.5.63)
+ZONE 1_rumah_ke_jalan 947.1 ms 283 calls 478027 triangles
+ZONE 2_hutan_danau 488.7 ms 214 calls 348797 triangles
+ZONE 3_arena_tenggara 195.1 ms 192 calls 260026 triangles
+ZONE 4_teleport 900.0 ms 237 calls 375465 triangles
+ZONE 5_dalam_hutan 776.7 ms 213 calls 338490 triangles
+ZONE 6_pantai 192.7 ms 163 calls 188305 triangles
+ZONE 7_area_musuh 695.5 ms 262 calls 511600 triangles
+ZONE 8_rumah 767.4 ms 243 calls 354237 triangles
+CPU 1_rumah_ke_jalan semua 0.809 ms | -minimap 0.768 | -tombol 0.509 | -Player 0.403 | -Grass 0.784 | -ComplexCorrupted 0.798 | -AreaSkeleton1 0.812 | -Diorama 0.325 | -HologramArtifact 0.802
+CPU 7_area_musuh semua 0.972 ms | -minimap 0.919 | -tombol 0.599 | -Player 0.603 | -Grass 0.934 | -ComplexCorrupted 0.918 | -AreaSkeleton1 0.930 | -Diorama 0.367 | -HologramArtifact 0.950
+ZONE 1_rumah_ke_jalan 947.5 ms 283 calls 478027 triangles
+ZONE 2_hutan_danau 490.2 ms 214 calls 348797 triangles
+ZONE 3_arena_tenggara 198.2 ms 192 calls 260026 triangles
+ZONE 4_teleport 899.1 ms 237 calls 375465 triangles
+ZONE 5_dalam_hutan 775.3 ms 213 calls 338490 triangles
+ZONE 6_pantai 193.1 ms 163 calls 188305 triangles
+ZONE 7_area_musuh 694.2 ms 262 calls 511600 triangles
+ZONE 8_rumah 769.2 ms 243 calls 354237 triangles
+CPU 1_rumah_ke_jalan semua 0.820 ms | -minimap 0.776 | -tombol 0.505 | -Player 0.408 | -Grass 0.797 | -ComplexCorrupted 0.804 | -AreaSkeleton1 0.810 | -Diorama 0.327 | -HologramArtifact 0.808
+CPU 7_area_musuh semua 0.994 ms | -minimap 0.922 | -tombol 0.610 | -Player 0.608 | -Grass 0.933 | -ComplexCorrupted 0.911 | -AreaSkeleton1 0.936 | -Diorama 0.380 | -HologramArtifact 0.963
+PARTS 1_rumah_ke_jalan | semua 940 ms 283 dc 478k | Grass 858 ms 257 dc 357k | Nature 462 ms 207 dc 349k | House 887 ms 271 dc 458k | IslandGround 847 ms 282 dc 464k | Ocean 932 ms 282 dc 478k | Player 858 ms 264 dc 364k | ComplexCorrupted 875 ms 280 dc 421k | AreaSkeleton1 941 ms 281 dc 469k | AreaSkeleton2 920 ms 281 dc 469k | HUD 936 ms 145 dc 468k | langit 943 ms 283 dc 478k | poles 990 ms 283 dc 478k | bayangan 804 ms 268 dc 411k | msaa 181 ms 283 dc 478k
+PARTS 5_dalam_hutan | semua 764 ms 213 dc 338k | Grass 673 ms 184 dc 220k | Nature 268 ms 188 dc 254k | House 762 ms 213 dc 338k | IslandGround 730 ms 212 dc 324k | Ocean 747 ms 212 dc 338k | Player 690 ms 194 dc 225k | ComplexCorrupted 760 ms 213 dc 338k | AreaSkeleton1 759 ms 213 dc 338k | AreaSkeleton2 758 ms 213 dc 338k | HUD 753 ms 75 dc 329k | langit 758 ms 213 dc 338k | poles 780 ms 211 dc 338k | bayangan 671 ms 202 dc 281k | msaa 200 ms 211 dc 338k
+PARTS 7_area_musuh | semua 690 ms 260 dc 511k | Grass 670 ms 235 dc 413k | Nature 374 ms 206 dc 399k | House 699 ms 260 dc 509k | IslandGround 642 ms 259 dc 495k | Ocean 690 ms 259 dc 509k | Player 656 ms 237 dc 377k | ComplexCorrupted 609 ms 255 dc 396k | AreaSkeleton1 692 ms 257 dc 492k | AreaSkeleton2 682 ms 257 dc 492k | HUD 703 ms 115 dc 499k | langit 703 ms 260 dc 509k | poles 736 ms 260 dc 509k | bayangan 608 ms 245 dc 370k | msaa 161 ms 260 dc 509k
+HITCH frame biasa 713 ms
+HITCH 1 combo terlama 4671 ms
+HITCH 1 skill terlama 911 ms
+HITCH 1 ult terlama 855 ms
+HITCH 1 dash terlama 815 ms
+HITCH 1 lari terlama 697 ms
+HITCH 2 combo terlama 652 ms
+HITCH 2 skill terlama 1003 ms
+HITCH 2 ult terlama 593 ms
+HITCH 2 dash terlama 599 ms
+HITCH 2 lari terlama 535 ms
+== after (0.5.62 / 0.5.63)
+ZONE 1_rumah_ke_jalan 890.2 ms 211 calls 410630 triangles
+ZONE 2_hutan_danau 471.3 ms 121 calls 308298 triangles
+ZONE 3_arena_tenggara 193.2 ms 87 calls 253454 triangles
+ZONE 4_teleport 873.6 ms 185 calls 364573 triangles
+ZONE 5_dalam_hutan 740.4 ms 139 calls 310550 triangles
+ZONE 6_pantai 190.7 ms 58 calls 181733 triangles
+ZONE 7_area_musuh 680.3 ms 192 calls 483046 triangles
+ZONE 8_rumah 750.4 ms 194 calls 346405 triangles
+CPU 1_rumah_ke_jalan semua 0.662 ms | -minimap 0.481 | -tombol 0.430 | -Player 0.125 | -Grass 0.462 | -ComplexCorrupted 0.479 | -AreaSkeleton1 0.488 | -Diorama 0.048 | -HologramArtifact 0.484
+CPU 7_area_musuh semua 0.663 ms | -minimap 0.647 | -tombol 0.538 | -Player 0.326 | -Grass 0.626 | -ComplexCorrupted 0.615 | -AreaSkeleton1 0.621 | -Diorama 0.102 | -HologramArtifact 0.649
+ZONE 1_rumah_ke_jalan 889.1 ms 211 calls 410630 triangles
+ZONE 2_hutan_danau 471.4 ms 121 calls 308298 triangles
+ZONE 3_arena_tenggara 192.2 ms 87 calls 253454 triangles
+ZONE 4_teleport 871.8 ms 185 calls 364573 triangles
+ZONE 5_dalam_hutan 736.9 ms 139 calls 310550 triangles
+ZONE 6_pantai 188.1 ms 58 calls 181733 triangles
+ZONE 7_area_musuh 679.8 ms 192 calls 483046 triangles
+ZONE 8_rumah 749.2 ms 194 calls 346405 triangles
+CPU 1_rumah_ke_jalan semua 0.722 ms | -minimap 0.500 | -tombol 0.430 | -Player 0.129 | -Grass 0.467 | -ComplexCorrupted 0.484 | -AreaSkeleton1 0.486 | -Diorama 0.049 | -HologramArtifact 0.484
+CPU 7_area_musuh semua 0.683 ms | -minimap 0.654 | -tombol 0.543 | -Player 0.329 | -Grass 0.642 | -ComplexCorrupted 0.613 | -AreaSkeleton1 0.633 | -Diorama 0.103 | -HologramArtifact 0.674
+PARTS 1_rumah_ke_jalan | semua 894 ms 211 dc 410k | Grass 815 ms 185 dc 290k | Nature 447 ms 102 dc 314k | House 837 ms 199 dc 391k | IslandGround 800 ms 210 dc 396k | Ocean 880 ms 210 dc 410k | Player 818 ms 192 dc 297k | ComplexCorrupted 860 ms 208 dc 382k | AreaSkeleton1 871 ms 209 dc 402k | AreaSkeleton2 870 ms 209 dc 402k | HUD 891 ms 178 dc 407k | langit 890 ms 211 dc 410k | poles 940 ms 211 dc 410k | bayangan 770 ms 196 dc 344k | msaa 176 ms 211 dc 410k
+PARTS 5_dalam_hutan | semua 734 ms 139 dc 310k | Grass 652 ms 110 dc 192k | Nature 270 ms 83 dc 247k | House 735 ms 139 dc 310k | IslandGround 785 ms 138 dc 296k | Ocean 719 ms 138 dc 310k | Player 661 ms 120 dc 197k | ComplexCorrupted 732 ms 139 dc 310k | AreaSkeleton1 730 ms 139 dc 310k | AreaSkeleton2 729 ms 139 dc 310k | HUD 729 ms 106 dc 307k | langit 728 ms 139 dc 310k | poles 753 ms 137 dc 310k | bayangan 646 ms 128 dc 253k | msaa 188 ms 137 dc 310k
+PARTS 7_area_musuh | semua 686 ms 190 dc 482k | Grass 655 ms 165 dc 384k | Nature 372 ms 101 dc 393k | House 686 ms 190 dc 480k | IslandGround 629 ms 189 dc 466k | Ocean 677 ms 189 dc 480k | Player 643 ms 167 dc 349k | ComplexCorrupted 596 ms 185 dc 367k | AreaSkeleton1 674 ms 187 dc 464k | AreaSkeleton2 670 ms 187 dc 464k | HUD 691 ms 150 dc 477k | langit 690 ms 190 dc 480k | poles 728 ms 190 dc 480k | bayangan 699 ms 175 dc 341k | msaa 157 ms 190 dc 480k
+HITCH frame biasa 686 ms
+HITCH 1 combo terlama 1196 ms
+HITCH 1 skill terlama 856 ms
+HITCH 1 ult terlama 867 ms
+HITCH 1 dash terlama 787 ms
+HITCH 1 lari terlama 677 ms
+HITCH 2 combo terlama 671 ms
+HITCH 2 skill terlama 910 ms
+HITCH 2 ult terlama 576 ms
+HITCH 2 dash terlama 586 ms
+HITCH 2 lari terlama 479 ms
+
+== selisih gambar
+['1_rumah_ke_jalan.png', 'mean 0.08', '>24: 0.03%', 'status max 2 >8 0', 'map max 104 >8 26', 'stick max 2 >8 0', 'btn max 2 >8 0']
+['2_hutan_danau.png', 'mean 0.06', '>24: 0.00%', 'status max 2 >8 0', 'map max 104 >8 25', 'stick max 2 >8 0', 'btn max 2 >8 0']
+['3_arena_tenggara.png', 'mean 0.06', '>24: 0.00%', 'status max 2 >8 0', 'map max 104 >8 26', 'stick max 2 >8 0', 'btn max 2 >8 0']
+['4_teleport.png', 'mean 0.06', '>24: 0.00%', 'status max 2 >8 0', 'map max 104 >8 26', 'stick max 2 >8 0', 'btn max 2 >8 0']
+['5_dalam_hutan.png', 'mean 0.06', '>24: 0.00%', 'status max 2 >8 0', 'map max 104 >8 26', 'stick max 2 >8 0', 'btn max 2 >8 0']
+['6_pantai.png', 'mean 0.06', '>24: 0.00%', 'status max 2 >8 0', 'map max 104 >8 26', 'stick max 2 >8 0', 'btn max 2 >8 0']
+['7_area_musuh.png', 'mean 0.06', '>24: 0.00%', 'status max 2 >8 0', 'map max 104 >8 26', 'stick max 2 >8 0', 'btn max 2 >8 0']
+['8_rumah.png', 'mean 0.06', '>24: 0.00%', 'status max 2 >8 0', 'map max 104 >8 26', 'stick max 2 >8 0', 'btn max 2 >8 0']

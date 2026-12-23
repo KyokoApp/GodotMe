@@ -3,7 +3,7 @@ name: Locomotion review
 on:
   push:
     branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/locomotion-review.yml", "game/tests/locomotion_review.gd", "game/game/characters/**"]
+    paths: [".github/workflows/locomotion-review.yml", "game/tests/locomotion_review.gd", "game/game/characters/**", "game/game/world/**"]
 permissions:
   contents: write
 jobs:
