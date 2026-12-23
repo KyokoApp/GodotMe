@@ -114,7 +114,7 @@ def nature():
     made = {
         "Bark_NormalTree": small_material("Bark", "Bark_NormalTree.png", NATURE, 256, False),
         "Leaves_NormalTree": small_material("TreeLeaves", "Leaves_NormalTree_C.png", NATURE, 256, True),
-        "Leaves_TwistedTree": small_material("BushLeaves", "Leaves_TwistedTree_C.png", NATURE, 256, True),
+        "Leaves_TwistedTree": small_material("BushLeaves", "Leaves_TwistedTree.png", NATURE, 256, True),
         "Leaves": small_material("PlantLeaves", "Leaves.png", NATURE, 256, True),
         "Flowers": small_material("Flowers", "Flowers.png", NATURE, 128, True),
         "Grass": small_material("Grass", "Grass.png", NATURE, 64, False),

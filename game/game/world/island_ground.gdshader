@@ -19,7 +19,7 @@ void fragment() {
 	float variation = broad * 0.5 + medium * 0.3 + fine * 0.2;
 	vec3 color = grass_color(variation);
 	color = mix(color, mix(vec3(0.60, 0.44, 0.24), vec3(0.76, 0.60, 0.36), variation), zones.r);
-	color = mix(color, mix(vec3(0.36, 0.17, 0.09), vec3(0.50, 0.25, 0.13), variation), 1.0 - zones.a);
+	color = mix(color, mix(vec3(0.47, 0.24, 0.12), vec3(0.62, 0.35, 0.18), variation), 1.0 - zones.a);
 	color = mix(color, mix(vec3(0.27, 0.16, 0.08), vec3(0.42, 0.27, 0.14), variation), zones.g);
 	vec2 from_arena = p - arena.xy;
 	float reach = length(from_arena);

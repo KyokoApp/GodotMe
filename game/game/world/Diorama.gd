@@ -15,12 +15,12 @@ const SPAWN_OFFSET := Vector3(0.0, 0.05, 2.4) # Just south of the diamond.
 const SOLID_LAYER := 8
 const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cost nothing.
 const GRASS_CELL := 12.0
-const GRASS_RANGE := 30.0
+const GRASS_RANGE := 25.0
 const GRASS_PER_CELL := 170
 # How plants are lit and moved, by material name in nature.glb.
 const FOLIAGE := {
 	"TreeLeaves": {"sway": 0.012, "up_light": 0.45, "near_fade": 3.6, "tint": Vector3(1.0, 1.0, 0.9)},
-	"BushLeaves": {"sway": 0.05, "up_light": 0.5, "near_fade": 2.0},
+	"BushLeaves": {"tint": Vector3(0.13, 0.30, 0.05), "sway": 0.05, "up_light": 0.5, "near_fade": 2.0},
 	"PlantLeaves": {"sway": 0.10, "up_light": 0.7},
 	"Flowers": {"sway": 0.10, "up_light": 0.7},
 	"Grass": {"sway": 0.30, "up_light": 1.0, "on_ground": 1.0, "far_fade": GRASS_RANGE, "cut": 0.0},
@@ -79,13 +79,15 @@ func lake_distance(point: Vector2) -> float:
 	var radii := Vector2(_lake.z, _lake.w)
 	var l := (point - Vector2(_lake.x, _lake.y)) / radii
 	var k := l.length()
-	return (k - 1.0) * k / maxf((l / radii).length(), 0.0001)
+	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
 
 func ground_at(point: Vector2) -> float:
 	var sea := shore_distance(point)
 	var lake := lake_distance(point)
-	var height := -0.5 * smoothstep(-_beach_width, 0.0, sea) - 1.6 * smoothstep(0.0, 8.0, sea)
-	return height - 0.5 * smoothstep(1.7, 0.0, lake) - 1.0 * smoothstep(0.0, -4.0, lake)
+	# Still falling where they meet the water, which keeps the waterline crisp.
+	var beach := pow(maxf(0.0, 1.0 + sea / _beach_width), 1.5)
+	var bank := pow(maxf(0.0, 1.0 - lake / 1.7), 1.5)
+	return maxf(-2.2, SEA_LEVEL * (beach + bank))
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
 func keep_inside(point: Vector2) -> Vector2:
@@ -341,7 +343,7 @@ func _build_grass(parent: Node3D) -> void:
 				var zones := mask.get_pixelv(pixel)
 				if zones.r > 0.35 or zones.g > 0.2 or zones.a < 0.6 or Vector2(at.x - arena.x, at.y - arena.z).length() < float(_plan.arena[2]) + 0.3:
 					continue
-				places.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(size, size * random.randf_range(0.7, 1.1), size)), Vector3(at.x, ground_at(at) - 0.02, at.y)))
+				places.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(size, size * random.randf_range(0.35, 0.55), size)), Vector3(at.x, ground_at(at) - 0.02, at.y)))
 			if places.is_empty():
 				continue
 			var batch := _plant(parent, "Grass_Common_Short", places)

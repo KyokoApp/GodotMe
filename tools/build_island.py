@@ -138,9 +138,9 @@ for i, p in enumerate(scatter(4, 40, lambda p: inside(p, FOREST) and free(p), tr
 for p in scatter(60, 9, lambda p: 9 < to_path(p) < 13 and to_rect(p, GRASS) < 0, []):
     put("Pebble_Round_1", p, rng.uniform(0.7, 1.5))
 for p in scatter(26, 14, lambda p: free(p, -3), trees):
-    put("Flower_3_Group", p, rng.uniform(0.7, 1.0))
+    put("Flower_3_Group", p, rng.uniform(0.4, 0.55))
 for p in scatter(12, 25, lambda p: free(p, -3), trees):
-    put("Flower_4_Single", p, rng.uniform(0.7, 1.0))
+    put("Flower_4_Single", p, rng.uniform(0.45, 0.6))
 
 data = {
     "metres_per_pixel": METRES,

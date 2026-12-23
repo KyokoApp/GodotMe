@@ -25,7 +25,7 @@ void vertex() {
 	VERTEX = VERTEX * size + (inverse(MODEL_MATRIX) * vec4(gust.x, 0.0, gust.y, 0.0)).xyz * size;
 	vec3 up = normalize((inverse(MODEL_MATRIX) * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	NORMAL = normalize(mix(NORMAL, up, up_light));
-	rise = clamp(bend * 2.4, 0.0, 1.0);
+	rise = clamp(bend * 4.0, 0.0, 1.0);
 	base_color = vec3(1.0);
 	if (on_ground > 0.0) {
 		float variation = noise2(root.xz * 0.06) * 0.5 + noise2(root.xz * 0.35) * 0.3 + 0.10;
@@ -42,7 +42,7 @@ void fragment() {
 	}
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = cut;
-	vec3 blade = base_color * mix(vec3(0.95), vec3(1.75, 1.60, 1.35), rise);
+	vec3 blade = base_color * mix(vec3(0.95), vec3(1.55, 1.45, 1.25), rise);
 	ALBEDO = mix(leaf.rgb * tint, blade, on_ground);
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;

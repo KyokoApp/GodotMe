@@ -65,6 +65,13 @@ Lisensi yang disertakan dalam arsip adalah **CC0 1.0**; salinannya disimpan di
 menjadi GLB mandiri dan tekstur diturunkan maksimal 512×512 untuk mengurangi
 ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.
 
+`game/game/world/models/nature.glb` (pohon, semak, bunga, batu, rumput) disusun
+ulang dari paket yang sama dengan batang lebih ringan dan tekstur kecil.
+`game/game/world/models/house.glb` dirakit dari potongan dinding, jendela, pintu,
+dan atap **Medieval Village MegaKit (Standard)** karya
+[Quaternius](https://quaternius.com), juga CC0 1.0 menurut arsipnya. Keduanya
+dibuat oleh `tools/build_world_art.py`.
+
 ## Karakter dan animasi
 
 `game/game/characters/traveller.glb` berasal dari **Universal Animation Library 2 (Standard)** karya Quaternius, CC0 1.0. Menggunakan `Unreal-Godot/UAL2_Standard.glb` (tanpa root motion) dari arsip yang diberikan pengguna. Lisensi disertakan sebagai `game/game/characters/LICENSE.txt`.

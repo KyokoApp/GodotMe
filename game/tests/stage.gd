@@ -14,6 +14,7 @@ static func open_ground(scene: Node) -> void:
 	if guard != null:
 		guard.global_position = Vector3(13.0, 0.0, -5.0)
 		guard.home = guard.global_position
+		guard.look_at_from_position(guard.home, Vector3(4.0, 0.0, 8.0), Vector3.UP, true)
 	world.get_node("HologramArtifact").position = Vector3.ZERO
 	world.player.home = Vector3(4.0, 0.05, 8.0)
 	world.player.global_position = world.player.home
