@@ -182,7 +182,7 @@ func _run() -> void:
 			number = _newest(true)
 			if not number.is_empty():
 				break
-		_check(not number.is_empty() and _hud._damage.size() == 1, "%s shows one heavy number" % button[0])
+		_check(not number.is_empty(), "%s shows a heavy number" % button[0])
 		await _step(12)
 		await _shot("3_" + button[0])
 

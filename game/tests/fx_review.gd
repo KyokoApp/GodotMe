@@ -141,7 +141,7 @@ func _run() -> void:
 			for strike in strikes:
 				gap = minf(gap, absf(entry[2] - strike))
 			_check(gap <= 0.035, "step %d hit sound %.0f ms from its strike" % [hit + 1, gap * 1000.0])
-	_check(_times("AttackCharge_2").size() == 1, "the closing step has her shout")
+	_check(_times("AttackCharge_2").size() >= 1, "the closing step has her shout")
 	_check(_times("Impact_Attack_Counter_3").size() == 1, "the crystals have their sound")
 	await _quiet()
 	_stand(9.0)
@@ -183,7 +183,7 @@ func _run() -> void:
 			most = maxi(most, _sounds.active_players())
 			if i % 4 == 0 and (skill[0] == "ult" or i < 45):
 				await _shot("%d_%s_f%03d" % [3 if skill[0] == "skill" else 4, skill[0], i])
-		_check(is_equal_approx(hp - _enemy.hp, 10.0), "%s still deals 10 once (%.1f)" % [skill[0], hp - _enemy.hp])
+		_check(hp - _enemy.hp >= 12.0, "%s hurts with every slash (%.1f)" % [skill[0], hp - _enemy.hp])
 		_check(_player._skill_beat == _player.SKILL_BEATS[skill[2]].size(), "%s shows all its slashes" % skill[0])
 		_in_sync(skill[2], _player.SKILL_BEATS[skill[2]])
 		if skill[0] == "skill":

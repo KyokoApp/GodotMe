@@ -15,6 +15,8 @@ var _touched := 0
 var _ghosts := 0
 var _missed := 0
 var _strikes := 0
+var _silent := 0
+var _spoken := 0
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -90,6 +92,7 @@ func _watch(label: String, on_tick: Callable, ticks: int, shots: Array = []) -> 
 	var clip := ""
 	var serial := 0
 	var hp: float = _enemy.hp
+	_voices.clear()
 	var last_at := 0.0
 	for i in ticks:
 		on_tick.call(i)
@@ -130,6 +133,15 @@ func _watch(label: String, on_tick: Callable, ticks: int, shots: Array = []) -> 
 			if _enemy.hp < hp:
 				strike.dealt += hp - _enemy.hp
 		hp = _enemy.hp
+	# One line per attack started, before its first strike lands.
+	for step in _player.ATTACK_TIMING:
+		var first: float = _player.ATTACK_TIMING[step].strikes[0]
+		var swings: int = strikes.filter(func(s): return s.clip == step and s.n == 1 and s.gap > 0.0).size()
+		var heard: Array = _voices.filter(func(v): return v[1] == step and v[0].begins_with("Attack") and v[2] <= first)
+		if swings > 0 and step.begins_with("Attack_Normal"):
+			_spoken += mini(swings, heard.size())
+			_silent += maxi(0, swings - heard.size())
+			print("  VOICE %s: %d swings, %s" % [step, swings, heard.map(func(v): return "%s@%.2f" % [v[0], v[2]])])
 	for strike in strikes:
 		var touched: bool = strike.near < TOUCH
 		_strikes += 1
@@ -167,6 +179,7 @@ func _run() -> void:
 		_voices.clear()
 		await _watch("mash_%.1fm_%.0f" % [try[0], rad_to_deg(try[1])], mash, 440, [["Attack_Normal_04", 2], ["Attack_Normal_05", 4]])
 	_total("combo, stick free")
+	_check(_silent == 0 and _spoken > 0, "every combo step has her voice (%d of %d silent)" % [_silent, _spoken + _silent])
 	_check(_ghosts == 0, "combo: every slash that touches the body deals damage (%d of %d do not)" % [_ghosts, _touched])
 	_check(_missed <= _strikes * 0.04, "combo: %d of %d strikes miss" % [_missed, _strikes])
 
@@ -186,6 +199,8 @@ func _run() -> void:
 		_total("combo, stick held")
 		_check(_ghosts == 0, "stick held: every slash that touches deals damage (%d of %d do not)" % [_ghosts, _touched])
 		_check(_missed <= _strikes * 0.04, "stick held: %d of %d strikes miss" % [_missed, _strikes])
+
+	_check(_silent == 0, "stick held too: %d of %d steps silent" % [_silent, _spoken + _silent])
 
 	# SKILL and ULT, blade by blade, and the slam that ends ULT.
 	for skill in [["SKILL", _player.skill_button_center(_view), 110], ["ULT", _player.ult_button_center(_view), 190]]:

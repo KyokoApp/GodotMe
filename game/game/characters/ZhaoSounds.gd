@@ -131,17 +131,18 @@ const LIGHT := 1
 const HEAVY := 2
 const ULTIMATE := 3
 const DEATH := 4
-## Clip -> [second, files, chance, rank]. The small steps speak only sometimes.
+## Clip -> [seconds, files, rank]. Every attack speaks, every time; the long closing
+## one shouts with its first slash and again with its last.
 const VOICES := {
-	"Attack_Normal_01": [0.10, ["AttackLight_A_v1", "AttackLight_A_v2", "AttackLight_A_v3", "AttackLight_A_v4"], 0.60, LIGHT],
-	"Attack_Normal_02": [0.20, ["AttackLight_B_v1", "AttackLight_B_v2", "AttackLight_B_v3", "AttackLight_B_v4"], 0.40, LIGHT],
-	"Attack_Normal_03": [0.02, ["AttackLight_C_v1", "AttackLight_C_v2", "AttackLight_C_v3", "AttackLight_C_v4"], 0.60, LIGHT],
-	"Attack_Normal_04": [0.12, ["AttackBranch_A_v1", "AttackBranch_A_v2", "AttackBranch_A_v3"], 0.85, HEAVY],
-	"Attack_Normal_05": [1.08, ["AttackCharge_2_v1", "AttackCharge_2_v2", "AttackCharge_2_v3"], 1.0, HEAVY],
-	"Attack_Rush": [0.02, ["AttackRush_v1", "AttackRush_v2", "AttackRush_v3", "AttackRush_End_v1", "AttackRush_End_v2"], 1.0, HEAVY],
-	"Attack_Special_01": [0.10, ["AttackCounter_2_v1", "AttackCounter_2_v2", "AttackCounter_2_v3"], 1.0, HEAVY],
-	"Attack_ExSpecial_01": [0.02, ["QTE_v1", "QTE_v2", "QTE_v3", "QTE_v4", "QTE_v5", "SwitchInAttack_1_v1", "SwitchInAttack_1_v2", "SwitchInAttack_1_v4", "SwitchInAttack_2_v1", "SwitchInAttack_2_v2", "SwitchInAttack_2_v3"], 1.0, ULTIMATE],
-	"Death": [0.02, ["Death_v1", "Death_v2", "Death_v3", "Death_v4", "Death_v5", "Death_v6"], 1.0, DEATH],
+	"Attack_Normal_01": [[0.10], ["AttackLight_A_v1", "AttackLight_A_v2", "AttackLight_A_v3", "AttackLight_A_v4"], LIGHT],
+	"Attack_Normal_02": [[0.20], ["AttackLight_B_v1", "AttackLight_B_v2", "AttackLight_B_v3", "AttackLight_B_v4"], LIGHT],
+	"Attack_Normal_03": [[0.02], ["AttackLight_C_v1", "AttackLight_C_v2", "AttackLight_C_v3", "AttackLight_C_v4"], LIGHT],
+	"Attack_Normal_04": [[0.12], ["AttackBranch_A_v1", "AttackBranch_A_v2", "AttackBranch_A_v3"], HEAVY],
+	"Attack_Normal_05": [[0.18, 1.08], ["AttackCharge_2_v1", "AttackCharge_2_v2", "AttackCharge_2_v3"], HEAVY],
+	"Attack_Rush": [[0.02], ["AttackRush_v1", "AttackRush_v2", "AttackRush_v3", "AttackRush_End_v1", "AttackRush_End_v2"], HEAVY],
+	"Attack_Special_01": [[0.10], ["AttackCounter_2_v1", "AttackCounter_2_v2", "AttackCounter_2_v3"], HEAVY],
+	"Attack_ExSpecial_01": [[0.02], ["QTE_v1", "QTE_v2", "QTE_v3", "QTE_v4", "QTE_v5", "SwitchInAttack_1_v1", "SwitchInAttack_1_v2", "SwitchInAttack_1_v4", "SwitchInAttack_2_v1", "SwitchInAttack_2_v2", "SwitchInAttack_2_v3"], ULTIMATE],
+	"Death": [[0.02], ["Death_v1", "Death_v2", "Death_v3", "Death_v4", "Death_v5", "Death_v6"], DEATH],
 }
 
 const HIT_COMBO := ["Impact_Attack_Normal_01", "Impact_Attack_Normal_02"]
@@ -174,7 +175,7 @@ var _bed: AudioStreamPlayer # The long ULT sound, silenced when a dash cuts the 
 var _clip := ""
 var _at := 0.0
 var _cue := 0
-var _voice_due := false
+var _line := 0
 var _calm := 0.0
 var _calm_goal := IDLE_FIRST
 var _idle_talk := false
@@ -214,7 +215,7 @@ func follow(clip: String, at: float) -> void:
 		_bed = null
 		_clip = clip
 		_cue = 0
-		_voice_due = VOICES.has(clip)
+		_line = 0
 		if clip == "Run_End":
 			play(RUN_STOP, -11.0)
 	_at = at
@@ -223,10 +224,11 @@ func follow(clip: String, at: float) -> void:
 		var cue: Array = cues[_cue]
 		_cue += 1
 		play(cue[1], cue[2], cue[3] if cue.size() > 3 else 0.0)
-	if _voice_due and at >= float(VOICES[clip][0]):
-		_voice_due = false
-		if randf() < float(VOICES[clip][2]):
-			say(VOICES[clip][1], VOICES[clip][3])
+	var times: Array = VOICES[clip][0] if VOICES.has(clip) else []
+	while _line < times.size() and at >= float(times[_line]):
+		_line += 1
+		_rank = -1 # The attack she makes now always speaks; the old line gives way.
+		say(VOICES[clip][1], VOICES[clip][2])
 
 ## Standing alone for a while: a rare idle line, cut short when she sets off.
 func rest(calm: bool, delta: float) -> void:

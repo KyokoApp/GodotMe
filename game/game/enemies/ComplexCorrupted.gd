@@ -228,8 +228,10 @@ func _physics_process(delta: float) -> void:
 			if clock > 0.9 + RESPAWN_DELAY and _player_alive():
 				_respawn()
 		"born":
-			if clock >= 2.6:
+			# Visible again, so it can be hurt again; rising takes 2.6 s.
+			if collision_layer == 0 and clock >= 0.3:
 				_become_solid(true)
+			if clock >= 2.6:
 				_enter("idle")
 
 func _walk(direction: Vector3, speed: float, delta: float) -> void:
@@ -340,7 +342,7 @@ func receive_fireball_hit(amount: float, _source: Object, _point: Vector3, direc
 		_enter("dead")
 		_play("Death", 0.1)
 		defeated.emit(self)
-	elif _armour <= 0.0:
+	elif _armour <= 0.0 and state != "born":
 		# A long combo stops staggering it for a moment, so it can fight back.
 		_staggers += 1
 		if _staggers >= 5:

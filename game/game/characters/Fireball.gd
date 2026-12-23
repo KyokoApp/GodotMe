@@ -63,11 +63,10 @@ func _physics_process(delta: float) -> void:
 				source.call("on_skill_impact", result.position, result.normal)
 		if on_ground and is_instance_valid(source) and source.has_method("on_fireball_ground_hit"):
 			source.call("on_fireball_ground_hit", result.position)
-		var fresh: bool = not is_instance_valid(source) or not source.has_method("claim_skill_hit") or source.call("claim_skill_hit", collider)
-		if fresh and is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
-			if is_instance_valid(source):
-				source.set("heavy_hit", true) # SKILL and ULT show the big number.
-			collider.call("receive_fireball_hit", DAMAGE, source, result.position, velocity.normalized())
+		if is_instance_valid(collider) and collider.has_method("receive_fireball_hit"):
+			# The caster knows whether a slash of this cast was there first.
+			var amount: float = source.call("skill_damage", collider) if is_instance_valid(source) and source.has_method("skill_damage") else DAMAGE
+			collider.call("receive_fireball_hit", amount, source, result.position, velocity.normalized())
 			if is_instance_valid(source):
 				source.set("heavy_hit", false)
 		if spear_mode:

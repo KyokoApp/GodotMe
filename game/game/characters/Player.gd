@@ -100,12 +100,17 @@ const ASSIST_TURN := 9.0 # Radians per second while following it during a swing.
 const ASSIST_GAP := 0.75 # Lunges stop this far from its body.
 const ASSIST_DRIFT := 0.25 # Sidesteps between two strikes stay this close to that.
 const ASSIST_SIDE := 0.3 # Part of a sidestep kept near an enemy, or she would circle behind it.
-const ASSIST_LUNGE := 1.6 # Stretches the authored step towards an enemy out of reach.
+const ASSIST_DASH := 11.0 # Fastest approach, in m/s, so the next strike arrives in reach.
+const ASSIST_NEAR := 3.0 # This close she also turns to an enemy beside or behind her.
 const EVADE_DURATION := 0.32
 # Seconds inside each authored clip, measured from the blade tip's speed
 # (game/tests/zhao_clip_probe.gd). strikes: blade contact. free: the
 # swing has settled, a held stick may walk away. A buffered step waits for the end.
 const SKILL_DAMAGE := 10.0 # Same as the bolt in Fireball.gd.
+const SKILL_EXTRA_DAMAGE := 2.0 # Each further slash of the same cast.
+const STRIKE_REACH := 1.75 # From her centre to the enemy's surface.
+const BLADE_MARGIN := 0.3 # Armour and limbs around the body's core.
+const SLAM_RADIUS := 2.2 # Crystals and shock wave that close ULT.
 const ATTACK_TIMING := {
 	"Attack_Normal_01": {"strikes": [0.27], "free": 1.00},
 	"Attack_Normal_02": {"strikes": [0.37], "free": 0.90},
@@ -128,6 +133,8 @@ var _combo_expiry := 0.0
 var _death_timer := 0.0
 var heavy_hit := false # True only while the closing attack, SKILL or ULT deals its damage.
 var _skill_victims: Array[Object] = [] # Enemies this SKILL or ULT already hit.
+var _beat_hits := {} # Enemy -> last strike of this attack that hurt it.
+var _beat_touches := {} # Enemy -> last strike whose drawn blade touched it.
 var _evade_timer := 0.0
 var _evade_direction := Vector3.ZERO
 var _evade_cooldown := 0.0
@@ -360,6 +367,7 @@ func begin_spear_charge() -> bool:
 		facing = Vector3.FORWARD
 	_shot_direction = facing.normalized()
 	_aim_target = null
+	_sword_target = null
 	if auto_aim_enabled:
 		var closest := 35.0
 		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
@@ -375,9 +383,12 @@ func begin_spear_charge() -> bool:
 		# Turn the body as well as the spear so auto aim never fires backwards.
 		if closest < 35.0:
 			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
+			if closest - _girth(_aim_target) <= ASSIST_RANGE:
+				_sword_target = _aim_target
 	else:
 		var target := _assist_target(_stick_direction())
 		if target != null:
+			_sword_target = target
 			_shot_direction = _flat_offset(target).normalized()
 			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
 	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
@@ -388,6 +399,8 @@ func begin_spear_charge() -> bool:
 		_zhao.play_original("Attack_Special_01" if selected_skill == 0 else "Attack_ExSpecial_01")
 	_spell_fired = false
 	_skill_victims.clear()
+	_beat_hits.clear()
+	_beat_touches.clear()
 	_strike_from = global_position
 	_charging = true
 	_charge_time = 0.0
@@ -434,26 +447,33 @@ func _is_target(enemy: Variant) -> bool:
 	return is_instance_valid(enemy) and enemy is Node3D and not enemy.is_queued_for_deletion() and enemy.is_in_group("targetable_enemies")
 
 # Nearest enemy in front of her, or around the stick when it is held: pushing
-# the stick away from an enemy still attacks that way. The enemy of the previous
-# swing also counts while the stick is free, so the chain never loses it.
+# the stick away from an enemy still attacks that way. With the stick free and
+# nobody in front, a close enemy behind her counts, and so does the enemy of the
+# previous swing: a chain that starts past its enemy runs away from it for good.
 func _assist_target(stick: Vector3, previous: Node3D = null) -> Node3D:
 	var look := stick if stick != Vector3.ZERO else _visual.global_basis.z
 	look.y = 0.0
 	look = look.normalized()
 	var best: Node3D = null
 	var closest := INF
+	var behind: Node3D = null
+	var behind_at := ASSIST_NEAR
 	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
 		if not _is_target(enemy):
 			continue
 		var offset := _flat_offset(enemy)
 		var distance := offset.length() - _girth(enemy)
-		if offset.length() < 0.01 or distance > ASSIST_RANGE or distance >= closest:
+		if offset.length() < 0.01 or distance > ASSIST_RANGE:
 			continue
 		var ahead := look.dot(offset.normalized())
-		if ahead >= (0.0 if stick == Vector3.ZERO else 0.5) or (enemy == previous and stick == Vector3.ZERO):
-			closest = distance
-			best = enemy
-	return best
+		if ahead >= (0.5 if stick != Vector3.ZERO and distance > ASSIST_NEAR else 0.0) or (enemy == previous and stick == Vector3.ZERO):
+			if distance < closest:
+				closest = distance
+				best = enemy
+		elif stick == Vector3.ZERO and distance < behind_at:
+			behind_at = distance
+			behind = enemy
+	return best if best != null else behind
 
 # Keeps the swing on its enemy: she turns with it, and the authored lunge stops
 # in front of the body instead of carrying her past it. Until the last strike
@@ -468,19 +488,24 @@ func _follow_target(root_delta: Vector3, delta: float) -> Vector3:
 		return root_delta
 	var ahead := offset / distance
 	_visual.rotation.y = rotate_toward(_visual.rotation.y, atan2(ahead.x, ahead.z), ASSIST_TURN * delta)
+	if _shot_timer > 0.0 and not _spell_fired:
+		_shot_direction = ahead # The bolt leaves from where the slashes took her.
 	var stop := _girth(_sword_target) + ASSIST_GAP
-	var striking: bool = _sword_strikes < ATTACK_TIMING[_sword_clip].strikes.size()
+	var beats := _beats()
+	var striking: bool = not beats.is_empty() and beats.done < beats.times.size()
 	var closing := root_delta.dot(ahead)
 	if distance < stop + 1.5:
 		root_delta = ahead * closing + (root_delta - ahead * closing) * ASSIST_SIDE
-	if closing > 0.0:
-		var step := minf(closing * (ASSIST_LUNGE if striking else 1.0), maxf(0.0, distance - stop))
-		root_delta += ahead * (step - closing)
+	var step := minf(closing, maxf(0.0, distance - stop))
+	if striking and distance > stop + ASSIST_DRIFT:
+		var left := maxf(float(beats.times[beats.done]) - float(beats.at), delta)
+		step = maxf(step, minf((distance - stop) / left, ASSIST_DASH) * delta)
+	root_delta += ahead * (step - closing)
 	if striking:
-		var left := offset - root_delta
+		var gap := offset - root_delta
 		var limit := maxf(distance, stop + ASSIST_DRIFT)
-		if left.length() > limit:
-			root_delta = offset - left.normalized() * limit
+		if gap.length() > limit:
+			root_delta = offset - gap.normalized() * limit
 	return root_delta
 
 func _start_sword_step(direction: Vector3) -> void:
@@ -497,6 +522,8 @@ func _start_sword_step(direction: Vector3) -> void:
 	else:
 		_combo_index = _combo_index % COMBO_STEPS + 1 if _combo_expiry > 0.0 else 1
 	_strike_from = global_position
+	_beat_hits.clear()
+	_beat_touches.clear()
 	_sword_clip = "Attack_Rush" if rushing else "Attack_Normal_%02d" % _combo_index
 	_sword_duration = _zhao.play_original(_sword_clip, true, 0.08)
 	_combo_expiry = COMBO_WINDOW
@@ -521,71 +548,118 @@ func _cancel_sword() -> void:
 	_combo_expiry = 0.0
 	_sword_target = null
 
-# Returns the contact points of the enemies this strike reached.
-func _sword_hit(damage: float, skill := false, heavy := false) -> Array[Vector3]:
+# The strikes of the running attack: their times, how many are done, the clip time.
+func _beats() -> Dictionary:
+	if _sword_time > 0.0:
+		return {"times": ATTACK_TIMING[_sword_clip].strikes, "done": _sword_strikes, "at": _sword_elapsed}
+	var clip: String = _zhao.action_clip()
+	if SKILL_BEATS.has(clip):
+		return {"times": SKILL_BEATS[clip], "done": _skill_beat, "at": _zhao.action_position()}
+	return {}
+
+# In reach of the strike itself: measured from the body's surface, along the way
+# she travelled since the strike before, because a lunge can carry her past.
+func _in_reach(enemy: Node3D) -> bool:
+	var ahead := enemy.global_position - _strike_from
+	ahead.y = 0.0
+	var path := global_position - _strike_from
+	path.y = 0.0
+	var walked := clampf(ahead.dot(path) / path.length_squared(), 0.0, 1.0) if path.length_squared() > 0.0001 else 0.0
+	if (ahead - path * walked).length() > STRIKE_REACH + _girth(enemy):
+		return false
+	var facing := _visual.global_basis.z
+	return facing.dot(ahead) >= 0.0 or facing.dot(_flat_offset(enemy)) >= 0.0
+
+# The drawn blade itself, with its glow, against the enemy's body.
+func _blade_touches(enemy: Node3D) -> bool:
+	var grip: Vector3 = _zhao.sword_grip_position()
+	var tip: Vector3 = _zhao.sword_tip_position()
+	tip += (tip - grip) * 0.1
+	var girth := _girth(enemy)
+	var height: Variant = enemy.get("bar_height") # Only tall enemies set it.
+	var top := (1.6 if height == null else float(height)) - girth
+	var near := Geometry3D.get_closest_points_between_segments(grip, tip, enemy.global_position + Vector3.UP * girth, enemy.global_position + Vector3.UP * maxf(top, girth + 0.01))
+	return near[0].distance_to(near[1]) <= girth + BLADE_MARGIN
+
+# Every tick on which the slash is drawn. A touch before the strike waits for it,
+# so sound and hit-stop stay in time; a touch after it lands at once.
+func _track_blade() -> void:
+	var beats := _beats()
+	if beats.is_empty() or _sword_trail.strength <= 0.0:
+		return
+	var beat := 0
+	while beat < beats.times.size() - 1 and beats.at >= (float(beats.times[beat]) + float(beats.times[beat + 1])) * 0.5:
+		beat += 1
+	var late := false
+	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+		if _is_target(enemy) and _beat_hits.get(enemy, -1) < beat and _blade_touches(enemy):
+			_beat_touches[enemy] = beat
+			late = late or beats.done > beat
+	if late:
+		if _sword_time > 0.0:
+			_land_sword(beat, false)
+		else:
+			_land_skill(beat, false)
+
+# Damages everyone this strike reached, once each, and returns the contact points.
+func _hit_enemies(beat: int, damage: float, heavy: bool, struck: bool, slam := Vector3.INF) -> Array[Vector3]:
 	var contacts: Array[Vector3] = []
 	var facing := _visual.global_basis.z
 	facing.y = 0.0
 	facing = facing.normalized()
 	var blade_height: float = _zhao.sword_tip_position().y
 	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
-		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or not enemy.has_method("receive_fireball_hit"):
+		if not _is_target(enemy) or not enemy.has_method("receive_fireball_hit") or _beat_hits.get(enemy, -1) >= beat:
 			continue
-		# The authored lunge can carry her past an enemy between two strikes, so
-		# measure from the path she travelled, not only from where she ended up.
-		var ahead: Vector3 = enemy.global_position - _strike_from
-		ahead.y = 0.0
-		var path := global_position - _strike_from
-		path.y = 0.0
-		var walked := clampf(ahead.dot(path) / path.length_squared(), 0.0, 1.0) if path.length_squared() > 0.0001 else 0.0
-		var offset := ahead - path * walked
-		if offset.length() <= 2.0 and (ahead.length_squared() < 0.01 or facing.dot(ahead.normalized()) >= 0.0):
-			if skill and not claim_skill_hit(enemy):
-				continue
-			var point: Vector3 = enemy.global_position - offset.normalized() * minf(offset.length(), _girth(enemy))
-			point.y = clampf(blade_height, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
-			contacts.append(point)
-			heavy_hit = skill or heavy
-			enemy.call("receive_fireball_hit", damage, self, point, facing)
-			heavy_hit = false
-	_strike_from = global_position
+		var touched: bool = _beat_touches.get(enemy, -1) == beat
+		var slammed: bool = slam.is_finite() and Vector2(enemy.global_position.x - slam.x, enemy.global_position.z - slam.z).length() <= SLAM_RADIUS + _girth(enemy)
+		if not touched and not slammed and not (struck and _in_reach(enemy)):
+			continue
+		_beat_hits[enemy] = beat
+		var offset := _flat_offset(enemy)
+		var point: Vector3 = enemy.global_position - offset.normalized() * minf(offset.length(), _girth(enemy))
+		point.y = clampf(blade_height, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
+		contacts.append(point)
+		heavy_hit = heavy
+		enemy.call("receive_fireball_hit", damage if damage > 0.0 else skill_damage(enemy, slam.is_finite()), self, point, facing)
+		heavy_hit = false
+	if struck:
+		_strike_from = global_position
 	return contacts
 
-# One cast hurts an enemy once, whether the blade or the bolt gets there first.
-func claim_skill_hit(enemy: Object) -> bool:
-	if enemy in _skill_victims:
-		return false
-	_skill_victims.append(enemy)
-	return true
+# SKILL and ULT: the first touch of a cast carries its full damage, whether from
+# the blade or the bolt; each further slash adds a little, the closing slam of
+# ULT its full weight again. Also decides the size of the number.
+func skill_damage(enemy: Object, slam := false) -> float:
+	var full := slam or not enemy in _skill_victims
+	if not enemy in _skill_victims:
+		_skill_victims.append(enemy)
+	heavy_hit = full
+	return SKILL_DAMAGE if full else SKILL_EXTRA_DAMAGE
 
-# Both skills lunge with the sword after releasing their bolt. ULT even carries
-# her past the target, so the bolt alone starts behind it and never lands.
-func _skill_blade() -> void:
-	var contacts := _sword_hit(SKILL_DAMAGE, true)
-	if not contacts.is_empty():
-		_sword_impact(contacts[0], 0.8, true, false)
-		_sounds.play(_sounds.HIT_SKILL if _shot_skill == 0 else _sounds.HIT_ULTIMATE)
-		shake_camera(0.05)
+func _nearest_contact(contacts: Array[Vector3]) -> Vector3:
+	var nearest := contacts[0]
+	for point in contacts:
+		if point.distance_squared_to(global_position) < nearest.distance_squared_to(global_position):
+			nearest = point
+	return nearest
 
-# One visible slash of SKILL or ULT, on an enemy in reach or in the open air.
-func _skill_strike(ultimate: bool, last: bool) -> void:
-	_struck = true
+# One slash of SKILL or ULT, on the enemies in reach or in the open air.
+func _land_skill(beat: int, struck: bool) -> void:
+	var ultimate := _shot_skill == 1
 	var tip: Vector3 = _zhao.sword_tip_position()
-	if ultimate and last:
+	var slam := ultimate and struck and beat == SKILL_BEATS["Attack_ExSpecial_01"].size() - 1
+	var contacts := _hit_enemies(beat, 0.0, false, struck, tip if slam else Vector3.INF)
+	if slam:
 		_sword_impact(tip, 1.0, true, true, true)
 		_sounds.play(_sounds.LAND_ULTIMATE, 2.0)
 		shake_camera(0.10)
-		return
-	var target := Vector3.INF
-	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
-		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and enemy.global_position.distance_to(global_position) < 2.4:
-			target = enemy.global_position + Vector3.UP * clampf(tip.y - enemy.global_position.y, 0.5, 1.4)
-			break
-	_sword_impact(target if target.is_finite() else tip, 0.65, target.is_finite(), false)
-	if target.is_finite():
-		shake_camera(0.03)
-		if ultimate:
-			_sounds.play(_sounds.HIT_ULTIMATE, -3.0)
+	elif not contacts.is_empty():
+		_sword_impact(_nearest_contact(contacts), 0.8 if beat == 0 else 0.65, true, false)
+		_sounds.play(_sounds.HIT_ULTIMATE if ultimate else _sounds.HIT_SKILL, -3.0 if ultimate else 0.0)
+		shake_camera(0.05)
+	elif struck:
+		_sword_impact(tip, 0.65, false, false)
 
 func _update_sword_trail(delta: float) -> void:
 	if _sword_trail == null:
@@ -606,6 +680,7 @@ func _update_sword_trail(delta: float) -> void:
 	_sword_trail.sample(tip, grip, global_position, _zhao.action_clip().begins_with("Attack_"), delta)
 	if _sword_vfx != null and _sword_vfx.is_inside_tree():
 		_sword_vfx.follow_blade(tip, grip, _sword_trail.swing_velocity, _sword_trail.strength)
+	_track_blade()
 
 func _mark_ground(tip: Vector3, grip: Vector3, delta: float) -> void:
 	if _ground_marks == null or not _ground_marks.is_inside_tree():
@@ -628,25 +703,26 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, 
 		_sword_vfx.impact(point, cut, power, contact, global_position.y, finisher, grand)
 
 func _strike() -> void:
-	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
 	_sword_strikes += 1
 	_struck = true
-	var finisher := _combo_index == COMBO_STEPS and _sword_strikes == strikes.size()
-	# Every strike of the closing attack counts as heavy: its lunge carries her
-	# past a close enemy, so the very last strike alone would rarely land.
-	var contacts := _sword_hit(SWORD_DAMAGE / strikes.size(), false, _combo_index == COMBO_STEPS)
+	_land_sword(_sword_strikes - 1, true)
+
+# `struck` is the strike itself; otherwise the blade reached someone just after it.
+func _land_sword(beat: int, struck: bool) -> void:
+	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
+	var last := beat == strikes.size() - 1
+	var finisher := struck and last and _combo_index == COMBO_STEPS
+	# Every strike of the closing attack counts as heavy.
+	var contacts := _hit_enemies(beat, SWORD_DAMAGE / strikes.size(), _combo_index == COMBO_STEPS, struck)
 	var power := _swing_power()
 	if contacts.is_empty():
-		_sword_impact(_zhao.sword_tip_position(), power, false, finisher)
+		if struck:
+			_sword_impact(_zhao.sword_tip_position(), power, false, finisher)
 	else:
 		# One burst per swing, on the nearest enemy: a crowd must not stack layers.
-		var nearest := contacts[0]
-		for point in contacts:
-			if point.distance_squared_to(global_position) < nearest.distance_squared_to(global_position):
-				nearest = point
-		_sword_impact(nearest, power, true, finisher)
+		_sword_impact(_nearest_contact(contacts), power, true, finisher)
 		if _sword_clip == "Attack_Rush":
-			_sounds.play(_sounds.HIT_RUSH_LAST if _sword_strikes == strikes.size() else _sounds.HIT_RUSH)
+			_sounds.play(_sounds.HIT_RUSH_LAST if last else _sounds.HIT_RUSH)
 		else:
 			_sounds.play(_sounds.HIT_COMBO)
 		_sword_hitstop = FINISHER_HITSTOP if finisher else SWORD_HITSTOP
@@ -818,15 +894,14 @@ func _physics_process(delta: float) -> void:
 				_strike()
 			if not _combo_queue.is_empty() and (_sword_time <= 0.0 or _zhao.action_clip() != _sword_clip):
 				_start_sword_step(_combo_queue.pop_front())
-		if _sword_time > 0.0:
-			root_delta = _follow_target(root_delta, delta)
 		var clip: String = _zhao.action_clip()
+		if _sword_time > 0.0 or SKILL_BEATS.has(clip):
+			root_delta = _follow_target(root_delta, delta)
 		playing_attack = clip.begins_with("Attack_")
-		if _spell_fired and "Special" in clip:
-			_skill_blade()
 		if SKILL_BEATS.has(clip) and _skill_beat < SKILL_BEATS[clip].size() and _zhao.action_position() >= float(SKILL_BEATS[clip][_skill_beat]):
 			_skill_beat += 1
-			_skill_strike(clip == "Attack_ExSpecial_01", _skill_beat == SKILL_BEATS[clip].size())
+			_struck = true
+			_land_skill(_skill_beat - 1, true)
 		_sounds.follow(_zhao.playing_clip(), _zhao.action_position())
 		_sounds.rest(_zhao.playing_clip() == "Idle_Loop" and requested_input == Vector2.ZERO and _combat_hold <= 0.0, delta)
 		if requested_input.length() > 0.1:
