@@ -148,13 +148,14 @@ func _logic(scene: Node) -> void:
 	_check(_flat(_player).distance_to(home) < 0.3 and _player.health == _player.max_health, "defeated, she revives beside the diamond")
 	# Residents: asleep from afar, awake nearby, home again when she leaves.
 	var points: Array[Vector3] = _world.enemy_points()
-	var residents: Array = [_world.get_node("ComplexCorrupted"), _world.get_node("AreaSkeleton1"), _world.get_node("AreaSkeleton2")]
-	for i in 3:
+	var residents: Array = [_world.get_node("ComplexCorrupted"), _world.get_node("AreaSkeleton1"), _world.get_node("AreaSkeleton2"), _world.get_node("Dullahan")]
+	points.append(_world.place("arena") + _world.ARENA_GUARD)
+	for i in 4:
 		residents[i].set_physics_process(true)
 		_check(residents[i].global_position.distance_to(points[i]) < 0.1, "resident %d stands on its point of the plan" % i)
 	await _step(120)
-	_check(range(3).all(func(i): return residents[i].global_position.distance_to(points[i]) < 0.1), "nobody chases her from afar")
-	for i in 3:
+	_check(range(4).all(func(i): return residents[i].global_position.distance_to(points[i]) < 0.1), "nobody chases her from afar")
+	for i in 4:
 		_player.health = _player.max_health
 		_player._damage_invulnerability = 9999.0
 		_teleport(Vector2(points[i].x, points[i].z) + Vector2(0, 5.0))

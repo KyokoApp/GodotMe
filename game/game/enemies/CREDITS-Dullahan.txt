@@ -1,0 +1,5 @@
+Dullahan.glb: model, textures and animation clips supplied by the project owner
+in the Dullahan package. The archive names no author, license or redistribution
+terms and its content appears to come from a commercial game; no open-source
+license is asserted. Converted by tools/build_dullahan.py (fewer triangles, one
+texture atlas, shortened clips, body travel moved into Dullahan.gd).

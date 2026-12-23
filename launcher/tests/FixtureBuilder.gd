@@ -148,7 +148,11 @@ const PACK_FILES := {
 	},
 	"enemies": {
 		"order": 30,
-		"files": ["game/assets/divider.png", "game/enemies/SkeletonEnemy.gd", "game/enemies/SkeletonZombie.glb", "game/enemies/CREDITS.txt", "game/enemies/ComplexCorrupted.gd", "game/enemies/ComplexCorrupted.glb"],
+		"files": ["game/assets/divider.png", "game/enemies/SkeletonEnemy.gd", "game/enemies/SkeletonZombie.glb", "game/enemies/CREDITS.txt", "game/enemies/ComplexCorrupted.gd", "game/enemies/ComplexCorrupted.glb",
+			"game/enemies/Monster.gd", "game/enemies/MonsterVfx.gd", "game/enemies/MonsterSounds.gd",
+			"game/enemies/monster_trail.gdshader", "game/enemies/monster_flash.gdshader",
+			"game/enemies/monster_ground.gdshader", "game/enemies/monster_column.gdshader",
+			"game/enemies/Dullahan.gd", "game/enemies/Dullahan.glb", "game/enemies/CREDITS-Dullahan.txt"],
 	},
 	"world": {
 		"order": 40,
@@ -302,6 +306,79 @@ const PACK_FILES := {
 			"game/audio/zhao/SwitchInAttack_2_v1.ogg",
 			"game/audio/zhao/SwitchInAttack_2_v2.ogg",
 			"game/audio/zhao/SwitchInAttack_2_v3.ogg",
+			"game/audio/monsters/CREDITS.txt",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_01_A_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_01_A_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v3.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v4.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_02_A_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_02_A_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_02_B_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_02_B_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_04_H_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_04_H_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_04_R_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_04_R_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_05_L_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_05_L_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_05_R_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_05_R_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_06_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_06_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_08_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_08_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_Turn_01_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_Turn_01_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_Turn_02_v1.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_Attack_Turn_02_v2.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_ChangePhase.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_ChangePhase_Attack.ogg",
+			"game/audio/monsters/complex-corrupted/sfx_ChangePhase_L.ogg",
+			"game/audio/monsters/complex-corrupted/suara_Born_01_Weak.ogg",
+			"game/audio/monsters/complex-corrupted/suara_ChangePhase.ogg",
+			"game/audio/monsters/complex-corrupted/suara_Common_v1.ogg",
+			"game/audio/monsters/complex-corrupted/suara_Common_v2.ogg",
+			"game/audio/monsters/complex-corrupted/suara_Common_v3.ogg",
+			"game/audio/monsters/complex-corrupted/suara_Common_v4.ogg",
+			"game/audio/monsters/complex-corrupted/suara_Common_v5.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_01_01.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_01_02.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_01_03.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_02_1.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_02_2.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_03.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_04_01_1.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_04_01_2.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_04_02_1.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_04_02_2.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_04_02_3.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_04_03.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_05_1.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_05_2.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_05_3.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_06_01.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_06_02_1.ogg",
+			"game/audio/monsters/dullahan/sfx_Attack_06_02_2.ogg",
+			"game/audio/monsters/dullahan/sfx_Death_Back_B.ogg",
+			"game/audio/monsters/dullahan/sfx_Hurt_L_End_v1.ogg",
+			"game/audio/monsters/dullahan/sfx_Hurt_L_End_v2.ogg",
+			"game/audio/monsters/dullahan/sfx_Hurt_L_End_v3.ogg",
+			"game/audio/monsters/dullahan/sfx_Hurt_L_End_v4.ogg",
+			"game/audio/monsters/dullahan/sfx_Hurt_L_v1.ogg",
+			"game/audio/monsters/dullahan/sfx_Hurt_L_v2.ogg",
+			"game/audio/monsters/dullahan/sfx_Hurt_L_v3.ogg",
+			"game/audio/monsters/dullahan/sfx_Hurt_L_v4.ogg",
+			"game/audio/monsters/dullahan/sfx_Skill_01.ogg",
+			"game/audio/monsters/dullahan/sfx_Skill_01_Counter_1.ogg",
+			"game/audio/monsters/dullahan/sfx_Skill_01_Counter_2.ogg",
+			"game/audio/monsters/dullahan/sfx_Skill_01_Revenge_1.ogg",
+			"game/audio/monsters/dullahan/sfx_Skill_01_Revenge_2.ogg",
+			"game/audio/monsters/dullahan/suara_Attack_01_03_Explode_Start_v1.ogg",
+			"game/audio/monsters/dullahan/suara_Attack_01_03_Explode_Start_v2.ogg",
+			"game/audio/monsters/dullahan/suara_Die_v1.ogg",
+			"game/audio/monsters/dullahan/suara_Die_v2.ogg",
 		],
 	},
 }
@@ -311,6 +388,7 @@ const CODE_ORDER := 100
 const PATCH_ORDER := {
 	"animations": 110, "character_art": 120, "enemy_art": 130,
 	"world_art": 140, "ui_art": 150, "sounds": 160,
+	"dullahan": 170, "monster_sounds": 180,
 }
 
 var base_path := ""
@@ -363,6 +441,11 @@ static func part_of(rel: String) -> String:
 		return "animations"
 	if rel.begins_with("game/characters/ui/") or rel.begins_with("game/assets/"):
 		return "ui_art"
+	# Later additions have their own parts, so older ones are not sent again.
+	if rel.begins_with("game/audio/monsters/"):
+		return "monster_sounds"
+	if rel.begins_with("game/enemies/") and rel.contains("Dullahan"):
+		return "dullahan"
 	if rel.begins_with("game/audio/"):
 		return "sounds"
 	if rel.begins_with("game/enemies/"):

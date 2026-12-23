@@ -1,0 +1,5 @@
+Sounds of the two monsters (*.ogg): dullahan/ and complex-corrupted/.
+Supplied by the project owner as suara-monster.zip. The files keep their names;
+they were made mono, trimmed and levelled by tools/build_monster_sounds.py. The
+package carried no licence file and its content appears to come from a commercial
+game, so no open-source licence is asserted.

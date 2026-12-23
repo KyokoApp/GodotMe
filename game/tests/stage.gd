@@ -8,6 +8,7 @@ static func open_ground(scene: Node) -> void:
 	for enemy in world.get_children():
 		if enemy.name.begins_with("AreaSkeleton"):
 			enemy.free()
+	world.get_node("Dullahan").free()
 	world.get_node("Solids").free()
 	world.get_node("Nature").free()
 	world.get_node("Grass").free()

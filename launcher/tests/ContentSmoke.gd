@@ -63,8 +63,27 @@ func _run() -> void:
 	if guard.hp != guard.max_hp - 10.0 or guard.clip != "Hit":
 		_fail("Complex Corrupted did not react to a hit")
 		return
+	# So does the arena's guard, and both with their sounds.
+	var knight = player.get_parent().get_node_or_null("Dullahan")
+	if knight == null or knight.animator == null or not knight.is_in_group("targetable_enemies"):
+		_fail("Dullahan is missing from the arena")
+		return
+	for clip_name in knight.MOTION.keys() + ["Idle", "Walk", "Run", "Hit_Front", "Hit_Back", "Death_Front", "Death_Back", "Born"]:
+		if not knight.animator.has_animation(clip_name):
+			_fail("Dullahan clip missing: " + clip_name)
+			return
+	knight.receive_fireball_hit(10.0, player, knight.global_position, Vector3.FORWARD)
+	if knight.hp != knight.max_hp - 10.0 or not knight.clip.begins_with("Hit"):
+		_fail("Dullahan did not react to a hit")
+		return
+	for monster in [guard, knight]:
+		for sound: String in monster.sounds.PEAKS:
+			if sound.begins_with(monster.sounds._folder) and monster.sounds._stream(sound.get_file()) == null:
+				_fail("Monster sound missing: " + sound)
+				return
 	# Everything below counts and times the skeletons only.
 	guard.free()
+	knight.free()
 	var world = player.get_parent()
 	var residents: Array = world.get_children().filter(func(child): return child.name.begins_with("AreaSkeleton"))
 	if residents.size() != 2 or world.enemy_points().size() != 3:

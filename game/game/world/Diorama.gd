@@ -13,6 +13,7 @@ const CELL := 1.5 # Terrain grid.
 const SPAWN_OFFSET := Vector3(0.0, 0.05, 2.4) # Just south of the diamond.
 # Layer 4 is solid for the player only: trees never pull the camera in.
 const SOLID_LAYER := 8
+const ARENA_GUARD := Vector3(0.0, 0.0, -8.6) # Dullahan's post, out of sight range of the artifact.
 const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cost nothing.
 # Each of these stands alone, so the renderer draws the near ones first: most
 # leaves behind them are then never shaded, and those off screen never sent.
@@ -472,7 +473,7 @@ func ground_contact(fighter: Node3D) -> void:
 	var spot := MeshInstance3D.new()
 	spot.name = "ContactShade"
 	var card := PlaneMesh.new()
-	card.size = Vector2.ONE * (4.6 if fighter.name == "ComplexCorrupted" else 1.5)
+	card.size = Vector2.ONE * float({"ComplexCorrupted": 4.6, "Dullahan": 2.3}.get(String(fighter.name), 1.5))
 	spot.mesh = card
 	spot.material_override = _contact
 	spot.position.y = 0.03
@@ -507,3 +508,11 @@ func _build_fights() -> void:
 		ground_contact(guard)
 		guard.global_position = points[i]
 		guard.call("configure", player)
+	# The arena's own guard, whether or not the artifact's fight runs.
+	var knight := CharacterBody3D.new()
+	knight.name = "Dullahan"
+	knight.set_script(load("res://game/enemies/Dullahan.gd"))
+	add_child(knight)
+	ground_contact(knight)
+	knight.global_position = place("arena") + ARENA_GUARD
+	knight.call("configure", player)

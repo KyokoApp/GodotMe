@@ -357,7 +357,7 @@ def thin(values, tolerance):
     return sorted(keep)
 
 
-def write_glb(path, rig, mesh, clips, image):
+def write_glb(path, rig, mesh, clips, image, title='ComplexCorrupted', stand=None, SCALE=SCALE):
     blob, views, accessors = bytearray(), [], []
 
     def add(array, kind, target=None, normalized=False):
@@ -386,7 +386,7 @@ def write_glb(path, rig, mesh, clips, image):
         l, q, s = matrix.decompose()
         return (l.x * SCALE, l.y * SCALE, l.z * SCALE), (q.x, q.y, q.z, q.w), tuple(s)
     # The authored standing pose is the rest, so untouched bones need no tracks.
-    stand = clips['Attack_L'][0]
+    stand = stand or clips['Attack_L'][0]
     for n in rig.names:
         l, q, s = trs(stand[n])
         nodes.append({'name': n, 'translation': l, 'rotation': q, 'scale': s})
@@ -399,7 +399,7 @@ def write_glb(path, rig, mesh, clips, image):
         m.translation *= SCALE
         inverse.append(np.array(m.inverted(), 'f4').T.reshape(16))
     skin = {'joints': list(range(len(rig.names))), 'inverseBindMatrices': add(np.array(inverse, 'f4'), 'MAT4')}
-    nodes.append({'name': 'ComplexCorrupted', 'mesh': 0, 'skin': 0})
+    nodes.append({'name': title, 'mesh': 0, 'skin': 0})
     animations = []
     for name, frames in clips.items():
         times = np.arange(len(frames), dtype='f4') / FPS
@@ -430,9 +430,9 @@ def write_glb(path, rig, mesh, clips, image):
     doc = {'asset': {'version': '2.0', 'generator': 'tools/build_complex_corrupted.py'}, 'scene': 0,
            'scenes': [{'nodes': [i for i, n in enumerate(rig.names) if not rig.parent[n]] + [len(nodes) - 1]}],
            'nodes': nodes, 'skins': [skin], 'animations': animations,
-           'meshes': [{'name': 'ComplexCorrupted', 'primitives': [{'attributes': attributes, 'indices': indices, 'material': 0}]}],
-           'materials': [{'name': 'ComplexCorrupted', 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0}}],
-           'textures': [{'source': 0}], 'images': [{'name': 'ComplexCorrupted_atlas', 'mimeType': 'image/jpeg', 'bufferView': len(views) - 1}],
+           'meshes': [{'name': title, 'primitives': [{'attributes': attributes, 'indices': indices, 'material': 0}]}],
+           'materials': [{'name': title, 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0}}],
+           'textures': [{'source': 0}], 'images': [{'name': title + '_atlas', 'mimeType': 'image/jpeg', 'bufferView': len(views) - 1}],
            'buffers': [{'byteLength': len(blob)}], 'bufferViews': views, 'accessors': accessors}
     text = json.dumps(doc, separators=(',', ':')).encode()
     text += b' ' * (-len(text) % 4)
