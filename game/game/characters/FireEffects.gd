@@ -1,5 +1,5 @@
 extends RefCounted
-## Flight plume of the thrown skill.
+## Icy flight plume of the thrown skill.
 
 static func add_flames(orb: Node3D, _direction: Vector3) -> void:
 	var plume := Node3D.new()

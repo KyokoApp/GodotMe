@@ -31,14 +31,14 @@ void fragment() {
 	for (int i = 0; i < 7; i++) {
 		float n = float(i);
 		float dice = hash21(vec2(n, 4.0));
-		vec2 centre = vec2((n - 3.0) * 0.52, 0.16 + dice * 0.16 + progress * 0.14);
-		float radius = mix(0.34, 0.56, hash21(vec2(n, 9.0))) * (1.0 - abs(n - 3.0) * 0.07);
+		vec2 centre = vec2((n - 3.0) * 0.42, 0.16 + dice * 0.16 + progress * 0.14);
+		float radius = mix(0.42, 0.62, hash21(vec2(n, 9.0))) * (1.0 - abs(n - 3.0) * 0.09);
 		vec2 d = (at - centre) / vec2(radius * 1.15, radius * 0.85);
-		float puff = smoothstep(1.0, 0.25, length(d) + (torn - 0.5) * 0.7);
+		float puff = smoothstep(1.05, 0.0, length(d) + (torn - 0.5) * 0.8);
 		lit = mix(lit, clamp(0.5 + d.y * 0.55, 0.0, 1.0), puff);
 		body = max(body, puff);
 	}
-	body *= smoothstep(0.0, 0.14, at.y);
+	body *= smoothstep(0.0, 0.34, at.y);
 	ALBEDO = mix(vec3(0.42, 0.76, 1.0), vec3(0.93, 1.0, 1.0), clamp(lit * 0.8 + torn * 0.25, 0.0, 1.0));
 	ALPHA = body * 0.58 * smoothstep(0.0, 0.06, progress) * (1.0 - smoothstep(0.30, 0.95, progress));
 }
