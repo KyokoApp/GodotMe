@@ -9,9 +9,9 @@ jobs:
   download:
     runs-on: ubuntu-latest
     steps:
-      - name: Download without login and verify 0.5.53 build
+      - name: Download without login and verify 0.5.54 build
         run: |
           set -euo pipefail
-          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1kOa1gTPX7YlAhDEWjRq5pI7enG5FrCEs&export=download&confirm=t' -o /tmp/zhao-web.zip
-          echo '61da00a713c09f0f77b3f847cad64b55bfb09f40e73c19b91efe6619c130b93b  /tmp/zhao-web.zip' | sha256sum -c -
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1Wh-s7Yy3IgD9B_WJ_TI96R7aplU7IvAv&export=download&confirm=t' -o /tmp/zhao-web.zip
+          echo '347347b4d97b4a74d56f888a535ba9f698873b8164da795e2cacdb0a18cd920f  /tmp/zhao-web.zip' | sha256sum -c -
           unzip -t /tmp/zhao-web.zip | tail -1
