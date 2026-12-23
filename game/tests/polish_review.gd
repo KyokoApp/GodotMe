@@ -11,6 +11,41 @@ const VIEWS := {
 	"7_area_musuh": [Vector2(-5.0, 31.5), 0.0],
 }
 
+# What each part of the picture costs in the two heaviest views.
+func _parts(player: CharacterBody3D, world: Node3D) -> void:
+	for label: String in ["1_rumah_ke_jalan", "7_area_musuh"]:
+		var at: Vector2 = VIEWS[label][0]
+		player.global_position = Vector3(at.x, world.ground_at(at) + 0.05, at.y)
+		player._yaw = VIEWS[label][1]
+		player._update_camera()
+		player._pivot.global_position = player._camera_anchor()
+		for i in 12:
+			await RenderingServer.frame_post_draw
+		var env: Environment = world.get_node("DayEnvironment").environment
+		var line := "PARTS " + label
+		for part in ["", "Grass", "Nature", "House", "IslandGround", "Ocean", "sky", "adjust", "glow", "Player"]:
+			var toned := env.adjustment_enabled
+			match part:
+				"": pass
+				"sky": env.background_mode = Environment.BG_COLOR
+				"adjust": env.adjustment_enabled = false
+				"glow": env.glow_enabled = false
+				_: world.get_node(part).visible = false
+			var times := []
+			for i in 6:
+				var began := Time.get_ticks_usec()
+				await RenderingServer.frame_post_draw
+				times.append((Time.get_ticks_usec() - began) / 1000.0)
+			times = times.slice(1)
+			times.sort()
+			line += " | %s %.0f" % [part if part != "" else "all", times[2]]
+			env.background_mode = Environment.BG_SKY
+			env.adjustment_enabled = toned
+			env.glow_enabled = true
+			if world.has_node(part) and part != "":
+				world.get_node(part).visible = true
+		print(line)
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -46,6 +81,8 @@ func _run() -> void:
 			times.append((Time.get_ticks_usec() - began) / 1000.0)
 		times.sort()
 		print("TIME %s %.1f ms, %d calls, %d triangles" % [label, times[4], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	if args.is_empty():
+		await _parts(player, world)
 	# Does this renderer apply the colour adjustment at all?
 	var env: Environment = world.get_node("DayEnvironment").environment
 	if env.adjustment_enabled:

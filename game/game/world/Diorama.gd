@@ -23,7 +23,7 @@ const FOLIAGE := {
 }
 # Bark, rock and the house: tint and unevenness of their pictures.
 const PAINTED := {
-	"Bark": {"tint": Vector3(0.66, 0.61, 0.62), "saturation": 0.80, "uneven": 0.75, "foot": 0.75, "foot_height": 1.6},
+	"Bark": {"tint": Vector3(0.80, 0.72, 0.70), "saturation": 0.80, "uneven": 0.65, "foot": 0.55, "foot_height": 1.3},
 	"Rocks": {"tint": Vector3(1.0, 0.98, 1.0), "saturation": 0.80, "uneven": 0.55, "foot": 0.75, "foot_height": 0.45, "top_light": 0.45},
 	"Pebbles": {"saturation": 0.75, "uneven": 0.4, "foot": 0.35, "foot_height": 0.1},
 	"WoodTrim": {"tint": Vector3(0.74, 0.66, 0.64), "uneven": 0.55, "foot": 0.7},
@@ -64,7 +64,6 @@ func _ready() -> void:
 	_beach_width = _plan.beach.width
 	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
 	home = place("home") + SPAWN_OFFSET
-	child_entered_tree.connect(_ground_contact)
 	_build_environment()
 	_build_terrain()
 	_build_house()
@@ -209,6 +208,8 @@ func _build_terrain() -> void:
 	_share_ground(ground_mat)
 	ground_mat.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
 	ground_mat.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
+	# Drawn after the grass, so what the blades hide costs nothing.
+	ground_mat.render_priority = 2
 	ground.material_override = ground_mat
 	add_child(ground)
 	var body := StaticBody3D.new()
@@ -234,6 +235,7 @@ func _build_terrain() -> void:
 	water_mat.set_shader_parameter("beach_half", _beach_half)
 	water_mat.set_shader_parameter("beach_corner", _beach_corner)
 	water_mat.set_shader_parameter("lake", _lake)
+	water_mat.render_priority = 3
 	sea.material_override = water_mat
 	add_child(sea)
 
@@ -442,9 +444,7 @@ func _round_fade() -> GradientTexture2D:
 	return spot
 
 ## The shade right under a fighter, which the soft sun shadow leaves out.
-func _ground_contact(fighter: Node) -> void:
-	if not fighter is CharacterBody3D or fighter.has_node("ContactShade"):
-		return
+func ground_contact(fighter: Node3D) -> void:
 	if _contact == null:
 		_contact = StandardMaterial3D.new()
 		_contact.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -460,13 +460,14 @@ func _ground_contact(fighter: Node) -> void:
 	spot.material_override = _contact
 	spot.position.y = 0.03
 	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fighter.add_child.call_deferred(spot)
+	fighter.add_child(spot)
 
 func _build_player() -> void:
 	player = PlayerController.new()
 	player.name = "Player"
 	player.position = home
 	add_child(player)
+	ground_contact(player)
 	player.home = home
 	player.collision_mask |= SOLID_LAYER
 
@@ -486,5 +487,6 @@ func _build_fights() -> void:
 		if i > 0:
 			guard.set("resident", true)
 		add_child(guard)
+		ground_contact(guard)
 		guard.global_position = points[i]
 		guard.call("configure", player)

@@ -45,7 +45,7 @@ func _grows(mask: Image, middle: Vector2, size: Vector2) -> bool:
 			var at := Vector2i((middle + (Vector2(i, k) / 6.0 - Vector2.ONE * 0.5) * size) * Vector2(mask.get_size()))
 			if Rect2i(Vector2i.ZERO, mask.get_size()).has_point(at):
 				var zones := mask.get_pixelv(at)
-				if zones.r < 0.4 and zones.g < 0.6 and zones.a > 0.55:
+				if zones.r < 0.4 and zones.g < 0.45 and zones.a > 0.55:
 					return true
 	return false
 

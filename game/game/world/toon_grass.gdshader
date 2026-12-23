@@ -26,7 +26,7 @@ void vertex() {
 	float t = UV.y;
 	vec3 to_eye = CAMERA_POSITION_WORLD - VERTEX;
 	float away = length(to_eye);
-	vec4 zones = textureLod(ground_mask, root / world_size + 0.5, 1.6);
+	vec4 zones = textureLod(ground_mask, root / world_size + 0.5, 2.0);
 	float grow = clamp((reach * (1.0 - pow(COLOR.r, 1.0 / thinning)) - away) * 0.45, 0.0, 1.0);
 	// Shorter and shorter toward the path, a few blades into its edge.
 	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + COLOR.b * 0.34, zones.g));

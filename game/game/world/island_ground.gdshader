@@ -21,7 +21,7 @@ void fragment() {
 	vec2 wobble = (vec2(medium, medium2) - 0.5) * 0.9 + (fine - 0.5) * 0.25;
 	vec2 uv = (p + wobble) / world_size + 0.5;
 	vec4 zones = textureLod(ground_mask, uv, 0.0);
-	float worn = textureLod(ground_mask, uv, 2.4).g; // 0 off the path, 1 along its middle.
+	float worn = textureLod(ground_mask, uv, 2.0).g; // 0 off the path, 1 along its middle.
 	float baked = textureLod(ground_mask, p / world_size + 0.5, 0.0).b;
 	float variation = broad * 0.4 + medium * 0.35 + fine * 0.25;
 	float tooth = (fine - 0.5) * 0.55 + (grain - 0.5) * 0.40; // Ragged blending of the borders.
@@ -38,16 +38,17 @@ void fragment() {
 
 	// Trampled earth of the enemy area.
 	float patches = smoothstep(0.40, 0.62, medium2 * 0.7 + fine * 0.3);
-	vec3 earth = mix(vec3(0.235, 0.145, 0.098), vec3(0.440, 0.300, 0.200), variation) * mix(0.86, 1.14, grain) * mix(0.84, 1.06, patches);
+	vec3 earth = mix(vec3(0.300, 0.180, 0.118), vec3(0.460, 0.305, 0.200), variation) * mix(0.86, 1.14, grain) * mix(0.93, 1.04, patches);
 	color = mix(color, earth, smoothstep(0.28, 0.72, 1.0 - zones.a + tooth * 0.6));
 
 	// The path: dry grass, then dark loose soil at its sides, pale and trodden in the middle.
 	vec3 soil = mix(vec3(0.200, 0.130, 0.080), vec3(0.470, 0.345, 0.225), smoothstep(0.35, 0.95, worn + (medium - 0.5) * 0.35));
 	soil *= mix(0.78, 1.20, fine * 0.55 + grain * 0.45);
-	float pebble = noise2(p * 5.1 + 31.0);
-	float stone = smoothstep(0.735, 0.765, pebble) * near;
-	soil *= 1.0 - 0.35 * smoothstep(0.66, 0.735, pebble) * near;
-	soil = mix(soil, vec3(0.50, 0.44, 0.37) * mix(0.75, 1.1, grain), stone * 0.75);
+	float stone = 0.0;
+	if (worn > 0.3 && near > 0.0) {
+		stone = smoothstep(0.80, 0.84, noise2(p * 5.1 + 31.0)) * near;
+	}
+	soil = mix(soil, vec3(0.50, 0.44, 0.37) * mix(0.75, 1.1, grain), stone * 0.55);
 	color = mix(color, color * vec3(1.20, 0.92, 0.75), smoothstep(0.04, 0.35, worn) * (1.0 - zones.r));
 	color = mix(color, soil, smoothstep(0.30, 0.66, worn + tooth * 0.75));
 
@@ -56,7 +57,7 @@ void fragment() {
 	float reach = length(from_arena);
 	vec3 light = vec3(0.0);
 	if (reach < arena.z + 1.0) {
-		vec3 clay = mix(vec3(0.360, 0.265, 0.180), vec3(0.570, 0.445, 0.305), variation) * mix(0.88, 1.12, grain) * mix(0.86, 1.05, patches);
+		vec3 clay = mix(vec3(0.430, 0.315, 0.205), vec3(0.590, 0.455, 0.305), variation) * mix(0.88, 1.12, grain) * mix(0.94, 1.04, patches);
 		clay *= mix(0.72, 1.0, smoothstep(arena.z, arena.z - 3.0, reach));
 		color = mix(color, clay, 1.0 - smoothstep(arena.z - 0.45, arena.z, reach + tooth * 0.6));
 		float line = max(0.0015 * away, 0.015); // Keeps the edges smooth far away.
