@@ -14,6 +14,9 @@ const SPAWN_OFFSET := Vector3(0.0, 0.05, 2.4) # Just south of the diamond.
 # Layer 4 is solid for the player only: trees never pull the camera in.
 const SOLID_LAYER := 8
 const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cost nothing.
+# Each of these stands alone, so the renderer draws the near ones first: most
+# leaves behind them are then never shaded, and those off screen never sent.
+const ALONE := ["CommonTree_1", "CommonTree_2", "CommonTree_5", "Bush_Common"]
 # How plants are lit and moved, by material name in nature.glb.
 const FOLIAGE := {
 	"TreeLeaves": {"sway": 0.012, "up_light": 0.25, "near_fade": 3.6, "canopy": 1.0, "canopy_span": Vector2(2.2, 7.2), "canopy_low": Vector3(0.026, 0.090, 0.066), "canopy_high": Vector3(0.235, 0.330, 0.085)},
@@ -52,6 +55,7 @@ var _beach_width := 1.0
 var _lake := Vector4.ZERO # Centre x, centre z, radius x, radius z.
 var _nature: Node
 var _materials: Dictionary = {}
+var _detailed: Dictionary = {} # Finished meshes by model name.
 var _mask: ImageTexture
 var _contact: StandardMaterial3D
 var _diamond: Node3D
@@ -308,6 +312,7 @@ func _build_house() -> void:
 	house.scale = Vector3.ONE * scale_up
 	for part: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
 		_dress(part.mesh)
+		part.mesh = WorldArtwork.with_lods(part.mesh)
 	add_child(house)
 	# On the ground's layer, so the camera also stays outside the walls.
 	var body := StaticBody3D.new()
@@ -358,15 +363,28 @@ func _build_nature() -> void:
 		body.add_child(collision)
 	add_child(body)
 
-func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> MultiMeshInstance3D:
+func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 	var source := _nature.find_child(model, true, false) as MeshInstance3D
 	if source == null:
 		push_error("Model alam tidak ada: " + model)
-		return null
-	_dress(source.mesh)
+		return
+	if not _detailed.has(model):
+		_dress(source.mesh)
+		var leaves := []
+		for key: String in FOLIAGE:
+			leaves.append(_materials.get(key))
+		_detailed[model] = WorldArtwork.with_lods(source.mesh, leaves)
+	if model in ALONE:
+		for at in places:
+			var plant := MeshInstance3D.new()
+			plant.mesh = _detailed[model]
+			plant.transform = at
+			plant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(plant)
+		return
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = source.mesh
+	many.mesh = _detailed[model]
 	many.instance_count = places.size()
 	for i in places.size():
 		many.set_instance_transform(i, places[i])
@@ -375,7 +393,6 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> MultiM
 	batch.multimesh = many
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(batch)
-	return batch
 
 func _build_grass() -> void:
 	var blades := ShaderMaterial.new()

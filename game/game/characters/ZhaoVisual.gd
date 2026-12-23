@@ -8,6 +8,7 @@ const TARGET_MAP := preload("res://game/characters/ZhaoBoneMap.gd")
 const SOURCE_MAP := preload("res://game/characters/BowBoneMap.gd")
 const DIFFUSE := ["XiaoZhao_Body_Map1_D.png", "XiaoZhao_Body_Map2_D.png", "XiaoZhao_Face_D.png", "XiaoZhao_Weapon_D.png", "XiaoZhao_WeaponFX_A.png"]
 const TOON := preload("res://game/characters/zhao_toon.gdshader")
+const WORLD_ART := preload("res://game/world/WorldArt.gd")
 const OUTLINE := preload("res://game/characters/zhao_outline.gdshader")
 const SECONDARY := ["Ctr_B_HairA_01", "Ctr_B_HairB_01", "Ctr_F_Skirt_01", "Ctr_B_Skirt_02"]
 var skeleton: Skeleton3D
@@ -51,10 +52,14 @@ const ATTACK_ENDS := {
 const CITY := "MainCity_"
 const PRELOAD := [
 	"MainCity_Idle_Loop", "MainCity_Run_Start", "MainCity_Run_Loop", "MainCity_Sprint_Loop",
+	"Evade_Front", "Evade_Back", "Attack_Normal_01", "Attack_Normal_02", "Attack_Normal_03", "Attack_Normal_04",
+	"Attack_Normal_05", "Attack_Rush", "Attack_Special_01", "Attack_ExSpecial_01", "Hit_Shake",
 	"MainCity_Run_End_L", "MainCity_Run_End_R", "MainCity_Run_TurnBack", "MainCity_Walk_Start",
 	"MainCity_Walk_Loop", "MainCity_Walk_End_L", "MainCity_Walk_End_R", "MainCity_RunToWalk",
 	"MainCity_TurnAround_L", "MainCity_TurnAround_R", "Run_Start", "Run_Loop", "Run_End",
 	"TurnBack", "Walk_Start", "Walk_Loop", "Walk_End", "MainCity_Stand_Idle01_Loop",
+	"Attack_Normal_01_End", "Attack_Normal_02_End", "Attack_Normal_03_End", "Attack_Normal_04_End",
+	"Attack_Normal_05_End", "Attack_Rush_End", "Attack_Special_01_End", "Attack_ExSpecial_01_End",
 ]
 # Where in a loop the left foot is farthest forward: lets one gait take over
 # from another on the same foot.
@@ -73,6 +78,7 @@ var _state_time := 0.0
 var _released := 0.0
 var _turned := 1.0 # Share of the running turn clip's turn that is done.
 var _to_load: Array = PRELOAD.duplicate()
+var _loading := "" # The clip a background thread is reading.
 
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
@@ -244,33 +250,60 @@ func _store_smooth_normals(instance: MeshInstance3D) -> bool:
 		var flags := source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		rebuilt.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays, [], {}, flags)
 		rebuilt.surface_set_material(surface, source.surface_get_material(surface))
-	instance.mesh = rebuilt
+	# Twice as strict as elsewhere: she is always looked at from close by.
+	instance.mesh = WORLD_ART.with_lods(rebuilt)
+	instance.lod_bias = 2.0
 	return rebuilt.get_surface_count() > 0
 
-# One clip every few frames after the start, so the first run does not hitch.
+# Clips are up to 4 MB. They are read one after another on a background thread
+# after the start, so neither the first run nor the first combo hitches.
 func _process(_delta: float) -> void:
 	if native_animator == null or Engine.get_process_frames() % 4 > 0:
 		return
-	if _to_load.is_empty():
+	if not _loading.is_empty():
+		if ResourceLoader.load_threaded_get_status(NATIVE_CLIPS + _loading + ".res") != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_prepare(_loading)
+	elif _to_load.is_empty():
 		set_process(false)
 	else:
-		_prepare(_to_load.pop_front())
+		var clip: String = _to_load.pop_front()
+		if _native_library.has_animation(clip):
+			return
+		if OS.has_feature("web"): # No threads there.
+			_prepare(clip)
+		elif ResourceLoader.load_threaded_request(NATIVE_CLIPS + clip + ".res", "Animation", false, ResourceLoader.CACHE_MODE_IGNORE) == OK:
+			_loading = clip
+
+# Her own copy of a clip, which may be edited; waits if it is being read.
+func _read(clip: String) -> Animation:
+	var path := NATIVE_CLIPS + clip + ".res"
+	if clip == _loading:
+		_loading = ""
+		return ResourceLoader.load_threaded_get(path) as Animation
+	return ResourceLoader.load(path, "Animation", ResourceLoader.CACHE_MODE_IGNORE) as Animation
+
+func _exit_tree() -> void:
+	if not _loading.is_empty():
+		_read(_loading)
 
 func _prepare(clip: String) -> bool:
 	if not _native_library.has_animation(clip):
-		var animation := load(NATIVE_CLIPS + clip + ".res") as Animation
+		var animation := _read(clip)
 		if animation == null:
 			push_error("Missing Zhao animation: " + clip)
 			return false
 		# Keep exported samples intact, but remove horizontal root displacement
 		# at runtime: CharacterBody3D owns world movement and collision. Several
 		# original evade clips otherwise pull the skin metres away from its body.
-		var original := animation
-		animation = animation.duplicate(true) as Animation
 		for track in animation.get_track_count():
 			if animation.track_get_type(track) != Animation.TYPE_POSITION_3D or str(animation.track_get_path(track)) != ".:Bip001" or animation.track_get_key_count(track) == 0:
 				continue
-			_original_root_tracks[clip] = {"animation": original, "track": track}
+			# Only this track is needed twice, not the whole clip.
+			var original := Animation.new()
+			original.length = animation.length
+			original.loop_mode = animation.loop_mode
+			animation.copy_track(track, original)
+			_original_root_tracks[clip] = {"animation": original, "track": 0}
 			for key in animation.track_get_key_count(track):
 				var point: Vector3 = animation.track_get_key_value(track, key)
 				point.x = 0.0

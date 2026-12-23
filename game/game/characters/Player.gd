@@ -187,6 +187,8 @@ func _ready() -> void:
 		_visual.add_child(_zhao)
 		if _zhao.setup(_source_skeleton, _animation):
 			_source_model.visible = false
+			# Nothing reads its pose any more; the clip names still drive the logic.
+			_animation.active = false
 		else:
 			_zhao.queue_free()
 			_zhao = null
@@ -236,7 +238,7 @@ func _process(_delta: float) -> void:
 	if _source_skeleton == null:
 		return
 	# Keep locomotion on the legs while sampling the actual throw on upper body.
-	if _moving_throw and _shot_timer > 0.0 and _animation != null:
+	if _moving_throw and _shot_timer > 0.0 and _animation != null and _animation.active:
 		var clip := _animation.get_animation(FIREBALL_ANIMATION)
 		var elapsed := FIREBALL_DURATION - _shot_timer
 		var weight := minf(clampf(elapsed / ANIMATION_BLEND, 0.0, 1.0), clampf(_shot_timer / ANIMATION_BLEND, 0.0, 1.0))
@@ -1066,7 +1068,8 @@ func _physics_process(delta: float) -> void:
 				fraction = lerpf(0.25, 0.75, (_sword_elapsed - SWORD_WINDUP) / SWORD_FALL)
 			else:
 				fraction = lerpf(0.75, 1.0, (_sword_elapsed - SWORD_WINDUP - SWORD_FALL) / SWORD_RECOVERY)
-			_animation.seek(_animation.get_animation("Sword_Heavy_Combo").length * clampf(fraction, 0.0, 1.0), true)
+			if _animation.active:
+				_animation.seek(_animation.get_animation("Sword_Heavy_Combo").length * clampf(fraction, 0.0, 1.0), true)
 		elif _charging and not _moving_throw and _shot_timer <= FIREBALL_DURATION - CHARGE_WINDUP_TIME + 0.001:
 			_animation.speed_scale = 0.0
 

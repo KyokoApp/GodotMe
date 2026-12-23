@@ -2,7 +2,7 @@ name: Perf review
 on:
   push:
     branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/perf-review.yml", "game/tests/perf_profile.gd", "game/game/world/**"]
+    paths: [".github/workflows/perf-review.yml", "game/tests/perf_profile.gd", "game/game/**"]
 permissions:
   contents: write
 jobs:
@@ -29,8 +29,8 @@ jobs:
           git worktree add /tmp/now HEAD
           cp game/tests/perf_profile.gd /tmp/base/game/tests/
           for place in /tmp/base /tmp/now; do
-            # Phone GPUs (Mali, Adreno, PowerVR) draw without a depth prepass; measure like them.
-            printf '\ndriver/depth_prepass/enable=false\n' >> $place/game/project.godot
+            # Phone GPUs (Mali, Adreno, PowerVR) draw without a depth prepass and with the engine's mobile shadow settings; measure like them.
+            printf '\ndriver/depth_prepass/enable=false\nlights_and_shadows/directional_shadow/soft_shadow_filter_quality=0\nlights_and_shadows/directional_shadow/size=2048\n' >> $place/game/project.godot
             timeout 240 godot --headless --path $place/game --import > /tmp/import.log 2>&1 || true
           done
           look() { timeout 900 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path "$1/game" --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --resolution 1280x720 --script res://tests/perf_profile.gd -- $3 >> /tmp/out/$2.log 2>&1 || true; }

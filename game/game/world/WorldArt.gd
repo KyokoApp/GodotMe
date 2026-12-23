@@ -59,3 +59,28 @@ static func ground_material(texture: Texture2D, tiles_x: float,
 	m.roughness = 1.0
 	m.metallic = 0.0
 	return m
+
+
+## The same mesh with coarser index lists. The renderer takes one only where its
+## error stays below a pixel on the screen. Vertices, skin and materials stay.
+## Surfaces with a material in `whole` keep all their triangles.
+static func with_lods(source: ArrayMesh, whole: Array = []) -> ArrayMesh:
+	if source == null or source.get_blend_shape_count() > 0:
+		return source
+	var maker := ImporterMesh.new()
+	for surface in source.get_surface_count():
+		var format := source.surface_get_format(surface)
+		if source.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES or not format & Mesh.ARRAY_FORMAT_INDEX:
+			return source
+		maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, source.surface_get_arrays(surface), [], {}, source.surface_get_material(surface), source.surface_get_name(surface), format & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	maker.generate_lods(60.0, 25.0, [])
+	var result := ArrayMesh.new()
+	for surface in maker.get_surface_count():
+		var lods := {}
+		if maker.get_surface_material(surface) not in whole:
+			for i in maker.get_surface_lod_count(surface):
+				lods[maker.get_surface_lod_size(surface, i)] = maker.get_surface_lod_indices(surface, i)
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, maker.get_surface_arrays(surface), [], lods, maker.get_surface_format(surface))
+		result.surface_set_material(surface, maker.get_surface_material(surface))
+		result.surface_set_name(surface, maker.get_surface_name(surface))
+	return result

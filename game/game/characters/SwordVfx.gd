@@ -37,6 +37,7 @@ var _light_age := INF
 var _light_energy := 0.0
 var _swing: CPUParticles3D
 var _warm_frames := 3
+var _samples: Node3D
 
 func _ready() -> void:
 	name = "SwordVfx"
@@ -189,10 +190,60 @@ func _warm_up() -> void:
 		node.visible = show
 	_light.visible = show
 	_light.light_energy = 0.01
+	# A lit object needs another version of its shader. Reach everything now, or
+	# the ground, the grass and the enemy compile theirs during the first hit.
+	_light.omni_range = 60.0 if show else 4.5
+	if show and _samples == null:
+		_show_samples(camera)
+	elif not show and _samples != null:
+		_samples.queue_free()
+		_samples = null
 	if show:
+		_light.global_position = camera.global_position
 		for node in [_spikes, _mist, _beam]:
 			node.global_position = camera.global_position - camera.global_basis.z * 3.0
 			_param(node, "progress", 0.5)
+
+# A speck of every material in the world, also of what is hidden or off screen.
+func _show_samples(camera: Camera3D) -> void:
+	_samples = Node3D.new()
+	add_child(_samples)
+	_samples.global_position = camera.global_position - camera.global_basis.z * 3.0
+	var seen := {}
+	for node: GeometryInstance3D in get_parent().find_children("*", "GeometryInstance3D", true, false):
+		var mesh: Mesh = node.get("multimesh").mesh if node is MultiMeshInstance3D and node.multimesh != null else node.get("mesh") as Mesh
+		var many := node is MultiMeshInstance3D or node is CPUParticles3D
+		var materials: Array[Material] = [node.material_override]
+		if mesh != null:
+			for surface in mesh.get_surface_count():
+				materials.append(mesh.surface_get_material(surface))
+				if node is MeshInstance3D and surface < node.get_surface_override_material_count():
+					materials.append(node.get_surface_override_material(surface))
+		for material in materials:
+			var key := [material.shader if material is ShaderMaterial else material, many]
+			if material == null or seen.has(key):
+				continue
+			seen[key] = true
+			_samples.add_child(_sample(material, many))
+
+func _sample(material: Material, many: bool) -> GeometryInstance3D:
+	var speck := QuadMesh.new()
+	speck.size = Vector2.ONE * 0.01
+	var node: GeometryInstance3D
+	if many:
+		var field := MultiMesh.new()
+		field.transform_format = MultiMesh.TRANSFORM_3D
+		field.mesh = speck
+		field.instance_count = 1
+		field.set_instance_transform(0, Transform3D.IDENTITY)
+		node = MultiMeshInstance3D.new()
+		node.multimesh = field
+	else:
+		node = MeshInstance3D.new()
+		node.mesh = speck
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 func _param(node: MeshInstance3D, parameter: String, value: Variant) -> void:
 	(node.material_override as ShaderMaterial).set_shader_parameter(parameter, value)

@@ -120,6 +120,7 @@ const PACK_FILES := {
 			"game/characters/vfx/fire_flipbook.png",
 			"game/characters/fire_flame.gdshader",
 			"game/characters/TouchOverlay.gd",
+			"game/characters/HudLayer.gd",
 			"game/characters/SwordVfx.gd",
 			"game/characters/ZhaoSounds.gd",
 			"game/characters/ice_mist.gdshader",
