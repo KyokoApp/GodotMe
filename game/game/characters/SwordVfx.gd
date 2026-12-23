@@ -72,11 +72,11 @@ func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y:
 	var strength := lerpf(0.75, 1.35, power) * (1.0 if contact else 0.72)
 	slot.age = 0.0
 	slot.flash.global_position = point
-	_set(slot.flash, "cut", direction)
-	_set(slot.flash, "size", (1.5 if finisher else 0.95) * strength)
+	_param(slot.flash, "cut", direction)
+	_param(slot.flash, "size", (1.5 if finisher else 0.95) * strength)
 	slot.wave.global_position = Vector3(point.x, ground_y + 0.045, point.z)
 	slot.wave.scale = Vector3.ONE * (2.5 if finisher else 1.25) * strength
-	_set(slot.wave, "seed", fmod(point.x * 7.3 + point.z * 3.1, 50.0))
+	_param(slot.wave, "seed", fmod(point.x * 7.3 + point.z * 3.1, 50.0))
 	slot.wave.visible = contact or finisher or point.y - ground_y < 0.55
 	slot.flash.visible = true
 	for burst in [slot.slivers, slot.shards]:
@@ -113,14 +113,14 @@ func _process(delta: float) -> void:
 			continue
 		slot.age += delta
 		slot.flash.visible = slot.age < FLASH_TIME
-		_set(slot.flash, "progress", clampf(slot.age / FLASH_TIME, 0.0, 1.0))
-		_set(slot.wave, "progress", clampf(slot.age / WAVE_TIME, 0.0, 1.0))
+		_param(slot.flash, "progress", clampf(slot.age / FLASH_TIME, 0.0, 1.0))
+		_param(slot.wave, "progress", clampf(slot.age / WAVE_TIME, 0.0, 1.0))
 		if slot.age >= WAVE_TIME:
 			slot.wave.visible = false
 	if _spike_age < SPIKE_TIME:
 		_spike_age += delta
 		_spikes.visible = _spike_age < SPIKE_TIME
-		_set(_spikes, "progress", clampf(_spike_age / SPIKE_TIME, 0.0, 1.0))
+		_param(_spikes, "progress", clampf(_spike_age / SPIKE_TIME, 0.0, 1.0))
 	if _light_age < LIGHT_TIME:
 		_light_age += delta
 		_light.visible = _light_age < LIGHT_TIME
@@ -146,9 +146,9 @@ func _warm_up() -> void:
 	_light.light_energy = 0.01
 	if show:
 		_spikes.global_position = camera.global_position - camera.global_basis.z * 3.0
-		_set(_spikes, "progress", 0.5)
+		_param(_spikes, "progress", 0.5)
 
-func _set(node: MeshInstance3D, parameter: String, value: Variant) -> void:
+func _param(node: MeshInstance3D, parameter: String, value: Variant) -> void:
 	(node.material_override as ShaderMaterial).set_shader_parameter(parameter, value)
 
 func _make_impact(sliver_count: int, shard_count: int) -> Impact:

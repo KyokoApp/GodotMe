@@ -209,6 +209,9 @@ func _store_smooth_normals(instance: MeshInstance3D) -> bool:
 			tangents[v * 4 + 2] = smooth_normal.z
 			tangents[v * 4 + 3] = 1.0
 		arrays[Mesh.ARRAY_TANGENT] = tangents
+		# Unity-only channels; nothing here reads them.
+		for channel in range(Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM3 + 1):
+			arrays[channel] = null
 		var flags := source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		rebuilt.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays, [], {}, flags)
 		rebuilt.surface_set_material(surface, source.surface_get_material(surface))

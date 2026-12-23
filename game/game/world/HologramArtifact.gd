@@ -61,7 +61,7 @@ func start_fight() -> bool:
 ## Live goals for the HUD: pending, done or failed.
 func objectives() -> Array[Dictionary]:
 	var goals: Array[Dictionary] = [{"text": "Complete Combat Simulation", "state": "done" if cleared else "pending"}]
-	for minutes in [4, 2]:
+	for minutes: int in [4, 2]:
 		var late := combat_time > minutes * 60.0
 		goals.append({"text": "Finish combat within %dm" % minutes, "state": "failed" if late else ("done" if cleared else "pending")})
 	return goals

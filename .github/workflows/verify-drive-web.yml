@@ -1,7 +1,7 @@
 name: Verify public web download
 on:
   push:
-    branches: ["arena/54c84671-godotme"]
+    branches: ["arena/e9a8ed2a-godotme"]
     paths: [".github/workflows/verify-drive-web.yml"]
 permissions:
   contents: read
