@@ -16,7 +16,7 @@ func _step(count: int = 1) -> void:
 
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(_out.path_join(name + ".png"))
+	root.get_texture().get_image().save_jpg(_out.path_join(name + ".jpg"), 0.9)
 
 func _check(ok: bool, what: String) -> void:
 	print("CHECK %s %s" % ["ok" if ok else "FAILED", what])
