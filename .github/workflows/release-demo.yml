@@ -74,7 +74,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Rumput pulau baru: bilah lebat bergaya kartun yang bergoyang ditiup angin.', 'Gerak Zhao lengkap: mulai lari, lari, sprint, berhenti kiri/kanan, balik badan, putar di tempat, dan jalan.', 'Combo, auto-hadap, suara, dan damage tidak berubah.']
+          manifest['changelog'] = ['Pulau dipoles: warna rumput lebih alami, jalan, tanah dan pantai bertekstur, air dengan pantulan matahari.', 'Pohon dua nada, bayangan di bawah pohon, batu dan rumah, langit berawan, berlian teleport menyala.', 'Gameplay, animasi, tombol dan tata letak tidak berubah.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
