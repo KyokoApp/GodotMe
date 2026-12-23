@@ -56,7 +56,6 @@ var _lake := Vector4.ZERO # Centre x, centre z, radius x, radius z.
 var _nature: Node
 var _materials: Dictionary = {}
 var _detailed: Dictionary = {} # Finished meshes by model name.
-var _outlines: Dictionary = {} # Leaf materials and the outline of their picture.
 var _mask: ImageTexture
 var _contact: StandardMaterial3D
 var _diamond: Node3D
@@ -287,8 +286,6 @@ func _dress(mesh: Mesh) -> void:
 				for setting in FOLIAGE[key]:
 					leaves.set_shader_parameter(setting, FOLIAGE[key][setting])
 				_materials[key] = leaves
-				# Flowers and herbs fill their cards already.
-				_outlines[leaves] = WorldArtwork.outline(texture.get_image()) if FOLIAGE[key].has("canopy") else PackedVector3Array()
 			elif PAINTED.has(key):
 				var surface_paint := ShaderMaterial.new()
 				surface_paint.shader = load(WORLD_DIR + "painted.gdshader")
@@ -373,7 +370,10 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 		return
 	if not _detailed.has(model):
 		_dress(source.mesh)
-		_detailed[model] = WorldArtwork.with_lods(source.mesh, _outlines)
+		var leaves := []
+		for key: String in FOLIAGE:
+			leaves.append(_materials.get(key))
+		_detailed[model] = WorldArtwork.with_lods(source.mesh, leaves)
 	if model in ALONE:
 		for at in places:
 			var plant := MeshInstance3D.new()

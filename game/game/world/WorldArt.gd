@@ -7,7 +7,6 @@ extends RefCounted
 ## turned into an ImageTexture here. Results are cached per path.
 
 
-const PLAIN_CARDS := 0.02 # Metres; plain leaf cards from about 14 m in 720 lines.
 static var _cache: Dictionary = {}
 
 
@@ -64,9 +63,8 @@ static func ground_material(texture: Texture2D, tiles_x: float,
 
 ## The same mesh with coarser index lists. The renderer takes one only where its
 ## error stays below a pixel on the screen. Vertices, skin and materials stay.
-## Surfaces with a material in `whole` keep all their triangles; if it names an
-## outline() there, its leaf cards are cut to it.
-static func with_lods(source: ArrayMesh, whole: Dictionary = {}) -> ArrayMesh:
+## Surfaces with a material in `whole` keep all their triangles.
+static func with_lods(source: ArrayMesh, whole: Array = []) -> ArrayMesh:
 	if source == null or source.get_blend_shape_count() > 0:
 		return source
 	var maker := ImporterMesh.new()
@@ -79,12 +77,7 @@ static func with_lods(source: ArrayMesh, whole: Dictionary = {}) -> ArrayMesh:
 	var result := ArrayMesh.new()
 	for surface in maker.get_surface_count():
 		var lods := {}
-		var rim: PackedVector3Array = whole.get(maker.get_surface_material(surface), PackedVector3Array())
-		if not rim.is_empty():
-			_add_trimmed(result, source.surface_get_arrays(surface), rim)
-			result.surface_set_material(surface, maker.get_surface_material(surface))
-			continue
-		if not whole.has(maker.get_surface_material(surface)):
+		if maker.get_surface_material(surface) not in whole:
 			for i in maker.get_surface_lod_count(surface):
 				lods[maker.get_surface_lod_size(surface, i)] = maker.get_surface_lod_indices(surface, i)
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, maker.get_surface_arrays(surface), [], lods, maker.get_surface_format(surface))
@@ -128,72 +121,3 @@ static func with_far_versions(source: ArrayMesh, cells: Array) -> ArrayMesh:
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		result.surface_set_material(surface, source.surface_get_material(surface))
 	return result
-
-
-## The outline of what a leaf picture shows, as eight half planes: x and y point
-## outward, z is how far the leaves reach that way.
-static func outline(image: Image) -> PackedVector3Array:
-	var result := PackedVector3Array()
-	var size := Vector2(image.get_size())
-	for side in 8:
-		var out := Vector2.from_angle(TAU * side / 8.0)
-		var reach := -INF
-		for y in image.get_height():
-			for x in image.get_width():
-				if image.get_pixel(x, y).a > 0.2:
-					reach = maxf(reach, out.dot(Vector2(x + 0.5, y + 0.5) / size))
-		result.append(Vector3(out.x, out.y, reach + 5.0 / size.x)) # Room for the blur of the smaller pictures.
-	return result
-
-
-## Leaf cards cut to the outline of the leaves: most of a card is empty, and every
-## empty pixel costs as much as a leaf. Far away the plain cards are lighter.
-static func _add_trimmed(result: ArrayMesh, arrays: Array, rim: PackedVector3Array) -> void:
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var plain: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var list := PackedInt32Array()
-	var cuts := {} # Corner weights of the cut triangle; only a few kinds exist.
-	for i in range(0, plain.size(), 3):
-		var a := plain[i]
-		var b := plain[i + 1]
-		var c := plain[i + 2]
-		var kind := [uvs[a].snappedf(0.001), uvs[b].snappedf(0.001), uvs[c].snappedf(0.001)]
-		if not cuts.has(kind):
-			var shift := ((uvs[a] + uvs[b] + uvs[c]) / 3.0).floor()
-			var shape: Array[Vector3] = [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
-			for plane in rim:
-				var kept: Array[Vector3] = []
-				for k in shape.size():
-					var from := shape[k]
-					var to := shape[(k + 1) % shape.size()]
-					var over_from := _over(plane, uvs[a] * from.x + uvs[b] * from.y + uvs[c] * from.z - shift)
-					var over_to := _over(plane, uvs[a] * to.x + uvs[b] * to.y + uvs[c] * to.z - shift)
-					if over_from <= 0.0:
-						kept.append(from)
-					if over_from * over_to < 0.0:
-						kept.append(from.lerp(to, over_from / (over_from - over_to)))
-				shape = kept
-			cuts[kind] = shape
-		var first := points.size()
-		var corners: Array[Vector3] = cuts[kind]
-		for w in corners:
-			points.append(points[a] * w.x + points[b] * w.y + points[c] * w.z)
-			normals.append((normals[a] * w.x + normals[b] * w.y + normals[c] * w.z).normalized())
-			uvs.append(uvs[a] * w.x + uvs[b] * w.y + uvs[c] * w.z)
-		for k in range(2, corners.size()):
-			list.append(first)
-			list.append(first + k - 1)
-			list.append(first + k)
-	var trimmed := []
-	trimmed.resize(Mesh.ARRAY_MAX)
-	trimmed[Mesh.ARRAY_VERTEX] = points
-	trimmed[Mesh.ARRAY_NORMAL] = normals
-	trimmed[Mesh.ARRAY_TEX_UV] = uvs
-	trimmed[Mesh.ARRAY_INDEX] = list
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, trimmed, [], {PLAIN_CARDS: plain})
-
-
-static func _over(plane: Vector3, uv: Vector2) -> float:
-	return plane.x * uv.x + plane.y * uv.y - plane.z

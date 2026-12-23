@@ -29,6 +29,19 @@ func _touch(at: Vector2, down: bool, finger := 7) -> void:
 	touch.pressed = down
 	root.push_input(touch, true)
 
+# Resting HUD parts are shown as a picture: it must hold something, from edge to
+# edge, or buttons and goals silently vanish.
+func _check_resting_hud() -> void:
+	var resting := 0
+	for part in root.find_children("*", "Control", true, false):
+		if part.get_script() != load("res://game/characters/HudLayer.gd") or not part._picture.visible:
+			continue
+		resting += 1
+		var image: Image = part._view.get_texture().get_image()
+		var used := image.get_used_rect()
+		_check(used.size.x > image.get_width() * 0.5 and used.size.y > image.get_height() * 0.5, "%s/%s is painted (%s of %s)" % [part.get_parent().name, part.name, used, image.get_size()])
+	_check(resting >= 7, "%d HUD parts rest as pictures" % resting)
+
 func _place_enemies(enemies: Array) -> void:
 	for i in enemies.size():
 		var enemy = enemies[i]
@@ -107,6 +120,7 @@ func _run() -> void:
 	_player._pitch = -0.30
 	await _step(60)
 	await _shot("01_idle")
+	_check_resting_hud()
 	# Close look at the model, facing the camera and from the side.
 	for i in 2:
 		_player._visual.rotation.y = _player._yaw + [0.35, 2.3][i]
