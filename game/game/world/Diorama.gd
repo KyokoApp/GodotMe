@@ -14,16 +14,12 @@ const SPAWN_OFFSET := Vector3(0.0, 0.05, 2.4) # Just south of the diamond.
 # Layer 4 is solid for the player only: trees never pull the camera in.
 const SOLID_LAYER := 8
 const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cost nothing.
-const GRASS_CELL := 12.0
-const GRASS_RANGE := 25.0
-const GRASS_PER_CELL := 170
 # How plants are lit and moved, by material name in nature.glb.
 const FOLIAGE := {
 	"TreeLeaves": {"sway": 0.012, "up_light": 0.45, "near_fade": 3.6, "tint": Vector3(1.0, 1.0, 0.9)},
 	"BushLeaves": {"tint": Vector3(0.13, 0.30, 0.05), "sway": 0.05, "up_light": 0.5, "near_fade": 2.0},
 	"PlantLeaves": {"sway": 0.10, "up_light": 0.7},
 	"Flowers": {"sway": 0.10, "up_light": 0.7},
-	"Grass": {"sway": 0.30, "up_light": 1.0, "on_ground": 1.0, "far_fade": GRASS_RANGE, "cut": 0.0},
 }
 
 var player: CharacterBody3D
@@ -49,6 +45,7 @@ func _ready() -> void:
 	_build_terrain()
 	_build_house()
 	_build_nature()
+	_build_grass()
 	_build_home_point()
 	_build_player()
 	_build_fights()
@@ -290,7 +287,6 @@ func _build_nature() -> void:
 			blocks[block].append(Transform3D(Basis(Vector3.UP, prop[2]).scaled(Vector3.ONE * float(prop[3])), Vector3(at.x, ground_at(at) - 0.04, at.y)))
 		for block in blocks:
 			_plant(root, model, blocks[block])
-	_build_grass(root)
 	_nature.free()
 	var body := StaticBody3D.new()
 	body.name = "Solids"
@@ -325,31 +321,16 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> MultiM
 	parent.add_child(batch)
 	return batch
 
-func _build_grass(parent: Node3D) -> void:
-	var mask := WorldArtwork.tex(TEX_DIR + "ground.png").get_image()
-	var world := Vector2(_plan.world[0], _plan.world[1])
-	var arena := place("arena")
-	var random := RandomNumberGenerator.new()
-	random.seed = 437826
-	var blocks := Vector2i((_beach_half / GRASS_CELL).ceil())
-	for block_z in range(-blocks.y, blocks.y):
-		for block_x in range(-blocks.x, blocks.x):
-			var places: Array[Transform3D] = []
-			for i in GRASS_PER_CELL:
-				var at := (Vector2(block_x, block_z) + Vector2(random.randf(), random.randf())) * GRASS_CELL
-				var turn := random.randf_range(0.0, TAU)
-				var size := random.randf_range(0.55, 1.0)
-				var pixel := Vector2i((at / world + Vector2.ONE * 0.5) * Vector2(mask.get_size()))
-				if not Rect2i(Vector2i.ZERO, mask.get_size()).has_point(pixel):
-					continue
-				var zones := mask.get_pixelv(pixel)
-				if zones.r > 0.35 or zones.g > 0.2 or zones.a < 0.6 or Vector2(at.x - arena.x, at.y - arena.z).length() < float(_plan.arena[2]) + 0.3:
-					continue
-				places.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(size, size * random.randf_range(0.35, 0.55), size)), Vector3(at.x, ground_at(at) - 0.02, at.y)))
-			if places.is_empty():
-				continue
-			var batch := _plant(parent, "Grass_Common_Short", places)
-			batch.visibility_range_end = GRASS_RANGE + GRASS_CELL * 0.75
+func _build_grass() -> void:
+	var blades := ShaderMaterial.new()
+	blades.shader = load(WORLD_DIR + "toon_grass.gdshader")
+	_share_ground(blades)
+	blades.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
+	var grass := Node3D.new()
+	grass.name = "Grass"
+	grass.set_script(load(WORLD_DIR + "Grass.gd"))
+	add_child(grass)
+	grass.call("build", blades, WorldArtwork.tex(TEX_DIR + "ground.png").get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half)
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:

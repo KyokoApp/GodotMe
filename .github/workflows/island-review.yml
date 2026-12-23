@@ -2,15 +2,17 @@ name: Island review
 on:
   push:
     branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/island-review.yml", "game/tests/island_review.gd", "game/game/**"]
+    paths: [".github/workflows/island-review.yml", "game/tests/island_review.gd", "game/tests/grass_timing.gd", "game/game/**"]
 permissions:
   contents: write
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install Godot and rendering dependencies
         run: |
           set -euo pipefail
@@ -20,6 +22,17 @@ jobs:
           echo /tmp/godot >> "$GITHUB_PATH"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Time the grass of 0.5.60 and of this version
+        run: |
+          mkdir -p /tmp/out
+          git worktree add /tmp/base $(git rev-parse 72bd00a)
+          cp game/tests/grass_timing.gd /tmp/base/game/tests/
+          for place in /tmp/base "$PWD"; do timeout 240 godot --headless --path $place/game --import > /tmp/import.log 2>&1 || true; done
+          for round in 1 2; do for place in /tmp/base "$PWD"; do
+            echo "== round $round $place" >> /tmp/out/timing.log
+            timeout 400 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path $place/game --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --resolution 1280x720 --script res://tests/grass_timing.gd >> /tmp/out/timing.log 2>&1 || true
+          done; done
+          echo "::notice::$(grep -E '==|TIME|ERROR' /tmp/out/timing.log | tr '\n' '|' | head -c 3800)"
       - name: Run probes and capture screenshots
         env:
           GH_TOKEN: ${{ github.token }}

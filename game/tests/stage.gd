@@ -10,6 +10,7 @@ static func open_ground(scene: Node) -> void:
 			enemy.free()
 	world.get_node("Solids").free()
 	world.get_node("Nature").free()
+	world.get_node("Grass").free()
 	var guard := world.get_node_or_null("ComplexCorrupted")
 	if guard != null:
 		guard.global_position = Vector3(13.0, 0.0, -5.0)

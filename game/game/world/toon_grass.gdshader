@@ -1,0 +1,82 @@
+shader_type spatial;
+// Stylized grass blades. The blade shape, gusts, colour climb and stepped light
+// follow "Toon Grass (Free)" by Francisco Cidade (fcidade.itch.io, CC0). Fitted
+// to this island for phones: blades sit in ready-made patches (Grass.gd) instead
+// of one instance each, the noise comes from the small shared texture, and the
+// painted ground mask keeps them off the path, the sand and the fight areas.
+render_mode cull_disabled, ambient_light_disabled, specular_disabled, world_vertex_coords;
+#include "res://game/world/ground_color.gdshaderinc"
+uniform vec3 arena = vec3(0.0, 0.0, 1.0); // Centre x, centre z, radius.
+uniform float reach = 26.0; // No blade beyond this many metres.
+uniform float thinning = 1.6; // How fast they get sparser on the way there.
+uniform float blade_height = 0.44;
+uniform float blade_width = 0.062;
+uniform float blade_curve = 0.38;
+uniform vec4 shadow_color : source_color = vec4(0.62, 0.72, 0.80, 1.0);
+uniform vec3 gust_color = vec3(0.50, 0.66, 0.17);
+uniform vec2 wind = vec2(0.866, 0.5);
+varying vec3 v_color;
+varying float v_t;
+
+// VERTEX is the blade's root; UV.x its side (-1, 1), narrowed to 0 at the tip,
+// UV.y the height share. COLOR: rank (which blades go first), height, tone, turn.
+void vertex() {
+	vec2 root = VERTEX.xz;
+	float t = UV.y;
+	vec3 to_eye = CAMERA_POSITION_WORLD - VERTEX;
+	float away = length(to_eye);
+	vec4 zones = textureLod(ground_mask, root / world_size + 0.5, 0.0);
+	float grow = clamp((reach * (1.0 - pow(COLOR.r, 1.0 / thinning)) - away) * 0.45, 0.0, 1.0);
+	grow *= 1.0 - smoothstep(0.10, 0.40, max(zones.r, zones.g * 1.4));
+	grow *= smoothstep(0.55, 0.85, zones.a) * smoothstep(0.0, 0.7, distance(root, arena.xy) - arena.z - 0.1);
+	float broad = noise2(root * 0.06);
+	float medium = noise2(root * 0.35);
+	float variation = broad * 0.5 + medium * 0.3 + 0.10;
+	float gust = smoothstep(0.42, 0.80, noise2((root - wind * TIME * 3.6) * 0.11));
+
+	// Clumps stand taller, and blades far away get wider as they get fewer.
+	float height = blade_height * mix(0.55, 1.30, COLOR.g) * mix(0.70, 1.35, medium) * grow;
+	float width = blade_width * mix(0.8, 1.25, COLOR.b) * grow * (1.0 + away * 0.085);
+	float turn = COLOR.a * TAU;
+	vec2 side = vec2(cos(turn), sin(turn));
+	vec2 facing = vec2(side.y, -side.x);
+	// Half a turn toward the camera, so no blade vanishes into a line.
+	vec2 across = normalize(vec2(-to_eye.z, to_eye.x) + vec2(0.0001));
+	across *= dot(across, side) < 0.0 ? -1.0 : 1.0;
+	side = normalize(side + across);
+
+	float wave = sin(TIME * 5.2 + COLOR.b * TAU + dot(root, wind) * 0.7);
+	vec2 lean = facing * blade_curve * mix(0.5, 1.4, COLOR.g) + wind * (0.10 + gust * 0.55) + (wind * 0.6 + side * 0.4) * 0.10 * wave;
+	float bend = length(lean) + 0.0001;
+	// An arc of constant length: a blade leans over without stretching.
+	float a = bend * t;
+	float along = bend < 0.05 ? t * a * 0.5 : (1.0 - cos(a)) / bend;
+	float up = bend < 0.05 ? t : sin(a) / bend;
+	vec2 dir = lean / bend;
+	VERTEX.xz = root + dir * along * height + side * UV.x * width * 0.5;
+	VERTEX.y += up * height - 0.01;
+	NORMAL = normalize(vec3(dir.x * 0.25, 1.0, dir.y * 0.25));
+
+	float shade = mix(0.45, 1.0, zones.b);
+	vec3 foot = grass_color(variation);
+	vec3 tip = foot * vec3(2.15, 1.75, 1.7) + vec3(0.02, 0.05, 0.0);
+	tip = mix(tip, vec3(0.42, 0.52, 0.10), smoothstep(0.50, 0.85, broad) * 0.45);
+	vec3 c = mix(foot * 0.80, tip, pow(t, 1.3));
+	c *= 0.86 + COLOR.b * 0.28;
+	c = mix(c, gust_color, gust * 0.34 * t);
+	v_color = c * shade;
+	v_t = t;
+}
+
+void fragment() {
+	ALBEDO = v_color;
+	EMISSION = v_color * shadow_color.rgb * 0.62;
+	ROUGHNESS = 1.0;
+}
+
+void light() {
+	// Two flat steps over the tinted shade, plus a glow against the sun.
+	float lit = step(0.35, clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION);
+	float behind = max(dot(-VIEW, LIGHT), 0.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * lit * (0.72 + 0.20 * v_t + behind * behind * v_t * 0.5);
+}
