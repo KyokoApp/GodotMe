@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome', headless: true,
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }});
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 }});
   const messages = [];
   page.on('console', m => { const text = m.text(); messages.push(text); console.log('CONSOLE', text); });
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
   try {
     await page.goto('http://127.0.0.1:8000/', {waitUntil:'domcontentloaded'});
     await waitFor('WEBTEST_ZHAO_OK');
-    await page.locator('canvas').click({position:{x:640,y:360}});
+    await page.mouse.click(320, 180); // No GPU here: never wait for quiet frames.
     await page.waitForTimeout(3000);
     for (const [key, code] of [['w',87],['a',65],['s',83],['d',68]]) {
       await page.keyboard.down(key); await waitFor('WEBTEST_MOVE_' + code, 30000); await page.keyboard.up(key);

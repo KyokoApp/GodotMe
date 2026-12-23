@@ -7,6 +7,7 @@ Every position below is a pixel of the plan (1080x855, north up); one pixel is
   island.json             zones, props and solid bodies in metres, x east, z south
   textures/ground.png     R sand, G path, B light left by baked shade, A 1 - enemy ground
   textures/map.png        the small map
+  textures/noise.png      tileable soft noise, 16 cells, for ground and clouds
 """
 import json, math, os, random, sys
 import numpy as np
@@ -247,7 +248,14 @@ x, y = at(HOME)
 for r, color in ((30, (255, 255, 255, 255)), (24, (28, 122, 204, 255))):
     d.polygon([(x, y - r * 1.25 * S), (x + r * 0.8 * S, y), (x, y + r * 1.25 * S), (x - r * 0.8 * S, y)], fill=color)
 small.resize((432, 264), Image.LANCZOS).quantize(128, method=Image.FASTOCTREE).convert("RGBA").save(os.path.join(ROOT, "textures", "map.png"), optimize=True)
-for name in ("island.json", "textures/ground.png", "textures/map.png"):
+lattice = np.random.default_rng(12).random((16, 16))
+t = np.arange(128) / 8
+cell, part = t.astype(int), t % 1
+part = part * part * (3 - 2 * part)
+rows = lattice[cell] * (1 - part)[:, None] + lattice[(cell + 1) % 16] * part[:, None]
+soft = rows[:, cell] * (1 - part) + rows[:, (cell + 1) % 16] * part
+Image.fromarray((soft * 255).round().astype("uint8")).convert("RGB").save(os.path.join(ROOT, "textures", "noise.png"), optimize=True)
+for name in ("island.json", "textures/ground.png", "textures/map.png", "textures/noise.png"):
     print(name, os.path.getsize(os.path.join(ROOT, name)))
 print({k: len(v) for k, v in props.items()}, len(solids), "solids")
 if len(sys.argv) > 1:

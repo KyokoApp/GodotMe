@@ -106,6 +106,7 @@ func _build_environment() -> void:
 	var env := Environment.new()
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = load(WORLD_DIR + "day_sky.gdshader")
+	sky_material.set_shader_parameter("noise_tex", WorldArtwork.tex(TEX_DIR + "noise.png"))
 	var sky := Sky.new()
 	sky.sky_material = sky_material
 	env.background_mode = Environment.BG_SKY
@@ -205,6 +206,7 @@ func _build_terrain() -> void:
 
 func _share_ground(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("ground_mask", WorldArtwork.tex(TEX_DIR + "ground.png"))
+	material.set_shader_parameter("noise_tex", WorldArtwork.tex(TEX_DIR + "noise.png"))
 	material.set_shader_parameter("world_size", Vector2(_plan.world[0], _plan.world[1]))
 
 # ----------------------------------------------------------------- models ----

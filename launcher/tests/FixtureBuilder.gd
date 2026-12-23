@@ -151,6 +151,7 @@ const PACK_FILES := {
 			"game/world/models/house.glb",
 			"game/world/textures/ground.png",
 			"game/world/textures/map.png",
+			"game/world/textures/noise.png",
 			"game/world/MiniMap.gd",
 			"game/world/night_sky.gdshader",
 			"game/world/DioramaCamera.gd",
