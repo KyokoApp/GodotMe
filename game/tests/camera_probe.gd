@@ -98,8 +98,8 @@ func _run() -> void:
 	await _reset(-0.2, PI)
 	var last_place: Vector3 = _player.position
 	var path := []
-	for i in 330:
-		if i % 6 == 0 and i < 30:
+	for i in 420:
+		if i % 6 == 0 and _player._combo_index < 5:
 			_press(KEY_Q)
 		await physics_frame
 		path.append("%s@%.3f:%.3f,%.3f" % [_player._zhao.action_clip().trim_prefix("Attack_Normal_"), _player._zhao.action_position(), _player.position.x - last_place.x, _player.position.z - last_place.z])
@@ -108,7 +108,7 @@ func _run() -> void:
 	_player.max_health = 1.0e9
 	_player.health = 1.0e9
 	var combo := func(i: int) -> void:
-		if i % 6 == 0 and i < 30:
+		if i % 6 == 0 and (i < 30 or _player._combo_index < 5):
 			_press(KEY_Q)
 	for crowded in [false, true]:
 		if crowded:
@@ -122,7 +122,7 @@ func _run() -> void:
 		for pitch in PITCHES:
 			for facing in FACINGS:
 				await _reset(pitch, FACINGS[facing])
-				await _measure("combo %s %s %.2f" % ["crowd" if crowded else "alone", facing, pitch], 330, combo)
+				await _measure("combo %s %s %.2f" % ["crowd" if crowded else "alone", facing, pitch], 420, combo)
 	for pitch in [-0.9, -0.2, 0.25]:
 		for facing in FACINGS:
 			await _reset(pitch, FACINGS[facing])

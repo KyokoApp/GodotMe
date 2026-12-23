@@ -117,7 +117,7 @@ func _run() -> void:
 		var hits := 0
 		var seen := 0
 		var since := 100
-		for i in 110:
+		for i in 140 if hit < 4 else 110:
 			await _step()
 			calls_most = maxf(calls_most, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			most = maxi(most, _sounds.active_players())
@@ -132,7 +132,7 @@ func _run() -> void:
 				await _shot("1%d_combo_s%d_f%02d" % [hit + 1, seen, since])
 			if hit == 4 and seen == 4 and since in [20, 28, 36]:
 				await _shot("1%d_combo_s%d_f%02d" % [hit + 1, seen, since])
-			if hit < 4 and _player._sword_elapsed >= float(_player.ATTACK_TIMING[_player._sword_clip].chain):
+			if hit < 4 and i > 4 and _player._sword_time <= 0.0:
 				break
 		var sounds := _times("Impact_Attack_Normal")
 		_check(hits > 0 and sounds.size() == hits, "step %d: %d hits, %d hit sounds" % [hit + 1, hits, sounds.size()])

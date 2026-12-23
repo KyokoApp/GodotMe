@@ -136,10 +136,12 @@ func _run() -> void:
 	seen = hp
 	var combo_step := 1
 	var strikes := 0
-	for i in 700:
+	for i in 900:
 		await _step()
 		if _player._combo_index != combo_step and _player._sword_time > 0.0:
 			combo_step = _player._combo_index
+			if combo_step < 4:
+				_tap(_player.sword_button_center(_view)) # Only two presses wait at a time.
 			_stand(1.75) # Her lunges travel; a player steers back with the stick.
 		if _player._struck or _player._sword_strikes != strikes:
 			strikes = _player._sword_strikes

@@ -51,7 +51,9 @@ func _run() -> void:
 		await _step(6)
 	var shown := {}
 	var due := {}
-	for i in 420:
+	for i in 460:
+		if i % 6 == 0 and _player._combo_index < 5:
+			_press(KEY_Q)
 		var index: int = _player._combo_index
 		if _player._sword_time > 0.0:
 			var key := "%d_%d" % [index, _player._sword_strikes]

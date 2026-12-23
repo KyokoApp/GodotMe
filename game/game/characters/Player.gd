@@ -94,20 +94,24 @@ const SWORD_RECOVERY := 0.35
 const SWORD_DAMAGE := 8.0
 const COMBO_STEPS := 5
 const COMBO_WINDOW := 1.2 # Seconds after a strike clip in which the chain continues.
+const COMBO_BUFFER := 2 # Presses kept while a swing plays; the rest are dropped.
+const ASSIST_RANGE := 6.0 # Attacks turn to an enemy in front, up to this far away.
+const ASSIST_TURN := 9.0 # Radians per second while following it during a swing.
+const ASSIST_GAP := 0.75 # Lunges stop this far from its body.
 const EVADE_DURATION := 0.32
 # Seconds inside each authored clip, measured from the blade tip's speed
-# (game/tests/zhao_clip_probe.gd). strikes: blade contact. chain: the next
-# buffered step may start. free: the swing has settled, a held stick may walk away.
+# (game/tests/zhao_clip_probe.gd). strikes: blade contact. free: the
+# swing has settled, a held stick may walk away. A buffered step waits for the end.
 const SKILL_DAMAGE := 10.0 # Same as the bolt in Fireball.gd.
 const ATTACK_TIMING := {
-	"Attack_Normal_01": {"strikes": [0.27], "chain": 0.50, "free": 1.00},
-	"Attack_Normal_02": {"strikes": [0.37], "chain": 0.60, "free": 0.90},
-	"Attack_Normal_03": {"strikes": [0.10, 0.28, 0.57], "chain": 0.70, "free": 0.80},
-	"Attack_Normal_04": {"strikes": [0.42, 0.74], "chain": 0.90, "free": 1.10},
-	"Attack_Normal_05": {"strikes": [0.27, 0.53, 0.80, 1.33], "chain": 1.50, "free": 1.60},
-	"Attack_Rush": {"strikes": [0.17, 0.30], "chain": 0.55, "free": 0.90},
-	"Attack_Special_01": {"strikes": [], "chain": 1.20, "free": 1.20},
-	"Attack_ExSpecial_01": {"strikes": [], "chain": 2.30, "free": 2.30},
+	"Attack_Normal_01": {"strikes": [0.27], "free": 1.00},
+	"Attack_Normal_02": {"strikes": [0.37], "free": 0.90},
+	"Attack_Normal_03": {"strikes": [0.10, 0.28, 0.57], "free": 0.80},
+	"Attack_Normal_04": {"strikes": [0.42, 0.74], "free": 1.10},
+	"Attack_Normal_05": {"strikes": [0.27, 0.53, 0.80, 1.33], "free": 1.60},
+	"Attack_Rush": {"strikes": [0.17, 0.30], "free": 0.90},
+	"Attack_Special_01": {"strikes": [], "free": 1.20},
+	"Attack_ExSpecial_01": {"strikes": [], "free": 2.30},
 }
 # Blade strikes inside the two skill clips, for their effects; damage is separate.
 const SKILL_BEATS := {
@@ -127,6 +131,7 @@ var _evade_cooldown := 0.0
 # One entry per buffered press: the stick's world direction at that moment.
 var _combo_queue: Array[Vector3] = []
 var _sword_clip := ""
+var _sword_target: Node3D # Enemy the current swing is locked on to.
 var _sword_trail: MeshInstance3D
 var _sword_vfx: Node3D
 var _ground_marks: Node3D
@@ -367,6 +372,11 @@ func begin_spear_charge() -> bool:
 		# Turn the body as well as the spear so auto aim never fires backwards.
 		if closest < 35.0:
 			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
+	else:
+		var target := _assist_target(_stick_direction())
+		if target != null:
+			_shot_direction = _flat_offset(target).normalized()
+			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
 	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
@@ -384,19 +394,14 @@ func begin_spear_charge() -> bool:
 	return true
 
 # Melee is separate from the existing hold-to-throw skill input.
-# Every press is one combo step: it starts at once when the current swing is
-# past its chain point, otherwise it waits in the queue with its own direction.
+# Every press is one combo step. While a swing plays, the press waits with its
+# own direction until that clip has ended; mashing keeps COMBO_BUFFER presses.
 func request_sword_attack() -> bool:
 	if wardrobe_open or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
 		return false
 	var direction := _stick_direction()
 	if _sword_time > 0.0:
-		if _combo_queue.is_empty() and _sword_elapsed >= float(ATTACK_TIMING[_sword_clip].chain):
-			_start_sword_step(direction)
-			return true
-		# Buffer up to the end of the chain; during the finisher, one new opener.
-		var remaining := COMBO_STEPS - _combo_index if _combo_index < COMBO_STEPS else 1
-		if _combo_queue.size() >= remaining:
+		if _combo_queue.size() >= COMBO_BUFFER:
 			return false
 		_combo_queue.append(direction)
 		return true
@@ -413,9 +418,61 @@ func request_sword_attack() -> bool:
 	_start_sword_step(direction)
 	return true
 
+func _flat_offset(enemy: Node3D) -> Vector3:
+	var offset := enemy.global_position - global_position
+	offset.y = 0.0
+	return offset
+
+func _girth(enemy: Node3D) -> float:
+	var girth: Variant = enemy.get("hit_radius") # Only wide enemies set it.
+	return 0.25 if girth == null else float(girth)
+
+func _is_target(enemy: Variant) -> bool:
+	return is_instance_valid(enemy) and enemy is Node3D and not enemy.is_queued_for_deletion() and enemy.is_in_group("targetable_enemies")
+
+# Nearest enemy in front of her, or around the stick when it is held: pushing
+# the stick away from an enemy still attacks that way. The enemy of the previous
+# swing also counts while the stick is free, so the chain never loses it.
+func _assist_target(stick: Vector3, previous: Node3D = null) -> Node3D:
+	var look := stick if stick != Vector3.ZERO else _visual.global_basis.z
+	look.y = 0.0
+	look = look.normalized()
+	var best: Node3D = null
+	var closest := INF
+	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+		if not _is_target(enemy):
+			continue
+		var offset := _flat_offset(enemy)
+		var distance := offset.length() - _girth(enemy)
+		if offset.length() < 0.01 or distance > ASSIST_RANGE or distance >= closest:
+			continue
+		var ahead := look.dot(offset.normalized())
+		if ahead >= (0.0 if stick == Vector3.ZERO else 0.5) or (enemy == previous and stick == Vector3.ZERO):
+			closest = distance
+			best = enemy
+	return best
+
+# Keeps the swing on its enemy: she turns with it, and the authored lunge stops
+# in front of the body instead of carrying her past it.
+func _follow_target(root_delta: Vector3, delta: float) -> Vector3:
+	if not _is_target(_sword_target):
+		_sword_target = null
+		return root_delta
+	var offset := _flat_offset(_sword_target)
+	var distance := offset.length()
+	if distance < 0.01:
+		return root_delta
+	var ahead := offset / distance
+	_visual.rotation.y = rotate_toward(_visual.rotation.y, atan2(ahead.x, ahead.z), ASSIST_TURN * delta)
+	var excess := root_delta.dot(ahead) - maxf(0.0, distance - _girth(_sword_target) - ASSIST_GAP)
+	return root_delta - ahead * excess if excess > 0.0 else root_delta
+
 func _start_sword_step(direction: Vector3) -> void:
 	var rushing := _evade_timer > 0.0
 	_evade_timer = 0.0
+	_sword_target = _assist_target(direction, _sword_target if _combo_expiry > 0.0 and _is_target(_sword_target) else null)
+	if _sword_target != null:
+		direction = _flat_offset(_sword_target).normalized()
 	if direction != Vector3.ZERO:
 		# Root motion follows the body, so turning first also steers the step.
 		_visual.rotation.y = atan2(direction.x, direction.z)
@@ -446,6 +503,7 @@ func _cancel_sword() -> void:
 	_sword_hitstop = 0.0
 	_combo_queue.clear()
 	_combo_expiry = 0.0
+	_sword_target = null
 
 # Returns the contact points of the enemies this strike reached.
 func _sword_hit(damage: float, skill := false, heavy := false) -> Array[Vector3]:
@@ -468,8 +526,7 @@ func _sword_hit(damage: float, skill := false, heavy := false) -> Array[Vector3]
 		if offset.length() <= 2.0 and (ahead.length_squared() < 0.01 or facing.dot(ahead.normalized()) >= 0.0):
 			if skill and not claim_skill_hit(enemy):
 				continue
-			var girth: Variant = enemy.get("hit_radius") # Only wide enemies set it.
-			var point: Vector3 = enemy.global_position - offset.normalized() * minf(offset.length(), 0.25 if girth == null else float(girth))
+			var point: Vector3 = enemy.global_position - offset.normalized() * minf(offset.length(), _girth(enemy))
 			point.y = clampf(blade_height, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
 			contacts.append(point)
 			heavy_hit = skill or heavy
@@ -743,8 +800,10 @@ func _physics_process(delta: float) -> void:
 			var timing: Dictionary = ATTACK_TIMING[_sword_clip]
 			if _sword_strikes < timing.strikes.size() and _sword_elapsed >= timing.strikes[_sword_strikes]:
 				_strike()
-			if not _combo_queue.is_empty() and (_sword_elapsed >= timing.chain or _sword_time <= 0.0):
+			if not _combo_queue.is_empty() and _sword_time <= 0.0:
 				_start_sword_step(_combo_queue.pop_front())
+		if _sword_time > 0.0:
+			root_delta = _follow_target(root_delta, delta)
 		var clip: String = _zhao.action_clip()
 		playing_attack = clip.begins_with("Attack_")
 		if _spell_fired and "Special" in clip:

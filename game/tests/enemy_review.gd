@@ -173,7 +173,7 @@ func _run() -> void:
 				shot = true
 				await _step(3)
 				await _shot("1%d_combo" % (hit + 1))
-			if _player._sword_time <= 0.0 and i > 4 or _player._sword_elapsed > 0.95 and hit < 4:
+			if _player._sword_time <= 0.0 and i > 4:
 				break
 		_check(_enemy.hp < before, "combo %d lowers its HP (%.1f)" % [hit + 1, before - _enemy.hp])
 		_check(reacted, "combo %d plays the hit clip" % (hit + 1))
@@ -207,7 +207,7 @@ func _run() -> void:
 			_enemy._staggers = 0
 			_enemy._enter("idle")
 			_freeze(true)
-			_stand(try[0], 0.0 if aimed else 1.2)
+			_stand(try[0], 0.0 if aimed else PI * 0.75)
 			await _step(5)
 			var before: float = _enemy.hp
 			_touch(button[1], true)
