@@ -1,0 +1,41 @@
+name: Toon grass download
+# Fetches the free CC0 "Stylized Toon Grass Shader" from its itch.io page.
+on:
+  push:
+    branches: ["arena/e9a8ed2a-godotme"]
+    paths: [".github/workflows/toon-grass.yml"]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Free download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > /tmp/get.py <<'PY'
+          import http.cookiejar, json, re, urllib.parse, urllib.request
+          jar = http.cookiejar.CookieJar()
+          web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+          web.addheaders = [("User-Agent", "Mozilla/5.0 (X11; Linux x86_64)")]
+          page = "https://fcidade.itch.io/toon-grass-godot-shader-free"
+          def get(url, data=None):
+              return web.open(url, urllib.parse.urlencode(data).encode() if data is not None else None).read()
+          def token(html):
+              return re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
+          html = get(page + "/purchase").decode()
+          answer = json.loads(get(page + "/download_url", {"csrf_token": token(html)}))
+          print("download page", list(answer))
+          html = get(answer["url"]).decode()
+          uploads = re.findall(r'data-upload_id="(\d+)"', html)
+          print("uploads", uploads)
+          key = answer["url"].rstrip("/").split("/")[-1]
+          file = json.loads(get(page + "/file/%s?source=game_download&after_download_lightbox=1&key=%s" % (uploads[0], key), {"csrf_token": token(html)}))
+          open("/tmp/grass.zip", "wb").write(get(file["url"]))
+          PY
+          python3 /tmp/get.py || { echo "::error::could not download"; exit 1; }
+          unzip -l /tmp/grass.zip
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/grass.zip; printf '"}'; } > /tmp/blob.json
+          echo "::notice::REVIEW_BLOB $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)"
