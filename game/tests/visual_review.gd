@@ -36,6 +36,40 @@ func _place_enemies(enemies: Array) -> void:
 		enemy.hp = 500.0
 		enemy.cooldown = 1000.0
 
+# The same marks without enemies in the way, seen from above and close.
+func _ground_review(enemies: Array) -> void:
+	for enemy in enemies:
+		enemy.set_physics_process(false)
+		enemy.global_position = _player.global_position + Vector3(25, 0, 25)
+	_hud.visible = false
+	var pitch: float = _player._pitch
+	_player._pitch = -0.85
+	for hit in 5:
+		_player.request_sword_attack()
+		for i in 125:
+			await _step()
+			if _player._sword_time <= 0.0 and i > 4:
+				break
+			if i % 6 == 5 and i < 100:
+				await _shot("4%d_ground_f%03d" % [hit + 1, i])
+			if hit < 4 and _player._sword_elapsed > 0.8:
+				break
+	await _step(150)
+	_player._pitch = pitch
+	_hud.visible = true
+	# Flooding both pools must reuse the oldest marks, not grow.
+	var marks = _player._ground_marks
+	for i in 30:
+		marks._since_impact = 10.0
+		marks.impact(_player.global_position + Vector3(i * 0.1, 0, 0), Vector3.RIGHT, Vector3.UP, 0.5, false)
+		marks._anchor = _player.global_position + Vector3(i * 0.4, 0, 1)
+		marks._drag_to(marks._anchor + Vector3(0.4, 0, 0), _player.global_position, Vector3.UP)
+		marks._drag_to(marks._anchor + Vector3(0.4, 0, 0), _player.global_position, Vector3.UP)
+	marks._end_scratch()
+	_check(marks.active_impacts() == 12 and marks.active_scratches() <= 40, "full pools (%d, %d)" % [marks.active_impacts(), marks.active_scratches()])
+	await _step(130)
+	_check(marks.is_idle(), "full pools fade out")
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
@@ -77,6 +111,8 @@ func _run() -> void:
 	await _shot("04_ui_fight")
 	# Combo through the real ATK button.
 	var nodes_before := get_node_count()
+	var most_impacts := 0
+	var most_scratches := 0
 	enemies[1].global_position = _player.global_position + Vector3(4.5, 0, -5.0)
 	_player._visual.rotation.y = PI - 0.5
 	for hit in 5:
@@ -87,6 +123,12 @@ func _run() -> void:
 		var hp_before: float = enemies[0].hp
 		var strikes := -1
 		var since := 0
+		var marks = _player._ground_marks
+		var impacts: int = marks.impacts_made
+		var scratches: int = marks.scratches_made
+		var seen_impacts: int = impacts
+		var mark_age := -1
+		var tips_off := 0.0
 		var seen := 0
 		for i in 160:
 			await _step()
@@ -100,14 +142,31 @@ func _run() -> void:
 				seen = 1
 				await _step(2)
 				await _shot("1%d_attack_swing" % (hit + 1))
+			most_impacts = maxi(most_impacts, marks.active_impacts())
+			most_scratches = maxi(most_scratches, marks.active_scratches())
+			if marks.impacts_made != seen_impacts:
+				seen_impacts = marks.impacts_made
+				mark_age = 0
+				var tip: Vector3 = _player._zhao.sword_tip_position()
+				tips_off = Vector2(tip.x - marks.last_impact.x, tip.z - marks.last_impact.z).length()
+				print("IMPACT step %d t=%.3f tip=%.3f away=%.2f" % [hit + 1, _player._sword_elapsed, tip.y, tips_off])
+			elif mark_age >= 0:
+				mark_age += 1
+			if mark_age in [0, 6]:
+				await _shot("1%d_mark_%d_f%02d" % [hit + 1, seen_impacts - impacts, mark_age])
 			if strikes > 0 and since in [2, 5, 10]:
 				await _shot("1%d_attack_s%d_f%02d" % [hit + 1, strikes, since])
 		_check(enemies[0].hp < hp_before, "step %d hits (%.2f)" % [hit + 1, hp_before - enemies[0].hp])
+		_check(marks.impacts_made > impacts, "step %d cracks the ground (%d)" % [hit + 1, marks.impacts_made - impacts])
+		_check(marks.scratches_made > scratches, "step %d scratches the ground (%d)" % [hit + 1, marks.scratches_made - scratches])
 		_check(_player._combo_index == hit + 1 or hit == 4, "ATK step %d" % (hit + 1))
 	_check(enemies[0].hp < 340.0, "ATK damages (hp %.1f)" % enemies[0].hp)
-	await _step(90)
+	await _step(120)
+	_check(_player._ground_marks.is_idle(), "all ground marks faded")
+	_check(most_impacts <= 12 and most_scratches <= 40, "mark pools (%d impacts, %d scratches)" % [most_impacts, most_scratches])
 	_check(_player._sword_vfx.is_idle(), "all impact layers finished")
 	_check(get_node_count() <= nodes_before + 1, "no leftover nodes (%d -> %d)" % [nodes_before, get_node_count()])
+	await _ground_review(enemies)
 	# Buttons.
 	for item in [["evade", _player.evade_button_center(view)], ["skill", _player.skill_button_center(view)], ["ult", _player.ult_button_center(view)]]:
 		await _step(150)
@@ -145,5 +204,13 @@ func _run() -> void:
 	await _step(20)
 	_check(artifact.cleared, "objective completes")
 	await _shot("31_objectives_done")
+	# Phones are wider than the mockup: the cluster must stay in its corner.
+	for wide in [Vector2i(1920, 864), Vector2i(1440, 1080)]:
+		root.size = wide
+		await _step(5)
+		await _shot("50_ui_%dx%d" % [wide.x, wide.y])
+		var area := root.get_visible_rect().size
+		var gap: Vector2 = area - _player.sword_button_center(area)
+		_check(gap.x < 90.0 and gap.y < 90.0, "ATK sits in the corner at %s" % wide)
 	print("VISUAL_REVIEW_FAILED" if _failed else "VISUAL_REVIEW_OK")
 	quit(1 if _failed else 0)

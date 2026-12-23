@@ -300,6 +300,10 @@ func release_action() -> void:
 func action_clip() -> String:
 	return str(native_animator.current_animation) if native_animator != null and _native_action else ""
 
+## Any authored clip on the body, including the recovery clips after an attack.
+func playing_clip() -> String:
+	return str(native_animator.current_animation) if native_animator != null else ""
+
 func action_position() -> float:
 	return native_animator.current_animation_position if native_animator != null and native_animator.is_playing() else 0.0
 

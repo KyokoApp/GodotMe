@@ -80,6 +80,7 @@ const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
+const GROUND_MARKS := preload("res://game/characters/GroundMarks.gd")
 var _zhao: Node3D
 var _sword_time := 0.0
 var _sword_duration := 0.0
@@ -120,6 +121,8 @@ var _combo_queue: Array[Vector3] = []
 var _sword_clip := ""
 var _sword_trail: MeshInstance3D
 var _sword_vfx: Node3D
+var _ground_marks: Node3D
+var _struck := false
 var _skill_impact_done := false
 
 func _ready() -> void:
@@ -197,6 +200,8 @@ func _ready() -> void:
 	process_priority = 100
 	_sword_vfx = SWORD_VFX.new()
 	get_parent().add_child.call_deferred(_sword_vfx)
+	_ground_marks = GROUND_MARKS.new()
+	get_parent().add_child.call_deferred(_ground_marks)
 # Old appearance saves are intentionally ignored: the mannequin is now the
 # only character. Other save data remains untouched.
 
@@ -459,14 +464,27 @@ func _update_sword_trail(delta: float) -> void:
 		_sword_trail = SWORD_TRAIL.new()
 		_sword_trail.name = "SwordIceTrail"
 		get_parent().add_child(_sword_trail)
-	if _sword_hitstop > 0.0:
-		return # The arc hangs in the air with the frozen blade.
 	var tip: Vector3 = _zhao.sword_tip_position()
 	var grip: Vector3 = _zhao.sword_grip_position()
+	# The hit frame itself must mark the ground, before hit-stop freezes the blade.
+	if _sword_hitstop <= 0.0 or _struck:
+		_mark_ground(tip, grip, delta)
+	_struck = false
+	if _sword_hitstop > 0.0:
+		return # The arc hangs in the air with the frozen blade.
 	_sword_trail.power = _swing_power()
 	_sword_trail.sample(tip, grip, global_position, _zhao.action_clip().begins_with("Attack_"), delta)
 	if _sword_vfx != null:
 		_sword_vfx.follow_blade(tip, grip, _sword_trail.swing_velocity, _sword_trail.strength)
+
+func _mark_ground(tip: Vector3, grip: Vector3, delta: float) -> void:
+	if _ground_marks == null or not _ground_marks.is_inside_tree():
+		return
+	# Recovery clips sweep the blade over the grass too.
+	var clip: String = _zhao.playing_clip()
+	var last_hit := _combo_index == COMBO_STEPS and clip == "Attack_Normal_05" and _sword_strikes == ATTACK_TIMING[clip].strikes.size()
+	var heavy := clip == "Attack_ExSpecial_01" and _zhao.action_position() > 1.4
+	_ground_marks.follow(tip, grip, self, _visual.global_basis.z, clip.begins_with("Attack_"), _struck, _swing_power(), last_hit or heavy, delta)
 
 # 0 for the first combo step up to 1 for the finisher; skills hit at full power.
 func _swing_power() -> float:
@@ -482,6 +500,7 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool) 
 func _strike() -> void:
 	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
 	_sword_strikes += 1
+	_struck = true
 	var finisher := _combo_index == COMBO_STEPS and _sword_strikes == strikes.size()
 	var contacts := _sword_hit(SWORD_DAMAGE / strikes.size())
 	var power := _swing_power()
@@ -511,6 +530,8 @@ func _exit_tree() -> void:
 		_sword_trail.queue_free()
 	if is_instance_valid(_sword_vfx):
 		_sword_vfx.queue_free()
+	if is_instance_valid(_ground_marks):
+		_ground_marks.queue_free()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _charging:
@@ -561,8 +582,9 @@ func select_skill(index: int) -> void:
 	if index >= 0 and index < SKILL_NAMES.size():
 		selected_skill = index
 
-# Centres and radii come from the owner's 1920x1080 mockup, so /1.5 in the
-# 1280x720 base. Artwork and touch targets share these helpers.
+# Radii and arrangement come from the owner's 1920x1080 mockup, so /1.5 in the
+# 1280x720 base; the cluster is pulled tight into the corner as he asked after
+# trying it on a phone. Artwork and touch targets share these helpers.
 func hud_scale(viewport_size: Vector2) -> float:
 	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
 
@@ -570,16 +592,16 @@ func _from_corner(viewport_size: Vector2, mockup: Vector2) -> Vector2:
 	return viewport_size - (Vector2(1920.0, 1080.0) - mockup) / 1.5 * hud_scale(viewport_size)
 
 func sword_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, Vector2(1710.5, 870.5))
+	return _from_corner(viewport_size, Vector2(1791.0, 951.0))
 
 func skill_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, Vector2(1490.5, 890.5))
+	return _from_corner(viewport_size, Vector2(1619.0, 970.0))
 
 func evade_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, Vector2(1670.5, 630.5))
+	return _from_corner(viewport_size, Vector2(1818.0, 758.0))
 
 func ult_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, Vector2(1450.5, 680.5))
+	return _from_corner(viewport_size, Vector2(1632.0, 803.0))
 
 func stick_rest(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size) / 1.5
@@ -650,6 +672,7 @@ func _physics_process(delta: float) -> void:
 		playing_attack = clip.begins_with("Attack_")
 		if clip == "Attack_ExSpecial_01" and not _skill_impact_done and _zhao.action_position() >= 1.66:
 			_skill_impact_done = true
+			_struck = true
 			_sword_impact(_zhao.sword_tip_position(), 1.0, true, true)
 			shake_camera(0.085)
 		if requested_input.length() > 0.1:
