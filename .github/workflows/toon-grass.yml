@@ -33,9 +33,16 @@ jobs:
           html = get(answer["url"]).decode()
           uploads = re.findall(r'data-upload_id="(\d+)"', html)
           print("uploads", uploads)
-          key = urllib.parse.unquote(re.search(r'/download/([^/?]+)', answer['url']).group(1))
-          file = json.loads(get(page + "/file/%s?source=game_download&after_download_lightbox=1&key=%s" % (uploads[0], key), {"csrf_token": token(html)}))
-          print(urllib.parse.urlparse(answer['url']).path.count('/'), {k: v for k, v in file.items() if k != "url"}, [c.name for c in jar])
+          link = answer["url"]
+          print(link[-160:])
+          print([html[m.start()-20:m.start()+160] for m in re.finditer(r'"?key"?:', html)][:4])
+          raw = link.split("/download/")[1].split("?")[0]
+          file = {}
+          for key in [raw, urllib.parse.quote(urllib.parse.unquote(raw), safe=""), ""]:
+              for t in [token(html), next((urllib.parse.unquote(c.value) for c in jar if c.name == "itchio_token"), "")]:
+                  if "url" not in file:
+                      file = json.loads(get(page + "/file/%s?source=game_download&after_download_lightbox=1&as_props=1%s" % (uploads[0], "&key=" + key if key else ""), {"csrf_token": t}))
+                      print(len(key), {k: v for k, v in file.items() if k != "url"})
           open("/tmp/grass.zip", "wb").write(get(file["url"]))
           PY
           python3 /tmp/get.py > /tmp/get.log 2>&1 || { echo "::error::$(tail -n 14 /tmp/get.log | tr "\n" "|" | cut -c1-1500)"; exit 1; }
