@@ -21,7 +21,7 @@ jobs:
           base='https://github.com/KyokoApp/GodotMe/releases/latest/download/'
           data=json.load(open('/tmp/version.json'))
           assert data['version']=="0.5.57", data['version']
-          assert len(data['packages'])==9
+          assert len(data['packages'])==10
           for pack in data['packages']:
               url=urllib.parse.urljoin(base,pack['url'])
               h=hashlib.sha256(); size=0
