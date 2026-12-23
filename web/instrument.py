@@ -17,5 +17,5 @@ for a, b in replacements.items():
     s = s.replace(a, b)
 p.write_text(s)
 p = Path(sys.argv[1]) / 'game/characters/ZhaoVisual.gd'
-s = p.read_text(); assert s.count('\treturn true\n') == 1
-p.write_text(s.replace('\treturn true\n', '\tprint("WEBTEST_ZHAO_OK")\n\treturn true\n'))
+s = p.read_text(); assert s.count('\tset_sword_visible(true)\n\treturn true\n') == 1
+p.write_text(s.replace('\tset_sword_visible(true)\n\treturn true\n', '\tset_sword_visible(true)\n\tprint("WEBTEST_ZHAO_OK")\n\treturn true\n'))
