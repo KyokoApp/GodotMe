@@ -22,6 +22,7 @@ jobs:
           web.addheaders = [("User-Agent", "Mozilla/5.0 (X11; Linux x86_64)")]
           page = "https://fcidade.itch.io/toon-grass-godot-shader-free"
           def get(url, data=None):
+              web.addheaders = web.addheaders[:1] + [("X-Requested-With", "XMLHttpRequest"), ("Referer", page)] * (data is not None)
               return web.open(url, urllib.parse.urlencode(data).encode() if data is not None else None).read()
           def token(html):
               found = re.search(r'csrf_token"[^>]*value="([^"]+)"', html)
@@ -34,6 +35,7 @@ jobs:
           print("uploads", uploads)
           key = answer["url"].rstrip("/").split("/")[-1]
           file = json.loads(get(page + "/file/%s?source=game_download&after_download_lightbox=1&key=%s" % (uploads[0], key), {"csrf_token": token(html)}))
+          print(html[:0], {k: v for k, v in file.items() if k != "url"}, [c.name for c in jar])
           open("/tmp/grass.zip", "wb").write(get(file["url"]))
           PY
           python3 /tmp/get.py > /tmp/get.log 2>&1 || { echo "::error::$(tail -n 14 /tmp/get.log | tr "\n" "|" | cut -c1-1500)"; exit 1; }
