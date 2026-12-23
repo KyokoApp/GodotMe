@@ -18,6 +18,8 @@ func _step(count: int = 1) -> void:
 		await process_frame
 
 func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return # The quick logic pass.
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg(_out.path_join(name + ".jpg"), 0.9)
 
@@ -141,7 +143,7 @@ func _run() -> void:
 	_enemy._launch_bolt()
 	_player.global_position += Vector3(2.5, 0, 0)
 	await _step(60)
-	_check(_player.health == health and not _enemy._bolt.visible, "the bolt can be dodged and disappears")
+	_check(_player.health == health and not _enemy._halo.visible, "the bolt can be dodged and disappears")
 
 	# Combo through the real ATK button, one press per step.
 	await _wait_free()
@@ -217,6 +219,9 @@ func _run() -> void:
 				await _step()
 				reacted = reacted or _enemy.clip == "Hit" and _enemy.clock < 0.1
 				numbers = maxi(numbers, _numbers())
+				if i % 10 == 0:
+					var orb = scene.find_child("MagicProjectile", true, false)
+					print("  %s %d her %.2f enemy %s shot %.2f fired %s orb %s" % [button[0], i, _player.global_position.distance_to(_enemy.global_position), _enemy.state, _player._shot_timer, _player._spell_fired, _enemy.to_local(orb.global_position) if orb != null else "-"])
 				if aimed and _enemy.hp < before and reacted and numbers > 0 and _enemy.clock > 0.08 and _enemy.clock < 0.1:
 					await _shot("2_%s_hit" % button[0].to_lower())
 			if aimed:

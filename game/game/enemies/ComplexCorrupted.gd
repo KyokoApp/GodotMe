@@ -51,7 +51,7 @@ var _flash := 0.0
 var _shove := Vector3.ZERO
 var _material: ShaderMaterial
 var _bolt: MeshInstance3D
-var _bolt_material: StandardMaterial3D
+var _halo: Sprite3D
 var _bolt_age := -1.0
 var _bolt_from := Vector3.ZERO
 var _bolt_to := Vector3.ZERO
@@ -112,20 +112,38 @@ func _build_bolt() -> void:
 	_bolt = MeshInstance3D.new()
 	_bolt.name = "TailBolt"
 	var ball := SphereMesh.new()
-	ball.radius = 0.16
-	ball.height = 0.32
-	ball.radial_segments = 12
-	ball.rings = 6
+	ball.radius = 0.09
+	ball.height = 0.18
+	ball.radial_segments = 10
+	ball.rings = 5
 	_bolt.mesh = ball
-	_bolt_material = StandardMaterial3D.new()
-	_bolt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_bolt_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_bolt_material.albedo_color = Color(0.72, 1.0, 0.25)
-	_bolt.material_override = _bolt_material
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.85, 1.0, 0.55)
+	_bolt.material_override = material
 	_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bolt.top_level = true
 	_bolt.visible = false
 	add_child(_bolt)
+	# Soft halo in the green of the machine's own tail.
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0.55, 1.0, 0.12, 0.9), Color(0.25, 0.8, 0.05, 0.28), Color(0.1, 0.5, 0.0, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	var glow := GradientTexture2D.new()
+	glow.gradient = fade
+	glow.width = 64
+	glow.height = 64
+	glow.fill = GradientTexture2D.FILL_RADIAL
+	glow.fill_from = Vector2(0.5, 0.5)
+	glow.fill_to = Vector2(1.0, 0.5)
+	_halo = Sprite3D.new()
+	_halo.texture = glow
+	_halo.pixel_size = 0.016
+	_halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_halo.top_level = true
+	_halo.visible = false
+	add_child(_halo)
 
 func _become_solid(on: bool) -> void:
 	collision_layer = 2 | SOLID_LAYER if on else 0
@@ -274,23 +292,27 @@ func _update_bolt(delta: float) -> void:
 	var t := minf(_bolt_age / BOLT_TIME, 1.0)
 	_bolt.visible = true
 	_bolt.global_position = _bolt_from.lerp(_bolt_to, t)
+	_halo.visible = true
+	_halo.global_position = _bolt.global_position
+	_halo.scale = Vector3.ONE
+	_halo.modulate.a = 1.0
 	if t < 1.0:
 		var along := (_bolt_to - _bolt_from).normalized()
 		var side := along.cross(Vector3.UP).normalized()
 		_bolt.global_basis = Basis(side, along * 3.2, side.cross(along))
-		_bolt_material.albedo_color.a = 1.0
 		return
 	if before < BOLT_TIME:
 		var miss := player.global_position + Vector3.UP * 0.5 - _bolt_to
 		miss.y = 0.0
 		if miss.length() < BOLT_RADIUS:
 			player.call("receive_enemy_damage", DAMAGE)
-	# A short flat green burst marks where it landed.
+	# A short soft green flash marks where it landed.
 	var fade := (_bolt_age - BOLT_TIME) / 0.22
-	_bolt.global_basis = Basis.from_scale(Vector3(1.0, 0.25, 1.0) * lerpf(2.0, 6.0, minf(fade, 1.0)))
-	_bolt_material.albedo_color.a = clampf(1.0 - fade, 0.0, 1.0)
+	_bolt.visible = false
+	_halo.scale = Vector3.ONE * lerpf(1.2, 2.6, minf(fade, 1.0))
+	_halo.modulate.a = clampf(1.0 - fade, 0.0, 1.0)
 	if fade >= 1.0:
-		_bolt.visible = false
+		_halo.visible = false
 		_bolt_age = -1.0
 
 func _update_reaction(delta: float) -> void:
