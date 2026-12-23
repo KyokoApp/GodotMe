@@ -1,0 +1,173 @@
+== Waktu gambar rumput, 0.5.60 (/tmp/base) lalu 0.5.61, mesin tes tanpa GPU
+== round 1 /tmp/base
+TIME rumah frame 837.9 ms, without grass 715.7 ms, triangles 338581 / 273121
+TIME teleport frame 950.4 ms, without grass 798.8 ms, triangles 374070 / 265950
+TIME hutan frame 799.6 ms, without grass 643.6 ms, triangles 360502 / 238102
+TIME danau frame 205.1 ms, without grass 191.5 ms, triangles 230371 / 164491
+TIME jalan frame 348.1 ms, without grass 263.0 ms, triangles 275237 / 233657
+TIME area_musuh frame 665.0 ms, without grass 633.8 ms, triangles 471305 / 404405
+GRASS_TIMING_OK
+== round 1 /home/runner/work/GodotMe/GodotMe
+TIME rumah frame 756.7 ms, without grass 708.8 ms, triangles 339279 / 254631
+TIME teleport frame 875.4 ms, without grass 787.8 ms, triangles 369392 / 247458
+TIME hutan frame 729.1 ms, without grass 637.8 ms, triangles 337268 / 219610
+TIME danau frame 216.2 ms, without grass 177.8 ms, triangles 230306 / 145999
+TIME jalan frame 298.8 ms, without grass 242.6 ms, triangles 325649 / 215165
+TIME area_musuh frame 666.6 ms, without grass 639.4 ms, triangles 502442 / 404405
+GRASS_TIMING_OK
+
+== Peta
+PASS she starts beside the diamond
+PASS border 0: stops 0.70 m from the waterline at height -0.61
+PASS border 1: stops 0.70 m from the waterline at height -0.62
+PASS border 2: stops 0.70 m from the waterline at height -0.62
+PASS border 3: stops 0.70 m from the waterline at height -0.62
+PASS border 4: stops 0.70 m from the waterline at height -0.62
+PASS border 5: stops 0.70 m from the waterline at height -0.62
+PASS border 6: stops 0.70 m from the waterline at height -0.62
+PASS border 7: stops 0.70 m from the waterline at height -0.62
+PASS border 8: stops 0.70 m from the waterline at height -0.62
+PASS border 9: stops 0.70 m from the waterline at height -0.62
+PASS border 10: stops 0.70 m from the waterline at height -0.61
+PASS border 11: stops 0.70 m from the waterline at height -0.62
+PASS border 12: stops 0.70 m from the waterline at height -0.61
+PASS border 13: stops 0.70 m from the waterline at height -0.62
+PASS border 14: stops 0.70 m from the waterline at height -0.62
+PASS border 15: stops 0.70 m from the waterline at height -0.62
+PASS border 16: stops 0.70 m from the waterline at height -0.62
+PASS border 17: stops 0.70 m from the waterline at height -0.62
+PASS border 18: stops 0.70 m from the waterline at height -0.62
+PASS border 19: stops 0.70 m from the waterline at height -0.62
+PASS border 20: stops 0.70 m from the waterline at height -0.62
+PASS border 21: stops 0.70 m from the waterline at height -0.62
+PASS border 22: stops 0.70 m from the waterline at height -0.61
+PASS border 23: stops 0.70 m from the waterline at height -0.62
+PASS every border was tried
+PASS dash and slash stay on the island
+PASS the lake stops her (-0.60 m)
+PASS the lake stops her (-0.60 m)
+PASS the lake stops her (-0.60 m)
+PASS the lake stops her (-0.60 m)
+PASS the house is solid
+PASS a tree is solid
+PASS the path leads from the house to the sand (27 s on foot)
+PASS a tap on the map brings her home
+PASS and moves neither stick nor camera
+PASS a tap elsewhere does not
+PASS defeated, she revives beside the diamond
+PASS resident 0 stands on its point of the plan
+PASS resident 1 stands on its point of the plan
+PASS resident 2 stands on its point of the plan
+PASS nobody chases her from afar
+PASS resident 0 comes for her nearby
+PASS resident 0 walks back
+PASS resident 1 comes for her nearby
+PASS resident 1 walks back
+PASS resident 2 comes for her nearby
+PASS resident 2 walks back
+PASS a skeleton of the area can be defeated
+PASS and returns later
+PASS the arena fight starts at its artifact
+PASS its enemies appear
+PASS leaving by the map ends that fight
+ISLAND_REVIEW_OK
+  DRAW 01_awal: 233 calls, 355479 triangles
+  DRAW 02_rumah: 236 calls, 339277 triangles
+  DRAW 03_teleport: 235 calls, 369392 triangles
+  DRAW 04_hutan: 212 calls, 337268 triangles
+  DRAW 05_danau: 193 calls, 230306 triangles
+  DRAW 06_jalan: 227 calls, 325283 triangles
+  DRAW 07_area_musuh: 256 calls, 500207 triangles
+  DRAW 08_pasir: 187 calls, 247002 triangles
+  DRAW 09_arena: 218 calls, 248484 triangles
+  DRAW 10_pantai: 165 calls, 183186 triangles
+  DRAW 11_combo_rumput_a: 225 calls, 415113 triangles
+  DRAW 11_combo_rumput_b: 228 calls, 415213 triangles
+  DRAW 12_combo_arena_a: 245 calls, 413911 triangles
+  DRAW 12_combo_arena_b: 244 calls, 413650 triangles
+  DRAW 13_lari: 200 calls, 276387 triangles
+  DRAW 14_sprint: 202 calls, 273010 triangles
+  DRAW 15_berhenti_a: 198 calls, 254828 triangles
+  DRAW 15_berhenti_b: 198 calls, 246689 triangles
+  DRAW 16_lari_lagi: 202 calls, 274160 triangles
+  DRAW 17_balik_a: 202 calls, 266021 triangles
+  DRAW 17_balik_b: 202 calls, 269132 triangles
+  DRAW 17_balik_c: 202 calls, 274160 triangles
+  DRAW 18_jalan: 202 calls, 267538 triangles
+  DRAW 00_dari_atas: 126 calls, 413191 triangles
+  DRAW 00_pulau: 104 calls, 273004 triangles
+ISLAND_REVIEW_OK
+
+== Gerak
+PASS alone she stands unarmed
+PASS a run starts at once with its start clip
+PASS a long run becomes a sprint (6.0 m/s)
+PASS letting go plays the stop at once
+PASS she stops within 1.58 m
+PASS and stands calmly
+  CLIPS start, sprint, stop: MainCity_Sprint_Loop > MainCity_Run_End_R > MainCity_Idle_Loop; largest step 0.093 m (left foot of MainCity_Sprint_Loop)
+PASS start, sprint, stop: no pose jumps
+PASS a run starts at once with its start clip
+PASS a long run becomes a sprint (6.0 m/s)
+PASS letting go plays the stop at once
+PASS she stops within 1.45 m
+PASS and stands calmly
+  CLIPS start, sprint, stop: MainCity_Sprint_Loop > MainCity_Run_End_L > MainCity_Idle_Loop; largest step 0.097 m (right foot of MainCity_Sprint_Loop)
+PASS start, sprint, stop: no pose jumps
+PASS a run starts at once with its start clip
+PASS a long run becomes a sprint (6.0 m/s)
+PASS letting go plays the stop at once
+PASS she stops within 1.58 m
+PASS and stands calmly
+  CLIPS start, sprint, stop: MainCity_Sprint_Loop > MainCity_Run_End_R > MainCity_Idle_Loop; largest step 0.100 m (left foot of MainCity_Sprint_Loop)
+PASS start, sprint, stop: no pose jumps
+PASS a run starts at once with its start clip
+PASS a long run becomes a sprint (6.0 m/s)
+PASS letting go plays the stop at once
+PASS she stops within 1.58 m
+PASS and stands calmly
+  CLIPS start, sprint, stop: MainCity_Sprint_Loop > MainCity_Run_End_R > MainCity_Idle_Loop; largest step 0.079 m (left hand of MainCity_Sprint_Loop)
+PASS start, sprint, stop: no pose jumps
+PASS reversing plays the about-face
+PASS after 0.53 s she runs the other way (0 degrees off)
+PASS and keeps running
+  CLIPS about-face: MainCity_Run_TurnBack > MainCity_Run_Loop; largest step 0.140 m (right hand of MainCity_Run_Loop)
+PASS about-face: no pose jumps
+PASS a light push walks
+PASS and ends with the walk's end
+  CLIPS walk: MainCity_Walk_Start > MainCity_Walk_Loop > MainCity_Walk_End_L > MainCity_Idle_Loop; largest step 0.053 m (left foot of MainCity_Walk_Start)
+PASS walk: no pose jumps
+PASS a light push walks
+PASS and ends with the walk's end
+  CLIPS walk: MainCity_Walk_Start > MainCity_Walk_Loop > MainCity_Walk_End_R > MainCity_Idle_Loop; largest step 0.053 m (left foot of MainCity_Walk_Start)
+PASS walk: no pose jumps
+PASS a light push walks
+PASS and ends with the walk's end
+  CLIPS walk: MainCity_Walk_Start > MainCity_Walk_Loop > MainCity_Walk_End_L > MainCity_Idle_Loop; largest step 0.053 m (left foot of MainCity_Walk_Start)
+PASS walk: no pose jumps
+PASS easing the stick slows into a walk
+  CLIPS run to walk: MainCity_RunToWalk > MainCity_Walk_Loop; largest step 0.126 m (left hand of MainCity_RunToWalk)
+PASS run to walk: no pose jumps
+PASS a light push sideways turns her on the spot first
+PASS then she walks
+  CLIPS standing turn: MainCity_TurnAround_L > MainCity_Walk_Start > MainCity_Walk_Loop; largest step 0.062 m (left foot of MainCity_Walk_Start)
+PASS standing turn: no pose jumps
+PASS a light push sideways turns her on the spot first
+PASS then she walks
+  CLIPS standing turn: MainCity_TurnAround_R > MainCity_Walk_Start; largest step 0.062 m (left foot of MainCity_Walk_Start)
+PASS standing turn: no pose jumps
+PASS a push through the walk zone still starts the run
+PASS an attack interrupts the stop, sword in hand
+PASS near an enemy she holds the sword
+PASS armed run starts at once
+PASS armed run
+PASS armed about-face
+PASS armed stop
+  CLIPS armed run: Run_Start > Run_Loop > TurnBack > Run_Loop > Run_End > Idle_Loop; largest step 0.265 m (left foot of TurnBack)
+PASS armed run: no pose jumps
+PASS armed walk
+PASS armed walk's end
+  CLIPS armed walk: Walk_Start > Walk_Loop > Walk_End > Idle_Loop; largest step 0.104 m (left foot of Walk_Loop)
+PASS armed walk: no pose jumps
+PASS all 23 movement clips played (missing: [])
+LOCOMOTION_REVIEW_OK
