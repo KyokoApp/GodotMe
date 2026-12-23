@@ -482,8 +482,8 @@ func _mark_ground(tip: Vector3, grip: Vector3, delta: float) -> void:
 		return
 	# Recovery clips sweep the blade over the grass too.
 	var clip: String = _zhao.playing_clip()
-	var last_hit := _combo_index == COMBO_STEPS and clip == "Attack_Normal_05" and _sword_strikes == ATTACK_TIMING[clip].strikes.size()
-	var heavy := clip == "Attack_ExSpecial_01" and _zhao.action_position() > 1.4
+	var last_hit: bool = _combo_index == COMBO_STEPS and clip == "Attack_Normal_05" and _sword_strikes == ATTACK_TIMING[clip].strikes.size()
+	var heavy: bool = clip == "Attack_ExSpecial_01" and _zhao.action_position() > 1.4
 	_ground_marks.follow(tip, grip, self, _visual.global_basis.z, clip.begins_with("Attack_"), _struck, _swing_power(), last_hit or heavy, delta)
 
 # 0 for the first combo step up to 1 for the finisher; skills hit at full power.
