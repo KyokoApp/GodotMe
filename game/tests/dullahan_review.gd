@@ -65,8 +65,8 @@ func _calm() -> void:
 	_enemy._enter("idle")
 
 func _listen(monster: Node) -> void:
-	monster.sounds.played.connect(func(sound: String, clip: String, at: float) -> void:
-		var key: String = "%s / %s" % [monster.name, clip]
+	monster.sounds.played.connect(func(sound: String, _clip: String, at: float) -> void:
+		var key: String = "%s / %s" % [monster.name, monster.clip]
 		if not _heard.has(key):
 			_heard[key] = {}
 		_heard[key][sound] = at)

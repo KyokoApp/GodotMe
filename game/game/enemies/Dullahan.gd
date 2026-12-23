@@ -29,7 +29,7 @@ const BLOWS := {
 	"Attack_06_01": [1.22, [[0.83, "sword"]]],
 	"Attack_06_02": [2.05, [[0.47, "sword"], [1.27, "shield"]]],
 	"Skill_Charge": [1.65, []],
-	"Skill_Attack": [2.30, [[0.28, "slam"]]],
+	"Skill_Attack": [2.30, [[0.36, "slam"]]],
 	"Skill_Counter": [1.90, [[0.45, "slam"]]],
 	"Skill_Revenge": [2.30, [[0.53, "shield"], [0.93, "slam"]]],
 }
@@ -61,7 +61,7 @@ const CUES := {
 	"Attack_05": [[0.97, ["sfx_Attack_05_1"], 0.0], [1.23, ["sfx_Attack_05_2"], 0.0], [1.80, ["sfx_Attack_05_3"], 1.0]],
 	"Attack_06_01": [[0.83, ["sfx_Attack_06_01"], 0.0]],
 	"Attack_06_02": [[0.47, ["sfx_Attack_06_02_1"], 0.0], [1.27, ["sfx_Attack_06_02_2"], 0.0]],
-	"Skill_Attack": [[0.28, ["sfx_Skill_01"], 1.0]],
+	"Skill_Attack": [[0.36, ["sfx_Skill_01"], 1.0]],
 	"Skill_Counter": [[0.15, ["sfx_Skill_01_Counter_1"], 0.0], [0.45, ["sfx_Skill_01_Counter_2"], 1.0]],
 	"Skill_Revenge": [[0.53, ["sfx_Skill_01_Revenge_1"], 0.0], [0.93, ["sfx_Skill_01_Revenge_2"], 1.0]],
 	"Death_Front": FALLING,
