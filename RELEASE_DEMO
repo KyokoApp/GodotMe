@@ -130,3 +130,5 @@
 # 0.5.54: action buttons on an arc around ATK with clear gaps
 
 # 0.5.55: Complex Corrupted enemy; SKILL and ULT blades hit what they pass (second run: import aborted in the first)
+
+# 0.5.56: floating damage numbers, big ones for heavy hits
