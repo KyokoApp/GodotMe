@@ -1,3 +1,4 @@
+# Checks the public files of the current release.
 name: Verify public launcher content update
 on:
   push:
