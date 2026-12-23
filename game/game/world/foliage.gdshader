@@ -40,6 +40,9 @@ void fragment() {
 	if (near < near_fade && hash21(floor(FRAGCOORD.xy)) > (near / near_fade - 0.35) * 1.55) {
 		discard;
 	}
+	if (leaf.a < cut) {
+		discard; // Before the work below.
+	}
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = cut;
 	// Each leaf cluster is a little uneven too, or a bush turns into a flat blob.

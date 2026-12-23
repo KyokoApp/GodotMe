@@ -17,8 +17,6 @@ const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cos
 # Each of these stands alone, so the renderer draws the near ones first: most
 # leaves behind them are then never shaded, and those off screen never sent.
 const ALONE := ["CommonTree_1", "CommonTree_2", "CommonTree_5", "Bush_Common"]
-const SIDES := 12 # Ways a crown is sorted for the camera.
-const SORT_EVERY := 0.12
 # How plants are lit and moved, by material name in nature.glb.
 const FOLIAGE := {
 	"TreeLeaves": {"sway": 0.012, "up_light": 0.25, "near_fade": 3.6, "canopy": 1.0, "canopy_span": Vector2(2.2, 7.2), "canopy_low": Vector3(0.026, 0.090, 0.066), "canopy_high": Vector3(0.235, 0.330, 0.085)},
@@ -58,8 +56,7 @@ var _lake := Vector4.ZERO # Centre x, centre z, radius x, radius z.
 var _nature: Node
 var _materials: Dictionary = {}
 var _detailed: Dictionary = {} # Finished meshes by model name.
-var _crowns: Array[Dictionary] = []
-var _sort_wait := 0.0
+var _outlines: Dictionary = {} # Leaf materials and the outline of their picture.
 var _mask: ImageTexture
 var _contact: StandardMaterial3D
 var _diamond: Node3D
@@ -85,21 +82,6 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_diamond.position.y = 1.75 + 0.12 * sin(_clock * 1.6)
 	_diamond.rotation.y += delta * 0.8
-	_sort_wait -= delta
-	if _sort_wait <= 0.0:
-		_sort_wait = SORT_EVERY
-		_sort_crowns()
-
-func _sort_crowns() -> void:
-	var eye := get_viewport().get_camera_3d()
-	if eye == null:
-		return
-	for crown in _crowns:
-		var away: Vector3 = eye.global_position - crown.at
-		var side := posmod(roundi((atan2(away.x, away.z) - crown.turn) / TAU * SIDES), SIDES)
-		if side != crown.side:
-			crown.side = side
-			crown.plant.mesh = crown.meshes[side]
 
 ## Centre of a zone of the plan: home, house, lake, forest, sand or arena.
 func place(zone: String) -> Vector3:
@@ -305,6 +287,8 @@ func _dress(mesh: Mesh) -> void:
 				for setting in FOLIAGE[key]:
 					leaves.set_shader_parameter(setting, FOLIAGE[key][setting])
 				_materials[key] = leaves
+				# Flowers and herbs fill their cards already.
+				_outlines[leaves] = WorldArtwork.outline(texture.get_image()) if FOLIAGE[key].has("canopy") else PackedVector3Array()
 			elif PAINTED.has(key):
 				var surface_paint := ShaderMaterial.new()
 				surface_paint.shader = load(WORLD_DIR + "painted.gdshader")
@@ -389,18 +373,14 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 		return
 	if not _detailed.has(model):
 		_dress(source.mesh)
-		var leaves := []
-		for key: String in FOLIAGE:
-			leaves.append(_materials.get(key))
-		_detailed[model] = WorldArtwork.sorted_by_side(source.mesh, leaves, SIDES) if model in ALONE else WorldArtwork.with_lods(source.mesh, leaves)
+		_detailed[model] = WorldArtwork.with_lods(source.mesh, _outlines)
 	if model in ALONE:
 		for at in places:
 			var plant := MeshInstance3D.new()
-			plant.mesh = _detailed[model][0]
+			plant.mesh = _detailed[model]
 			plant.transform = at
 			plant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(plant)
-			_crowns.append({"plant": plant, "meshes": _detailed[model], "at": at.origin, "turn": at.basis.get_euler().y, "side": 0})
 		return
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
