@@ -474,7 +474,7 @@ func _update_sword_trail(delta: float) -> void:
 		return # The arc hangs in the air with the frozen blade.
 	_sword_trail.power = _swing_power()
 	_sword_trail.sample(tip, grip, global_position, _zhao.action_clip().begins_with("Attack_"), delta)
-	if _sword_vfx != null:
+	if _sword_vfx != null and _sword_vfx.is_inside_tree():
 		_sword_vfx.follow_blade(tip, grip, _sword_trail.swing_velocity, _sword_trail.strength)
 
 func _mark_ground(tip: Vector3, grip: Vector3, delta: float) -> void:
