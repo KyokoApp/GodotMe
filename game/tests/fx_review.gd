@@ -109,6 +109,7 @@ func _run() -> void:
 	for hit in 5:
 		_stand(1.75)
 		_heard.clear()
+		_sounds._voice.stop() # Audio runs on the real clock, the test much faster.
 		_touch(_player.sword_button_center(_view), true)
 		_touch(_player.sword_button_center(_view), false)
 		var strikes: Array = _player.ATTACK_TIMING["Attack_Normal_%02d" % (hit + 1)].strikes
