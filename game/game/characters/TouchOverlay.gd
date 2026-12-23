@@ -217,12 +217,12 @@ func _draw() -> void:
 	_draw_status()
 	_draw_objectives()
 	_draw_joystick()
-	_button(player.ult_button_center(size), 72.0, "ULT", YELLOW, player.hud_pressed.get("ult", 0))
-	_button(player.evade_button_center(size), 78.0, "EVADE", WHITE, player.hud_pressed.get("evade", 0))
-	_button(player.skill_button_center(size), 78.0, "SKILL", WHITE, player.hud_pressed.get("skill", 0))
-	_button(player.sword_button_center(size), 105.0, "ATK", WHITE, player.hud_pressed.get("atk", 0))
+	_button(player.ult_button_center(size), player.SMALL_RADIUS, "ULT", YELLOW, player.hud_pressed.get("ult", 0))
+	_button(player.evade_button_center(size), player.SMALL_RADIUS, "EVADE", WHITE, player.hud_pressed.get("evade", 0))
+	_button(player.skill_button_center(size), player.SMALL_RADIUS, "SKILL", WHITE, player.hud_pressed.get("skill", 0))
+	_button(player.sword_button_center(size), player.ATK_RADIUS, "ATK", WHITE, player.hud_pressed.get("atk", 0))
 	if player.get("_charging"):
 		var power := clampf(float(player.get("_charge_time")) / player.CHARGE_MAX_TIME, 0.0, 1.0)
 		var ult: bool = player.get("_shot_skill") == 1
 		var held: Vector2 = player.ult_button_center(size) if ult else player.skill_button_center(size)
-		draw_arc(held, (82.0 if ult else 88.0) * _u, -PI * 0.5, -PI * 0.5 + TAU * power, 64, Color(0.45, 0.92, 1.0), 7.0 * _u, true)
+		draw_arc(held, (player.SMALL_RADIUS + 9.0) * _u, -PI * 0.5, -PI * 0.5 + TAU * power, 64, Color(0.45, 0.92, 1.0), 7.0 * _u, true)

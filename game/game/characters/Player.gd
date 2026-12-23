@@ -582,26 +582,36 @@ func select_skill(index: int) -> void:
 	if index >= 0 and index < SKILL_NAMES.size():
 		selected_skill = index
 
-# Radii and arrangement come from the owner's 1920x1080 mockup, so /1.5 in the
-# 1280x720 base; the cluster is pulled tight into the corner as he asked after
-# trying it on a phone. Artwork and touch targets share these helpers.
+# Pixels of a 1920x1080 screen, so /1.5 in the 1280x720 base. SKILL, ULT and EVADE
+# sit on an arc of 230 px around ATK, 52 degrees apart: every neighbour is about
+# 50 px (3 mm on a phone) away. Artwork and touch targets share these helpers.
+const ATK_RADIUS := 105.0
+const SMALL_RADIUS := 75.0
+const TOUCH_MARGIN := 6.0
+const ATK_CENTER := Vector2(1743.0, 911.0)
+const ARC_RADIUS := 230.0
+
 func hud_scale(viewport_size: Vector2) -> float:
 	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
 
 func _from_corner(viewport_size: Vector2, mockup: Vector2) -> Vector2:
 	return viewport_size - (Vector2(1920.0, 1080.0) - mockup) / 1.5 * hud_scale(viewport_size)
 
+# Degrees counter-clockwise from the right of ATK.
+func _on_arc(viewport_size: Vector2, degrees: float) -> Vector2:
+	return _from_corner(viewport_size, ATK_CENTER + Vector2.from_angle(-deg_to_rad(degrees)) * ARC_RADIUS)
+
 func sword_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, Vector2(1791.0, 951.0))
+	return _from_corner(viewport_size, ATK_CENTER)
 
 func skill_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, Vector2(1619.0, 970.0))
+	return _on_arc(viewport_size, 190.0)
 
 func evade_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, Vector2(1818.0, 758.0))
+	return _on_arc(viewport_size, 86.0)
 
 func ult_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, Vector2(1632.0, 803.0))
+	return _on_arc(viewport_size, 138.0)
 
 func stick_rest(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size) / 1.5
@@ -610,13 +620,13 @@ func stick_rest(viewport_size: Vector2) -> Vector2:
 # Name of the action button under a finger, or "".
 func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:
 	var scale := hud_scale(viewport_size) / 1.5
-	if point.distance_to(sword_button_center(viewport_size)) <= 109.0 * scale:
+	if point.distance_to(sword_button_center(viewport_size)) <= (ATK_RADIUS + TOUCH_MARGIN) * scale:
 		return "atk"
-	if point.distance_to(skill_button_center(viewport_size)) <= 84.0 * scale:
+	if point.distance_to(skill_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "skill"
-	if point.distance_to(evade_button_center(viewport_size)) <= 84.0 * scale:
+	if point.distance_to(evade_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "evade"
-	if point.distance_to(ult_button_center(viewport_size)) <= 80.0 * scale:
+	if point.distance_to(ult_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "ult"
 	return ""
 

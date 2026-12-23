@@ -36,6 +36,25 @@ func _place_enemies(enemies: Array) -> void:
 		enemy.hp = 500.0
 		enemy.cooldown = 1000.0
 
+# Clear gaps between all buttons and to the screen edges, in 1080p pixels.
+func _check_buttons(area: Vector2) -> void:
+	var unit: float = _player.hud_scale(area) / 1.5
+	var small: float = _player.SMALL_RADIUS
+	var buttons := [
+		["atk", _player.sword_button_center(area), _player.ATK_RADIUS], ["skill", _player.skill_button_center(area), small],
+		["ult", _player.ult_button_center(area), small], ["evade", _player.evade_button_center(area), small]]
+	for i in 4:
+		var at: Vector2 = buttons[i][1]
+		var edge: float = minf(area.x - at.x, area.y - at.y) / unit - buttons[i][2]
+		_check(edge > 45.0, "%s is %.0f px from the edge at %s" % [buttons[i][0], edge, area])
+		_check(_player.hud_button_at(at, area) == buttons[i][0], "%s answers its own touch" % buttons[i][0])
+		for k in range(i + 1, 4):
+			var other: Vector2 = buttons[k][1]
+			var gap: float = at.distance_to(other) / unit - buttons[i][2] - buttons[k][2]
+			_check(gap > 45.0, "gap %s-%s %.0f px" % [buttons[i][0], buttons[k][0], gap])
+			var middle := at + (other - at).normalized() * (float(buttons[i][2]) + gap * 0.5) * unit
+			_check(_player.hud_button_at(middle, area) == "", "gap %s-%s presses nothing" % [buttons[i][0], buttons[k][0]])
+
 # The same marks without enemies in the way, seen from above and close.
 func _ground_review(enemies: Array) -> void:
 	for enemy in enemies:
@@ -109,6 +128,7 @@ func _run() -> void:
 	enemies[0].hp = 340.0
 	await _step(60)
 	await _shot("04_ui_fight")
+	_check_buttons(view)
 	# Combo through the real ATK button.
 	var nodes_before := get_node_count()
 	var most_impacts := 0
@@ -210,7 +230,6 @@ func _run() -> void:
 		await _step(5)
 		await _shot("50_ui_%dx%d" % [wide.x, wide.y])
 		var area := root.get_visible_rect().size
-		var gap: Vector2 = area - _player.sword_button_center(area)
-		_check(gap.x < 90.0 and gap.y < 90.0, "ATK sits in the corner at %s" % wide)
+		_check_buttons(area)
 	print("VISUAL_REVIEW_FAILED" if _failed else "VISUAL_REVIEW_OK")
 	quit(1 if _failed else 0)
