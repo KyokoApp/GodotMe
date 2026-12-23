@@ -34,12 +34,22 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -v
-          timeout 240 godot --headless --path launcher --import
-          timeout 240 godot --headless --path game --import
+          # The editor sometimes aborts while importing. One retry; every later check stays strict.
+          load() {
+            for try in 1 2; do
+              code=0; timeout 240 godot --headless --path "$1" --import > /tmp/import.log 2>&1 || code=$?
+              cat /tmp/import.log
+              [ "$code" = 0 ] && return 0
+              echo "::warning::IMPORT $1 try $try exit $code: $(tail -n 12 /tmp/import.log | tr '\n' '|' | cut -c1-900)"
+            done
+            return "$code"
+          }
+          load launcher
+          load game
           mkdir -p /tmp/rel /tmp/base
           base=$(python3 -c 'import json; print(json.load(open("release/base_packs.json"))["release"])')
           gh release download "$base" --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
-          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base || { code=$?; echo "::error::FIXTURE exit $code"; exit $code; }
       - name: Smoke test mounted packages before publishing
         run: |
           set -euo pipefail
