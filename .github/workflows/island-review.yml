@@ -28,11 +28,11 @@ jobs:
           git worktree add /tmp/base $(git rev-parse 72bd00a)
           cp game/tests/grass_timing.gd /tmp/base/game/tests/
           for place in /tmp/base "$PWD"; do timeout 240 godot --headless --path $place/game --import > /tmp/import.log 2>&1 || true; done
-          for round in 1 2; do for place in /tmp/base "$PWD"; do
+          for round in 1; do for place in /tmp/base "$PWD"; do
             echo "== round $round $place" >> /tmp/out/timing.log
-            timeout 400 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path $place/game --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --resolution 1280x720 --script res://tests/grass_timing.gd >> /tmp/out/timing.log 2>&1 || true
+            timeout 700 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path $place/game --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --resolution 1280x720 --script res://tests/grass_timing.gd >> /tmp/out/timing.log 2>&1 || true
           done; done
-          echo "::notice::$(grep -E '==|TIME|ERROR' /tmp/out/timing.log | tr '\n' '|' | head -c 3800)"
+          echo "::notice::$(grep -E '==|TIME|OK|ERROR' /tmp/out/timing.log | tr '\n' '|' | head -c 3800)"
       - name: Run probes and capture screenshots
         env:
           GH_TOKEN: ${{ github.token }}

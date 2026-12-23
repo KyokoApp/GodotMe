@@ -464,11 +464,11 @@ func _move(speed: float, stick: float, turn: float) -> void:
 		"turn":
 			if not turning():
 				_enter("walk_start", _of_set("Walk_Start"), 0.16)
-		"run", "sprint":
-			if exploring:
+		"run", "sprint", "run_start", "turn_back":
+			if exploring and (_locomotion_state != "run_start" or _state_time > 0.4):
 				_enter("run_to_walk", "MainCity_RunToWalk", 0.18)
 			else:
-				_shift("walk", "Walk_Loop")
+				_shift("walk", _of_set("Walk_Loop"))
 		"idle", "run_end", "walk_end":
 			if exploring and absf(turn) > deg_to_rad(60.0) and speed < 1.0:
 				_enter("turn", "MainCity_TurnAround_L" if turn > 0.0 else "MainCity_TurnAround_R", 0.12)

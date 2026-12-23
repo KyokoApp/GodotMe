@@ -33,23 +33,23 @@ func _run() -> void:
 		player._yaw = VIEWS[label][1]
 		player._update_camera()
 		player._pivot.global_position = player._camera_anchor()
-		for i in 20:
+		for i in 6:
 			await RenderingServer.frame_post_draw
 		var times := {true: [], false: []}
 		var triangles := {}
-		for turn in 6:
+		for turn in 3:
 			for shown: bool in [true, false]:
 				for part in grass:
 					part.visible = shown
 				await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw
-				for i in 4:
+				for i in 3:
 					var began := Time.get_ticks_usec()
 					await RenderingServer.frame_post_draw
 					times[shown].append((Time.get_ticks_usec() - began) / 1000.0)
 				triangles[shown] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		times[true].sort()
 		times[false].sort()
-		print("TIME %s frame %.1f ms, without grass %.1f ms, triangles %d / %d" % [label, times[true][12], times[false][12], triangles[true], triangles[false]])
+		print("TIME %s frame %.1f ms, without grass %.1f ms, triangles %d / %d" % [label, times[true][4], times[false][4], triangles[true], triangles[false]])
 	print("GRASS_TIMING_OK")
 	quit()

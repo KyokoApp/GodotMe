@@ -9,7 +9,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled, world_vert
 uniform vec3 arena = vec3(0.0, 0.0, 1.0); // Centre x, centre z, radius.
 uniform float reach = 26.0; // No blade beyond this many metres.
 uniform float thinning = 1.6; // How fast they get sparser on the way there.
-uniform float blade_height = 0.44;
+uniform float blade_height = 0.40;
 uniform float blade_width = 0.062;
 uniform float blade_curve = 0.38;
 uniform vec4 shadow_color : source_color = vec4(0.62, 0.72, 0.80, 1.0);
@@ -69,6 +69,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Both faces of a blade are lit like the meadow, so undo the flip of the back.
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
 	ALBEDO = v_color;
 	EMISSION = v_color * shadow_color.rgb * 0.62;
 	ROUGHNESS = 1.0;

@@ -107,6 +107,7 @@ func _run() -> void:
 	if not _out.is_empty():
 		scene.find_child("HUD", true, false).visible = false
 	await _step(130)
+	print("  ALONE clip %s state %s hold %.2f exploring %s" % [_zhao.playing_clip(), _zhao._locomotion_state, _player._combat_hold, _zhao.exploring])
 	_check(_zhao.playing_clip() == "MainCity_Idle_Loop" and not _zhao.weapon.visible, "alone she stands unarmed")
 	await _explore()
 	await _fight(foe)
@@ -176,7 +177,7 @@ func _explore() -> void:
 		_begin("putar_%s" % ("L" if side > 0.0 else "R"), 6)
 		_player.set_move_input(right * 0.3)
 		await _step(40)
-		_check(_log[1 if _log.size() > 1 else 0] == "MainCity_TurnAround_" + ("L" if side > 0.0 else "R") and _off(right) < 0.3, "a light push sideways turns her on the spot first")
+		_check(_log[0] == "MainCity_TurnAround_" + ("L" if side > 0.0 else "R") and _off(right) < 0.3, "a light push sideways turns her on the spot first")
 		await _step(80)
 		_check(_player.velocity.x > 0.8, "then she walks")
 		_story("standing turn")
