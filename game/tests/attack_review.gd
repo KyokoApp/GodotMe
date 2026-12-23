@@ -86,7 +86,7 @@ func _mash(ticks: int, every: int, label: String, shots := false) -> Array:
 				swings.append({"clip": now, "played": 0.0, "length": _player._sword_duration, "hits": 0, "from": _gap(), "gap": 0.0, "facing": 1.0})
 				last_strikes = 0
 		if now.is_empty():
-			if i > ticks:
+			if i > ticks and _player._combo_queue.is_empty() and _player._sword_time <= 0.0:
 				break
 			continue
 		var swing: Dictionary = swings[-1]

@@ -98,6 +98,8 @@ const COMBO_BUFFER := 2 # Presses kept while a swing plays; the rest are dropped
 const ASSIST_RANGE := 6.0 # Attacks turn to an enemy in front, up to this far away.
 const ASSIST_TURN := 9.0 # Radians per second while following it during a swing.
 const ASSIST_GAP := 0.75 # Lunges stop this far from its body.
+const ASSIST_DRIFT := 0.25 # Sidesteps between two strikes stay this close to that.
+const ASSIST_LUNGE := 1.6 # Stretches the authored step towards an enemy out of reach.
 const EVADE_DURATION := 0.32
 # Seconds inside each authored clip, measured from the blade tip's speed
 # (game/tests/zhao_clip_probe.gd). strikes: blade contact. free: the
@@ -453,7 +455,8 @@ func _assist_target(stick: Vector3, previous: Node3D = null) -> Node3D:
 	return best
 
 # Keeps the swing on its enemy: she turns with it, and the authored lunge stops
-# in front of the body instead of carrying her past it.
+# in front of the body instead of carrying her past it. Until the last strike
+# she also stays in reach; after that the authored retreat is free.
 func _follow_target(root_delta: Vector3, delta: float) -> Vector3:
 	if not _is_target(_sword_target):
 		_sword_target = null
@@ -464,8 +467,18 @@ func _follow_target(root_delta: Vector3, delta: float) -> Vector3:
 		return root_delta
 	var ahead := offset / distance
 	_visual.rotation.y = rotate_toward(_visual.rotation.y, atan2(ahead.x, ahead.z), ASSIST_TURN * delta)
-	var excess := root_delta.dot(ahead) - maxf(0.0, distance - _girth(_sword_target) - ASSIST_GAP)
-	return root_delta - ahead * excess if excess > 0.0 else root_delta
+	var stop := _girth(_sword_target) + ASSIST_GAP
+	var striking: bool = _sword_strikes < ATTACK_TIMING[_sword_clip].strikes.size()
+	var closing := root_delta.dot(ahead)
+	if closing > 0.0:
+		var step := minf(closing * (ASSIST_LUNGE if striking else 1.0), maxf(0.0, distance - stop))
+		root_delta += ahead * (step - closing)
+	if striking:
+		var left := offset - root_delta
+		var limit := maxf(distance, stop + ASSIST_DRIFT)
+		if left.length() > limit:
+			root_delta = offset - left.normalized() * limit
+	return root_delta
 
 func _start_sword_step(direction: Vector3) -> void:
 	var rushing := _evade_timer > 0.0
@@ -800,7 +813,7 @@ func _physics_process(delta: float) -> void:
 			var timing: Dictionary = ATTACK_TIMING[_sword_clip]
 			if _sword_strikes < timing.strikes.size() and _sword_elapsed >= timing.strikes[_sword_strikes]:
 				_strike()
-			if not _combo_queue.is_empty() and _sword_time <= 0.0:
+			if not _combo_queue.is_empty() and (_sword_time <= 0.0 or _zhao.action_clip() != _sword_clip):
 				_start_sword_step(_combo_queue.pop_front())
 		if _sword_time > 0.0:
 			root_delta = _follow_target(root_delta, delta)
