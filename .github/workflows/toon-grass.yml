@@ -33,7 +33,7 @@ jobs:
           html = get(answer["url"]).decode()
           uploads = re.findall(r'data-upload_id="(\d+)"', html)
           print("uploads", uploads)
-          key = re.search(r'/download/([^/?]+)', answer['url']).group(1)
+          key = urllib.parse.unquote(re.search(r'/download/([^/?]+)', answer['url']).group(1))
           file = json.loads(get(page + "/file/%s?source=game_download&after_download_lightbox=1&key=%s" % (uploads[0], key), {"csrf_token": token(html)}))
           print(urllib.parse.urlparse(answer['url']).path.count('/'), {k: v for k, v in file.items() if k != "url"}, [c.name for c in jar])
           open("/tmp/grass.zip", "wb").write(get(file["url"]))
