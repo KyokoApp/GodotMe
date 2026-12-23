@@ -84,6 +84,7 @@ func _run() -> void:
 		enemies[0].global_position = _player.global_position + _player._visual.global_basis.z * 1.45
 		_touch(_player.sword_button_center(view), true)
 		_touch(_player.sword_button_center(view), false)
+		var hp_before: float = enemies[0].hp
 		var strikes := -1
 		var since := 0
 		var seen := 0
@@ -101,6 +102,7 @@ func _run() -> void:
 				await _shot("1%d_attack_swing" % (hit + 1))
 			if strikes > 0 and since in [2, 5, 10]:
 				await _shot("1%d_attack_s%d_f%02d" % [hit + 1, strikes, since])
+		_check(enemies[0].hp < hp_before, "step %d hits (%.2f)" % [hit + 1, hp_before - enemies[0].hp])
 		_check(_player._combo_index == hit + 1 or hit == 4, "ATK step %d" % (hit + 1))
 	_check(enemies[0].hp < 340.0, "ATK damages (hp %.1f)" % enemies[0].hp)
 	await _step(90)

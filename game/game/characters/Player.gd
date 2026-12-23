@@ -84,6 +84,7 @@ var _zhao: Node3D
 var _sword_time := 0.0
 var _sword_duration := 0.0
 var _sword_strikes := 0
+var _strike_from := Vector3.ZERO # Where she stood at the previous strike.
 const SWORD_WINDUP := 0.25
 const SWORD_FALL := 0.16
 const SWORD_HITSTOP := 0.05 # Only when an enemy is actually struck.
@@ -403,6 +404,7 @@ func _start_sword_step(direction: Vector3) -> void:
 		_combo_index = 0
 	else:
 		_combo_index = _combo_index % COMBO_STEPS + 1 if _combo_expiry > 0.0 else 1
+	_strike_from = global_position
 	_sword_clip = "Attack_Rush" if rushing else "Attack_Normal_%02d" % _combo_index
 	_sword_duration = _zhao.play_original(_sword_clip, true, 0.08)
 	_combo_expiry = COMBO_WINDOW
@@ -436,13 +438,20 @@ func _sword_hit(damage: float) -> Array[Vector3]:
 	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
 		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or not enemy.has_method("receive_fireball_hit"):
 			continue
-		var offset: Vector3 = enemy.global_position - global_position
-		offset.y = 0.0
-		if offset.length() <= 2.0 and (offset.length_squared() < 0.01 or facing.dot(offset.normalized()) >= 0.0):
+		# The authored lunge can carry her past an enemy between two strikes, so
+		# measure from the path she travelled, not only from where she ended up.
+		var ahead: Vector3 = enemy.global_position - _strike_from
+		ahead.y = 0.0
+		var path := global_position - _strike_from
+		path.y = 0.0
+		var walked := clampf(ahead.dot(path) / path.length_squared(), 0.0, 1.0) if path.length_squared() > 0.0001 else 0.0
+		var offset := ahead - path * walked
+		if offset.length() <= 2.0 and (ahead.length_squared() < 0.01 or facing.dot(ahead.normalized()) >= 0.0):
 			var point: Vector3 = enemy.global_position - offset.normalized() * 0.25
 			point.y = clampf(blade_height, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
 			contacts.append(point)
 			enemy.call("receive_fireball_hit", damage, self, point, facing)
+	_strike_from = global_position
 	return contacts
 
 func _update_sword_trail(delta: float) -> void:
