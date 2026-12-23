@@ -6,7 +6,7 @@ const REST := 6 # Frames without a change before the picture is made.
 
 var painter: Callable # func(canvas: CanvasItem) -> void
 var _view: SubViewport
-var _easel: Control
+var _easel: Node2D # A Control of no size would be culled.
 var _picture: TextureRect
 var _key: Array = []
 var _area := Rect2()
@@ -24,7 +24,7 @@ func _ready() -> void:
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_view.canvas_item_default_texture_filter = get_viewport().canvas_item_default_texture_filter
 	add_child(_view)
-	_easel = Control.new()
+	_easel = Node2D.new()
 	_easel.texture_filter = (get_parent() as CanvasItem).texture_filter
 	_easel.draw.connect(func() -> void: painter.call(_easel))
 	_view.add_child(_easel)

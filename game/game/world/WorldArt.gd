@@ -84,3 +84,69 @@ static func with_lods(source: ArrayMesh, whole: Array = []) -> ArrayMesh:
 		result.surface_set_material(surface, maker.get_surface_material(surface))
 		result.surface_set_name(surface, maker.get_surface_name(surface))
 	return result
+
+
+## The far versions of a mesh with too many hard edges for with_lods(): vertices
+## in the same cell of `cells` metres that face the same way become one. Shown
+## only where a cell is smaller than a pixel.
+static func with_far_versions(source: ArrayMesh, cells: Array) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var lods := {}
+		for cell: float in cells:
+			var first := {}
+			var merged := PackedInt32Array()
+			merged.resize(points.size())
+			for i in points.size():
+				var at := Vector3i((points[i] / cell).round())
+				var side := normals[i].abs().max_axis_index()
+				var key := Vector4i(at.x, at.y, at.z, side * 2 + int(normals[i][side] > 0.0))
+				if not first.has(key):
+					first[key] = i
+				merged[i] = first[key]
+			var list := PackedInt32Array()
+			for i in range(0, indices.size(), 3):
+				var a := merged[indices[i]]
+				var b := merged[indices[i + 1]]
+				var c := merged[indices[i + 2]]
+				if a != b and b != c and c != a:
+					list.append(a)
+					list.append(b)
+					list.append(c)
+			lods[cell] = list
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		result.surface_set_material(surface, source.surface_get_material(surface))
+	return result
+
+
+## A crown is hundreds of leaf cards deep in each other. One mesh per side it can
+## be seen from, all alike but with the cards of that side first, so the ones
+## behind them are already covered and never shaded.
+static func sorted_by_side(source: ArrayMesh, leaves: Array, sides: int) -> Array[ArrayMesh]:
+	var result: Array[ArrayMesh] = []
+	for side in sides:
+		result.append(ArrayMesh.new())
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for side in sides:
+			if source.surface_get_material(surface) in leaves:
+				var angle := TAU * side / sides
+				var toward := Vector3(sin(angle), 0.0, cos(angle))
+				var order: Array[Vector2] = []
+				for card in indices.size() / 6: # Two triangles, four corners.
+					var at := indices[card * 6] / 4 * 4
+					order.append(Vector2(-toward.dot(points[at] + points[at + 1] + points[at + 2] + points[at + 3]), card))
+				order.sort()
+				var list := PackedInt32Array()
+				for entry in order:
+					list.append_array(indices.slice(int(entry.y) * 6, int(entry.y) * 6 + 6))
+				arrays[Mesh.ARRAY_INDEX] = list
+			result[side].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			result[side].surface_set_material(surface, source.surface_get_material(surface))
+	return result

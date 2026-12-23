@@ -44,8 +44,10 @@ jobs:
           done
           look /tmp/base before parts
           [ $same = yes ] || look /tmp/now after parts
-          look /tmp/base before hitch
-          [ $same = yes ] || look /tmp/now after hitch
+          # Each starts like a fresh install: no shader compiled by an earlier run.
+          export MESA_SHADER_CACHE_DISABLE=true
+          rm -rf ~/.local/share/godot; look /tmp/base before hitch
+          rm -rf ~/.local/share/godot; [ $same = yes ] || look /tmp/now after hitch
           for side in before after; do for kind in ZONE PARTS CPU HITCH; do echo "::notice::$side $(grep -hE "^$kind" /tmp/out/$side.log | tr '\n' '|' | head -c 3900)"; done; done
           bad=$(grep -hE -A4 'SCRIPT ERROR|Parse Error|SHADER ERROR|^ERROR:' /tmp/out/*.log | head -30 | tr '\n' '|' || true)
           if [ -n "$bad" ]; then echo "::error::$bad"; fi

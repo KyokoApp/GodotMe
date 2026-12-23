@@ -93,7 +93,7 @@ func _load_model() -> void:
 	for looped: String in LOOPS:
 		animator.get_animation(looped).loop_mode = Animation.LOOP_LINEAR
 	var body := visual.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	body.mesh = WORLD_ART.with_lods(body.mesh)
+	body.mesh = WORLD_ART.with_far_versions(body.mesh, [0.03, 0.07])
 	body.extra_cull_margin = 1.5
 	var original := body.mesh.surface_get_material(0) as BaseMaterial3D
 	var texture := original.albedo_texture
