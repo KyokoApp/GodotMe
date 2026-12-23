@@ -37,6 +37,12 @@ Semua gambar diproses menjadi **bitmap PNG sungguhan** sebelum masuk game.
 Tidak ada sprite/UI yang digambar lewat kode saat runtime (`draw_rect`,
 polygon, gradient prosedural) — kode hanya memuat PNG dan menempatkannya.
 
+## Musuh Complex Corrupted
+
+`game/game/enemies/ComplexCorrupted.glb` dibuat oleh `tools/build_complex_corrupted.py` dari paket
+yang diberikan pemilik proyek. Paket itu tidak memuat berkas lisensi, jadi tidak ada lisensi
+terbuka yang diklaim. Rincian: `game/game/enemies/CREDITS.txt`.
+
 ## Kode & tooling
 
 | Berkas | Lisensi |
