@@ -29,7 +29,7 @@ jobs:
           timeout 800 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1
           timeout 240 godot --headless --path launcher --import > /tmp/out/launcher-import.log 2>&1
           mkdir -p /tmp/base
-          gh release download demo-v0.5.56 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
+          gh release download demo-v0.5.57 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
           timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/out/build.log 2>&1
           timeout 200 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/out/smoke.log 2>&1
           rm -rf /tmp/out/.godot

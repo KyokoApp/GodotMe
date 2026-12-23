@@ -1,0 +1,46 @@
+  SWING 1_burst Attack_Normal_01 played 1.33 of 1.35, hits 1, gap 2.37 -> 1.70, facing 1.00, swerve 2
+  SWING 1_burst Attack_Normal_02 played 1.67 of 1.68, hits 1, gap 1.70 -> 2.10, facing 1.00, swerve 4
+  SWING 1_burst Attack_Normal_03 played 0.83 of 0.85, hits 3, gap 2.10 -> 1.70, facing 1.00, swerve 2
+CHECK ok 1_burst: at most two presses wait (2)
+CHECK ok 1_burst: every swing plays to its end
+CHECK ok ten quick taps give three swings (01,02,03)
+CHECK ok and leave her at the enemy (1.70 m)
+  SWING 2_mash Attack_Normal_01 played 1.33 of 1.35, hits 1, gap 2.37 -> 1.70, facing 1.00, swerve 2
+  SWING 2_mash Attack_Normal_02 played 1.67 of 1.68, hits 1, gap 1.70 -> 2.10, facing 1.00, swerve 4
+  SWING 2_mash Attack_Normal_03 played 0.83 of 0.85, hits 3, gap 2.10 -> 1.70, facing 1.00, swerve 2
+  SWING 2_mash Attack_Normal_04 played 1.43 of 1.45, hits 2, gap 1.70 -> 2.07, facing 1.00, swerve 25
+  SWING 2_mash Attack_Normal_05 played 1.93 of 1.95, hits 4, gap 2.07 -> 1.71, facing 1.00, swerve 5
+  SWING 2_mash Attack_Normal_01 played 1.33 of 1.35, hits 1, gap 1.71 -> 1.70, facing 1.00, swerve 2
+  SWING 2_mash Attack_Normal_02 played 1.67 of 1.68, hits 1, gap 1.70 -> 2.10, facing 1.00, swerve 4
+CHECK ok 2_mash: at most two presses wait (2)
+CHECK ok 2_mash: every swing plays to its end
+CHECK ok mashing plays the chain in order (01,02,03,04,05,01,02)
+CHECK ok mashed Attack_Normal_01 hits 1 times and ends 1.70 m away
+CHECK ok mashed Attack_Normal_02 hits 1 times and ends 2.10 m away
+CHECK ok mashed Attack_Normal_03 hits 3 times and ends 1.70 m away
+CHECK ok mashed Attack_Normal_04 hits 2 times and ends 2.07 m away
+CHECK ok mashed Attack_Normal_05 hits 4 times and ends 1.71 m away
+CHECK ok mashed Attack_Normal_01 hits 1 times and ends 1.70 m away
+CHECK ok mashed Attack_Normal_02 hits 1 times and ends 2.10 m away
+  SWING 3_moving Attack_Normal_01 played 1.33 of 1.35, hits 1, gap 2.87 -> 1.70, facing 1.00, swerve 2
+  SWING 3_moving Attack_Normal_02 played 1.67 of 1.68, hits 1, gap 1.70 -> 1.73, facing 1.00, swerve 4
+  SWING 3_moving Attack_Normal_03 played 0.83 of 0.85, hits 3, gap 1.73 -> 1.70, facing 1.00, swerve 2
+  SWING 3_moving Attack_Normal_04 played 1.43 of 1.45, hits 2, gap 1.70 -> 1.87, facing 1.00, swerve 25
+  SWING 3_moving Attack_Normal_05 played 1.93 of 1.95, hits 4, gap 1.85 -> 1.71, facing 1.00, swerve 5
+  SWING 3_moving Attack_Normal_01 played 1.33 of 1.35, hits 1, gap 1.71 -> 1.70, facing 1.00, swerve 2
+CHECK ok 3_moving: at most two presses wait (2)
+CHECK ok 3_moving: every swing plays to its end
+CHECK ok every swing hits an enemy that walks
+CHECK ok 2.5 m away and turned 0 degrees: faces it (1.00) and hits
+CHECK ok 2.5 m away and turned 46 degrees: faces it (1.00) and hits
+CHECK ok 2.5 m away and turned -46 degrees: faces it (1.00) and hits
+CHECK ok 2.5 m away and turned 80 degrees: faces it (1.00) and hits
+CHECK ok 2.5 m away and turned -80 degrees: faces it (1.00) and hits
+CHECK ok 3.2 m away and turned 46 degrees: faces it (1.00) and hits
+CHECK ok the dash attack turns to it (1.00, dealt 8.0)
+CHECK ok with the stick pushed away she attacks away (-1.00)
+CHECK ok an enemy 2.5 m away at 180 degrees does not turn her
+CHECK ok an enemy 8.0 m away at 34 degrees does not turn her
+CHECK ok SKILL from 4 m, turned 57 degrees, hits once (10.0)
+CHECK ok ULT from 4 m, turned 57 degrees, hits once (10.0)
+CHECK ok she picks the nearer of two
