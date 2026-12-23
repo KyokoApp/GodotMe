@@ -50,6 +50,21 @@ func _run() -> void:
 	if player == null or player.find_child("TravellerModel", true, false) == null or player.get_node_or_null("CubePet") != null:
 		_fail("3D character missing or cube remains")
 		return
+	# The resident enemy comes out of the packages with its model and clips.
+	var guard = player.get_parent().get_node_or_null("ComplexCorrupted")
+	if guard == null or guard.animator == null or not guard.is_in_group("targetable_enemies"):
+		_fail("Complex Corrupted is missing from the arena")
+		return
+	for clip_name in ["Idle", "Walk", "Attack_L", "Attack_R", "Range_Attack", "Hit", "Death", "Born"]:
+		if not guard.animator.has_animation(clip_name):
+			_fail("Complex Corrupted clip missing: " + clip_name)
+			return
+	guard.receive_fireball_hit(10.0, player, guard.global_position, Vector3.FORWARD)
+	if guard.hp != guard.max_hp - 10.0 or guard.clip != "Hit":
+		_fail("Complex Corrupted did not react to a hit")
+		return
+	# Everything below counts and times the skeletons only.
+	guard.free()
 	# Real collision follows the visible irregular shore, with open water outside.
 	var world = player.get_parent()
 	if world.get_node_or_null("IslandGround") == null or world.get_node_or_null("Ocean") == null or world.get_node_or_null("WindingPath") != null or world.get_node_or_null("Nature3D") != null:

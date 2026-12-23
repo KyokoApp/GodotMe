@@ -89,7 +89,8 @@ func show_damage(enemy: Node3D, amount: float) -> void:
 	_damage.append({"place": _bar_anchor(enemy), "text": str(roundi(amount * DAMAGE_DISPLAY)), "age": 0.0, "lane": _damage.size() % 3})
 
 func _bar_anchor(enemy: Node3D) -> Vector3:
-	return enemy.global_position + Vector3.UP * 1.8
+	var height: Variant = enemy.get("bar_height") # Only tall enemies set it.
+	return enemy.global_position + Vector3.UP * (1.8 if height == null else float(height))
 
 # ---------------------------------------------------------------- drawing ----
 func _left(x: float, y: float) -> Vector2:

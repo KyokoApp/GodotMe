@@ -452,7 +452,8 @@ func _sword_hit(damage: float) -> Array[Vector3]:
 		var walked := clampf(ahead.dot(path) / path.length_squared(), 0.0, 1.0) if path.length_squared() > 0.0001 else 0.0
 		var offset := ahead - path * walked
 		if offset.length() <= 2.0 and (ahead.length_squared() < 0.01 or facing.dot(ahead.normalized()) >= 0.0):
-			var point: Vector3 = enemy.global_position - offset.normalized() * 0.25
+			var girth: Variant = enemy.get("hit_radius") # Only wide enemies set it.
+			var point: Vector3 = enemy.global_position - offset.normalized() * minf(offset.length(), 0.25 if girth == null else float(girth))
 			point.y = clampf(blade_height, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
 			contacts.append(point)
 			enemy.call("receive_fireball_hit", damage, self, point, facing)

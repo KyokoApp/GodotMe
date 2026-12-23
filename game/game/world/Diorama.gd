@@ -39,6 +39,13 @@ func _ready() -> void:
 	artifact.set_script(load("res://game/world/HologramArtifact.gd"))
 	add_child(artifact)
 	artifact.call("configure", player)
+	# Stands apart from the encounter, in view of the spawn point but out of sight range.
+	var guard := CharacterBody3D.new()
+	guard.name = "ComplexCorrupted"
+	guard.set_script(load("res://game/enemies/ComplexCorrupted.gd"))
+	add_child(guard)
+	guard.global_position = Vector3(13.0, 0.0, -5.0)
+	guard.call("configure", player)
 
 func _exit_tree() -> void:
 	for template in _templates.values():

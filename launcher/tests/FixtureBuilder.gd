@@ -126,7 +126,7 @@ const PACK_FILES := {
 	},
 	"enemies": {
 		"order": 30,
-		"files": ["game/assets/divider.png", "game/enemies/SkeletonEnemy.gd", "game/enemies/SkeletonZombie.glb", "game/enemies/CREDITS.txt"],
+		"files": ["game/assets/divider.png", "game/enemies/SkeletonEnemy.gd", "game/enemies/SkeletonZombie.glb", "game/enemies/CREDITS.txt", "game/enemies/ComplexCorrupted.gd", "game/enemies/ComplexCorrupted.glb"],
 	},
 	"world": {
 		"order": 40,

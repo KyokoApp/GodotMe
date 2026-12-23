@@ -37,6 +37,8 @@ func _run() -> void:
 		_out = args[0]
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	# These checks are about her alone; enemy_review.gd covers this enemy.
+	scene.find_child("ComplexCorrupted", true, false).free()
 	for i in 60:
 		await process_frame
 	_player = scene.find_child("Player", true, false)

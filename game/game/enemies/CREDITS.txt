@@ -10,3 +10,9 @@ Animation: Quaternius Universal Animation Library 2, CC0 1.0,
 https://quaternius.com/packs/universalanimationlibrary2.html
 Zombie clips retargeted by the-lost-storm project to this skeleton's DEF bones:
 https://github.com/marginsystems/the-lost-storm/tree/main/public/models/animations
+
+ComplexCorrupted.glb: model, textures and animation clips supplied by the
+project owner in "musuh-complex-corrupted.zip". The archive names no author,
+license or redistribution terms; no open-source license is asserted.
+Converted by tools/build_complex_corrupted.py (fewer triangles, one texture
+atlas, shortened clips). The Walk and Idle clips were made for this project.
