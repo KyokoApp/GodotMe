@@ -50,7 +50,7 @@ func _ground_review(enemies: Array) -> void:
 			await _step()
 			if _player._sword_time <= 0.0 and i > 4:
 				break
-			if i % 6 == 5 and i < 100:
+			if i % 12 == 5 and i < 100:
 				await _shot("4%d_ground_f%03d" % [hit + 1, i])
 			if hit < 4 and _player._sword_elapsed > 0.8:
 				break

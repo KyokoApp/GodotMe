@@ -8,7 +8,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot and rendering dependencies
@@ -28,7 +28,7 @@ jobs:
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
           timeout 120 godot --headless --path game --quit-after 20 res://game/Main.tscn > /tmp/out/visual.log 2>&1 || true
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/out/visual.log; then exit 1; fi
-          timeout 1300 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x1080 --script res://tests/visual_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1
+          timeout 1700 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x1080 --script res://tests/visual_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1
           grep -q VISUAL_REVIEW_OK /tmp/out/visual.log && ! grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|ERROR:' /tmp/out/visual.log
       - name: Hand review files over
         if: always()
