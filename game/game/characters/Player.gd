@@ -114,7 +114,7 @@ var _sword_hitstop := 0.0
 var _combo_index := 0
 var _combo_expiry := 0.0
 var _death_timer := 0.0
-var heavy_hit := false # True only while a finisher, SKILL or ULT deals its damage.
+var heavy_hit := false # True only while the closing attack, SKILL or ULT deals its damage.
 var _skill_victims: Array[Object] = [] # Enemies this SKILL or ULT already hit.
 var _evade_timer := 0.0
 var _evade_direction := Vector3.ZERO
@@ -527,7 +527,9 @@ func _strike() -> void:
 	_sword_strikes += 1
 	_struck = true
 	var finisher := _combo_index == COMBO_STEPS and _sword_strikes == strikes.size()
-	var contacts := _sword_hit(SWORD_DAMAGE / strikes.size(), false, finisher)
+	# Every strike of the closing attack counts as heavy: its lunge carries her
+	# past a close enemy, so the very last strike alone would rarely land.
+	var contacts := _sword_hit(SWORD_DAMAGE / strikes.size(), false, _combo_index == COMBO_STEPS)
 	var power := _swing_power()
 	if contacts.is_empty():
 		_sword_impact(_zhao.sword_tip_position(), power, false, finisher)

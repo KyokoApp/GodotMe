@@ -93,11 +93,15 @@ func _toggle_aim() -> void:
 func show_damage(enemy: Node3D, amount: float) -> void:
 	if _damage.size() >= DAMAGE_MAX:
 		_damage.pop_front()
-	# The combo finisher, SKILL and ULT mark their hits as heavy.
+	# The closing combo attack, SKILL and ULT mark their hits as heavy.
 	var heavy: bool = is_instance_valid(player) and player.get("heavy_hit") == true
 	_damage_lane = (_damage_lane + 1) % 3
+	# A lone heavy number is centred; quick followers step aside.
+	var crowd := 0
+	for number in _damage:
+		crowd += int(heavy and number.heavy and number.place.distance_squared_to(_bar_anchor(enemy)) < 4.0)
 	_damage.append({"place": _bar_anchor(enemy), "text": str(roundi(amount * DAMAGE_DISPLAY)), "age": 0.0,
-		"life": HEAVY_LIFE if heavy else DAMAGE_LIFE, "heavy": heavy, "side": 0.0 if heavy else [-84.0, 0.0, 84.0][_damage_lane]})
+		"life": HEAVY_LIFE if heavy else DAMAGE_LIFE, "heavy": heavy, "side": [0.0, 165.0, -165.0][crowd % 3] if heavy else [-84.0, 0.0, 84.0][_damage_lane]})
 
 func _bar_anchor(enemy: Node3D) -> Vector3:
 	var height: Variant = enemy.get("bar_height") # Only tall enemies set it.

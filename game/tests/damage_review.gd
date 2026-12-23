@@ -151,17 +151,22 @@ func _run() -> void:
 			var last: Dictionary = _hud._damage[-1]
 			if last.heavy:
 				heavies += 1
-				_check(_player._combo_index == 5 and _player._sword_strikes == 4, "the heavy number is the combo's last hit")
-				for frame in [[5, "2_finisher_a"], [16, "2_finisher_b"], [26, "2_finisher_c"], [15, "2_finisher_d"]]:
-					await _step(frame[0])
-					await _shot(frame[1])
+				_check(_player._combo_index == 5, "a heavy number comes from the closing attack")
+				if heavies == 1:
+					await _step(5)
+					await _shot("2_finisher_a")
+			elif _player._combo_index == 5:
+				_check(false, "every hit of the closing attack is heavy")
 			elif _player._combo_index == 3 and not shot and _player._sword_strikes == 3:
 				shot = true
 				await _step(5)
 				await _shot("2_combo_mid")
-		if heavies > 0 and _player._sword_time <= 0.0:
+		if heavies == 2:
+			for frame in [[5, "2_finisher_b"], [14, "2_finisher_c"], [18, "2_finisher_d"], [18, "2_finisher_e"]]:
+				await _step(frame[0])
+				await _shot(frame[1])
 			break
-	_check(heavies == 1 and hits >= 8, "combo: %d hits, %d heavy" % [hits, heavies])
+	_check(heavies == 2 and hits >= 8, "combo: %d hits, %d heavy" % [hits, heavies])
 
 	# SKILL and ULT.
 	for button in [["skill", _player.skill_button_center(_view)], ["ult", _player.ult_button_center(_view)]]:
