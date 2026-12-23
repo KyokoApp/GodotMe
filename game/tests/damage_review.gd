@@ -135,11 +135,16 @@ func _run() -> void:
 	hp = _enemy.hp
 	seen = hp
 	var combo_step := 1
+	var strikes := 0
 	for i in 700:
 		await _step()
 		if _player._combo_index != combo_step and _player._sword_time > 0.0:
 			combo_step = _player._combo_index
 			_stand(1.75) # Her lunges travel; a player steers back with the stick.
+		if _player._struck or _player._sword_strikes != strikes:
+			strikes = _player._sword_strikes
+			var gap: Vector3 = _enemy.global_position - _player.global_position
+			print("  STRIKE step %d strike %d gap %.2f front %.2f hp %.1f clip %s t %.2f" % [_player._combo_index, strikes, Vector2(gap.x, gap.z).length(), _player._visual.global_basis.z.dot(gap.normalized()), _enemy.hp, _player._sword_clip, _player._sword_elapsed])
 		if _enemy.hp < seen:
 			seen = _enemy.hp
 			hits += 1
