@@ -135,10 +135,12 @@ func _watch(label: String, on_tick: Callable, ticks: int, shots: Array = []) -> 
 		hp = _enemy.hp
 	# One line per attack started, before its first strike lands.
 	for step in _player.ATTACK_TIMING:
+		if not step.begins_with("Attack_Normal"):
+			continue
 		var first: float = _player.ATTACK_TIMING[step].strikes[0]
 		var swings: int = strikes.filter(func(s): return s.clip == step and s.n == 1 and s.gap > 0.0).size()
 		var heard: Array = _voices.filter(func(v): return v[1] == step and v[0].begins_with("Attack") and v[2] <= first)
-		if swings > 0 and step.begins_with("Attack_Normal"):
+		if swings > 0:
 			_spoken += mini(swings, heard.size())
 			_silent += maxi(0, swings - heard.size())
 			print("  VOICE %s: %d swings, %s" % [step, swings, heard.map(func(v): return "%s@%.2f" % [v[0], v[2]])])
@@ -154,6 +156,7 @@ func _watch(label: String, on_tick: Callable, ticks: int, shots: Array = []) -> 
 
 func _total(title: String) -> void:
 	print("TOTAL %s: %d strikes, %d touch the body, %d of those without damage, %d without damage in all" % [title, _strikes, _touched, _ghosts, _missed])
+	_check(_strikes > 0 and _touched > 0, "%s: strikes were measured" % title)
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
