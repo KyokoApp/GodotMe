@@ -1,5 +1,4 @@
 class_name WorldArt
-const PLAIN_CARDS := 0.02 # Metres; plain leaf cards from about 14 m in 720 lines.
 extends RefCounted
 ## Runtime texture loading for world content.
 ##
@@ -8,6 +7,7 @@ extends RefCounted
 ## turned into an ImageTexture here. Results are cached per path.
 
 
+const PLAIN_CARDS := 0.02 # Metres; plain leaf cards from about 14 m in 720 lines.
 static var _cache: Dictionary = {}
 
 
