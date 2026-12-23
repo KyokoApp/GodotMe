@@ -85,7 +85,7 @@ func _build_environment() -> void:
 	moon.light_energy = 0.8
 	moon.shadow_enabled = true
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	moon.directional_shadow_max_distance = 70.0
+	moon.directional_shadow_max_distance = 35.0 # Only the fighters cast shadows; keep them crisp.
 	moon.shadow_bias = 0.04
 	moon.shadow_normal_bias = 1.2
 	moon.shadow_blur = 0.5 # Firm shadow edge under the characters.

@@ -5,13 +5,13 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap;
 uniform vec4 albedo_tint : source_color = vec4(1.0);
-uniform vec3 shadow_tone = vec3(0.20, 0.25, 0.42);
-uniform float mid_gain = 0.42;
-uniform float lit_gain = 0.78;
+uniform vec3 shadow_tone = vec3(0.17, 0.20, 0.33);
+uniform float mid_gain = 0.33;
+uniform float lit_gain = 0.44;
 uniform float mid_edge = -0.12;
-uniform float lit_edge = 0.34;
+uniform float lit_edge = 0.42;
 uniform float saturation = 1.22;
-uniform float rim_gain = 0.45;
+uniform float rim_gain = 0.30;
 
 void fragment() {
 	vec3 color = texture(albedo_tex, UV).rgb * albedo_tint.rgb;
@@ -25,13 +25,15 @@ void fragment() {
 void light() {
 	// LIGHT_COLOR already carries energy * PI.
 	vec3 power = LIGHT_COLOR / PI;
+	// Keep only part of the moon's blue, so whites stay white and never clip.
+	power = mix(vec3(dot(power, vec3(0.30, 0.59, 0.11))), power, 0.45);
 	float facing = dot(NORMAL, LIGHT);
 	if (LIGHT_IS_DIRECTIONAL) {
 		float open = smoothstep(0.40, 0.60, ATTENUATION);
 		float mid = smoothstep(mid_edge - 0.02, mid_edge + 0.02, facing);
 		float lit = smoothstep(lit_edge - 0.02, lit_edge + 0.02, facing) * open;
 		float edge = 1.0 - max(dot(NORMAL, VIEW), 0.0);
-		float rim = smoothstep(0.66, 0.70, edge) * step(0.0, facing) * open;
+		float rim = smoothstep(0.66, 0.70, edge) * step(0.0, facing) * open * (1.0 - lit);
 		DIFFUSE_LIGHT += power * (mid * mix(0.35, 1.0, open) * mid_gain + lit * lit_gain + rim * rim_gain);
 	} else {
 		DIFFUSE_LIGHT += power * smoothstep(0.10, 0.14, facing * ATTENUATION) * ATTENUATION * 0.5;

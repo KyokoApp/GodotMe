@@ -89,7 +89,7 @@ func show_damage(enemy: Node3D, amount: float) -> void:
 	_damage.append({"place": _bar_anchor(enemy), "text": str(roundi(amount * DAMAGE_DISPLAY)), "age": 0.0, "lane": _damage.size() % 3})
 
 func _bar_anchor(enemy: Node3D) -> Vector3:
-	return enemy.global_position + Vector3.UP * 2.05
+	return enemy.global_position + Vector3.UP * 1.8
 
 # ---------------------------------------------------------------- drawing ----
 func _left(x: float, y: float) -> Vector2:
@@ -122,7 +122,13 @@ func _draw_status() -> void:
 	var center := _left(69.0, 70.5)
 	draw_circle(center, 43.5 * _u, Color(0.04, 0.05, 0.03, 0.95), true, -1.0, true)
 	if _icons.has("portrait"):
-		draw_texture_rect(_icons["portrait"], Rect2(center - Vector2.ONE * 42.0 * _u, Vector2.ONE * 84.0 * _u), false)
+		var disc := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for i in 48:
+			var spoke := Vector2.from_angle(TAU * i / 48.0)
+			disc.append(center + spoke * 42.5 * _u)
+			uvs.append(Vector2.ONE * 0.5 + spoke * 0.5)
+		draw_colored_polygon(disc, WHITE, uvs, _icons["portrait"])
 	draw_arc(center, 43.5 * _u, 0.0, TAU, 72, Color(0.85, 0.97, 0.16), 4.5 * _u, true)
 	var plate := _slanted(10.0, 90.0, 36.0, 100.0, 20.0)
 	draw_colored_polygon(plate, Color(PLATE, 0.50))
@@ -153,7 +159,7 @@ func _draw_objectives() -> void:
 			draw_polyline(PackedVector2Array([_left(34, 164.0 + 44.0 * row), _left(40, y + 7), _left(51, y - 8)]), GREEN, 4.0 * _u, true)
 		else:
 			draw_circle(_left(41.5, y), 7.8 * _u, Color(0.5, 0.5, 0.5, 0.7) if failed else GREEN, true, -1.0, true)
-		draw_string(_regular, _left(60.0, y + 12.0), goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(28.0 * _u), color)
+		draw_string(_regular, _left(60.0, y + 12.0), goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(27.0 * _u), color)
 		row += 1
 
 func _draw_joystick() -> void:

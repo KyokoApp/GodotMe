@@ -169,7 +169,7 @@ func _toon_material(original: BaseMaterial3D, outlined: bool) -> ShaderMaterial:
 		material.set_shader_parameter("albedo_tex", texture)
 		if "Face" in texture.resource_path:
 			# Keep small facial features clean: fewer light steps across the cheeks.
-			material.set_shader_parameter("lit_edge", 0.12)
+			material.set_shader_parameter("lit_edge", 0.10)
 			material.set_shader_parameter("mid_edge", -0.35)
 			material.set_shader_parameter("rim_gain", 0.0)
 	if outlined:

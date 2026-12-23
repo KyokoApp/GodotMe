@@ -74,11 +74,18 @@ func _rebuild() -> void:
 	var reach_scale := 1.0 + OVERREACH * lerpf(0.4, 1.6, power)
 	var ribbon := RIBBON * lerpf(0.82, 1.0, power)
 	var last := _samples.size() - 1
+	# The clips are keyed at 30 fps: soften the corner at every key.
+	var points := _samples.duplicate()
+	for i in range(1, last):
+		var smoothed: Dictionary = _samples[i].duplicate()
+		for part in ["grip", "blade"]:
+			smoothed[part] = (_samples[i - 1][part] + _samples[i][part] * 2.0 + _samples[i + 1][part]) * 0.25
+		points[i] = smoothed
 	for i in last:
-		var p0: Dictionary = _samples[maxi(i - 1, 0)]
-		var p1: Dictionary = _samples[i]
-		var p2: Dictionary = _samples[i + 1]
-		var p3: Dictionary = _samples[mini(i + 2, last)]
+		var p0: Dictionary = points[maxi(i - 1, 0)]
+		var p1: Dictionary = points[i]
+		var p2: Dictionary = points[i + 1]
+		var p3: Dictionary = points[mini(i + 2, last)]
 		for step in SUBDIVISIONS + (1 if i == last - 1 else 0):
 			var t := float(step) / SUBDIVISIONS
 			var grip: Vector3 = (p1.grip as Vector3).cubic_interpolate(p2.grip, p0.grip, p3.grip, t)

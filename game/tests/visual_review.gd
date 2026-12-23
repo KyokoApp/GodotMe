@@ -76,10 +76,12 @@ func _run() -> void:
 	await _step(60)
 	await _shot("04_ui_fight")
 	# Combo through the real ATK button.
-	var most_particles := 0
 	var nodes_before := get_node_count()
+	enemies[1].global_position = _player.global_position + Vector3(4.5, 0, -5.0)
+	_player._visual.rotation.y = PI - 0.5
 	for hit in 5:
-		enemies[0].global_position = _player.global_position - _player.global_basis.z * 1.45
+		enemies[1].set_physics_process(false)
+		enemies[0].global_position = _player.global_position + _player._visual.global_basis.z * 1.45
 		_touch(_player.sword_button_center(view), true)
 		_touch(_player.sword_button_center(view), false)
 		var strikes := -1
@@ -107,7 +109,7 @@ func _run() -> void:
 	# Buttons.
 	for item in [["evade", _player.evade_button_center(view)], ["skill", _player.skill_button_center(view)], ["ult", _player.ult_button_center(view)]]:
 		await _step(150)
-		enemies[0].global_position = _player.global_position - _player._visual.global_basis.z * -4.0
+		enemies[0].global_position = _player.global_position + _player._visual.global_basis.z * 4.0
 		_touch(item[1], true)
 		await _step(4)
 		if item[0] == "evade":

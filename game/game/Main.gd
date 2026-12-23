@@ -36,6 +36,8 @@ func _ready() -> void:
 		printerr("[GAME] Penanda kerusakan ditemukan, sengaja gagal boot.")
 		OS.crash("Simulasi paket rusak (FAIL_BOOT)")
 
+	# Two samples are enough to keep the thin toon outline from shimmering.
+	get_viewport().msaa_3d = Viewport.MSAA_2X
 	_report_healthy_boot()
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
