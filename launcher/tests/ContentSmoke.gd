@@ -65,45 +65,41 @@ func _run() -> void:
 		return
 	# Everything below counts and times the skeletons only.
 	guard.free()
-	# Real collision follows the visible irregular shore, with open water outside.
 	var world = player.get_parent()
-	if world.get_node_or_null("IslandGround") == null or world.get_node_or_null("Ocean") == null or world.get_node_or_null("WindingPath") != null or world.get_node_or_null("Nature3D") != null:
-		_fail("Island, open sea or empty building area is missing")
+	var residents: Array = world.get_children().filter(func(child): return child.name.begins_with("AreaSkeleton"))
+	if residents.size() != 2 or world.enemy_points().size() != 3:
+		_fail("The enemy area does not hold its three residents")
 		return
-	if world.ISLAND_RADIUS < 125.0 or world.coast_outline().size() < 32:
-		_fail("Island is too small or lacks an outlined coastline")
+	for resident in residents:
+		resident.free()
+	for zone in ["House", "HomePoint", "Nature", "Solids", "HologramArtifact"]:
+		if world.get_node_or_null(zone) == null:
+			_fail("Missing from the island: " + zone)
+			return
+	if world.get_node("Nature").get_child_count() < 40:
+		_fail("The plants did not load")
+		return
+	# Real collision follows the visible shore and the lake.
+	if world.get_node_or_null("IslandGround") == null or world.get_node_or_null("Ocean") == null:
+		_fail("Island or open sea is missing")
 		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	for angle in [0.0, 0.8, 1.7, 2.8, 4.0, 5.2]:
-		var shore: float = world.coast_radius(angle)
-		var dir := Vector2(cos(angle), sin(angle))
-		for fraction in [0.55, 0.97, 1.05]:
-			var p: Vector2 = dir * shore * fraction
-			var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 8, p.y), Vector3(p.x, -4, p.y))
-			query.collision_mask = 1
-			var hit: Dictionary = space.intersect_ray(query)
-			if (fraction < 1.0) != (not hit.is_empty()):
-				_fail("Terrain collision does not match coast at %s %s" % [angle, fraction])
-				return
-			if fraction == 0.55 and absf(hit.position.y) > 0.01:
-				_fail("Island interior must remain flat")
-				return
-		if world.playable_radius(angle) >= shore or world.playable_radius(angle) < shore - 4.0:
-			_fail("Playable beach boundary does not follow shore")
-			return
-		if world.island_height(world.playable_radius(angle) / shore) < world.SEA_LEVEL:
-			_fail("Playable beach is submerged before swimming exists")
+	for spot in [[Vector2(-30, 22), true], [Vector2(20, -2), true], [Vector2(0, 38), false], [Vector2(3.4, -21.6), false]]:
+		var p: Vector2 = spot[0]
+		var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 8, p.y), Vector3(p.x, -4, p.y), 1)
+		var hit: Dictionary = space.intersect_ray(query)
+		if hit.is_empty() or absf(hit.position.y - world.ground_at(p)) > 0.08 or (absf(hit.position.y) < 0.01) != spot[1]:
+			_fail("Ground is wrong at %s" % p)
 			return
 	var original_position: Vector3 = player.global_position
-	var edge_angle := 0.8
-	var edge: float = world.coast_radius(edge_angle) + 10.0
-	player.global_position = Vector3(cos(edge_angle) * edge, 1.0, sin(edge_angle) * edge)
-	await physics_frame
-	await physics_frame
-	var actual_radius := Vector2(player.position.x, player.position.z).length()
-	if actual_radius > world.playable_radius(edge_angle) + 0.1:
-		_fail("Player escaped the shoreline boundary")
-		return
+	for out in [Vector2(95, 10), Vector2(-90, -50), Vector2(10, 60), Vector2(4, -21)]:
+		player.global_position = Vector3(out.x, 1.0, out.y)
+		await physics_frame
+		await physics_frame
+		var now := Vector2(player.position.x, player.position.z)
+		if now.distance_to(world.keep_inside(now)) > 0.1 or world.shore_distance(now) > 0.8 or world.lake_distance(now) < -0.8:
+			_fail("Player escaped the shoreline at %s" % now)
+			return
 	player.global_position = original_position
 	player.velocity = Vector3.ZERO
 	for i in range(12):
@@ -556,16 +552,16 @@ func _run() -> void:
 	var overlay = root.find_child("TouchOverlay", true, false)
 	var fight := overlay.get_node_or_null("FightButton") as Button
 	var auto := overlay.get_node_or_null("AutoAimButton") as Button
-	if artifact == null or artifact.global_position.distance_to(Vector3.ZERO) > 0.01 or fight == null or auto == null:
+	if artifact == null or artifact.global_position.distance_to(world.place("arena")) > 0.01 or fight == null or auto == null:
 		_fail("Artifact or encounter controls missing")
 		return
-	player.global_position = Vector3(0, 0.05, 10)
+	player.global_position = artifact.global_position + Vector3(0, 0.05, 10)
 	await process_frame
 	await process_frame
 	if fight.visible or artifact.call("start_fight"):
 		_fail("Artifact fight can start from too far away")
 		return
-	player.global_position = Vector3(0, 0.05, 3)
+	player.global_position = artifact.global_position + Vector3(0, 0.05, 3)
 	await process_frame
 	await process_frame
 	if not fight.visible:

@@ -66,6 +66,7 @@ func _run() -> void:
 		_out = args[0]
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	preload("res://tests/stage.gd").open_ground(scene)
 	await _step(90)
 	_player = scene.find_child("Player", true, false)
 	_hud = scene.find_child("TouchOverlay", true, false)

@@ -11,7 +11,6 @@ extends Control
 ## with people in it.
 
 const DIORAMA := "res://game/world/Diorama.tscn"
-const WORLD_SCRIPT = preload("res://game/world/Diorama.gd")
 const TILT_SHIFT := "res://game/world/tiltshift.gdshader"
 
 const FONT_BODY := "res://game/assets/PixelifySans.woff2"
@@ -79,8 +78,6 @@ func _build_hud() -> void:
 		var minimap := Control.new()
 		minimap.set_script(load("res://game/world/MiniMap.gd"))
 		minimap.set("player", _diorama.get("player"))
-		minimap.set("world_radius", WORLD_SCRIPT.WORLD_RADIUS)
-		minimap.set("coastline", WORLD_SCRIPT.coast_outline())
 		root.add_child(minimap)
 	else:
 		var error_label := Label.new()
@@ -254,20 +251,19 @@ func _maybe_capture_or_quit() -> void:
 			elif "--capture-coast" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")
-				var coast: float = _diorama.call("coast_radius", 0.0)
-				player.global_position = Vector3(coast * 0.90, 0.05, 0.0)
+				player.global_position = _diorama.call("place", "sand") + Vector3(8.0, 0.05, 0.0)
 				player.velocity = Vector3.ZERO
 				var coast_camera := Camera3D.new()
 				coast_camera.fov = 55.0
 				_diorama.add_child(coast_camera)
-				coast_camera.global_position = Vector3(coast * 0.90 - 18.0, 13.0, 18.0)
-				coast_camera.look_at(Vector3(coast + 5.0, 0.0, 0.0), Vector3.UP)
+				coast_camera.global_position = player.global_position + Vector3(-18.0, 13.0, 18.0)
+				coast_camera.look_at(player.global_position + Vector3(18.0, 0.0, 0.0), Vector3.UP)
 				coast_camera.current = true
 				await get_tree().create_timer(0.4).timeout
 			elif "--capture-artifact" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")
-				player.global_position = Vector3(0, 0.05, 3.0)
+				player.global_position = _diorama.call("place", "arena") + Vector3(0, 0.05, 3.0)
 				player.velocity = Vector3.ZERO
 				await get_tree().process_frame
 				var artifact = _diorama.get_node("HologramArtifact")

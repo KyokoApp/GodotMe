@@ -10,7 +10,7 @@ const OUTLINE := preload("res://game/characters/zhao_outline.gdshader")
 const LOOPS := ["Idle", "Walk"]
 const SIGHT := 10.5 # Starts the chase.
 const LOSE_SIGHT := 17.0
-const LEASH := 24.0 # From its post.
+const LEASH := 16.0 # From its post.
 const STOP_AT := 1.75
 const WALK_CLIP_SPEED := 1.5 # The feet are planted at this speed.
 const RUN_SPEED := 2.3
@@ -239,6 +239,8 @@ func _walk(direction: Vector3, speed: float, delta: float) -> void:
 	_play("Walk", 0.2, speed / WALK_CLIP_SPEED)
 	velocity = direction * speed
 	move_and_slide()
+	if get_parent().has_method("ground_at"): # The beach slopes.
+		global_position.y = get_parent().call("ground_at", Vector2(global_position.x, global_position.z))
 
 func _chase(offset: Vector3, distance: float, delta: float) -> void:
 	if not _player_alive() or distance > LOSE_SIGHT or global_position.distance_to(home) > LEASH:

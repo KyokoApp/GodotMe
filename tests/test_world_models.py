@@ -39,6 +39,19 @@ class TreeModelsTest(unittest.TestCase):
                     self.assertEqual(data[start:start + 8], b"\x89PNG\r\n\x1a\n")
                 self.assertIn(f'"game/world/models/{name}.glb"', fixture)
 
+    def test_island_matches_its_models_and_is_packaged(self):
+        world = MODELS.parent
+        fixture = (ROOT / "launcher/tests/FixtureBuilder.gd").read_text()
+        for name in ("island.json", "models/nature.glb", "models/house.glb", "textures/ground.png", "textures/map.png"):
+            self.assertTrue((world / name).is_file())
+            self.assertIn(f'"game/world/{name}"', fixture)
+        plan = json.loads((world / "island.json").read_text())
+        data = (MODELS / "nature.glb").read_bytes()
+        length, = struct.unpack_from("<I", data, 12)
+        nodes = {node["name"] for node in json.loads(data[20:20 + length])["nodes"]}
+        self.assertLessEqual(set(plan["props"]) | {"Grass_Common_Short"}, nodes)
+        self.assertEqual(len(plan["enemies"]), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

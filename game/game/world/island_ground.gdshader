@@ -1,26 +1,33 @@
 shader_type spatial;
-render_mode cull_back, diffuse_burley;
+render_mode cull_back, diffuse_lambert, specular_disabled;
+#include "res://game/world/ground_color.gdshaderinc"
+// Fight arena: centre x, centre z, radius.
+uniform vec3 arena = vec3(0.0, 0.0, 1.0);
+varying vec3 world_pos;
 
-float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash21(i), hash21(i + vec2(1, 0)), u.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), u.x), u.y);
-}
-varying vec2 world_pos;
-void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
 void fragment() {
-	// Several gentle scales prevent the flat building area from looking like a
-	// single green plane, without placing grass objects or changing collision.
-	float broad = noise2(world_pos * 0.045);
-	float medium = noise2(world_pos * 0.24);
-	float fine = noise2(world_pos * 1.8);
-	float variation = broad * 0.55 + medium * 0.30 + fine * 0.15;
-	vec3 grass = mix(vec3(0.20, 0.31, 0.17), vec3(0.36, 0.46, 0.24), variation);
-	vec3 sand = mix(vec3(0.48, 0.40, 0.29), vec3(0.79, 0.70, 0.53), variation);
-	float shoreline = smoothstep(0.86, 0.93, UV.x + (broad - 0.5) * 0.025);
-	float wet = smoothstep(0.975, 1.0, UV.x);
-	ALBEDO = mix(grass, sand, shoreline) * (1.0 - wet * 0.16);
-	ROUGHNESS = mix(0.95, 0.58, wet);
+	vec2 p = world_pos.xz;
+	float broad = noise2(p * 0.06);
+	float medium = noise2(p * 0.35);
+	float fine = noise2(p * 2.6);
+	// A little wobble keeps the painted borders from looking ruled.
+	vec2 wobble = (vec2(medium, noise2(p * 0.35 + 19.0)) - 0.5) * 0.9 + (fine - 0.5) * 0.25;
+	vec4 zones = texture(ground_mask, (p + wobble) / world_size + 0.5);
+	float shade = texture(ground_mask, p / world_size + 0.5).b;
+	float variation = broad * 0.5 + medium * 0.3 + fine * 0.2;
+	vec3 color = grass_color(variation);
+	color = mix(color, mix(vec3(0.60, 0.44, 0.24), vec3(0.76, 0.60, 0.36), variation), zones.r);
+	color = mix(color, mix(vec3(0.36, 0.17, 0.09), vec3(0.50, 0.25, 0.13), variation), 1.0 - zones.a);
+	color = mix(color, mix(vec3(0.27, 0.16, 0.08), vec3(0.42, 0.27, 0.14), variation), zones.g);
+	vec2 from_arena = p - arena.xy;
+	float reach = length(from_arena);
+	color = mix(color, mix(vec3(0.45, 0.31, 0.18), vec3(0.58, 0.42, 0.25), variation), 1.0 - smoothstep(arena.z - 0.3, arena.z, reach + (medium - 0.5) * 0.3));
+	float dash = step(fract(atan(from_arena.y, from_arena.x) / TAU * 26.0), 0.62);
+	color = mix(color, vec3(0.56, 0.055, 0.04), dash * (1.0 - smoothstep(0.17, 0.24, abs(reach - arena.z + 0.35))));
+	// Wet sand near the waterline, darker below it.
+	float wet = 1.0 - smoothstep(-0.52, -0.30, world_pos.y);
+	ALBEDO = color * mix(0.42, 1.0, shade) * (1.0 - wet * 0.32);
+	ROUGHNESS = 1.0;
 }

@@ -108,8 +108,11 @@ func _mash(ticks: int, every: int, label: String, shots := false) -> Array:
 				await _shot("%s_%d" % [label, swings.size()])
 	for swing in swings:
 		print("  SWING %s %s played %.2f of %.2f, hits %d, gap %.2f -> %.2f, facing %.2f, swerve %.0f" % [label, swing.clip, swing.played, swing.length, swing.hits, swing.from, swing.gap, swing.facing, rad_to_deg(swing.swerve)])
-	_check(queue <= 2, "%s: at most two presses wait (%d)" % [label, queue])
-	_check(swings.all(func(s): return s.played >= s.length - 0.06), "%s: every swing plays to its end" % label)
+	_check(queue <= 4, "%s: presses wait up to the end of the chain (%d)" % [label, queue])
+	# The next step starts at the chain point: after the strikes, before the clip ends.
+	for i in swings.size() - 1:
+		var chain: float = _player.ATTACK_TIMING[swings[i].clip].chain
+		_check(swings[i].played >= chain - 0.05 and swings[i].played <= chain + 0.10, "%s: %s hands over at %.2f s (chain %.2f, clip %.2f)" % [label, swings[i].clip, swings[i].played, chain, swings[i].length])
 	return swings
 
 func _names(swings: Array) -> String:
@@ -121,6 +124,7 @@ func _run() -> void:
 		_out = args[0]
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	preload("res://tests/stage.gd").open_ground(scene)
 	await _step(90)
 	_player = scene.find_child("Player", true, false)
 	_enemy = scene.find_child("ComplexCorrupted", true, false)
@@ -195,11 +199,11 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 func _burst() -> void:
-	# Ten taps inside the first swing: that swing and two more, then she stops.
+	# Ten taps inside the first swing: the whole chain follows, then she stops.
 	await _calm()
 	_stand(2.5)
 	var swings: Array = await _mash(40, 4, "1_burst")
-	_check(_names(swings) == "01,02,03", "ten quick taps give three swings (%s)" % _names(swings))
+	_check(_names(swings) == "01,02,03,04,05", "ten quick taps give the whole chain (%s)" % _names(swings))
 	_check(_gap() < 2.8, "and leave her at the enemy (%.2f m)" % _gap())
 
 func _moving() -> void:

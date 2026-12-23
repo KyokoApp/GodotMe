@@ -24,7 +24,7 @@ const CHARGE_MAX_TIME := 1.5
 # Converge the pet's shoulder-offset shot onto the player's camera-facing line.
 const PLAYER_AIM_DISTANCE := 8.0
 
-var world_radius := 17.2
+var home := Vector3.ZERO # Beside the teleport diamond; set by the world.
 var move_input := Vector2.ZERO
 var stick_center := Vector2.ZERO
 var stick_knob := Vector2.ZERO
@@ -94,7 +94,6 @@ const SWORD_RECOVERY := 0.35
 const SWORD_DAMAGE := 8.0
 const COMBO_STEPS := 5
 const COMBO_WINDOW := 1.2 # Seconds after a strike clip in which the chain continues.
-const COMBO_BUFFER := 2 # Presses kept while a swing plays; the rest are dropped.
 const ASSIST_RANGE := 6.0 # Attacks turn to an enemy in front, up to this far away.
 const ASSIST_TURN := 9.0 # Radians per second while following it during a swing.
 const ASSIST_GAP := 0.75 # Lunges stop this far from its body.
@@ -104,20 +103,20 @@ const ASSIST_DASH := 11.0 # Fastest approach, in m/s, so the next strike arrives
 const ASSIST_NEAR := 3.0 # This close she also turns to an enemy beside or behind her.
 const EVADE_DURATION := 0.32
 # Seconds inside each authored clip, measured from the blade tip's speed
-# (game/tests/zhao_clip_probe.gd). strikes: blade contact. free: the
-# swing has settled, a held stick may walk away. A buffered step waits for the end.
+# (game/tests/zhao_clip_probe.gd). strikes: blade contact. chain: the next
+# buffered step may start. free: the swing has settled, a held stick may walk away.
 const SKILL_DAMAGE := 10.0 # Same as the bolt in Fireball.gd.
 const SKILL_EXTRA_DAMAGE := 2.0 # Each further slash of the same cast.
 const STRIKE_REACH := 1.75 # From her centre to the enemy's surface.
 const BLADE_MARGIN := 0.3 # Armour and limbs around the body's core.
 const SLAM_RADIUS := 2.2 # Crystals and shock wave that close ULT.
 const ATTACK_TIMING := {
-	"Attack_Normal_01": {"strikes": [0.27], "free": 1.00},
-	"Attack_Normal_02": {"strikes": [0.37], "free": 0.90},
-	"Attack_Normal_03": {"strikes": [0.10, 0.28, 0.57], "free": 0.80},
-	"Attack_Normal_04": {"strikes": [0.42, 0.74], "free": 1.10},
-	"Attack_Normal_05": {"strikes": [0.27, 0.53, 0.80, 1.33], "free": 1.60},
-	"Attack_Rush": {"strikes": [0.17, 0.30], "free": 0.90},
+	"Attack_Normal_01": {"strikes": [0.27], "chain": 0.50, "free": 1.00},
+	"Attack_Normal_02": {"strikes": [0.37], "chain": 0.60, "free": 0.90},
+	"Attack_Normal_03": {"strikes": [0.10, 0.28, 0.57], "chain": 0.70, "free": 0.80},
+	"Attack_Normal_04": {"strikes": [0.42, 0.74], "chain": 0.90, "free": 1.10},
+	"Attack_Normal_05": {"strikes": [0.27, 0.53, 0.80, 1.33], "chain": 1.50, "free": 1.60},
+	"Attack_Rush": {"strikes": [0.17, 0.30], "chain": 0.55, "free": 0.90},
 	"Attack_Special_01": {"strikes": [], "free": 1.20},
 	"Attack_ExSpecial_01": {"strikes": [], "free": 2.30},
 }
@@ -410,14 +409,19 @@ func begin_spear_charge() -> bool:
 	return true
 
 # Melee is separate from the existing hold-to-throw skill input.
-# Every press is one combo step. While a swing plays, the press waits with its
-# own direction until that clip has ended; mashing keeps COMBO_BUFFER presses.
+# Every press is one combo step: it starts at once when the current swing is
+# past its chain point, otherwise it waits in the queue with its own direction.
 func request_sword_attack() -> bool:
 	if wardrobe_open or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
 		return false
 	var direction := _stick_direction()
 	if _sword_time > 0.0:
-		if _combo_queue.size() >= COMBO_BUFFER:
+		if _combo_queue.is_empty() and _sword_elapsed >= float(ATTACK_TIMING[_sword_clip].chain):
+			_start_sword_step(direction)
+			return true
+		# Buffer up to the end of the chain; during the finisher, one new opener.
+		var remaining := COMBO_STEPS - _combo_index if _combo_index < COMBO_STEPS else 1
+		if _combo_queue.size() >= remaining:
 			return false
 		_combo_queue.append(direction)
 		return true
@@ -787,6 +791,36 @@ func receive_enemy_damage(amount: float) -> void:
 		if artifact != null:
 			artifact.call("cancel_encounter")
 
+## Tapping the small map: straight back to the diamond near the house.
+func return_home() -> bool:
+	if wardrobe_open or _death_timer > 0.0:
+		return false
+	_cancel_sword()
+	_evade_timer = 0.0
+	_charging = false
+	_shot_timer = 0.0
+	_attack_touch = -1
+	_mouse_charging = false
+	if is_instance_valid(_sword_trail):
+		_sword_trail.clear()
+	if is_instance_valid(_zhao):
+		_zhao.release_action()
+	var artifact := get_parent().get_node_or_null("HologramArtifact")
+	if artifact != null and artifact.get("state") != "idle":
+		artifact.call("cancel_encounter")
+	global_position = home
+	velocity = Vector3.ZERO
+	_follow_camera(0.0)
+	return true
+
+func _tap_map(at: Vector2) -> bool:
+	var map := get_tree().get_first_node_in_group("minimap") as Control
+	if map == null or not map.is_visible_in_tree() or not map.get_global_rect().has_point(at):
+		return false
+	if return_home():
+		map.call("tapped")
+	return true
+
 func skill_count() -> int:
 	return SKILL_NAMES.size()
 
@@ -871,7 +905,7 @@ func _physics_process(delta: float) -> void:
 		_death_timer = maxf(0.0, _death_timer - delta)
 		if _death_timer <= 0.0:
 			health = max_health
-			global_position = Vector3(4.0, 0.05, 8.0)
+			global_position = home
 			if is_instance_valid(_zhao):
 				_zhao.release_action()
 		_follow_camera(delta)
@@ -892,7 +926,7 @@ func _physics_process(delta: float) -> void:
 			var timing: Dictionary = ATTACK_TIMING[_sword_clip]
 			if _sword_strikes < timing.strikes.size() and _sword_elapsed >= timing.strikes[_sword_strikes]:
 				_strike()
-			if not _combo_queue.is_empty() and (_sword_time <= 0.0 or _zhao.action_clip() != _sword_clip):
+			if not _combo_queue.is_empty() and (_sword_elapsed >= float(timing.chain) or _sword_time <= 0.0):
 				_start_sword_step(_combo_queue.pop_front())
 		var clip: String = _zhao.action_clip()
 		if _sword_time > 0.0 or SKILL_BEATS.has(clip):
@@ -952,15 +986,11 @@ func _physics_process(delta: float) -> void:
 	# Reattach the held spear after this tick's authored skeleton animation has
 	# advanced, avoiding a frame of lag at the hand during cast/recovery blends.
 	_update_held_spear()
-	# Stay on the beach until swimming is implemented. The boundary follows the
-	# same irregular coastline used by the island mesh and minimap.
-	var horizontal := Vector2(position.x, position.z)
-	var allowed_radius := world_radius
-	if get_parent().has_method("playable_radius") and horizontal.length_squared() > 0.01:
-		allowed_radius = get_parent().call("playable_radius", horizontal.angle())
-	horizontal = horizontal.limit_length(allowed_radius)
-	position.x = horizontal.x
-	position.z = horizontal.y
+	# There is no swimming: the sea and the lake stop her ankle-deep.
+	if get_parent().has_method("keep_inside"):
+		var allowed: Vector2 = get_parent().call("keep_inside", Vector2(position.x, position.z))
+		position.x = allowed.x
+		position.z = allowed.y
 	_follow_camera(delta)
 	# While moving, face the actual travel direction rather than the aim ray.
 	# This keeps a forward walk/run cycle aligned with the feet.
@@ -1056,6 +1086,9 @@ func _input(event: InputEvent) -> void:
 					_attack_touch = touch.index
 				get_viewport().set_input_as_handled()
 				return
+			if _tap_map(touch.position):
+				get_viewport().set_input_as_handled()
+				return
 			if touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:
 				stick_touch = touch.index
 				stick_center = touch.position
@@ -1115,6 +1148,9 @@ func _input(event: InputEvent) -> void:
 			if not pressed.is_empty():
 				_mouse_looking = false
 				_mouse_charging = _press_hud_button(pressed)
+				get_viewport().set_input_as_handled()
+				return
+			if button.pressed and _tap_map(button.position):
 				get_viewport().set_input_as_handled()
 				return
 			_mouse_looking = button.pressed and button.position.x > viewport_size.x * 0.46
