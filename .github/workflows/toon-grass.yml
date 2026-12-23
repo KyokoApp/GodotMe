@@ -33,9 +33,9 @@ jobs:
           html = get(answer["url"]).decode()
           uploads = re.findall(r'data-upload_id="(\d+)"', html)
           print("uploads", uploads)
-          key = answer["url"].rstrip("/").split("/")[-1]
+          key = re.search(r'/download/([^/?]+)', answer['url']).group(1)
           file = json.loads(get(page + "/file/%s?source=game_download&after_download_lightbox=1&key=%s" % (uploads[0], key), {"csrf_token": token(html)}))
-          print(html[:0], {k: v for k, v in file.items() if k != "url"}, [c.name for c in jar])
+          print(urllib.parse.urlparse(answer['url']).path.count('/'), {k: v for k, v in file.items() if k != "url"}, [c.name for c in jar])
           open("/tmp/grass.zip", "wb").write(get(file["url"]))
           PY
           python3 /tmp/get.py > /tmp/get.log 2>&1 || { echo "::error::$(tail -n 14 /tmp/get.log | tr "\n" "|" | cut -c1-1500)"; exit 1; }
