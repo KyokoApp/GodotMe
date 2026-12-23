@@ -213,6 +213,16 @@ func _pictures(scene: Node) -> void:
 		await _step(66)
 		await _shot(spot[0] + "_b")
 		await _step(200)
+	# Moving through the grass.
+	_teleport(Vector2(10, -2))
+	await _step(420)
+	for part in [["13_lari", Vector2.RIGHT, 40], ["14_sprint", Vector2.RIGHT, 90], ["15_berhenti_a", Vector2.ZERO, 12], ["15_berhenti_b", Vector2.ZERO, 14],
+			["16_lari_lagi", Vector2.RIGHT, 60], ["17_balik_a", Vector2.LEFT, 8], ["17_balik_b", Vector2.LEFT, 14], ["17_balik_c", Vector2.LEFT, 24], ["18_jalan", Vector2(-0.3, 0), 100]]:
+		_player.set_move_input(part[1])
+		await _step(part[2])
+		await _shot(part[0])
+	_player.set_move_input(Vector2.ZERO)
+	await _step(60)
 	# From above, to compare with the plan.
 	scene.find_child("HUD", true, false).visible = false
 	for environment in _world.find_children("*", "WorldEnvironment", true, false):

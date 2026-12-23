@@ -56,7 +56,9 @@ func _step(count: int) -> void:
 			_log.append(clip)
 			_last = clip
 		if not _out.is_empty() and _every > 0 and i % _every == 0:
+			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = false
 			var picture := root.get_texture().get_image()
 			picture = picture.get_region(Rect2i(420, 150, 440, 480))
 			picture.save_jpg(_out.path_join("%s_%02d.jpg" % [_label, _shots]), 0.85)
@@ -106,6 +108,7 @@ func _run() -> void:
 	_player._damage_invulnerability = 99999.0
 	if not _out.is_empty():
 		scene.find_child("HUD", true, false).visible = false
+		RenderingServer.render_loop_enabled = false # Only photographed ticks are drawn.
 	await _step(130)
 	print("  ALONE clip %s state %s hold %.2f exploring %s" % [_zhao.playing_clip(), _zhao._locomotion_state, _player._combat_hold, _zhao.exploring])
 	_check(_zhao.playing_clip() == "MainCity_Idle_Loop" and not _zhao.weapon.visible, "alone she stands unarmed")
@@ -181,6 +184,7 @@ func _explore() -> void:
 		await _step(80)
 		_check(_player.velocity.x > 0.8, "then she walks")
 		_story("standing turn")
+	_every = 0
 	# A flicked stick must not be swallowed.
 	await _place(right)
 	_player.set_move_input(right * 0.3)

@@ -72,6 +72,14 @@ dan atap **Medieval Village MegaKit (Standard)** karya
 [Quaternius](https://quaternius.com), juga CC0 1.0 menurut arsipnya. Keduanya
 dibuat oleh `tools/build_world_art.py`.
 
+## Rumput
+
+`game/game/world/toon_grass.gdshader` mengikuti bentuk bilah, angin, warna, dan
+cahaya bertingkat dari **Toon Grass (Free)** karya Francisco Cidade
+(https://fcidade.itch.io/toon-grass-godot-shader-free), CC0 1.0. Penempatan
+bilahnya (`Grass.gd`) ditulis untuk proyek ini supaya ringan di HP. Versi Pro
+yang berbayar tidak dipakai.
+
 ## Karakter dan animasi
 
 `game/game/characters/traveller.glb` berasal dari **Universal Animation Library 2 (Standard)** karya Quaternius, CC0 1.0. Menggunakan `Unreal-Godot/UAL2_Standard.glb` (tanpa root motion) dari arsip yang diberikan pengguna. Lisensi disertakan sebagai `game/game/characters/LICENSE.txt`.

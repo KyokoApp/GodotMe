@@ -167,8 +167,9 @@ func _run() -> void:
 	if player._active_animation != "Jog_Fwd_Loop":
 		_fail("Run did not animate Zhao")
 		return
-	if not player._zhao.weapon.visible:
-		_fail("Sword must remain visible during locomotion")
+	# Armed near enemies, empty hands on a walk: the clips differ, and so does the sword.
+	if player._zhao.weapon.visible == player._zhao.exploring:
+		_fail("Sword does not fit the way she runs")
 		return
 	player.set_move_input(Vector2.ZERO)
 	for i in range(40):
