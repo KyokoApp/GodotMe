@@ -191,6 +191,7 @@ func _toon_material(original: BaseMaterial3D, outlined: bool) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = TOON
 	material.set_shader_parameter("albedo_tint", original.albedo_color)
+	material.set_shader_parameter("rim_light", 0.24)
 	var texture := original.albedo_texture
 	if texture != null:
 		material.set_shader_parameter("albedo_tex", texture)
@@ -199,6 +200,7 @@ func _toon_material(original: BaseMaterial3D, outlined: bool) -> ShaderMaterial:
 			material.set_shader_parameter("lit_edge", 0.10)
 			material.set_shader_parameter("mid_edge", -0.35)
 			material.set_shader_parameter("rim_gain", 0.0)
+			material.set_shader_parameter("rim_light", 0.0)
 	if outlined:
 		var line := ShaderMaterial.new()
 		line.shader = OUTLINE

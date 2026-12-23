@@ -3,31 +3,84 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 #include "res://game/world/ground_color.gdshaderinc"
 // Fight arena: centre x, centre z, radius.
 uniform vec3 arena = vec3(0.0, 0.0, 1.0);
+uniform vec2 home = vec2(0.0); // The teleport diamond.
 varying vec3 world_pos;
 
 void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	vec2 p = world_pos.xz;
+	float away = length(VERTEX);
+	float near = 1.0 - smoothstep(9.0, 34.0, away); // Fine detail only where it can be seen.
 	float broad = noise2(p * 0.06);
 	float medium = noise2(p * 0.35);
+	float medium2 = noise2(p * 0.35 + 19.0);
 	float fine = noise2(p * 2.6);
+	float grain = mix(0.5, noise2(p * 8.3 + 3.0), near);
 	// A little wobble keeps the painted borders from looking ruled.
-	vec2 wobble = (vec2(medium, noise2(p * 0.35 + 19.0)) - 0.5) * 0.9 + (fine - 0.5) * 0.25;
-	vec4 zones = texture(ground_mask, (p + wobble) / world_size + 0.5);
-	float shade = texture(ground_mask, p / world_size + 0.5).b;
-	float variation = broad * 0.5 + medium * 0.3 + fine * 0.2;
-	vec3 color = grass_color(variation);
-	color = mix(color, mix(vec3(0.60, 0.44, 0.24), vec3(0.76, 0.60, 0.36), variation), zones.r);
-	color = mix(color, mix(vec3(0.47, 0.24, 0.12), vec3(0.62, 0.35, 0.18), variation), 1.0 - zones.a);
-	color = mix(color, mix(vec3(0.27, 0.16, 0.08), vec3(0.42, 0.27, 0.14), variation), zones.g);
+	vec2 wobble = (vec2(medium, medium2) - 0.5) * 0.9 + (fine - 0.5) * 0.25;
+	vec2 uv = (p + wobble) / world_size + 0.5;
+	vec4 zones = textureLod(ground_mask, uv, 0.0);
+	float worn = textureLod(ground_mask, uv, 2.4).g; // 0 off the path, 1 along its middle.
+	float baked = textureLod(ground_mask, p / world_size + 0.5, 0.0).b;
+	float variation = broad * 0.4 + medium * 0.35 + fine * 0.25;
+	float tooth = (fine - 0.5) * 0.55 + (grain - 0.5) * 0.40; // Ragged blending of the borders.
+
+	// Meadow. Far off, where no blade stands, it takes the colour of their tips.
+	vec3 color = grass_color(broad, medium) * mix(0.80, 1.18, fine * 0.6 + grain * 0.4);
+	color *= mix(1.0, 1.45, smoothstep(8.0, 30.0, away));
+
+	// Sand: pale and dry above, darker and firm toward the water.
+	vec3 sand = mix(vec3(0.50, 0.385, 0.235), vec3(0.68, 0.555, 0.365), variation) * mix(0.90, 1.10, grain);
+	float ripple = sin(dot(p, vec2(1.6, 3.1)) + medium * 9.0 + medium2 * 5.0);
+	sand *= 1.0 + 0.055 * ripple * near;
+	color = mix(color, sand, smoothstep(0.30, 0.70, zones.r + tooth * 0.5));
+
+	// Trampled earth of the enemy area, with a few dry cracks.
+	float crack = 1.0 - smoothstep(0.006, 0.030, abs(noise2(p * 0.9 + 7.0) - 0.5));
+	vec3 earth = mix(vec3(0.225, 0.135, 0.092), vec3(0.400, 0.270, 0.180), variation) * mix(0.86, 1.14, grain);
+	earth *= 1.0 - 0.30 * crack * near;
+	color = mix(color, earth, smoothstep(0.28, 0.72, 1.0 - zones.a + tooth * 0.6));
+
+	// The path: dry grass, then dark loose soil at its sides, pale and trodden in the middle.
+	vec3 soil = mix(vec3(0.170, 0.108, 0.066), vec3(0.420, 0.300, 0.190), smoothstep(0.35, 0.95, worn + (medium - 0.5) * 0.35));
+	soil *= mix(0.78, 1.20, fine * 0.55 + grain * 0.45);
+	float stone = smoothstep(0.70, 0.78, noise2(p * 3.7 + 31.0)) * near;
+	soil = mix(soil, vec3(0.42, 0.37, 0.31) * mix(0.75, 1.1, grain), stone * 0.55);
+	color = mix(color, color * vec3(1.20, 0.92, 0.75), smoothstep(0.04, 0.35, worn) * (1.0 - zones.r));
+	color = mix(color, soil, smoothstep(0.30, 0.66, worn + tooth * 0.75));
+
+	// Arena floor with its markers, painted on and partly worn off.
 	vec2 from_arena = p - arena.xy;
 	float reach = length(from_arena);
-	color = mix(color, mix(vec3(0.45, 0.31, 0.18), vec3(0.58, 0.42, 0.25), variation), 1.0 - smoothstep(arena.z - 0.3, arena.z, reach + (medium - 0.5) * 0.3));
-	float dash = step(fract(atan(from_arena.y, from_arena.x) / TAU * 26.0), 0.62);
-	color = mix(color, vec3(0.56, 0.055, 0.04), dash * (1.0 - smoothstep(0.17, 0.24, abs(reach - arena.z + 0.35))));
-	// Wet sand near the waterline, darker below it.
-	float wet = 1.0 - smoothstep(-0.52, -0.30, world_pos.y);
-	ALBEDO = color * mix(0.42, 1.0, shade) * (1.0 - wet * 0.32);
+	float floor_ = 1.0 - smoothstep(arena.z - 0.45, arena.z, reach + tooth * 0.6);
+	vec3 clay = mix(vec3(0.310, 0.215, 0.140), vec3(0.500, 0.375, 0.245), variation) * mix(0.88, 1.12, grain);
+	clay *= (1.0 - 0.28 * crack * near) * mix(0.72, 1.0, smoothstep(arena.z, arena.z - 3.0, reach));
+	color = mix(color, clay, floor_);
+	float line = max(0.012 * away * 0.12, 0.015); // Keeps the edges smooth far away.
+	float dash = smoothstep(0.0, 0.02, 0.31 - abs(fract(atan(from_arena.y, from_arena.x) / TAU * 26.0) - 0.5));
+	float mark = dash * (1.0 - smoothstep(0.17, 0.19 + line, abs(reach - arena.z + 0.55)));
+	mark = max(mark, 1.0 - smoothstep(0.035, 0.050 + line, abs(reach - arena.z + 0.98)));
+	vec2 fold = vec2(max(abs(from_arena.x), abs(from_arena.y)), min(abs(from_arena.x), abs(from_arena.y)));
+	float along = fold.x - (arena.z - 2.9);
+	mark = max(mark, (1.0 - smoothstep(0.0, 0.03 + line, fold.y - along * 0.42)) * smoothstep(0.0, 0.03, along) * (1.0 - smoothstep(1.25, 1.28 + line, along)));
+	mark *= mix(0.55, 1.0, smoothstep(0.28, 0.50, fine * 0.6 + medium2 * 0.4));
+	color = mix(color, vec3(0.50, 0.050, 0.052), mark);
+
+	// Teleport point: a pale stone disc with a lit ring.
+	float r = distance(p, home);
+	float disc = 1.0 - smoothstep(1.62, 1.72, r + (fine - 0.5) * 0.12);
+	color = mix(color, vec3(0.27, 0.30, 0.35) * mix(0.8, 1.15, fine * 0.5 + grain * 0.5), disc);
+	float ring = 1.0 - smoothstep(0.045, 0.085, abs(r - 1.42));
+	ring = max(ring, 0.55 * (1.0 - smoothstep(0.02, 0.05, abs(r - 0.92))));
+	float pulse = 0.88 + 0.12 * sin(TIME * 1.6);
+
+	// Wet sand near the waterline, darker below it, with a thin sheen of sky.
+	float damp = 1.0 - smoothstep(-0.44 + (medium - 0.5) * 0.10, -0.17, world_pos.y);
+	color *= mix(vec3(1.0), vec3(0.50, 0.53, 0.60), damp);
+	color = mix(color, vec3(0.30, 0.42, 0.50), (1.0 - smoothstep(-0.50, -0.40, world_pos.y)) * 0.22);
+
+	ALBEDO = color * painted_shade(p, baked);
+	EMISSION = vec3(0.10, 0.62, 1.0) * (ring * 1.5 + 0.30 * exp(-r * r * 0.30)) * pulse + vec3(0.30, 0.02, 0.02) * mark * 0.35;
 	ROUGHNESS = 1.0;
 }

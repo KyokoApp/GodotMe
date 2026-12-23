@@ -12,6 +12,7 @@ uniform float mid_edge = -0.12;
 uniform float lit_edge = 0.42;
 uniform float saturation = 1.22;
 uniform float rim_gain = 0.30;
+uniform float rim_light = 0.0; // Thin warm edge, whatever the cloth's own colour.
 
 void fragment() {
 	vec3 color = texture(albedo_tex, UV).rgb * albedo_tint.rgb;
@@ -35,6 +36,8 @@ void light() {
 		float edge = 1.0 - max(dot(NORMAL, VIEW), 0.0);
 		float rim = smoothstep(0.66, 0.70, edge) * step(0.0, facing) * open * (1.0 - lit);
 		DIFFUSE_LIGHT += power * (mid * mix(0.35, 1.0, open) * mid_gain + lit * lit_gain + rim * rim_gain);
+		float thin = smoothstep(0.74, 0.80, edge) * smoothstep(-0.35, 0.05, facing) * mix(0.35, 1.0, open);
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * thin * rim_light / max(ALBEDO, vec3(0.12));
 	} else {
 		DIFFUSE_LIGHT += power * smoothstep(0.10, 0.14, facing * ATTENUATION) * ATTENUATION * 0.5;
 	}

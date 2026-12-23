@@ -7,13 +7,14 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled, world_vertex_coords;
 #include "res://game/world/ground_color.gdshaderinc"
 uniform vec3 arena = vec3(0.0, 0.0, 1.0); // Centre x, centre z, radius.
+uniform vec2 home = vec2(0.0); // The teleport disc stays clear.
 uniform float reach = 26.0; // No blade beyond this many metres.
 uniform float thinning = 1.6; // How fast they get sparser on the way there.
 uniform float blade_height = 0.40;
 uniform float blade_width = 0.062;
 uniform float blade_curve = 0.38;
-uniform vec4 shadow_color : source_color = vec4(0.62, 0.72, 0.80, 1.0);
-uniform vec3 gust_color = vec3(0.50, 0.66, 0.17);
+uniform vec4 shadow_color : source_color = vec4(0.52, 0.66, 0.88, 1.0);
+uniform vec3 gust_color = vec3(0.33, 0.43, 0.20);
 uniform vec2 wind = vec2(0.866, 0.5);
 varying vec3 v_color;
 varying float v_t;
@@ -27,11 +28,13 @@ void vertex() {
 	float away = length(to_eye);
 	vec4 zones = textureLod(ground_mask, root / world_size + 0.5, 0.0);
 	float grow = clamp((reach * (1.0 - pow(COLOR.r, 1.0 / thinning)) - away) * 0.45, 0.0, 1.0);
-	grow *= 1.0 - smoothstep(0.10, 0.40, max(zones.r, zones.g * 1.4));
+	// Shorter and shorter toward the path, a few blades into its edge.
+	float worn = textureLod(ground_mask, root / world_size + 0.5, 2.4).g;
+	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + COLOR.b * 0.34, worn));
+	grow *= smoothstep(1.7, 2.3, distance(root, home));
 	grow *= smoothstep(0.55, 0.85, zones.a) * smoothstep(0.0, 0.7, distance(root, arena.xy) - arena.z - 0.1);
 	float broad = noise2(root * 0.06);
 	float medium = noise2(root * 0.35);
-	float variation = broad * 0.5 + medium * 0.3 + 0.10;
 	float gust = smoothstep(0.42, 0.80, noise2((root - wind * TIME * 3.6) * 0.11));
 
 	// Clumps stand taller, and blades far away get wider as they get fewer.
@@ -57,14 +60,13 @@ void vertex() {
 	VERTEX.y += up * height - 0.01;
 	NORMAL = normalize(vec3(dir.x * 0.25, 1.0, dir.y * 0.25));
 
-	float shade = mix(0.45, 1.0, zones.b);
-	vec3 foot = grass_color(variation);
-	vec3 tip = foot * vec3(2.15, 1.75, 1.7) + vec3(0.02, 0.05, 0.0);
-	tip = mix(tip, vec3(0.42, 0.52, 0.10), smoothstep(0.50, 0.85, broad) * 0.45);
-	vec3 c = mix(foot * 0.80, tip, pow(t, 1.3));
+	vec3 foot = grass_color(broad, medium);
+	vec3 tip = foot * vec3(2.05, 1.85, 1.65) + vec3(0.015, 0.030, 0.010);
+	tip = mix(tip, vec3(0.40, 0.42, 0.17), smoothstep(0.55, 0.88, broad) * 0.40);
+	vec3 c = mix(foot * 0.72, tip, pow(t, 1.3));
 	c *= 0.86 + COLOR.b * 0.28;
 	c = mix(c, gust_color, gust * 0.34 * t);
-	v_color = c * shade;
+	v_color = c * painted_shade(root, zones.b);
 	v_t = t;
 }
 

@@ -1,28 +1,50 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://game/world/ground_color.gdshaderinc"
 // The same outlines as Diorama.shore_distance() and lake_distance().
 uniform vec2 beach_half = vec2(79.6, 40.8);
 uniform float beach_corner = 21.0;
 uniform vec4 lake = vec4(3.4, -21.6, 16.4, 9.2);
-varying vec2 world_pos;
+uniform vec3 horizon : source_color = vec3(0.8, 0.9, 0.95);
+uniform vec3 to_sun = vec3(0.367, 0.755, 0.544);
+varying vec3 at;
 
-void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
-	vec2 q = abs(world_pos) - beach_half + beach_corner;
+	vec2 p = at.xz;
+	vec2 q = abs(p) - beach_half + beach_corner;
 	float sea = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - beach_corner;
-	vec2 l = (world_pos - lake.xy) / lake.zw;
+	vec2 l = (p - lake.xy) / lake.zw;
 	float k = length(l);
 	float pond = -(k - 1.0) * k / max(length(l / lake.zw), 0.0001);
 	float off_shore = max(sea, pond); // Metres from the nearest waterline.
-	float swell = sin(dot(world_pos, vec2(0.17, 0.065)) - TIME * 0.58) * 0.48 + sin(dot(world_pos, vec2(-0.08, 0.21)) - TIME * 0.42) * 0.32 + sin(dot(world_pos, vec2(0.31, -0.16)) - TIME * 0.72) * 0.20;
-	float small = sin(dot(world_pos, vec2(1.3, 0.7)) + TIME * 0.9 + swell * 2.0) * sin(dot(world_pos, vec2(-0.6, 1.5)) - TIME * 0.7);
-	vec3 color = mix(vec3(0.16, 0.50, 0.52), vec3(0.035, 0.22, 0.42), smoothstep(0.0, 16.0, off_shore));
-	color *= 0.94 + 0.08 * swell;
-	color += vec3(0.25, 0.35, 0.36) * smoothstep(0.72, 0.95, small) * 0.16 * (1.0 + swell);
-	float edge = 0.55 + 0.30 * sin(TIME * 0.8 + swell * 3.0 + world_pos.x * 0.2);
-	float foam = 1.0 - smoothstep(edge, edge + 0.35, abs(off_shore - 0.2));
-	foam = max(foam, 0.5 * (1.0 - smoothstep(0.08, 0.25, abs(off_shore - 2.0 - swell * 0.7))));
-	ALBEDO = mix(color, vec3(0.85, 0.92, 0.92), foam * 0.7);
+	float away = distance(at, CAMERA_POSITION_WORLD);
+	float swell = sin(dot(p, vec2(0.17, 0.065)) - TIME * 0.58) * 0.48 + sin(dot(p, vec2(-0.08, 0.21)) - TIME * 0.42) * 0.32 + sin(dot(p, vec2(0.31, -0.16)) - TIME * 0.72) * 0.20;
+	float a = noise2(p * 0.95 + vec2(TIME * 0.50, TIME * 0.22));
+	float b = noise2(p * 1.35 - vec2(TIME * 0.31, TIME * 0.47) + 5.0);
+
+	// Sand showing through, turquoise, then deep blue.
+	float depth = off_shore + swell * 0.5;
+	vec3 color = mix(vec3(0.33, 0.50, 0.42), vec3(0.085, 0.40, 0.43), smoothstep(0.0, 3.2, depth));
+	color = mix(color, vec3(0.022, 0.155, 0.31), smoothstep(2.5, 17.0, depth));
+	color *= 0.90 + 0.10 * swell + 0.22 * (a + b - 1.0);
+
+	// Flatter views see more sky in it, and the sun breaks up on the ripples.
+	vec3 view = (CAMERA_POSITION_WORLD - at) / away;
+	color = mix(color, vec3(0.27, 0.50, 0.68), pow(1.0 - clamp(view.y, 0.0, 1.0), 6.0) * 0.45);
+	vec3 ripple = normalize(vec3((a - 0.5) * 0.75, 1.0, (b - 0.5) * 0.75));
+	float shine = max(dot(reflect(-view, ripple), normalize(vec3(to_sun.x, 0.24, to_sun.z))), 0.0);
+	float glint = smoothstep(0.965, 0.990, shine) * (1.0 - 0.5 * smoothstep(60.0, 150.0, away));
+
+	float edge = 0.50 + 0.28 * sin(TIME * 0.8 + swell * 3.0 + p.x * 0.2) + (a - 0.5) * 0.7;
+	float foam = 1.0 - smoothstep(edge, edge + 0.22, abs(off_shore - 0.2));
+	foam = max(foam, 0.55 * (1.0 - smoothstep(0.06, 0.24, abs(off_shore - 2.0 - swell * 0.7 - (b - 0.5) * 1.2))));
+	color = mix(color, vec3(0.80, 0.88, 0.90), foam * 0.8);
+
+	// It dissolves into the sky's haze before the view ends, so no hard edge is left.
+	float haze = smoothstep(55.0, 168.0, away);
+	ALBEDO = color * (1.0 - haze);
+	EMISSION = vec3(1.0, 0.93, 0.78) * glint * 0.75 * (1.0 - haze) + horizon * haze;
 	ROUGHNESS = 1.0;
 }

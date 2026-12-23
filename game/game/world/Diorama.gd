@@ -16,11 +16,32 @@ const SOLID_LAYER := 8
 const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cost nothing.
 # How plants are lit and moved, by material name in nature.glb.
 const FOLIAGE := {
-	"TreeLeaves": {"sway": 0.012, "up_light": 0.45, "near_fade": 3.6, "tint": Vector3(1.0, 1.0, 0.9)},
-	"BushLeaves": {"tint": Vector3(0.13, 0.30, 0.05), "sway": 0.05, "up_light": 0.5, "near_fade": 2.0},
-	"PlantLeaves": {"sway": 0.10, "up_light": 0.7},
+	"TreeLeaves": {"sway": 0.012, "up_light": 0.25, "near_fade": 3.6, "canopy": 1.0, "canopy_span": Vector2(2.2, 7.2), "canopy_low": Vector3(0.026, 0.090, 0.066), "canopy_high": Vector3(0.235, 0.330, 0.085)},
+	"BushLeaves": {"sway": 0.05, "up_light": 0.3, "near_fade": 2.0, "canopy": 1.0, "canopy_span": Vector2(-0.2, 1.35), "canopy_low": Vector3(0.020, 0.070, 0.050), "canopy_high": Vector3(0.135, 0.235, 0.070)},
+	"PlantLeaves": {"sway": 0.10, "up_light": 0.7, "tint": Vector3(0.72, 0.85, 0.80)},
 	"Flowers": {"sway": 0.10, "up_light": 0.7},
 }
+# Bark, rock and the house: tint and unevenness of their pictures.
+const PAINTED := {
+	"Bark": {"tint": Vector3(0.50, 0.47, 0.50), "saturation": 0.85, "uneven": 0.75, "foot": 0.75, "foot_height": 1.6},
+	"Rocks": {"tint": Vector3(1.0, 0.98, 1.0), "saturation": 0.80, "uneven": 0.55, "foot": 0.75, "foot_height": 0.45, "top_light": 0.45},
+	"Pebbles": {"saturation": 0.75, "uneven": 0.4, "foot": 0.35, "foot_height": 0.1},
+	"WoodTrim": {"tint": Vector3(0.74, 0.66, 0.64), "uneven": 0.55, "foot": 0.7},
+	"Plaster": {"tint": Vector3(0.98, 0.94, 0.90), "uneven": 0.40, "foot": 0.7},
+	"Brick": {"tint": Vector3(0.82, 0.82, 0.88), "uneven": 0.50, "foot": 0.8, "foot_height": 1.0},
+	"RockTrim": {"tint": Vector3(0.82, 0.82, 0.88), "uneven": 0.50, "foot": 0.8, "foot_height": 1.0},
+	"RoundTiles": {"tint": Vector3(0.86, 0.78, 0.80), "uneven": 0.60, "foot": 0.0, "top_light": 0.15},
+}
+# Haze where sky, sea and far land meet.
+const HORIZON := Color(0.79, 0.885, 0.935)
+const SUN_ANGLE := Vector3(-49, 34, 0)
+# Clumps of flowers along the path, clear of trees, enemies and fights.
+const PATH_FLOWERS: Array[Vector2] = [
+	Vector2(-49.97, 30.15), Vector2(-43.82, 30.09), Vector2(-37.63, 28.16), Vector2(-28.09, 29.48), Vector2(-30.44, 19.91),
+	Vector2(-22.49, 14.43), Vector2(-27.55, 5.48), Vector2(-18.18, 1.73), Vector2(-16.75, -7.89), Vector2(-8.14, -2.58),
+	Vector2(0.24, -7.87), Vector2(3.15, 1.2), Vector2(12.92, 1.12), Vector2(12.54, 11.16), Vector2(21.87, 10.29),
+	Vector2(28.68, 15.69), Vector2(29.92, 6.05), Vector2(38.92, 3.37), Vector2(35.01, -5.54), Vector2(44.13, -8.96),
+]
 
 var player: CharacterBody3D
 var home := Vector3.ZERO # Where she starts, returns and revives.
@@ -31,6 +52,8 @@ var _beach_width := 1.0
 var _lake := Vector4.ZERO # Centre x, centre z, radius x, radius z.
 var _nature: Node
 var _materials: Dictionary = {}
+var _mask: ImageTexture
+var _contact: StandardMaterial3D
 var _diamond: Node3D
 var _clock := 0.0
 
@@ -41,6 +64,7 @@ func _ready() -> void:
 	_beach_width = _plan.beach.width
 	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
 	home = place("home") + SPAWN_OFFSET
+	child_entered_tree.connect(_ground_contact)
 	_build_environment()
 	_build_terrain()
 	_build_house()
@@ -104,26 +128,31 @@ func _build_environment() -> void:
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = load(WORLD_DIR + "day_sky.gdshader")
 	sky_material.set_shader_parameter("noise_tex", WorldArtwork.tex(TEX_DIR + "noise.png"))
+	sky_material.set_shader_parameter("horizon", HORIZON)
+	sky_material.set_shader_parameter("to_sun", _to_sun())
 	var sky := Sky.new()
 	sky.sky_material = sky_material
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.74, 0.90)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.64, 0.71, 0.96)
+	env.ambient_light_energy = 0.50
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0
 	env.tonemap_white = 6.0
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.05
 	# Subtle low-end compatible screen-space bloom for bright VFX.
 	env.glow_enabled = true
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.0
 	env.glow_intensity = 0.6
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.68, 0.83, 0.92)
+	env.fog_light_color = HORIZON
 	env.fog_light_energy = 1.0
-	env.fog_density = 0.0028
+	env.fog_density = 0.0042
 	env.fog_sky_affect = 0.0
 	var world_env := WorldEnvironment.new()
 	world_env.name = "DayEnvironment"
@@ -132,8 +161,8 @@ func _build_environment() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sunlight"
-	sun.rotation_degrees = Vector3(-49, 34, 0)
-	sun.light_color = Color(1.0, 0.95, 0.85)
+	sun.rotation_degrees = SUN_ANGLE
+	sun.light_color = Color(1.0, 0.94, 0.82)
 	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -143,6 +172,9 @@ func _build_environment() -> void:
 	sun.shadow_normal_bias = 1.2
 	sun.shadow_blur = 0.5
 	add_child(sun)
+
+func _to_sun() -> Vector3:
+	return Basis.from_euler(SUN_ANGLE * PI / 180.0).z
 
 func _build_terrain() -> void:
 	# Reaches past the shoreline until the bottom is hidden under the water.
@@ -176,6 +208,7 @@ func _build_terrain() -> void:
 	ground_mat.shader = load(WORLD_DIR + "island_ground.gdshader")
 	_share_ground(ground_mat)
 	ground_mat.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
+	ground_mat.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
 	ground.material_override = ground_mat
 	add_child(ground)
 	var body := StaticBody3D.new()
@@ -195,6 +228,9 @@ func _build_terrain() -> void:
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var water_mat := ShaderMaterial.new()
 	water_mat.shader = load(WORLD_DIR + "island_water.gdshader")
+	_share_ground(water_mat)
+	water_mat.set_shader_parameter("horizon", HORIZON)
+	water_mat.set_shader_parameter("to_sun", _to_sun())
 	water_mat.set_shader_parameter("beach_half", _beach_half)
 	water_mat.set_shader_parameter("beach_corner", _beach_corner)
 	water_mat.set_shader_parameter("lake", _lake)
@@ -202,7 +238,12 @@ func _build_terrain() -> void:
 	add_child(sea)
 
 func _share_ground(material: ShaderMaterial) -> void:
-	material.set_shader_parameter("ground_mask", WorldArtwork.tex(TEX_DIR + "ground.png"))
+	if _mask == null:
+		var picture := WorldArtwork.tex(TEX_DIR + "ground.png").get_image()
+		picture.generate_mipmaps()
+		_mask = ImageTexture.create_from_image(picture)
+	material.set_shader_parameter("ground_mask", _mask)
+	material.set_shader_parameter("house", Vector3(_plan.house[0], _plan.house[1], 3.1 * _plan.house[2]))
 	material.set_shader_parameter("noise_tex", WorldArtwork.tex(TEX_DIR + "noise.png"))
 	material.set_shader_parameter("world_size", Vector2(_plan.world[0], _plan.world[1]))
 
@@ -239,6 +280,14 @@ func _dress(mesh: Mesh) -> void:
 				for setting in FOLIAGE[key]:
 					leaves.set_shader_parameter(setting, FOLIAGE[key][setting])
 				_materials[key] = leaves
+			elif PAINTED.has(key):
+				var surface_paint := ShaderMaterial.new()
+				surface_paint.shader = load(WORLD_DIR + "painted.gdshader")
+				surface_paint.set_shader_parameter("picture", texture)
+				surface_paint.set_shader_parameter("noise_tex", WorldArtwork.tex(TEX_DIR + "noise.png"))
+				for setting in PAINTED[key]:
+					surface_paint.set_shader_parameter(setting, PAINTED[key][setting])
+				_materials[key] = surface_paint
 			else:
 				original.albedo_texture = texture
 				original.roughness = 1.0
@@ -287,6 +336,14 @@ func _build_nature() -> void:
 			blocks[block].append(Transform3D(Basis(Vector3.UP, prop[2]).scaled(Vector3.ONE * float(prop[3])), Vector3(at.x, ground_at(at) - 0.04, at.y)))
 		for block in blocks:
 			_plant(root, model, blocks[block])
+	var random := RandomNumberGenerator.new()
+	random.seed = 62
+	var clumps: Array[Transform3D] = []
+	for middle in PATH_FLOWERS:
+		for i in 3:
+			var at := middle + Vector2(random.randf_range(-0.7, 0.7), random.randf_range(-0.7, 0.7))
+			clumps.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(0.34, 0.50)), Vector3(at.x, ground_at(at) - 0.04, at.y)))
+	_plant(root, "Flower_3_Group", clumps).name = "PathFlowers"
 	_nature.free()
 	var body := StaticBody3D.new()
 	body.name = "Solids"
@@ -326,6 +383,7 @@ func _build_grass() -> void:
 	blades.shader = load(WORLD_DIR + "toon_grass.gdshader")
 	_share_ground(blades)
 	blades.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
+	blades.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
 	var grass := Node3D.new()
 	grass.name = "Grass"
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
@@ -341,38 +399,71 @@ func _build_home_point() -> void:
 	_diamond = Node3D.new()
 	_diamond.name = "Diamond"
 	root.add_child(_diamond)
-	# A blue diamond with a white edge, as on the plan.
-	for shell in [[1.0, Color(0.10, 0.46, 0.92), BaseMaterial3D.CULL_BACK], [1.12, Color(0.95, 0.98, 1.0), BaseMaterial3D.CULL_FRONT]]:
-		var gem := SphereMesh.new()
-		gem.radius = 0.62 * shell[0]
-		gem.height = 2.0 * shell[0]
-		gem.radial_segments = 4
-		gem.rings = 1
-		var part := MeshInstance3D.new()
-		part.mesh = gem
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var paint := StandardMaterial3D.new()
-		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		paint.albedo_color = shell[1]
-		paint.cull_mode = shell[2]
-		part.material_override = paint
-		_diamond.add_child(part)
-	var ring := MeshInstance3D.new()
-	ring.name = "Ring"
-	var torus := TorusMesh.new()
-	torus.inner_radius = 1.25
-	torus.outer_radius = 1.4
-	torus.rings = 40
-	torus.ring_segments = 4
-	ring.mesh = torus
-	ring.scale.y = 0.3
-	ring.position.y = 0.03
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(0.45, 0.80, 1.0)
-	ring.material_override = glow
-	root.add_child(ring)
+	var gem := SphereMesh.new()
+	gem.radius = 0.62
+	gem.height = 2.0
+	gem.radial_segments = 4
+	gem.rings = 1
+	var facets := ShaderMaterial.new()
+	facets.shader = load(WORLD_DIR + "gem.gdshader")
+	var stone := MeshInstance3D.new()
+	stone.name = "Gem"
+	stone.mesh = gem
+	stone.material_override = facets
+	stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_diamond.add_child(stone)
+	# A soft halo; the lit ring below is painted by the ground's shader.
+	var light := StandardMaterial3D.new()
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	light.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	light.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	light.disable_fog = true
+	light.albedo_texture = _round_fade()
+	light.albedo_color = Color(0.20, 0.62, 1.0, 0.55)
+	var halo := MeshInstance3D.new()
+	halo.name = "Halo"
+	var card := QuadMesh.new()
+	card.size = Vector2(4.2, 4.2)
+	halo.mesh = card
+	halo.material_override = light
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_diamond.add_child(halo)
+
+# A soft round spot, white in the middle and clear at its rim.
+func _round_fade() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.12), Color(1, 1, 1, 0)])
+	var spot := GradientTexture2D.new()
+	spot.gradient = fade
+	spot.width = 64
+	spot.height = 64
+	spot.fill = GradientTexture2D.FILL_RADIAL
+	spot.fill_from = Vector2(0.5, 0.5)
+	spot.fill_to = Vector2(1.0, 0.5)
+	return spot
+
+## The shade right under a fighter, which the soft sun shadow leaves out.
+func _ground_contact(fighter: Node) -> void:
+	if not fighter is CharacterBody3D or fighter.has_node("ContactShade"):
+		return
+	if _contact == null:
+		_contact = StandardMaterial3D.new()
+		_contact.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_contact.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_contact.albedo_texture = _round_fade()
+		_contact.albedo_color = Color(0.03, 0.05, 0.12, 0.62)
+		_contact.render_priority = -1
+	var spot := MeshInstance3D.new()
+	spot.name = "ContactShade"
+	var card := PlaneMesh.new()
+	card.size = Vector2.ONE * (4.6 if fighter.name == "ComplexCorrupted" else 1.5)
+	spot.mesh = card
+	spot.material_override = _contact
+	spot.position.y = 0.03
+	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fighter.add_child.call_deferred(spot)
 
 func _build_player() -> void:
 	player = PlayerController.new()
