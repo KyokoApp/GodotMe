@@ -9,11 +9,13 @@ Writes game/game/world/railway/train.glb and mountain.glb.
                         doors, panes and a simple room inside.
   Track, TrackFar       one straight piece of Kenney's track with its timber; the
                         game bends it along the line (station.gdshader)
-  Peaks, PeaksSolid     the twin peaks at their size in the game, without the disc
-                        they stood on, and a coarse shape to bump into
+  Peaks, PeaksFar, PeaksSolid
+                        the twin peaks at their size in the game, without the disc
+                        they stood on, a light far version and a coarse shape
+                        to bump into
 A car looks along -z and rolls on y = 0; its middle is at the origin.
 """
-import io, json, math, os, random, struct, sys
+import io, json, math, os, random, re, struct, sys
 import bpy
 import bmesh  # Only there once bpy is.
 import numpy as np
@@ -520,7 +522,11 @@ j, data = read(os.path.join(SRC, "gunung", "model", "twin-peaks.glb"))
 c, s = math.cos(TURN), math.sin(TURN)
 spin = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 peaks = Glb()
-surfaces, cloud, tris = [], [], []
+surfaces, cloud, tris, seen = [], [], [], []
+TINTS = {}  # As in FarIsland.gd: tint and share of meadow green, for the far version.
+for line in open(os.path.join(OUT, "..", "FarIsland.gd")):
+    for name, r, g, b, m in re.findall(r'"Peak(\w+)": \[Vector3\(([\d.]+), ([\d.]+), ([\d.]+)\), ([\d.]+)\]', line):
+        TINTS[name] = (np.array([float(r), float(g), float(b)]), float(m))
 # Where rock meets grass the two share corners: those are marked, and the shader
 # lets the green run out into the rock instead of ending along the triangles.
 lawn = set()
@@ -546,8 +552,44 @@ for q in j["meshes"][0]["primitives"]:
     picture = picture.resize((256, 256), Image.LANCZOS)
     jpg = io.BytesIO(); picture.save(jpg, "JPEG", quality=84, optimize=True)
     surfaces.append(peaks.surface(p[used], n[used], back.reshape(-1, 3), peaks.material("Peak" + name, jpg.getvalue()), uv=view(j, data, q["attributes"]["TEXCOORD_0"])[used], color=green[used]))
+    # The far version has one colour per corner instead of a picture.
+    soft = np.asarray(picture.resize((24, 24), Image.LANCZOS), float) / 255
+    soft = np.where(soft <= 0.04045, soft / 12.92, ((soft + 0.055) / 1.055) ** 2.4)
+    uv = view(j, data, q["attributes"]["TEXCOORD_0"])
+    spot = np.floor((uv % 1.0) * 24).astype(int) % 24
+    rgb = np.sqrt(np.clip(soft[spot[:, 1], spot[:, 0]] * TINTS[name][0], 0, 1))
+    seen.append((p, i, np.concatenate([rgb, np.maximum(green[:, :1], TINTS[name][1])], 1)))
     tris.append(p[i])
 peaks.node("Peaks", surfaces)
+
+# Seen from the other island, a tenth of the triangles and one surface.
+b = bmesh.new()
+paint_layer = b.loops.layers.float_color.new("paint")
+known = {}
+for p, i, colors in seen:
+    for t in i:
+        corners = []
+        for k in t:
+            key = tuple(p[k].round(3).tolist())
+            if key not in known:
+                known[key] = b.verts.new(p[k].tolist())
+            corners.append(known[key])
+        if len(set(corners)) < 3 or b.faces.get(corners):
+            continue
+        f = b.faces.new(corners)
+        for loop, k in zip(f.loops, t):
+            loop[paint_layer] = colors[k].tolist()
+far_mesh = bpy.data.meshes.new("far"); b.to_mesh(far_mesh); b.free()
+thing = bpy.data.objects.new("far", far_mesh); bpy.context.scene.collection.objects.link(thing)
+less = thing.modifiers.new("less", "DECIMATE"); less.ratio = 0.11
+done = thing.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+done.calc_loop_triangles()
+P2 = np.array([v.co for v in done.vertices]); N2 = np.array([v.normal for v in done.vertices])
+paints = np.zeros((len(P2), 4)); share = np.zeros(len(P2))
+layer = done.attributes["paint"].data
+for loop in done.loops:
+    paints[loop.vertex_index] += layer[loop.index].color; share[loop.vertex_index] += 1
+peaks.node("PeaksFar", [peaks.surface(P2, N2, np.array([t.vertices for t in done.loop_triangles]), peaks.material("PeakFar"), color=paints / np.maximum(share, 1)[:, None])])
 
 # Its height from above on a grid, for walking against it and for its foot.
 tris = np.concatenate(tris)

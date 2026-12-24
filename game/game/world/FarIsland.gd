@@ -12,6 +12,9 @@ const FOOT_WIDTH := 6.0 # over so many metres.
 # Things the size of a hand are not drawn from the train.
 const SEEN := {"Flower_3_Group": 65.0, "Flower_4_Single": 65.0, "Pebble_Round_1": 40.0, "Bush_Common": 110.0, "Rock_Medium_1": 110.0, "Rock_Medium_2": 110.0, "Rock_Medium_3": 110.0}
 const TREE_NEAR := 95.0 # Metres from the camera at which a tree becomes a light one.
+const TREE_FAINT := 128.0 # And a very light one.
+const PEAK_FAR := 146.0 # The mountain's; its far version is one small mesh.
+const GONE := Transform3D(Basis(Vector3(0.0001, 0, 0), Vector3(0, 0.0001, 0), Vector3(0, 0, 0.0001)), Vector3(0, -50, 0))
 # The mountain's own pictures, toned to the island: tint, share of meadow green.
 const PEAK_LOOKS := {
 	"PeakRock": [Vector3(0.96, 0.88, 0.86), 0.0], "PeakRock_Dark": [Vector3(0.92, 0.86, 0.90), 0.0], "PeakScree": [Vector3(0.98, 0.92, 0.84), 0.12],
@@ -27,6 +30,7 @@ var _width := 1.0
 var _peak := Vector2.ZERO
 var _rim := PackedFloat32Array()
 var _trees: Array[Array] = [] # Node, the batch of light ones, its number there.
+var _batches := [] # Each batch of light trees with how many stand in it.
 var _next_tree := 0
 # The station is the first one's, turned to face west.
 var _station_at := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(13.45, 0.0, -150.0))
@@ -146,13 +150,31 @@ func _build_mountain(world: Node3D) -> void:
 		slope.set_shader_parameter("to_sun", world._to_sun())
 		slope.set_shader_parameter("tint", look[0])
 		slope.set_shader_parameter("meadow", look[1])
+		slope.render_priority = 1 # After whatever stands before it.
 		peaks.mesh.surface_set_material(i, slope)
 	var mountain := MeshInstance3D.new()
 	mountain.name = "TwinPeaks"
 	mountain.mesh = world.WorldArtwork.with_lods(peaks.mesh)
 	mountain.position = Vector3(_peak.x, 0.0, _peak.y)
 	mountain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mountain.visibility_range_end = PEAK_FAR
+	mountain.visibility_range_end_margin = 1.0
 	add_child(mountain)
+	var far := MeshInstance3D.new()
+	far.name = "TwinPeaksFar"
+	far.mesh = (model.find_child("PeaksFar", true, false) as MeshInstance3D).mesh
+	var plain := ShaderMaterial.new()
+	plain.shader = load("res://game/world/mountain.gdshader")
+	plain.set_shader_parameter("noise_tex", world.WorldArtwork.tex(world.TEX_DIR + "noise.png"))
+	plain.set_shader_parameter("to_sun", world._to_sun())
+	plain.set_shader_parameter("painted", true)
+	plain.render_priority = 1
+	far.material_override = plain
+	far.position = mountain.position
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.visibility_range_begin = PEAK_FAR - 3.0 # Never a moment without either.
+	far.visibility_range_begin_margin = 1.0
+	add_child(far)
 	# On the ground's layer: the camera stays out of the slope as well.
 	var body := StaticBody3D.new()
 	body.name = "PeaksCollision"
@@ -214,22 +236,29 @@ func _build_plants(world: Node3D) -> void:
 		body.add_child(shape)
 	add_child(body)
 
-# From the other island and most of the sea the woods are ten small batches.
+# From the sea the woods are ten small batches, from the other island ten tiny ones.
 func _build_light_trees(world: Node3D, model: String, trees: Array[Node]) -> void:
 	var leaves := [world._materials.get("TreeLeaves"), world._materials.get("Leaves_Pine")]
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = world.WorldArtwork.thinned((trees[0] as MeshInstance3D).mesh, leaves, 5)
-	many.instance_count = trees.size()
+	var whole: ArrayMesh = (trees[0] as MeshInstance3D).mesh
+	var batches: Array[MultiMesh] = []
+	for look: Array in [["Light", 5, 0.0], ["Faint", 11, 0.42]]:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = world.WorldArtwork.thinned(whole, leaves, look[1], look[2])
+		many.instance_count = trees.size()
+		for i in trees.size():
+			many.set_instance_transform(i, (trees[i] as Node3D).transform if batches.size() == 1 else GONE)
+		var batch := MultiMeshInstance3D.new()
+		batch.name = String(look[0]) + model
+		batch.multimesh = many
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		batch.visible = batches.size() == 1
+		add_child(batch)
+		batches.append(many)
+		_batches.append([batch, 0 if batches.size() == 1 else trees.size()])
 	for i in trees.size():
-		many.set_instance_transform(i, (trees[i] as Node3D).transform)
 		(trees[i] as Node3D).visible = false
-		_trees.append([trees[i], many, i])
-	var batch := MultiMeshInstance3D.new()
-	batch.name = "Light" + model
-	batch.multimesh = many
-	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(batch)
+		_trees.append([trees[i], batches, i, 2, _batches.size() - 2])
 
 # Each tree changes by itself, a few looked at per frame.
 func _process(_delta: float) -> void:
@@ -238,9 +267,20 @@ func _process(_delta: float) -> void:
 		return
 	for k in 16:
 		_next_tree = (_next_tree + 1) % _trees.size()
-		var tree := _trees[_next_tree][0] as Node3D
+		var own: Array = _trees[_next_tree]
+		var tree := own[0] as Node3D
+		var was: int = own[3]
 		var away := camera.global_position.distance_to(tree.position)
-		var near := away < (TREE_NEAR + 4.0 if tree.visible else TREE_NEAR)
-		if near != tree.visible:
-			tree.visible = near
-			(_trees[_next_tree][1] as MultiMesh).set_instance_transform(_trees[_next_tree][2], tree.transform if not near else Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+		var now := 0 if away < TREE_NEAR + (4.0 if was == 0 else 0.0) else (1 if away < TREE_FAINT + (4.0 if was <= 1 else 0.0) else 2)
+		if now == was:
+			continue
+		own[3] = now
+		tree.visible = now == 0
+		for look in 2:
+			if look + 1 != was and look + 1 != now:
+				continue
+			var here: bool = look + 1 == now
+			(own[1][look] as MultiMesh).set_instance_transform(own[2], tree.transform if here else GONE)
+			var batch: Array = _batches[int(own[4]) + look]
+			batch[1] += 1 if here else -1
+			(batch[0] as Node3D).visible = batch[1] > 0

@@ -217,6 +217,11 @@ func _shot(label: String) -> void:
 	print("  DRAW %s: %d calls, %d triangles" % [label, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 	root.get_texture().get_image().save_jpg(_out.path_join(label + ".jpg"), 0.9)
 
+func _drawn() -> Vector2i:
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+
 # The train set to a moment of its run, as if it had come there by itself.
 func _during(far: bool, share: float) -> void:
 	_train.at_far = not far
@@ -308,3 +313,26 @@ func _pictures() -> void:
 	_during(false, 0.93)
 	await _step(60)
 	await _shot("37_datang_dari_timur")
+	# What the crossing and the other island cost where she fights and walks.
+	for view: Array in [["hutan_danau", Vector3(-19, 1.996, 1.185), 0.0], ["area_musuh", Vector3(-5, 2.196, 35.67), 0.0], ["rumah_ke_jalan", Vector3(-54.34, 1.997, 32.25), -0.873]]:
+		camera.make_current()
+		camera.fov = 70.0
+		camera.global_transform = Transform3D(Basis.from_euler(Vector3(-0.2, view[2], 0)), view[1])
+		await _step(12)
+		var whole := await _drawn()
+		print("  COST %s all %d calls %d triangles" % [view[0], whole.x, whole.y])
+		var groups := {}
+		for part: Node in _world.far.get_children() + _world.railway.get_children() + [_world.station]:
+			if part is Node3D and (part as Node3D).visible:
+				var label := String(part.name).rstrip("0123456789")
+				if not groups.has(label):
+					groups[label] = []
+				groups[label].append(part)
+		for label: String in groups:
+			for part: Node3D in groups[label]:
+				part.visible = false
+			var less := whole - await _drawn()
+			if less.x > 0:
+				print("  COST %s %s %d calls %d triangles" % [view[0], label, less.x, less.y])
+			for part: Node3D in groups[label]:
+				part.visible = true

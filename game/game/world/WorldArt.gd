@@ -124,8 +124,9 @@ static func with_far_versions(source: ArrayMesh, cells: Array) -> ArrayMesh:
 
 
 ## A plant seen from very far: of its leaf cards only every `keep`-th stays, grown
-## so that the crown looks as full; bark goes by its coarsest version.
-static func thinned(source: ArrayMesh, leaves: Array, keep: int) -> ArrayMesh:
+## so that the crown looks as full; bark goes by its coarsest version, or with
+## `cell` metres by corners joined within such cells.
+static func thinned(source: ArrayMesh, leaves: Array, keep: int, cell := 0.0) -> ArrayMesh:
 	var result := ArrayMesh.new()
 	for surface in source.get_surface_count():
 		var arrays := source.surface_get_arrays(surface)
@@ -162,6 +163,28 @@ static func thinned(source: ArrayMesh, leaves: Array, keep: int) -> ArrayMesh:
 				points[i] = heart + (points[i] - heart) * sqrt(float(keep)) * 0.92
 			arrays[Mesh.ARRAY_VERTEX] = points
 			arrays[Mesh.ARRAY_INDEX] = fewer
+			result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		elif cell > 0.0:
+			var first := {}
+			for i in points.size():
+				var at := Vector3i((points[i] / cell).round())
+				if not first.has(at):
+					first[at] = i
+			var joined := PackedInt32Array()
+			var known := {}
+			for i in range(0, indices.size(), 3):
+				var a: int = first[Vector3i((points[indices[i]] / cell).round())]
+				var b: int = first[Vector3i((points[indices[i + 1]] / cell).round())]
+				var c: int = first[Vector3i((points[indices[i + 2]] / cell).round())]
+				var corners := [a, b, c]
+				corners.sort()
+				var own := Vector3i(corners[0], corners[1], corners[2])
+				if a != b and b != c and c != a and not known.has(own):
+					known[own] = true
+					joined.append_array([a, b, c])
+			if joined.is_empty():
+				continue
+			arrays[Mesh.ARRAY_INDEX] = joined
 			result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		else:
 			var maker := ImporterMesh.new()

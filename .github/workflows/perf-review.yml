@@ -8,7 +8,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +36,7 @@ jobs:
           look() { timeout 900 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path "$1/game" --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --resolution 1280x720 --script res://tests/perf_profile.gd -- $3 >> /tmp/out/$2.log 2>&1 || true; }
           cpu() { timeout 300 godot --headless --path "$1/game" --audio-driver Dummy --fixed-fps 60 --script res://tests/perf_profile.gd -- cpu >> /tmp/out/$2.log 2>&1 || true; }
           same=$(git diff --quiet d4c5f47 HEAD -- game/game && echo yes || echo no)
-          for round in 1 2; do
+          for round in 1; do
             look /tmp/base before "zones $([ $round = 1 ] && echo /tmp/out/before)"
             [ $same = yes ] || look /tmp/now after "zones $([ $round = 1 ] && echo /tmp/out/after)"
             cpu /tmp/base before

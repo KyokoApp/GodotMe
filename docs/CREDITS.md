@@ -162,3 +162,20 @@ suara-fight-lengkap.zip, unmodified. The same remark about the licence applies.
 - track: `railroad-straight` by Kenney (www.kenney.nl), CC0 1.0, bent along the
   line, colours toned to the island.
 - fence, steps, piles, buffer stop: made for this game.
+
+## Train and far island (0.5.72)
+
+- Mountain, `game/world/railway/mountain.glb`: "Twin Peaks" by vinish.dev
+  (https://vinish.dev/free-3d-models/), CC BY 4.0. Changed: rescaled, turned, base disc
+  removed, pictures made smaller, grass coloured to the island.
+- Train, `game/world/railway/train.glb`: locomotive, tender and passenger wagon by
+  Quaternius (https://quaternius.com), CC0 1.0; recoloured, with doors and an interior
+  made for this game. Track: `railroad-straight` by Kenney (www.kenney.nl), CC0 1.0.
+- Sounds, `game/world/railway/sound/`, all CC0 1.0, from public previews, trimmed by the
+  project owner: rails = "R17-32-Inside A Train" by craigsmith (Freesound #480815);
+  wind = "Ambiance_Wind_Trees_Strong_Loop_Stereo" by Nox_Sound (#544853);
+  brakes = "02_train_braking" by 15GPanskaHladikova_Danuse (#461091);
+  whistle = "steam-train-whistle" by gadzooks (via train-horn.com);
+  bell = "Level Crossing Warning" by Joseph Sardin, BigSoundBank (via train-horn.com);
+  door_open = "Slidingdoor open 3 times" (#234303) and door_close = "Pneumatic Train Door"
+  (#275443) by Sandermotions.

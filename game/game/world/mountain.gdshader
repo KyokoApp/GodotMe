@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 uniform sampler2D picture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint = vec3(1.0);
 uniform vec3 to_sun = vec3(0.367, 0.755, 0.544);
+uniform bool painted = false; // The far version: colour (its root) and green share per corner.
 uniform float meadow = 0.0; // 1 replaces the picture's green by the meadow's.
 varying vec3 place;
 varying float sky_side;
@@ -16,14 +17,14 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 raw = texture(picture, UV).rgb;
+	vec3 raw = painted ? COLOR.rgb * COLOR.rgb : texture(picture, UV).rgb;
 	float grey = dot(raw, vec3(0.30, 0.59, 0.11));
 	float broad = noise2(place.xz * 0.06);
 	float medium = noise2(place.xz * 0.35 + place.y * 0.2);
 	vec3 color = calm(raw * tint);
 	vec3 green = grass_color(broad, medium);
 	// COLOR marks the corners rock shares with grass; the green frays out from there.
-	float fringe = smoothstep(0.42, 0.72, COLOR.r + (medium - 0.5) * 0.7);
+	float fringe = smoothstep(0.42, 0.72, (painted ? COLOR.a : COLOR.r) + (medium - 0.5) * 0.7);
 	color = mix(color, green * mix(0.75, 1.30, smoothstep(0.05, 0.45, grey)), max(meadow, fringe));
 	// The foot takes the colour of the grass it stands in.
 	float foot = 1.0 - smoothstep(0.7, 3.6, place.y + (medium - 0.5) * 3.0);
