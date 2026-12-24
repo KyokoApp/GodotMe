@@ -1,0 +1,25 @@
+CHECK ok no auto aim switch
+CHECK ok no throwing hint
+CHECK ok no spear in her hand
+CHECK ok all HUD pictures loaded
+CHECK ok 02_hutan: she is in the middle of the map
+CHECK ok 03_danau: she is in the middle of the map
+CHECK ok 04_area_musuh: she is in the middle of the map
+CHECK ok 05_pantai: she is in the middle of the map
+CHECK ok 06_arena: she is in the middle of the map
+CHECK ok beside the arena the map shows it
+CHECK ok and no longer the whole island
+CHECK ok a tap in the corner outside the ring does nothing
+CHECK ok a tap on the map brings her home
+CHECK ok the health bar follows her health
+CHECK ok ULT is ready
+CHECK ok a press casts ULT at once, without holding
+CHECK ok its bar runs empty and fills again (0.23)
+CHECK ok and is full when she can cast it again
+CHECK ok SKILL throws ice, not a spear
+CHECK ok ATK aims by itself
+CHECK ok and hits
+CHECK ok SKILL aims by itself
+CHECK ok and hits
+CHECK ok ULT aims by itself
+CHECK ok and hits
