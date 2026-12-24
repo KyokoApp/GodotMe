@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.63
-      VERSION: 0.5.63
+      TAG: demo-v0.5.64
+      VERSION: 0.5.64
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -74,7 +74,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Lebih ringan di HP: HUD, pohon, rumah, musuh dan Zhao digambar dengan lebih sedikit perintah gambar.', 'Kombo pertama setelah masuk game tidak lagi tersendat lama.', 'Tampilan, gameplay, animasi dan tata letak tombol tidak berubah.']
+          manifest['changelog'] = ['Dullahan kini menjaga arena tenggara: mengejar, menerjang, merangkai tebasan, membalas pukulan ke perisainya, dan mengamuk saat HP tinggal separuh.', 'Dullahan dan Complex Corrupted punya suara untuk setiap aksi.', 'Efek hijau untuk kedua monster: jejak senjata, kilat pukulan, tanah retak, serta lingkaran cahaya saat lenyap dan muncul.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -107,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.62 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.63 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -133,7 +133,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.63" --notes "Optimasi performa: HUD yang diam disimpan sebagai gambar, LOD untuk rumah, properti, musuh dan Zhao, klip animasi dan efek disiapkan lebih awal. Tampilan 0.5.63, gameplay, animasi dan tata letak dipertahankan. Dari 0.5.63 hanya paket kode yang diunduh. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.64" --notes "Dullahan menjaga arena tenggara. Suara dan efek serangan untuk Dullahan dan Complex Corrupted. Dari 0.5.63 hanya paket kode, Dullahan dan suara monster yang diunduh. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
