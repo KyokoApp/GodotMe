@@ -85,7 +85,7 @@ func request_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
 		return
 	_transitioning = true
-	var player := _diorama.get("player")
+	var player: Node = _diorama.get("player")
 	if is_instance_valid(player):
 		player.set("velocity", Vector3.ZERO)
 	loading_screen.call("begin", label, "Menyiapkan dunia tujuan...", icon_key, 0.90)
@@ -101,7 +101,8 @@ func request_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 	await get_tree().process_frame
 	await get_tree().process_frame
 	loading_screen.call("finish_loading", "Tiba di " + label)
-	await loading_screen.finished
+	if loading_screen.has_signal("finished"):
+		await loading_screen.finished
 	_transitioning = false
 
 
@@ -109,7 +110,7 @@ func request_enter_house() -> void:
 	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
 		return
 	_transitioning = true
-	var player := _diorama.get("player")
+	var player: Node = _diorama.get("player")
 	if is_instance_valid(player):
 		player.set("velocity", Vector3.ZERO)
 	loading_screen.call("begin", "Rumah", "Menyiapkan interior rumah...", "house", 0.80)
@@ -124,7 +125,8 @@ func request_enter_house() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	loading_screen.call("finish_loading", "Di dalam rumah")
-	await loading_screen.finished
+	if loading_screen.has_signal("finished"):
+		await loading_screen.finished
 	_transitioning = false
 
 
@@ -132,7 +134,7 @@ func request_exit_house() -> void:
 	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
 		return
 	_transitioning = true
-	var player := _diorama.get("player")
+	var player: Node = _diorama.get("player")
 	if is_instance_valid(player):
 		player.set("velocity", Vector3.ZERO)
 	loading_screen.call("begin", "Kembali ke Pulau", "Membuka halaman pulau...", "island", 0.72)
@@ -143,7 +145,8 @@ func request_exit_house() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	loading_screen.call("finish_loading", "Pulau Pertama")
-	await loading_screen.finished
+	if loading_screen.has_signal("finished"):
+		await loading_screen.finished
 	_transitioning = false
 
 

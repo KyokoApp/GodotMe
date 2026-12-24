@@ -463,7 +463,7 @@ func _download_package(pkg: Dictionary, pkg_total: int) -> bool:
 			Log.error("Hash %s tidak cocok (dapat %s, harus %s). Berkas dihapus." % [name, digest, want])
 			DirAccess.remove_absolute(tmp)
 			if attempt >= Cfg.DOWNLOAD_RETRIES:
-				_fail("Berkas pembaruan tidak cocok setelah %d percobaan. Silakan coba lagi." % attempt, "hash")
+				_fail("Verifikasi berkas (SHA-256) tidak cocok setelah %d percobaan. Silakan coba lagi." % attempt, "hash")
 				return false
 			continue
 		Log.ok("SHA-256 %s cocok." % name)

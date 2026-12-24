@@ -306,7 +306,7 @@ func _refresh_rail_route() -> void:
 				var line_obj: RefCounted = rw.get("line")
 				var n := 160
 				for i in range(n + 1):
-					var s := line_obj.call("length") * float(i) / float(n)
+					var s: float = float(line_obj.call("length")) * float(i) / float(n)
 					_cached_lines.append(line_obj.call("at", s))
 				return
 	if FileAccess.file_exists("res://game/world/railway/route.json"):

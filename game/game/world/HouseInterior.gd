@@ -229,8 +229,8 @@ func _build_floor_and_walls() -> void:
 	_box(root, "WindowMullionH", Vector3(0.07, 0.06, win_w), Vector3(-ROOM_HALF_X - 0.02, win_yc + 0.12, win_zc), timber)
 
 	# Four quiet oak corner posts
-	for sx in (-1.0, 1.0):
-		for sz in (-1.0, 1.0):
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
 			_box(root, "CornerPost", Vector3(0.18, h, 0.18), Vector3(sx * (ROOM_HALF_X - 0.06), h * 0.5, sz * (ROOM_HALF_Z - 0.06)), timber)
 
 	# South wall (camera cutaway when camera sits near/behind south wall)
@@ -246,7 +246,7 @@ func _build_floor_and_walls() -> void:
 	root.add_child(_ceiling)
 	var ceil_mat := _mat(Color(0.58, 0.49, 0.40))
 	_box(_ceiling, "CeilSlab", Vector3(ROOM_HALF_X * 2.0 + 0.3, 0.16, ROOM_HALF_Z * 2.0 + 0.3), Vector3(0.0, h + 0.08, 0.0), ceil_mat)
-	for bz in (-2.2, 0.0, 2.2):
+	for bz: float in [-2.2, 0.0, 2.2]:
 		_box(_ceiling, "CeilBeam", Vector3(ROOM_HALF_X * 2.0, 0.16, 0.16), Vector3(0.0, h - 0.08, bz), timber)
 	# Warm central paper pendant lantern
 	var lantern_glow := _mat(Color(0.97, 0.91, 0.79), 0.65, Color(1.0, 0.92, 0.76), 1.35)
@@ -275,7 +275,7 @@ func _build_bed() -> void:
 	var hl := bl * 0.5
 
 	# Four carved oak bedposts
-	for sx in (-1.0, 1.0):
+	for sx: float in [-1.0, 1.0]:
 		# Tall headboard posts (Z = -hl)
 		_box(bed, "HeadPost", Vector3(0.11, 1.08, 0.11), Vector3(sx * hw, 0.54, -hl), oak_dark)
 		_sphere(bed, "HeadFinial", 0.07, Vector3(sx * hw, 1.12, -hl), Vector3(1.0, 0.9, 1.0), oak_mid)
@@ -325,8 +325,8 @@ func _build_bed() -> void:
 
 	# Small quiet wooden bench at the foot of the bed (restrained, out of walking path)
 	_box(bed, "FootBenchTop", Vector3(0.96, 0.07, 0.34), Vector3(0.0, 0.36, hl + 0.48), oak_mid)
-	for sx in (-0.38, 0.38):
-		for sz in (hl + 0.36, hl + 0.60):
+	for sx: float in [-0.38, 0.38]:
+		for sz: float in [hl + 0.36, hl + 0.60]:
 			_box(bed, "FootBenchLeg", Vector3(0.07, 0.33, 0.07), Vector3(sx, 0.165, sz), oak_dark)
 
 
@@ -348,8 +348,8 @@ func _build_furniture_and_door() -> void:
 	table.position = Vector3(3.35, 0.0, -1.65)
 	add_child(table)
 	_box(table, "TableTop", Vector3(0.92, 0.07, 1.42), Vector3(0.0, 0.74, 0.0), oak_mid)
-	for sx in (-0.36, 0.36):
-		for sz in (-0.60, 0.60):
+	for sx: float in [-0.36, 0.36]:
+		for sz: float in [-0.60, 0.60]:
 			_box(table, "TableLeg", Vector3(0.08, 0.71, 0.08), Vector3(sx, 0.355, sz), oak_dark)
 	# Small ceramic vase + calm green sprig & closed journal
 	_cyl(table, "Vase", 0.09, 0.13, 0.28, Vector3(0.0, 0.91, -0.32), ceramic, 12)
@@ -360,8 +360,8 @@ func _build_furniture_and_door() -> void:
 
 	# Simple wooden stool tucked neatly near the table
 	_box(furn, "StoolTop", Vector3(0.46, 0.06, 0.46), Vector3(2.42, 0.45, -1.55), oak_mid)
-	for sx in (-0.16, 0.16):
-		for sz in (-0.16, 0.16):
+	for sx: float in [-0.16, 0.16]:
+		for sz: float in [-0.16, 0.16]:
 			_box(furn, "StoolLeg", Vector3(0.06, 0.42, 0.06), Vector3(2.42 + sx, 0.21, -1.55 + sz), oak_dark)
 
 	# Front wooden door on the south wall (+Z = ROOM_HALF_Z)

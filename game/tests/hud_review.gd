@@ -86,7 +86,7 @@ func _run() -> void:
 		await process_frame
 	await _shot("06c_layar_muat")
 	var wait_tp := 0
-	while (bool(_scene.get("_transitioning")) or _player.full_map_open or (_scene.get("loading_screen") != null and bool(_scene.loading_screen.get("active")))) and wait_tp < 180:
+	while (bool(scene.get("_transitioning")) or _player.full_map_open or (scene.get("loading_screen") != null and bool(scene.get("loading_screen").get("active")))) and wait_tp < 180:
 		await _step(2)
 		wait_tp += 2
 	await _step(15)
@@ -151,7 +151,7 @@ func _run() -> void:
 	await _step(120)
 	# Without the switch her attacks still turn to an enemy beside her.
 	# (Checked without drawing: the drawn run is slow.)
-	for skill in ([-1, 0, 1] if _out.is_empty() else []):
+	for skill in [-1, 0, 1] if _out.is_empty() else []:
 		var enemy: Node3D = _world.get_node("WaterMonster1")
 		_teleport(Vector2(enemy.global_position.x - 2.4, enemy.global_position.z))
 		_player.health = _player.max_health

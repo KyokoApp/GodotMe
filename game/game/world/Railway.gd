@@ -23,21 +23,21 @@ var _world: Node3D
 func track_y_at(s: float) -> float:
 	if _world == null:
 		return 0.0
-	var p := line.at(s)
-	var wet := smoothstep(-1.0, 1.8, _world.shore_distance(p))
+	var p: Vector2 = line.at(s)
+	var wet: float = smoothstep(-1.0, 1.8, float(_world.shore_distance(p)))
 	var water_y: float = _world.SEA_LEVEL - SLEEPER_BOTTOM + SLEEPER_WATER_CLEARANCE
 	return lerpf(BEACH_TRACK_Y, water_y, wet)
 
 func track_transform_at(s: float, y_offset: float = 0.0) -> Transform3D:
-	var a := line.at(s - 0.5)
-	var b := line.at(s + 0.5)
-	var ya := track_y_at(s - 0.5)
-	var yb := track_y_at(s + 0.5)
-	var y := track_y_at(s) + y_offset
-	var dist := maxf(a.distance_to(b), 0.001)
-	var pitch := atan2(yb - ya, dist)
-	var flat := line.frame(s, y)
-	var basis := flat.basis * Basis(Vector3.RIGHT, pitch)
+	var a: Vector2 = line.at(s - 0.5)
+	var b: Vector2 = line.at(s + 0.5)
+	var ya: float = track_y_at(s - 0.5)
+	var yb: float = track_y_at(s + 0.5)
+	var y: float = track_y_at(s) + y_offset
+	var dist: float = maxf(a.distance_to(b), 0.001)
+	var pitch: float = atan2(yb - ya, dist)
+	var flat: Transform3D = line.frame(s, y)
+	var basis: Basis = flat.basis * Basis(Vector3.RIGHT, pitch)
 	return Transform3D(basis, flat.origin)
 
 func build(world: Node3D) -> void:
@@ -127,11 +127,11 @@ func _build_edge(world: Node3D) -> void:
 	add_child(body)
 	var s := 0.0
 	while s < line.length:
-		var middle := line.at(s + 1.5)
-		if world.shore_distance(middle) < 4.0:
-			var way := line.ahead(s + 1.5)
+		var middle: Vector2 = line.at(s + 1.5)
+		if float(world.shore_distance(middle)) < 4.0:
+			var way: Vector2 = line.ahead(s + 1.5)
 			var right := Vector2(-way.y, way.x)
-			var land := right if world.shore_distance(middle + right) < world.shore_distance(middle - right) else -right
+			var land: Vector2 = right if float(world.shore_distance(middle + right)) < float(world.shore_distance(middle - right)) else -right
 			var shape := CollisionShape3D.new()
 			var box := BoxShape3D.new()
 			box.size = Vector3(0.1, 5.0, 3.3)

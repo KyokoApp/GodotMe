@@ -75,8 +75,8 @@ func _process(delta: float) -> void:
 	# Drawn again only when something on it moved.
 	if _railway == null:
 		_find_railway()
-	var in_house := bool(player.get("inside_house"))
-	var dots := [size, _tapped, player.global_position, _forward(), _railway.train.s if _railway != null else 0.0, in_house]
+	var in_house: bool = bool(player.get("inside_house"))
+	var dots: Array = [size, _tapped, player.global_position, _forward(), _railway.train.s if _railway != null else 0.0, in_house]
 	if not in_house:
 		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
 			if enemy is Node3D:
@@ -150,13 +150,13 @@ func _draw() -> void:
 	_mark(middle + home.limit_length(radius - 15.0 * unit), [Vector2(0, -9), Vector2(9, -1), Vector2(6, -1), Vector2(6, 7), Vector2(-6, 7), Vector2(-6, -1), Vector2(-9, -1)], unit)
 	var forward := _forward()
 	var side := Vector2(-forward.y, forward.x)
-	_mark(middle, [forward * 14.0, side * 9.0 - forward * 10.0, forward * -5.0, side * -9.0 - forward * 10.0], unit)
+	_mark(middle, [forward * 14.0, side * 9.0 - forward * 10.0, -forward * 5.0, side * -9.0 - forward * 10.0], unit)
 	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 72, STYLE.BLACK, 6.0 * unit, true)
 	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 72, Color(STYLE.WHITE, 0.9), 2.5 * unit, true)
 	# Subtle calm map emblem cue on the rim showing the minimap opens the full map.
 	if _map_badge != null:
-		var badge_r := 18.0 * unit
-		var badge_pos := middle + Vector2.from_angle(PI * 0.24) * (radius + 1.0 * unit)
+		var badge_r: float = 18.0 * unit
+		var badge_pos: Vector2 = middle + Vector2.from_angle(PI * 0.24) * (radius + 1.0 * unit)
 		draw_texture_rect(_map_badge, Rect2(badge_pos - Vector2.ONE * badge_r, Vector2.ONE * badge_r * 2.0), false)
 
 # A line on the ground, cut off at the ring.

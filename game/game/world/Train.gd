@@ -152,7 +152,7 @@ func offers() -> Array:
 
 ## Where she stands on the platform in front of the open door.
 func platform_spot() -> Vector3:
-	var track_y := _railway.track_y_at(stop_at(at_far)) if _railway != null else 0.0
+	var track_y: float = float(_railway.track_y_at(stop_at(at_far))) if _railway != null else 0.0
 	return _line.frame(stop_at(at_far), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
 
 func stop_at(far: bool) -> float:
@@ -272,7 +272,8 @@ func let_go(at: Vector3) -> void:
 			vis.position = Vector3.ZERO
 			vis.rotation = Vector3(0.0, PI, 0.0)
 			vis.visible = true
-		var out: Vector3 = _line.frame(s, _railway.track_y_at(s) if _railway != null else 0.0).basis.x * _side()
+		var track_y_here: float = float(_railway.track_y_at(s)) if _railway != null else 0.0
+		var out: Vector3 = _line.frame(s, track_y_here).basis.x * _side()
 		player.call("leave_train", at, atan2(-out.x, -out.z))
 
 func look(moved: Vector2) -> void:
@@ -401,7 +402,7 @@ func _place() -> void:
 		var way := (front - back).normalized()
 		var sway: float = sin(beat * 0.5 + AHEAD[car]) * 0.0055 * lively
 		var bob: float = RAIL + absf(sin(beat * 0.5 + AHEAD[car])) * 0.006 * lively
-		var track_y := _railway.track_y_at(middle) if _railway != null else 0.0
+		var track_y: float = float(_railway.track_y_at(middle)) if _railway != null else 0.0
 		var pitch := 0.0
 		if _railway != null:
 			var t_xf: Transform3D = _railway.track_transform_at(middle, 0.0)
@@ -459,7 +460,7 @@ func _stir() -> void:
 		var p: Vector2 = _line.at(along)
 		var way: Vector2 = _line.ahead(along)
 		var across := Vector2(-way.y, way.x)
-		var open := smoothstep(0.5, 5.0, _world.shore_distance(p))
+		var open: float = smoothstep(0.5, 5.0, float(_world.shore_distance(p)))
 		for side: float in [-10.0, 10.0]:
 			var q := p + across * side - middle
 			_ribbon.surface_set_color(Color(strength * open, 0, 0))

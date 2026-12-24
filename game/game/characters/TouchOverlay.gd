@@ -251,7 +251,7 @@ func _update_train() -> void:
 	var wide := btn_w * count + gap * maxi(0, count - 1)
 	var btn_y := roundf(size.y * (0.78 if in_house and not resting_bed else 0.74))
 	for i in _train.size():
-		var b := _train[i]
+		var b: Button = _train[i]
 		b.visible = i < count
 		if b.visible:
 			b.text = _offers[i][0]
@@ -345,7 +345,7 @@ func _draw_button(button: String) -> void:
 	_on.draw_arc(center, radius - 1.5 * _u, 0.0, TAU, 72, STYLE.GREY if charge < 1.0 else STYLE.WHITE, 3.0 * _u, true)
 	if charge < 1.0 and charge > 0.01:
 		_on.draw_arc(center, radius - 2.0 * _u, -PI * 0.5, -PI * 0.5 + TAU * charge, 72, STYLE.WHITE, 5.0 * _u, true)
-	var ink := Color(STYLE.WHITE, 1.0 if charge >= 1.0 else 0.5)
+	var ink: Color = Color(STYLE.WHITE, 1.0 if charge >= 1.0 else 0.5)
 	var middle := center - Vector2(0.0, radius * 0.09)
 	var thick := maxf(radius * 0.052, 1.5)
 	for stroke: PackedVector2Array in _strokes[button]:
