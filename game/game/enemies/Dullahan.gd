@@ -115,6 +115,9 @@ func _init() -> void:
 	growl_gap = 11.0
 
 func _equip() -> void:
+	# From the house, on the other side of the island, it is only a few pixels.
+	for part: GeometryInstance3D in find_children("*", "MeshInstance3D", true, false):
+		part.visibility_range_end = 90.0
 	vfx.call("setup", 1)
 	sounds.call("setup", "dullahan", CUES, [HURT, HURT_SHORT, DIE])
 
