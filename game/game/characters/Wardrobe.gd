@@ -2,14 +2,17 @@ extends Control
 ## Character screen inspired by the character > dressing-room flow: a focused
 ## model preview, an explicit equipped choice, and an animated return to play.
 
+const STYLE := preload("res://game/characters/HudStyle.gd")
+
 class PersonIcon extends Control:
 	func _draw() -> void:
-		var ink := Color(0.94, 0.97, 0.98)
-		draw_circle(Vector2(25, 16), 6.0, ink)
-		draw_arc(Vector2(25, 38), 12, PI, TAU, 24, ink, 3.0, true)
+		var ink := STYLE.WHITE
+		draw_arc(Vector2(25, 14), 5.0, 0.0, TAU, 24, ink, 2.0, true)
+		draw_arc(Vector2(25, 32), 9.5, PI, TAU, 24, ink, 2.0, true)
 
 var player: CharacterBody3D
 var _button: Button
+var _face: Font
 var _panel: Control
 var _choices: VBoxContainer
 var _caption: Label
@@ -22,21 +25,22 @@ var _hud_visibility: Dictionary = {}
 
 func _ready() -> void:
 	name = "Wardrobe"
+	_face = STYLE.font()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_button = Button.new()
 	_button.name = "OpenCharacter"
 	_button.tooltip_text = "Karakter"
 	_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_button.offset_left = -240
-	_button.offset_right = -190
-	_button.offset_top = 23
-	_button.offset_bottom = 73
+	_button.offset_left = -198
+	_button.offset_right = -148
+	_button.offset_top = 16
+	_button.offset_bottom = 56
 	_style_button(_button)
 	add_child(_button)
 	var icon := PersonIcon.new()
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.size = Vector2(50, 50)
+	icon.size = Vector2(50, 40)
 	_button.add_child(icon)
 	_button.pressed.connect(open_wardrobe)
 
@@ -50,7 +54,8 @@ func _ready() -> void:
 	title.text = "KARAKTER  /  PENAMPILAN"
 	title.position = Vector2(30, 24)
 	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color(0.98, 0.91, 0.76))
+	title.add_theme_font_override("font", _face)
+	title.add_theme_color_override("font_color", STYLE.WHITE)
 	_panel.add_child(title)
 	var back := Button.new()
 	back.name = "CloseCharacter"
@@ -74,25 +79,19 @@ func _ready() -> void:
 	_caption = Label.new()
 	_caption.text = "PENAMPILAN"
 	_caption.add_theme_font_size_override("font_size", 16)
-	_caption.add_theme_color_override("font_color", Color(0.98, 0.91, 0.76))
+	_caption.add_theme_font_override("font", _face)
+	_caption.add_theme_color_override("font_color", STYLE.WHITE)
 	_choices.add_child(_caption)
 	var mannequin := Label.new()
 	mannequin.name = "MannequinOnly"
 	mannequin.text = "Zhao  ·  Dipakai"
 	mannequin.add_theme_font_size_override("font_size", 18)
-	mannequin.add_theme_color_override("font_color", Color(1.0, 0.83, 0.48))
+	mannequin.add_theme_font_override("font", _face)
+	mannequin.add_theme_color_override("font_color", STYLE.WHITE)
 	_choices.add_child(mannequin)
 
 func _style_button(button: Button) -> void:
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.08, 0.11, 0.18, 0.86) if state != "hover" else Color(0.20, 0.24, 0.31, 0.95)
-		style.border_color = Color(0.88, 0.93, 0.95, 0.6) if button == _button else Color(0.76, 0.65, 0.43, 0.9)
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(18 if button == _button else 8)
-		button.add_theme_stylebox_override(state, style)
-	button.add_theme_color_override("font_color", Color(0.98, 0.92, 0.79))
-	button.add_theme_font_size_override("font_size", 18)
+	STYLE.dress(button, _face, 18)
 
 func open_wardrobe() -> void:
 	if _transitioning or _opened or player == null:

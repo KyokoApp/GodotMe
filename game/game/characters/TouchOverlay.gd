@@ -1,13 +1,14 @@
 extends Control
-## Gameplay HUD. The pictures in game/hud come from the owner's mockups by way of
-## tools/build_hud.py. Every number below is a pixel position on a 1920x1080
-## screen; `_u` scales it to the current one. Left parts stick to the left edge,
-## buttons to the right.
+## Gameplay HUD, after the owner's black and white mockup: drawn as flat shapes
+## and lines (HudStyle.gd); only the portrait is a picture. Every number below is
+## a pixel position on a 1920x1080 screen; `_u` scales it to the current one. Left
+## parts stick to the left edge, buttons to the right.
 var player
 var _icons := {}
 var _fight: Button
 var _bold: Font
-var _regular: Font
+var _label: Font
+var _strokes := {}
 var _u := 1.0 / 1.5
 var _shown_health := -1.0
 var _shown_ult := 1.0
@@ -16,27 +17,22 @@ var _damage_lane := 0
 var _warm_scale := 0.0
 var _on: CanvasItem = self # What the helpers below draw on.
 var _parts := {} # Resting parts by name; see HudLayer.gd.
-var _pills := {}
 var _had_marks := true
 var _frost: ColorRect # Ice on the edges of the screen after a perfect dodge.
 var _frost_warm := 3
 const HUD_LAYER := preload("res://game/characters/HudLayer.gd")
 const ICON_DIR := "res://game/characters/ui/"
-const ART_DIR := "res://game/hud/"
-# The frame joins minimap, portrait and bars; the two fillings are below it in the
-# same picture. All in its own pixels.
-const FRAME_AT := Vector2(28.0, 10.0)
-const FRAME_SCALE := 0.72
-const FRAME_SIZE := Vector2(1523.0, 425.0)
-const HP_FILL := Rect2(2, 427, 752, 58)
-const HP_AT := Vector2(724.2, 51.9)
-const ULT_FILL := Rect2(2, 488, 653, 37)
-const ULT_AT := Vector2(720.0, 148.8)
-const HP_TEXT := Vector2(728.0, 226.0) # Left end, middle of the digits.
-const LEAF := Color(0.13, 0.36, 0.16)
-const GREEN := Color(0.549, 0.863, 0.157)
+const STYLE := preload("res://game/characters/HudStyle.gd")
+const PORTRAIT := "res://game/hud/portrait.webp"
+# One panel: round map on the left (MiniMap.gd draws it on top), portrait, bars.
+const PANEL := [Vector2(48, 18), Vector2(596, 18), Vector2(622, 44), Vector2(622, 62), Vector2(558, 126), Vector2(246, 126), Vector2(178, 194), Vector2(22, 194), Vector2(22, 44)]
+const FACE_AT := Rect2(202, 32, 80, 80)
+const FACE_CUT := 14.0
+const HP_BAR := Rect2(298, 59, 290, 21) # Lower left corner, before the lean.
+const ULT_BAR := Rect2(338, 93, 206, 11)
+const HP_COLOR := Color(0.49, 0.65, 0.49)
+const ULT_COLORS := [Color(0.93, 0.78, 0.32), Color(0.90, 0.53, 0.21), Color(0.78, 0.25, 0.21)]
 const YELLOW := Color(1.0, 0.824, 0.157)
-const RED := Color(0.902, 0.235, 0.235)
 const WHITE := Color.WHITE
 const DAMAGE_LIFE := 0.9
 const HEAVY_LIFE := 1.25
@@ -56,7 +52,9 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_bold = _font("hud_bold.ttf")
-	_regular = _font("hud_regular.ttf")
+	_label = STYLE.font()
+	for icon: String in STYLE.ICONS:
+		_strokes[icon] = STYLE.strokes(icon)
 	_frost = ColorRect.new()
 	_frost.name = "Frost"
 	_frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,15 +74,15 @@ func _ready() -> void:
 	_fight.text = "FIGHT"
 	_fight.custom_minimum_size = Vector2(150, 46)
 	_fight.visible = false
+	STYLE.dress(_fight, _label, 20)
 	_fight.pressed.connect(_start_fight)
 	add_child(_fight)
-	for picture: String in ["frame", "btn_atk", "btn_ult", "btn_evade", "btn_skill"]:
-		var image := Image.new()
-		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(ART_DIR + picture + ".webp")) == OK:
-			image.generate_mipmaps()
-			_icons[picture] = ImageTexture.create_from_image(image)
-		else:
-			push_error("HUD picture failed to load: " + picture)
+	var image := Image.new()
+	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(PORTRAIT)) == OK:
+		image.generate_mipmaps()
+		_icons["portrait"] = ImageTexture.create_from_image(image)
+	else:
+		push_error("The portrait failed to load")
 
 func _font(file: String) -> Font:
 	var font := FontFile.new()
@@ -143,13 +141,13 @@ func _refresh(artifact: Node) -> void:
 	if marks or _had_marks:
 		queue_redraw()
 	_had_marks = marks
-	_parts.status.update(Rect2(_u * FRAME_AT, _u * FRAME_SCALE * FRAME_SIZE), [_shown_health, player.health, player.max_health, _shown_ult, _u])
-	_parts.goals.update(Rect2(_left(20.0, 326.0), _left(620.0, 150.0)), [artifact.call("objectives") if artifact != null else [], _u])
+	_parts.status.update(Rect2(_left(16.0, 12.0), _left(612.0, 190.0)), [_shown_health, player.health, player.max_health, _shown_ult, _u])
+	_parts.goals.update(Rect2(_left(20.0, 206.0), _left(420.0, 118.0)), [artifact.call("objectives") if artifact != null else [], _u])
 	var center := _stick_center()
-	_parts.stick.update(Rect2(center, Vector2.ZERO).grow(156.0 * _u), [center, _u])
+	_parts.stick.update(Rect2(center, Vector2.ZERO).grow(118.0 * _u), [center, _u])
 	for button: String in ["ult", "evade", "skill", "atk"]:
 		var place := _button_place(button)
-		_parts[button].update(Rect2(place[0], Vector2.ZERO).grow((place[1] + 46.0) * _u), [place[0], _heat(button), _u])
+		_parts[button].update(Rect2(place[0], Vector2.ZERO).grow((place[1] + 14.0) * _u), [place[0], _heat(button), _shown_ult if button == "ult" else 1.0, _u])
 	_parts.live.update_live([center, player.stick_knob if player.stick_touch != -1 else center, _u])
 
 func _artifact() -> Node:
@@ -198,52 +196,103 @@ func _heat(button: String) -> float:
 	var pressed_at: int = player.hud_pressed.get(button, 0)
 	return clampf(1.0 - float(Time.get_ticks_msec() - pressed_at) / 160.0, 0.0, 1.0) if pressed_at > 0 else 0.0
 
+func _shape(points: PackedVector2Array, fill: Color, edge: Color, width := 1.5) -> void:
+	_on.draw_colored_polygon(points, fill)
+	points.append(points[0])
+	_on.draw_polyline(points, edge, width * _u, true)
+
+func _scaled(points: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for point: Vector2 in points:
+		out.append(point * _u)
+	return out
+
+func _write(at: Vector2, text: String, pixels: float, color: Color, from_right := false, outline := 0.0) -> void:
+	var font_size := maxi(8, roundi(pixels * _u))
+	var place := at * _u
+	if from_right:
+		place.x -= _label.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if outline > 0.0:
+		_on.draw_string_outline(_label, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(1, roundi(outline * _u)), Color(STYLE.BLACK, 0.7 * color.a))
+	_on.draw_string(_label, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
 func _draw_button(button: String) -> void:
 	var place := _button_place(button)
 	var center: Vector2 = place[0]
 	var heat := _heat(button)
 	# A press sinks in and lights up.
 	var radius: float = place[1] * _u * (1.0 - 0.06 * heat)
-	if _icons.has("btn_" + button):
-		_on.draw_texture_rect(_icons["btn_" + button], Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false)
-	if heat > 0.0:
-		_on.draw_circle(center, radius * 0.98, Color(1.0, 1.0, 1.0, 0.30 * heat), true, -1.0, true)
-	_text(_bold, center + Vector2(0.0, (place[1] + 21.0) * _u), button.to_upper(), 27.0, WHITE, 6.0)
+	var charge := _shown_ult if button == "ult" else 1.0
+	_on.draw_circle(center, radius, Color(STYLE.BLACK.lerp(Color(0.42, 0.42, 0.44), heat), 0.80), true, -1.0, true)
+	_on.draw_arc(center, radius - 9.0 * _u, 0.0, TAU, 64, Color(STYLE.GREY, 0.45), 1.5 * _u, true)
+	# The ring of ULT fills up while it recovers.
+	_on.draw_arc(center, radius - 1.5 * _u, 0.0, TAU, 72, STYLE.GREY if charge < 1.0 else STYLE.WHITE, 3.0 * _u, true)
+	if charge < 1.0 and charge > 0.01:
+		_on.draw_arc(center, radius - 2.0 * _u, -PI * 0.5, -PI * 0.5 + TAU * charge, 72, STYLE.WHITE, 5.0 * _u, true)
+	var ink := Color(STYLE.WHITE, 1.0 if charge >= 1.0 else 0.5)
+	var middle := center - Vector2(0.0, radius * 0.09)
+	var thick := maxf(radius * 0.052, 1.5)
+	for stroke: PackedVector2Array in _strokes[button]:
+		var line := Transform2D(0.0, Vector2.ONE * radius * 0.92, 0.0, middle) * stroke
+		_on.draw_polyline(line, ink, thick, true)
+	# Its name on a slanted plate that cuts into the ring.
+	var pixels := 21.0 if button == "atk" else 18.0
+	var words := _label.get_string_size(button.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, roundi(pixels * _u))).x
+	var plate := Vector2(words + 22.0 * _u, (pixels + 6.0) * _u)
+	var spot := center + Vector2(0.0, radius * 0.86)
+	_shape(STYLE.leaning(spot - plate * 0.5 - Vector2(plate.y * STYLE.SLANT * 0.5, 0.0), plate), STYLE.BLACK, STYLE.BLACK)
+	_write((spot + Vector2(-words * 0.5, roundi(pixels * _u) * 0.35)) / _u, button.to_upper(), pixels, STYLE.WHITE)
+
+# A leaning bar, coloured from left to right by `colors` over its whole length.
+func _bar(box: Rect2, share: float, colors: Array) -> void:
+	_shape(STYLE.leaning(box.position * _u, box.size * _u), STYLE.TROUGH, STYLE.TROUGH, 1.0)
+	var parts := maxi(1, colors.size() - 1)
+	for i in parts:
+		var from := float(i) / parts
+		var to := minf(share, float(i + 1) / parts)
+		if to <= from + 0.002:
+			return
+		var first: Color = colors[i]
+		var last: Color = first.lerp(colors[mini(i + 1, colors.size() - 1)], (to - from) * parts)
+		_on.draw_polygon(STYLE.leaning((box.position + Vector2(box.size.x * from, 0.0)) * _u, Vector2(box.size.x * (to - from), box.size.y) * _u), PackedColorArray([first, last, last, first]))
 
 func _draw_status() -> void:
-	if not _icons.has("frame"):
-		return
-	var sheet: Texture2D = _icons["frame"]
-	var zoom := FRAME_SCALE * _u
-	var from := FRAME_AT * _u
-	_on.draw_texture_rect_region(sheet, Rect2(from, FRAME_SIZE * zoom), Rect2(Vector2.ZERO, FRAME_SIZE), WHITE, false, true)
-	for bar: Array in [[HP_FILL, HP_AT, clampf(_shown_health / player.max_health, 0.0, 1.0)], [ULT_FILL, ULT_AT, clampf(_shown_ult, 0.0, 1.0)]]:
-		var part: Rect2 = bar[0]
-		part.size.x *= bar[2]
-		if part.size.x >= 4.0:
-			_on.draw_texture_rect_region(sheet, Rect2(from + bar[1] * zoom, part.size * zoom), part, WHITE, false, true)
-	var font_size := roundi(25.0 * _u)
-	var at := from + HP_TEXT * zoom + Vector2(0.0, font_size * 0.3645)
-	var text := "HP %d / %d" % [ceili(player.health), roundi(player.max_health)]
-	_on.draw_string_outline(_bold, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(1, roundi(7.0 * _u)), WHITE)
-	_on.draw_string(_bold, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, LEAF)
+	_shape(_scaled(PANEL), Color(STYLE.BLACK, 0.88), Color(STYLE.GREY, 0.7))
+	# Two white edges, no more: the slanted ends of the panel.
+	_on.draw_polyline(_scaled([Vector2(566, 126), Vector2(628, 64), Vector2(628, 42)]), STYLE.WHITE, 2.5 * _u, true)
+	_on.draw_polyline(_scaled([Vector2(140, 200), Vector2(181, 200), Vector2(249, 132)]), STYLE.WHITE, 2.5 * _u, true)
+	var face := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var slot := FACE_AT
+	for corner: Vector2 in [Vector2(0, 0), Vector2(slot.size.x, 0), Vector2(slot.size.x, slot.size.y - FACE_CUT), Vector2(slot.size.x - FACE_CUT, slot.size.y), Vector2(0, slot.size.y)]:
+		face.append((slot.position + corner) * _u)
+		uvs.append(corner / slot.size)
+	if _icons.has("portrait"):
+		_on.draw_colored_polygon(face, Color.WHITE, uvs, _icons.portrait)
+	face.append(face[0])
+	_on.draw_polyline(face, Color(STYLE.WHITE, 0.9), 2.0 * _u, true)
+	_write(Vector2(302, 50), "ZHAO", 23.0, STYLE.WHITE)
+	_write(Vector2(598, 50), "%d / %d" % [ceili(player.health), roundi(player.max_health)], 22.0, STYLE.WHITE, true)
+	_bar(HP_BAR, clampf(_shown_health / player.max_health, 0.0, 1.0), [HP_COLOR])
+	_write(Vector2(300, 105), "ULT", 17.0, Color(0.72, 0.72, 0.74))
+	_bar(ULT_BAR, clampf(_shown_ult, 0.0, 1.0), ULT_COLORS)
 
 func _draw_objectives() -> void:
 	var artifact := _artifact()
 	if artifact == null:
 		return
-	var row := 0
+	var y := 230.0
 	for goal in artifact.call("objectives"):
-		var y := 350.0 + 44.0 * row
-		var failed: bool = goal.state == "failed"
-		var color := Color(1, 1, 1, 0.45) if failed else WHITE
+		var color := STYLE.WHITE
 		if goal.state == "done":
-			color = Color(0.80, 0.98, 0.55)
-			_on.draw_polyline(PackedVector2Array([_left(34, y), _left(40, y + 7), _left(51, y - 8)]), GREEN, 4.0 * _u, true)
+			color = Color(0.74, 0.74, 0.76)
+			_on.draw_polyline(_scaled([Vector2(28, y), Vector2(33, y + 5), Vector2(42, y - 6)]), STYLE.WHITE, 2.5 * _u, true)
 		else:
-			_on.draw_circle(_left(41.5, y), 7.8 * _u, Color(0.5, 0.5, 0.5, 0.7) if failed else GREEN, true, -1.0, true)
-		_on.draw_string(_regular, _left(60.0, y + 12.0), goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(27.0 * _u), color)
-		row += 1
+			if goal.state == "failed":
+				color.a = 0.5
+			_on.draw_colored_polygon(STYLE.leaning(Vector2(27, y - 5) * _u, Vector2(10, 10) * _u), color)
+		_write(Vector2(52, y + 7.5), goal.text, 22.0, color, false, 5.0)
+		y += 34.0
 
 # Rests at the mockup position; a touch moves it under the thumb.
 func _stick_center() -> Vector2:
@@ -251,16 +300,17 @@ func _stick_center() -> Vector2:
 
 func _draw_stick() -> void:
 	var center := _stick_center()
-	_on.draw_circle(center, 149.0 * _u, Color(0.114, 0.110, 0.125, 0.55), true, -1.0, true)
-	_on.draw_arc(center, 149.0 * _u, 0.0, TAU, 96, Color(0.863, 0.863, 0.863, 0.72), 3.0 * _u, true)
+	_on.draw_circle(center, 112.0 * _u, Color(STYLE.BLACK, 0.45), true, -1.0, true)
+	_on.draw_arc(center, 111.0 * _u, 0.0, TAU, 96, Color(STYLE.WHITE, 0.60), 2.0 * _u, true)
+	_on.draw_arc(center, 90.0 * _u, 0.0, TAU, 72, Color(STYLE.GREY, 0.40), 1.5 * _u, true)
 	for side in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		_on.draw_circle(center + side * 122.0 * _u, 9.7 * _u, Color(0.863, 0.871, 0.871, 0.79), true, -1.0, true)
+		_on.draw_line(center + side * 98.0 * _u, center + side * 111.0 * _u, Color(STYLE.WHITE, 0.75), 3.0 * _u, true)
 
 # The knob under the thumb.
 func _draw_live() -> void:
 	var knob: Vector2 = player.stick_knob if player.stick_touch != -1 else _stick_center()
-	_on.draw_circle(knob, 54.5 * _u, Color(0.235, 0.235, 0.275, 0.80), true, -1.0, true)
-	_on.draw_arc(knob, 54.5 * _u, 0.0, TAU, 72, Color(0.90, 0.90, 0.91, 0.86), 3.0 * _u, true)
+	_on.draw_circle(knob, 43.0 * _u, Color(0.16, 0.16, 0.175, 0.88), true, -1.0, true)
+	_on.draw_arc(knob, 42.0 * _u, 0.0, TAU, 72, Color(STYLE.WHITE, 0.80), 2.0 * _u, true)
 
 func _draw_enemies() -> void:
 	var camera := get_viewport().get_camera_3d()
@@ -273,12 +323,12 @@ func _draw_enemies() -> void:
 		if camera.is_position_behind(place) or camera.global_position.distance_to(place) > BAR_RANGE:
 			continue
 		var center := camera.unproject_position(place)
-		_pill(center, Vector2(221.0, 21.5), WHITE)
-		_pill(center, Vector2(216.5, 17.0), Color(0.169, 0.200, 0.184))
+		var bar := Vector2(168.0, 10.0) * _u
+		var corner := center - bar * 0.5 - Vector2(bar.y * STYLE.SLANT * 0.5, 0.0)
+		draw_colored_polygon(STYLE.leaning(corner - Vector2(4.0, 3.0) * _u, bar + Vector2(8.0, 6.0) * _u), Color(STYLE.BLACK, 0.85))
 		var share := clampf(float(enemy.hp) / float(enemy.max_hp), 0.0, 1.0)
-		var full := 216.5
-		var width := maxf(full * share, 17.0)
-		_pill(center + Vector2((width - full) * 0.5 * _u, 0.0), Vector2(width, 17.0), RED)
+		if share > 0.0:
+			draw_colored_polygon(STYLE.leaning(corner, Vector2(maxf(bar.x * share, 2.0), bar.y)), STYLE.WHITE)
 	# Heavy numbers go last, on top of the small ones.
 	for heavy in [false, true]:
 		for number in _damage:
@@ -329,18 +379,6 @@ func _draw_counter() -> void:
 	draw_set_transform(at, -0.07, Vector2.ONE * pop)
 	_text(_bold, Vector2.ZERO, "COUNTER!", COUNTER_PIXELS, Color(ICE.lerp(WHITE, 0.35 + 0.35 * beat), smoothstep(0.0, 0.12, share)), 9.0)
 	draw_set_transform(Vector2.ZERO)
-
-func _pill(center: Vector2, extent: Vector2, color: Color) -> void:
-	var radius := roundi(extent.y * 0.5 * _u)
-	var key := [color, radius]
-	if not _pills.has(key):
-		var shape := StyleBoxFlat.new()
-		shape.bg_color = color
-		shape.set_corner_radius_all(radius)
-		shape.anti_aliasing = true
-		_pills[key] = shape
-	var box: StyleBoxFlat = _pills[key]
-	_on.draw_style_box(box, Rect2(center - extent * 0.5 * _u, extent * _u))
 
 func _draw() -> void:
 	if player == null or not is_instance_valid(player):

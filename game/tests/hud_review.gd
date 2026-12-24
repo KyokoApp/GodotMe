@@ -1,6 +1,6 @@
 extends SceneTree
-## The HUD: one frame at the top left with a round map that follows her, portrait
-## and bars; four picture buttons; no spear and no auto aim switch.
+## The HUD: one slanted black panel at the top left with a round map that follows
+## her, portrait and bars; four buttons with line icons; no spear, no auto aim switch.
 var _player: CharacterBody3D
 var _world: Node3D
 var _map: Control
@@ -52,7 +52,10 @@ func _run() -> void:
 	_check(scene.find_child("AutoAimButton", true, false) == null, "no auto aim switch")
 	_check(scene.find_children("*", "Label", true, false).filter(func(l): return "lempar" in l.text or "tahan" in l.text.to_lower()).is_empty(), "no throwing hint")
 	_check(scene.find_child("HeldSpear", true, false) == null, "no spear in her hand")
-	_check(_overlay._icons.size() == 5 and _map._picture != null, "all HUD pictures loaded")
+	_check(_overlay._icons.has("portrait") and _map._picture != null and _overlay._strokes.size() == 4 and _overlay._label.has_char(65), "portrait, map, typeface and line icons loaded")
+	var panel: Rect2 = _overlay._parts.status._area
+	_check(panel.encloses(_map.get_global_rect()), "the map lies inside the panel")
+	_check(panel.size.x * panel.size.y < 0.6 * 1097.0 * 306.0 * pow(_overlay._u, 2.0), "the panel takes %.0f %% of the old one" % (100.0 * panel.size.x * panel.size.y / (1097.0 * 306.0 * pow(_overlay._u, 2.0))))
 	await _shot("01_rumah")
 	# The map follows her and she stays in its middle.
 	var middle: Vector2 = _map.size * 0.5

@@ -15,7 +15,7 @@ const JOG_STRIDE_SPEED := 0.95
 const WALK_STRIDE_SPEED := 0.54
 const LEAN_MAX := deg_to_rad(8.0)
 const GRAVITY := 20.0
-const STICK_RADIUS := 65.0
+const STICK_RADIUS := 52.0
 # Actual UAL overhand throw, with projectile released during the forward swing.
 const FIREBALL_ANIMATION := "OverhandThrow"
 const FIREBALL_DURATION := 1.3333333
@@ -954,13 +954,13 @@ func select_skill(index: int) -> void:
 		selected_skill = index
 
 # Pixels of a 1920x1080 screen, so /1.5 in the 1280x720 base. SKILL, ULT and EVADE
-# sit on an arc of 230 px around ATK, 52 degrees apart: every neighbour is about
-# 50 px (3 mm on a phone) away. Artwork and touch targets share these helpers.
-const ATK_RADIUS := 105.0
-const SMALL_RADIUS := 75.0
-const TOUCH_MARGIN := 6.0
-const ATK_CENTER := Vector2(1640.0, 896.0)
-const ARC_RADIUS := 230.0
+# sit on an arc of 190 px around ATK, 52 degrees apart: every neighbour is about
+# 46 px (3 mm on a phone) away; the touch targets reach 14 px past the rings. Artwork and touch targets share these helpers.
+const ATK_RADIUS := 84.0
+const SMALL_RADIUS := 60.0
+const TOUCH_MARGIN := 14.0
+const ATK_CENTER := Vector2(1660.0, 916.0)
+const ARC_RADIUS := 190.0
 
 func hud_scale(viewport_size: Vector2) -> float:
 	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
@@ -986,7 +986,7 @@ func ult_button_center(viewport_size: Vector2) -> Vector2:
 
 func stick_rest(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size) / 1.5
-	return Vector2(230.5 * scale, viewport_size.y - (1080.0 - 850.5) * scale)
+	return Vector2(196.0 * scale, viewport_size.y - 196.0 * scale)
 
 # Name of the action button under a finger, or "".
 func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:

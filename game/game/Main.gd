@@ -10,6 +10,7 @@ extends Control
 ## The sample screen's honesty note stays: this is still engine work, not a world
 ## with people in it.
 
+const STYLE := preload("res://game/characters/HudStyle.gd")
 const DIORAMA := "res://game/world/Diorama.tscn"
 const TILT_SHIFT := "res://game/world/tiltshift.gdshader"
 
@@ -72,13 +73,7 @@ func _build_hud() -> void:
 		if is_instance_valid(root):
 			root.size = get_viewport().get_visible_rect().size)
 
-	# North-up minimap replaces the old area title plaque.
-	if _diorama != null:
-		var minimap := Control.new()
-		minimap.set_script(load("res://game/world/MiniMap.gd"))
-		minimap.set("player", _diorama.get("player"))
-		root.add_child(minimap)
-	else:
+	if _diorama == null:
 		var error_label := Label.new()
 		error_label.text = "Dunia tidak termuat"
 		error_label.position = Vector2(24, 24)
@@ -91,30 +86,25 @@ func _build_hud() -> void:
 		overlay.set_script(overlay_script)
 		overlay.set("player", _diorama.get("player"))
 		root.add_child(overlay)
+		# The map lies on the panel the overlay draws.
+		var minimap := Control.new()
+		minimap.set_script(load("res://game/world/MiniMap.gd"))
+		minimap.set("player", _diorama.get("player"))
+		root.add_child(minimap)
 
 	# --- back to the launcher, top right
 	var back := Button.new()
 	back.text = "Peluncur"
-	var back_style := StyleBoxFlat.new()
-	back_style.bg_color = Color(0.04, 0.06, 0.08, 0.60)
-	back_style.border_color = Color(0.88, 0.93, 0.95, 0.50)
-	back_style.set_border_width_all(1)
-	back_style.set_corner_radius_all(22)
-	back.add_theme_stylebox_override("normal", back_style)
-	back.add_theme_stylebox_override("hover", back_style)
-	back.add_theme_stylebox_override("pressed", back_style)
-	back.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	back.add_theme_font_size_override("font_size", 16)
-	back.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
-	back.custom_minimum_size = Vector2(150, 46)
+	STYLE.dress(back, STYLE.font())
+	back.custom_minimum_size = Vector2(108, 40)
 	back.anchor_left = 1.0
 	back.anchor_right = 1.0
 	back.anchor_top = 0.0
 	back.anchor_bottom = 0.0
-	back.offset_left = -176.0
+	back.offset_left = -134.0
 	back.offset_right = -26.0
-	back.offset_top = 24.0
-	back.offset_bottom = 70.0
+	back.offset_top = 16.0
+	back.offset_bottom = 56.0
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
 

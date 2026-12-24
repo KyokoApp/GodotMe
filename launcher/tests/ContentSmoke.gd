@@ -123,10 +123,10 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 	for i in range(12):
 		await physics_frame
-	for picture in ["frame", "btn_atk", "btn_ult", "btn_evade", "btn_skill"]:
-		if not root.find_child("TouchOverlay", true, false)._icons.has(picture):
-			_fail("HUD picture missing: " + picture)
-			return
+	var hud := root.find_child("TouchOverlay", true, false)
+	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 4:
+		_fail("HUD portrait, typeface or icons missing")
+		return
 	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("AutoAimButton", true, false) != null:
 		_fail("Round map missing, or the auto aim switch is back")
 		return
