@@ -88,6 +88,9 @@ func _playing(sound: String) -> bool:
 # Follows one ride and checks what it sounds and moves like.
 func _ride(call_sound: String, other: String, label: String) -> void:
 	_check(_train.state == _train.SHUT and _playing("door_close"), "%s: the doors shut first" % label)
+	# Without a screen the ride runs faster than its sounds: silence the last ones.
+	for sound: String in ["whistle", "bell", "door_open", "brakes"]:
+		(_train.get_node("Sound_" + sound) as AudioStreamPlayer).stop()
 	var heard := {}
 	var top := 0.0
 	var before: float = _train.speed
