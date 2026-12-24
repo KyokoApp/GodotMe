@@ -42,6 +42,10 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf /tmp/out/.godot
+          for log in review build smoke launcher; do
+            echo "::notice::$log $(grep -aE 'FAIL|ERROR|PASSED|_OK' /tmp/out/$log.log | grep -av '^PASS' | head -8 | cut -c1-300 | tr '\n' '|') END $(tail -3 /tmp/out/$log.log | tr '\n' '|')"
+          done
+          echo "::notice::size $(du -a /tmp/out | sort -rn | head -5 | tr '\n' ' ')"
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
