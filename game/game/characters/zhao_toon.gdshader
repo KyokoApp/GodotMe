@@ -14,12 +14,15 @@ uniform float saturation = 1.22;
 uniform float rim_gain = 0.30;
 uniform float rim_light = 0.0; // Thin warm edge, whatever the cloth's own colour.
 
+uniform vec3 glow = vec3(0.0); // The heated blade of the charge attack.
+
 void fragment() {
 	vec3 color = texture(albedo_tex, UV).rgb * albedo_tint.rgb;
 	float grey = dot(color, vec3(0.30, 0.59, 0.11));
 	color = max(mix(vec3(grey), color, saturation), vec3(0.0));
-	ALBEDO = color;
-	EMISSION = color * shadow_tone;
+	float heat = max(glow.r, max(glow.g, glow.b));
+	ALBEDO = color * (1.0 - heat * 0.7);
+	EMISSION = color * shadow_tone + glow * (0.75 + 0.5 * grey) + heat * heat * vec3(0.0, 0.16, 0.02);
 	ROUGHNESS = 1.0;
 }
 

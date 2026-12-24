@@ -112,6 +112,10 @@ func _say_growl() -> void:
 func blow_in() -> float:
 	return INF
 
+## Where the star that announces a blow lights up.
+func glint_at() -> Vector3:
+	return global_position + Vector3.UP * bar_height * 0.62 + _to_player().normalized() * body_radius * 0.7
+
 ## Is that blow a shot? Then she stands her ground instead of stepping in.
 func blow_flies() -> bool:
 	return false

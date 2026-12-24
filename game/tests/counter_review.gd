@@ -114,6 +114,11 @@ func _parry_and_counter(who: String, kind: String, distance: float) -> void:
 	var label := "%s %s" % [who, kind]
 	await _reset(distance)
 	_strike(kind, distance)
+	var flashes: int = _player._threat_flash.flashes
+	await _wait_blow(0.42)
+	await _step(2)
+	_check(_player._threat_flash.flashes == flashes + 1 and _player._threat_flash.last_lead > 0.20, "%s: a flash %.2f s ahead" % [label, _player._threat_flash.last_lead])
+	await _shot("%s_%s_0_kilat" % [who, kind])
 	var coming := await _wait_blow(0.22)
 	var parries: int = _player.parries
 	if kind == "slam":
@@ -126,7 +131,7 @@ func _parry_and_counter(who: String, kind: String, distance: float) -> void:
 		if _player.parries > parries:
 			break
 	_check(_player.parries == parries + 1 and _player.health == _player.max_health, "%s: parried, no damage (%.0f)" % [label, _player.max_health - _player.health])
-	_check(_player._zhao.action_clip() == "ParryAid_H" and _heard("Parry_2") and _heard("Impact_SwitchIn_Attack_2"), "%s: recoil clip, voice and clash" % label)
+	_check(_player._zhao.action_clip() == "ParryAid_H" and _heard("Parry_2") and _heard("parry_aid_heavy_sword_hit_1"), "%s: recoil clip, voice and clash" % label)
 	await _step(2)
 	await _shot("%s_%s_1_parry" % [who, kind])
 	_check(_player._sword_vfx._large.flash.visible, "%s: ice flash" % label)
@@ -158,7 +163,7 @@ func _parry_and_counter(who: String, kind: String, distance: float) -> void:
 			last = _enemy.hp
 		if i in [8, 21, 43, 52]:
 			for number in _hud._damage:
-				heavy = heavy or number.heavy and number.text == str(roundi(14.0 * _hud.DAMAGE_DISPLAY))
+				heavy = heavy or number.heavy and number.text == str(roundi(_player.COUNTER_HITS[2] * _hud.DAMAGE_DISPLAY))
 			await _shot("%s_%s_3_counter_%02d" % [who, kind, i])
 	_check(before - last > HIT and biggest > HIT, "%s: counter from %.1f m deals %.0f, slam %.0f" % [label, gap, before - last, biggest])
 	_check(heavy and _heard("AttackCounter_1") and _heard("Skill_Attack_Counter") and _heard("Impact_Attack_Counter_6"), "%s: large number and its sounds" % label)

@@ -7,7 +7,7 @@ extends Node
 signal played(sound: String, clip: String, at: float)
 
 const FOLDER := "res://game/audio/zhao/"
-const SFX_PLAYERS := 7
+const SFX_PLAYERS := 10
 const SFX_DB := -9.0
 const VOICE_DB := -4.0
 const LOADS_PER_FRAME := 3
@@ -118,6 +118,10 @@ const TRIM := {
 	"SwitchInAttack_2_v1": 1.5,
 	"SwitchInAttack_2_v2": -0.7,
 	"SwitchInAttack_2_v3": 2.2,
+	"parry_aid_heavy_sword_hit_1": -4.8,
+	"suara-ulti-zao-akhir-serangan": -4.2,
+	"suara-ulti-zao-sayatan-sebelum-dentuman": 1.0,
+	"yanagi_ayunan_rush": 4.5,
 }
 
 ## Clip -> [second in the clip, files (one is picked), extra dB, start inside the file].
@@ -138,15 +142,28 @@ const CUES := {
 		[0.11, ["Skill_Attack_AssaultAid_1", "Skill_Attack_AssaultAid_2"], 0.0],
 		[0.18, ["Skill_Attack_AssaultAid_3"], 0.0],
 	],
-	"Attack_ExSpecial_01": [
-		[0.02, ["Skill_SwitchIn_Attack_Ex_Start_v2"], -3.0, 1.26], # Peaks at 2.72 s: the falling slash.
-		[0.04, ["Skill_SwitchIn_Attack_Ex_1"], 0.0],
-		[0.18, ["Skill_SwitchIn_Attack_Ex_2"], 0.0],
-		[0.54, ["Skill_SwitchIn_Attack_Ex_3"], 0.0],
-		[0.84, ["Skill_SwitchIn_Attack_Ex_4"], 0.0],
-		[1.42, ["Skill_SwitchIn_Attack_Ex_5"], 0.0],
+	"Attack_Normal_04": [[0.60, ["Skill_Attack_Rush_1"], -5.0]],
+	"Attack_Normal_05": [[1.30, ["Skill_Attack_Rush_3"], -5.0]],
+	# The leap: the sound peaks at 2.72 s, where the clip falls out of the sky.
+	"SwitchIn_Attack_Ex_Start": [[1.35, ["Skill_SwitchIn_Attack_Ex_Start_v2"], -3.0, 1.64]],
+	"SwitchIn_Attack_Ex": [
+		[0.0, ["suara-ulti-zao-sayatan-sebelum-dentuman"], 1.0],
+		[0.04, ["Skill_SwitchIn_Attack_Ex_1"], -5.0],
+		[0.16, ["Skill_SwitchIn_Attack_Ex_2"], -5.0],
+		[0.28, ["Skill_SwitchIn_Attack_Ex_3"], -5.0],
+		[1.11, ["Skill_SwitchIn_Attack_Ex_4"], -5.0],
+		[1.47, ["Skill_SwitchIn_Attack_Ex_5"], -3.0],
 	],
+	"Attack_Branch_01_End": [[0.40, ["Skill_Attack_Rush_2"], -4.0]],
+	"Attack_Branch_02": [[0.92, ["Skill_Attack_Rush_1"], -3.0]],
 }
+## The long sounds of ULT end with it, also when a dash cuts it.
+const LONG := ["Skill_SwitchIn_Attack_Ex_Start_v2", "suara-ulti-zao-sayatan-sebelum-dentuman"]
+const ULT_CLIPS := ["SwitchIn_Attack_Ex_Start", "SwitchIn_Attack_Ex", "SwitchIn_Attack_Ex_End"]
+## Under every slash of her sword except in ULT, which has its own.
+const SWING := ["yanagi_ayunan_rush"]
+const SWING_PEAK := 0.15 # Its loudest moment.
+const SWING_DB := -4.0
 
 const LIGHT := 1
 const HEAVY := 2
@@ -163,7 +180,9 @@ const VOICES := {
 	"Attack_Rush": [[0.02], ["AttackRush_v1", "AttackRush_v2", "AttackRush_v3", "AttackRush_End_v1", "AttackRush_End_v2"], HEAVY],
 	"Attack_Counter_01": [[0.02], ["AttackCounter_1_v3", "AttackCounter_1_v4", "AttackCounter_1_v6"], HEAVY],
 	"Attack_Special_01": [[0.10], ["AttackCounter_2_v1", "AttackCounter_2_v2", "AttackCounter_2_v3"], HEAVY],
-	"Attack_ExSpecial_01": [[0.02], ["QTE_v1", "QTE_v2", "QTE_v3", "QTE_v4", "QTE_v5", "SwitchInAttack_1_v1", "SwitchInAttack_1_v2", "SwitchInAttack_1_v4", "SwitchInAttack_2_v1", "SwitchInAttack_2_v2", "SwitchInAttack_2_v3"], ULTIMATE],
+	"SwitchIn_Attack_Ex_Start": [[1.35], ["QTE_v1", "QTE_v2", "QTE_v3", "QTE_v4", "QTE_v5", "SwitchInAttack_1_v1", "SwitchInAttack_1_v2", "SwitchInAttack_1_v4", "SwitchInAttack_2_v1", "SwitchInAttack_2_v2", "SwitchInAttack_2_v3"], ULTIMATE],
+	"Attack_Branch_01_Start": [[0.02], ["AttackCharge_v1", "AttackCharge_v2", "AttackCharge_v3"], HEAVY],
+	"Attack_Branch_02": [[0.62], ["AttackCharge_2_v1", "AttackCharge_2_v2", "AttackCharge_2_v3"], HEAVY],
 	"Death": [[0.02], ["Death_v1", "Death_v2", "Death_v3", "Death_v4", "Death_v5", "Death_v6"], DEATH],
 }
 
@@ -176,11 +195,11 @@ const BOLT_THROW := ["Skill_Attack_AssaultAid_4"]
 const BOLT_LAND := ["Impact_Attack_AssaultAid_5"]
 const HIT_ULTIMATE := ["Impact_SwitchIn_Attack_Ex_2", "Impact_SwitchIn_Attack_Ex_3", "Impact_SwitchIn_Attack_Ex_4", "Impact_SwitchIn_Attack_Ex_5"]
 const LAND_ULTIMATE := ["Impact_SwitchIn_Attack_Ex_1"]
+const BOOM := ["suara-ulti-zao-akhir-serangan"]
+const FREEZE := ["Impact_SwitchIn_Attack_3"]
 const SHATTER := ["Impact_SwitchIn_Attack_3"]
 const DASH := ["Skill_Attack_Counter_3"]
-# The supplied package has no effect named after the parry: the hardest and the
-# longest ringing ice impacts stand in. Its voice lines are the real ones.
-const PARRY := ["Impact_SwitchIn_Attack_2"]
+const PARRY := ["parry_aid_heavy_sword_hit_1"] # Steel on heavy steel.
 const PARRY_RING := ["Impact_SwitchIn_Attack_5"]
 const PARRY_VOICE := ["Parry_2_v1", "Parry_2_v3"]
 const DODGE := ["Skill_SwitchIn_Attack_5"] # Icy air, as long as the slow motion.
@@ -189,7 +208,6 @@ const HIT_COUNTER := ["Impact_Attack_Counter_1", "Impact_Attack_Counter_2"]
 const LAND_COUNTER := ["Impact_Attack_Counter_6"]
 const HURT := ["Impact_Attack_Counter_4"]
 const RUN_STOP := ["Impact_Attack_Run_End"]
-const CHARGED := ["AttackCharge_v1", "AttackCharge_v2", "AttackCharge_v3"]
 const IDLE := ["Idle_v1", "Idle_v2", "Idle_v3", "Idle_v4"]
 const IDLE_CUT := ["Idle_End_v1", "Idle_End_v2", "Idle_End_v3", "Idle_End_v4"]
 const IDLE_FIRST := 25.0
@@ -202,7 +220,9 @@ var _next := 0
 var _voice: AudioStreamPlayer
 var _rank := 0
 var _last := {}
-var _bed: AudioStreamPlayer # The long ULT sound, silenced when a dash cuts the clip.
+var strikes := {} # Clip -> times of its slashes; the player fills it in.
+var _swung := 0
+var _beds: Array[AudioStreamPlayer] = []
 var _clip := ""
 var _at := 0.0
 var _cue := 0
@@ -241,9 +261,9 @@ func _stream(sound: String) -> AudioStream:
 ## Once per physics tick with the clip that owns the body and its position.
 func follow(clip: String, at: float) -> void:
 	if clip != _clip or at + 0.001 < _at:
-		if _bed != null and _bed.stream == _streams.get("Skill_SwitchIn_Attack_Ex_Start_v2"):
-			_bed.stop()
-		_bed = null
+		if not clip in ULT_CLIPS:
+			hush()
+		_swung = 0
 		_clip = clip
 		_cue = 0
 		_line = 0
@@ -255,11 +275,24 @@ func follow(clip: String, at: float) -> void:
 		var cue: Array = cues[_cue]
 		_cue += 1
 		play(cue[1], cue[2], cue[3] if cue.size() > 3 else 0.0)
+	var slashes: Array = strikes.get(clip, [])
+	while _swung < slashes.size() and at >= float(slashes[_swung]) - SWING_PEAK:
+		# One that comes too early to be led up to starts inside the file.
+		var late := at - (float(slashes[_swung]) - SWING_PEAK)
+		_swung += 1
+		play(SWING, SWING_DB, late if late > 0.02 else 0.0)
 	var times: Array = VOICES[clip][0] if VOICES.has(clip) else []
 	while _line < times.size() and at >= float(times[_line]):
 		_line += 1
 		_rank = -1 # The attack she makes now always speaks; the old line gives way.
 		say(VOICES[clip][1], VOICES[clip][2])
+
+## Stops the long sounds of ULT.
+func hush() -> void:
+	for node in _beds:
+		if node.playing and LONG.any(func(sound: String) -> bool: return node.stream == _streams.get(sound)):
+			node.stop()
+	_beds.clear()
 
 ## Standing alone for a while: a rare idle line, cut short when she sets off.
 func rest(calm: bool, delta: float) -> void:
@@ -295,8 +328,8 @@ func play(sounds: Array, extra_db := 0.0, from := 0.0) -> void:
 	node.volume_db = SFX_DB + float(TRIM[sound]) + extra_db
 	node.pitch_scale = randf_range(0.96, 1.04) if from == 0.0 else 1.0
 	node.play(from)
-	if from > 0.0:
-		_bed = node
+	if sound in LONG:
+		_beds.append(node)
 	played.emit(sound, _clip, _at)
 
 ## A higher rank cuts a lower line; an equal one waits for silence.

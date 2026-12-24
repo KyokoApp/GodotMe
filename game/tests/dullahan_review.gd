@@ -192,6 +192,7 @@ func _run() -> void:
 		await _step(40)
 		_calm()
 		_stand(3.6, 1.0)
+		_player.energy = 1.0
 		var before: float = _enemy.hp
 		_touch(button[1], true)
 		await _step(25)

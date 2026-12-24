@@ -134,7 +134,8 @@ func _run() -> void:
 			for skill in 2:
 				await _reset(pitch, FACINGS[facing])
 				_player.select_skill(skill)
-				await _measure("skill%d %s %.2f" % [skill, facing, pitch], 200, func(i: int) -> void:
+				_player.energy = 1.0
+				await _measure("skill%d %s %.2f" % [skill, facing, pitch], 200 if skill == 0 else 300, func(i: int) -> void:
 					if i == 0:
 						_player.request_shot())
 	print("CAMERA_WORST near=%.2f body=%.2f zoom/tick=%.3f slip/tick=%.3f move/tick=%.3f bad_cases=%d" % [_worst.near, _worst.body, _worst.zoom, _worst.slip, _worst.follow, _failures])

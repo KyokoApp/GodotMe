@@ -86,13 +86,23 @@ func _run() -> void:
 	_check(absf(_overlay._shown_health - 748.0) < 1.0, "the health bar follows her health")
 	await _shot("08_darah_kurang")
 	var view := root.get_visible_rect().size
-	_check(_player.ult_ready() == 1.0, "ULT is ready")
+	_player.energy = 0.0
+	await _step(30)
+	_check(not _player.cast_skill(1) and _overlay._ult_full == 0.0, "ULT waits for its energy")
+	_player.energy = 0.6
+	await _step(30)
+	_check(absf(_overlay._shown_ult - 0.6) < 0.01, "the bar shows the energy")
+	await _shot("08b_ult_separuh")
+	_player.energy = 1.0
+	await _step(45)
+	_check(_overlay._ult_full == 1.0, "a full bar lights the button up")
+	await _shot("08c_ult_penuh")
 	_touch(_player.ult_button_center(view), true)
 	await _step(1)
 	await _shot("09_ult_tekan")
-	_check(_player._zhao.action_clip() == "Attack_ExSpecial_01", "a press casts ULT at once, without holding")
+	_check(_player._zhao.action_clip() == "SwitchIn_Attack_Ex_Start", "a press casts ULT at once, without holding")
 	await _step(40)
-	_check(_overlay._shown_ult < 0.6, "its bar runs empty and fills again (%.2f)" % _overlay._shown_ult)
+	_check(_overlay._shown_ult < 0.1, "it uses up the whole bar (%.2f)" % _overlay._shown_ult)
 	await _shot("10_ult_isi")
 	_touch(_player.ult_button_center(view), false)
 	var waited := 0
@@ -100,7 +110,7 @@ func _run() -> void:
 		await _step(1)
 		waited += 1
 	await _step(20)
-	_check(_overlay._shown_ult == 1.0 and _player.ult_ready() == 1.0, "and is full when she can cast it again")
+	_check(waited > 100 and Engine.time_scale == 1.0 and not _player.cast_skill(1), "and cannot be cast again without new energy")
 	_touch(_player.skill_button_center(view), true)
 	_touch(_player.skill_button_center(view), false)
 	await _step(28)
@@ -126,10 +136,11 @@ func _run() -> void:
 			await _step(1)
 			free += 1
 		var hp: float = enemy.hp
+		_player.energy = 1.0
 		var started: bool = _player.request_sword_attack() if skill < 0 else _player.cast_skill(skill)
 		print("AIM started %s, target %s, timers %.2f %.2f %.2f, action %s, floor %s, enemy at %.2f m, hp %.0f dead %s in group %s" % [started, _player._sword_target, _player._shot_timer, _player._sword_time, _player._death_timer, _player._zhao.action_clip(), _player.is_on_floor(), _player._flat_offset(enemy).length(), enemy.hp, enemy.dead, enemy.is_in_group("targetable_enemies")])
 		_check(started and _player._is_target(_player._sword_target), "%s aims by itself" % ["ATK", "SKILL", "ULT"][skill + 1])
-		for i in 90:
+		for i in 90 if skill < 1 else 200:
 			_player.health = _player.max_health
 			await _step(1)
 		_check(not is_instance_valid(enemy) or enemy.hp < hp or enemy.dead, "and hits")

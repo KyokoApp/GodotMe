@@ -255,10 +255,11 @@ func _others() -> void:
 	for button in [["SKILL", _player.skill_button_center(_view)], ["ULT", _player.ult_button_center(_view)]]:
 		await _calm()
 		_stand(4.0, 1.0)
+		_player.energy = 1.0
 		await _step(3)
 		before = _enemy.hp
 		_touch(button[1], true)
 		await _step(3)
 		_touch(button[1], false)
-		await _step(150)
+		await _step(150 if button[0] == "SKILL" else 300)
 		_check(before - _enemy.hp >= 12.0, "%s from 4 m, turned 57 degrees, hits (%.1f)" % [button[0], before - _enemy.hp])

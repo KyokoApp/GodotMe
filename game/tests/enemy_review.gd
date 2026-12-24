@@ -209,6 +209,7 @@ func _run() -> void:
 			_enemy._enter("idle")
 			_freeze(true)
 			_stand(try[0], 0.0 if aimed else PI * 0.75)
+			_player.energy = 1.0
 			await _step(5)
 			var before: float = _enemy.hp
 			_touch(button[1], true)

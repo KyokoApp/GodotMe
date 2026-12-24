@@ -291,8 +291,14 @@ func _run() -> void:
 			return
 		_face_open(player)
 		player.select_skill(skill)
+		if skill == 1:
+			player.energy = 0.5
+			if player.request_shot():
+				_fail("ULT started without full energy")
+				return
+			player.energy = 1.0
 		player.request_shot()
-		var expected_clip := "Attack_Special_01" if skill == 0 else "Attack_ExSpecial_01"
+		var expected_clip := "Attack_Special_01" if skill == 0 else "SwitchIn_Attack_Ex_Start"
 		if player._zhao.native_animator.current_animation != expected_clip:
 			_fail("Wrong original skill animation: " + expected_clip)
 			return
@@ -305,13 +311,13 @@ func _run() -> void:
 		for i in range(26):
 			await physics_frame
 		var shots := root.find_children("MagicProjectile", "Node3D", true, false)
-		if shots.size() != 1 or not player._spell_fired:
+		if shots.size() != 1 - skill or not player._spell_fired: # ULT is all sword.
 			_fail("Skill %d did not launch exactly one projectile (%d, fired %s, at %s)" % [skill, shots.size(), player._spell_fired, player.global_position])
 			return
-		if shots[0].find_child("FlightSpear", true, false) != null or player.find_child("HeldSpear", true, false) != null:
+		if skill == 0 and shots[0].find_child("FlightSpear", true, false) != null or player.find_child("HeldSpear", true, false) != null:
 			_fail("The spear is back")
 			return
-		if shots[0].get_node_or_null("FirePlume") == null or not shots[0].fire_impact:
+		if skill == 0 and (shots[0].get_node_or_null("FirePlume") == null or not shots[0].fire_impact):
 			_fail("Flight plume or frost burst missing for skill %d" % skill)
 			return
 		var unheard := 0

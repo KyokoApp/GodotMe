@@ -101,8 +101,9 @@ func _run() -> void:
 	for skill in 2:
 		await _step(120)
 		_player.select_skill(skill)
+		_player.energy = 1.0
 		_player.request_shot()
-		for i in 6:
+		for i in 6 if skill == 0 else 26:
 			await _step(9)
 			await _shot("skill_%d_%d" % [skill, i])
 		await _step(180)

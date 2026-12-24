@@ -170,11 +170,14 @@ func _run() -> void:
 	_check(_times("AttackRush").size() == 1 and _times("Skill_Attack_Rush").size() == 3, "the dash attack speaks once and has its three swings")
 	_in_sync("Attack_Rush", _player.ATTACK_TIMING["Attack_Rush"].strikes)
 
-	for skill in [["skill", _player.skill_button_center(_view), "Attack_Special_01", "AttackCounter_2", 80], ["ult", _player.ult_button_center(_view), "Attack_ExSpecial_01", "", 175]]:
+	for skill in [["skill", _player.skill_button_center(_view), "Attack_Special_01", "AttackCounter_2", 80], ["ult", _player.ult_button_center(_view), "SwitchIn_Attack_Ex", "", 300]]:
 		await _quiet()
 		_stand(2.0)
 		_heard.clear()
 		var hp: float = _enemy.hp
+		_player.energy = 1.0
+		var impacts: int = _player.impacts
+		var frozen := 0
 		_touch(skill[1], true)
 		await _step(3)
 		_touch(skill[1], false)
@@ -182,6 +185,7 @@ func _run() -> void:
 			await _step()
 			calls_most = maxf(calls_most, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			most = maxi(most, _sounds.active_players())
+			frozen += 1 if Engine.time_scale < 0.1 else 0
 			if i % 4 == 0 and (skill[0] == "ult" or i < 45):
 				await _shot("%d_%s_f%03d" % [3 if skill[0] == "skill" else 4, skill[0], i])
 		_check(hp - _enemy.hp >= 12.0, "%s hurts with every slash (%.1f)" % [skill[0], hp - _enemy.hp])
@@ -193,14 +197,48 @@ func _run() -> void:
 			_check(_times("QTE").size() + _times("SwitchInAttack").size() == 1, "ULT has one line")
 			_check(_times("Skill_SwitchIn_Attack_Ex").size() == 6, "ULT has its opening and five swings")
 			var land := _times("Impact_SwitchIn_Attack_Ex_1")
-			_check(land.size() == 1 and absf(land[0][2] - 1.48) < 0.035, "ULT lands with its big ice sound")
+			_check(land.size() == 1 and absf(land[0][2] - 1.53) < 0.035, "ULT lands with its big ice sound")
+			_check(_times("suara-ulti-zao-sayatan").size() == 1 and _times("suara-ulti-zao-akhir").size() == 1 and _times("yanagi").is_empty(), "ULT has its slashes and its boom")
+			_check(_player.impacts == impacts + 1 and frozen > 30 and frozen < 45 and Engine.time_scale == 1.0, "%d frames of black and white" % frozen)
 			_check(_times("Impact_SwitchIn_Attack_3").size() == 1, "the crystals shatter aloud")
+		for entry in _heard:
+			print("  HEARD %s %s %.3f" % entry)
+
+	# ATK held: the charge attack, from standing and out of a combo.
+	for combo in [false, true]:
+		await _quiet()
+		_stand(2.6)
+		_heard.clear()
+		_player.energy = 0.0
+		var hp: float = _enemy.hp
+		var charges: int = _player.charges
+		var began := 0
+		var ended := 0
+		var frozen_floor := false
+		_touch(_player.sword_button_center(_view), true)
+		for i in 260:
+			if i == (70 if combo else 45):
+				_touch(_player.sword_button_center(_view), false)
+			await _step()
+			most = maxi(most, _sounds.active_players())
+			frozen_floor = frozen_floor or _player._sword_vfx._floor.visible
+			if began == 0 and _player.charges > charges:
+				began = i
+			if began > 0 and ended == 0 and _player._sword_time <= 0.0:
+				ended = i
+			if not combo and began > 0 and ended == 0 and (i - began) % 5 == 0:
+				await _shot("5_charge_f%03d" % (i - began))
+		_check(_player.charges == charges + 1 and began < 45, "ATK held for %.2f s charges once" % (began / 60.0))
+		_check(ended - began > 90 and ended - began < 190, "the charge attack takes %.2f s" % ((ended - began) / 60.0))
+		_check(hp - _enemy.hp >= 20.0 and _player.energy > 0.15, "it deals %.0f and gives %.2f energy" % [hp - _enemy.hp, _player.energy])
+		_check(frozen_floor and _player._heat == 0.0 and _times("yanagi").size() >= 8, "the floor freezes, the blade cools down, %d swings heard" % _times("yanagi").size())
 		for entry in _heard:
 			print("  HEARD %s %s %.3f" % entry)
 
 	# A dash cuts the long ULT sound.
 	await _quiet()
 	_stand(6.0)
+	_player.energy = 1.0
 	_touch(_player.ult_button_center(_view), true)
 	_touch(_player.ult_button_center(_view), false)
 	await _step(30)
@@ -232,7 +270,7 @@ func _run() -> void:
 	_check(_times("Idle_End").size() == 1, "setting off cuts it")
 	for i in 200:
 		_sounds.play(_sounds.HIT_COMBO)
-	_check(_sounds.active_players() <= 8 and _sounds.get_child_count() == 8, "never more than 8 players")
+	_check(_sounds.active_players() <= 11 and _sounds.get_child_count() == 11, "never more than 11 players")
 	print("COST idle %d draw calls, busiest frame %d; most players at once %d" % [calls_idle, calls_most, most])
 	print("FX_REVIEW_FAILED" if _failed else "FX_REVIEW_OK")
 	quit(1 if _failed else 0)

@@ -2,3 +2,7 @@ Zhao combat voices and ice sound effects (*.ogg).
 Supplied by the project owner as zhao-suara-tempur.zip; files are unmodified and
 keep their original names. The package carried no licence file and its content
 appears to come from a commercial game, so no open-source licence is asserted.
+
+yanagi_ayunan_rush, suara-ulti-zao-akhir-serangan, suara-ulti-zao-sayatan-sebelum-dentuman,
+parry_aid_heavy_sword_hit_1 and ../ambience/*.ogg: supplied by the project owner as
+suara-fight-lengkap.zip, unmodified. The same remark about the licence applies.

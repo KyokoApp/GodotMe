@@ -207,7 +207,7 @@ func _run() -> void:
 	_check(_silent == 0, "stick held too: %d of %d steps silent" % [_silent, _spoken + _silent])
 
 	# SKILL and ULT, blade by blade, and the slam that ends ULT.
-	for skill in [["SKILL", _player.skill_button_center(_view), 110], ["ULT", _player.ult_button_center(_view), 190]]:
+	for skill in [["SKILL", _player.skill_button_center(_view), 110], ["ULT", _player.ult_button_center(_view), 330]]:
 		_strikes = 0; _touched = 0; _ghosts = 0; _missed = 0
 		var slams := 0
 		var tries := 0
@@ -216,8 +216,9 @@ func _run() -> void:
 			_stand(try[0], try[1])
 			var press := func(i: int) -> void:
 				if i == 1:
+					_player.energy = 1.0
 					_tap(skill[1])
-			var strikes: Array = await _watch("%s_%.1fm_%.0f" % [skill[0], try[0], rad_to_deg(try[1])], press, skill[2], [["Attack_Special_01", 2], ["Attack_ExSpecial_01", 3], ["Attack_ExSpecial_01", 5]])
+			var strikes: Array = await _watch("%s_%.1fm_%.0f" % [skill[0], try[0], rad_to_deg(try[1])], press, skill[2], [["Attack_Special_01", 2], ["SwitchIn_Attack_Ex", 3], ["SwitchIn_Attack_Ex", 5]])
 			tries += 1
 			slams += 1 if strikes[-1].dealt > 0.0 else 0
 		_total(skill[0])

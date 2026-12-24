@@ -490,6 +490,10 @@ func _build_player() -> void:
 	ground_contact(player)
 	player.home = home
 	player.collision_mask |= SOLID_LAYER
+	var air: Node = load("res://game/audio/Ambience.gd").new()
+	air.set("player", player)
+	air.set("world", self)
+	add_child(air)
 
 func _build_fights() -> void:
 	var artifact := Node3D.new()

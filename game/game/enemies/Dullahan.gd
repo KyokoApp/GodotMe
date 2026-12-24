@@ -206,6 +206,9 @@ func _reaches(kind: String, offset: Vector3) -> bool:
 	return offset.length() < float(REACH[kind]) and (kind == "slam" and offset.length() < 1.8 or global_basis.z.dot(offset.normalized()) > 0.25)
 
 # Counts the dash it still makes before the blow falls.
+func glint_at() -> Vector3: # On its blade.
+	return _bone_point("Weapon_03", TIP * 0.8)
+
 func blow_in() -> float:
 	if state != "attack":
 		return INF

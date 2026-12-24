@@ -144,8 +144,9 @@ func _hitch(_args: PackedStringArray) -> void:
 				"lari": _player.set_move_input(Vector2(0, -1))
 				"skill", "ult":
 					_player.select_skill(0 if action == "skill" else 1)
+					_player.energy = 1.0
 					_player.request_shot()
-			for i in 70:
+			for i in 70 if action != "ult" else 230:
 				if action == "combo" and i % 14 == 0:
 					_player.request_sword_attack()
 				var began := Time.get_ticks_usec()

@@ -20,6 +20,8 @@ var _parts := {} # Resting parts by name; see HudLayer.gd.
 var _had_marks := true
 var _frost: ColorRect # Ice on the edges of the screen after a perfect dodge.
 var _frost_warm := 3
+var _ink: ColorRect # Black and white, just before ULT lands.
+var _ult_full := 0.0 # Grows to 1 once it can be used.
 const HUD_LAYER := preload("res://game/characters/HudLayer.gd")
 const ICON_DIR := "res://game/characters/ui/"
 const STYLE := preload("res://game/characters/HudStyle.gd")
@@ -63,12 +65,21 @@ func _ready() -> void:
 	ice.shader = load("res://game/characters/frost_edge.gdshader")
 	_frost.material = ice
 	add_child(_frost)
+	_ink = ColorRect.new()
+	_ink.name = "ImpactFrame"
+	_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ink.z_index = -1
+	var paper := ShaderMaterial.new()
+	paper.shader = load("res://game/characters/impact_frame.gdshader")
+	_ink.material = paper
+	add_child(_ink)
 	_part("status", _draw_status)
 	_part("goals", _draw_objectives)
 	_part("stick", _draw_stick)
 	for button: String in ["ult", "evade", "skill", "atk"]:
 		_part(button, _draw_button.bind(button))
 	_part("live", _draw_live)
+	_part("full", _draw_full)
 	_fight = Button.new()
 	_fight.name = "FightButton"
 	_fight.text = "FIGHT"
@@ -95,6 +106,7 @@ func _font(file: String) -> Font:
 func _process(delta: float) -> void:
 	delta /= Engine.time_scale # The HUD does not take part in her slow motion.
 	_update_frost()
+	_update_ink()
 	if is_instance_valid(player):
 		var artifact := _artifact()
 		_fight.visible = artifact != null and bool(artifact.call("can_start")) and not player.get("wardrobe_open")
@@ -108,6 +120,19 @@ func _process(delta: float) -> void:
 			_damage.remove_at(i)
 	if is_instance_valid(player):
 		_refresh(_artifact())
+
+func _update_ink() -> void:
+	var share: float = player.impact_share() if is_instance_valid(player) else 1.0
+	_ink.visible = share < 1.0 or _frost_warm > 0
+	if not _ink.visible:
+		return
+	_ink.size = size
+	var ink := _ink.material as ShaderMaterial
+	ink.set_shader_parameter("progress", share)
+	ink.set_shader_parameter("aspect", size.x / maxf(size.y, 1.0))
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and share < 1.0:
+		ink.set_shader_parameter("focus", camera.unproject_position(player.global_position + Vector3.UP * 0.9) / size)
 
 func _update_frost() -> void:
 	var left: float = player.slow_left() if is_instance_valid(player) else 0.0
@@ -148,7 +173,30 @@ func _refresh(artifact: Node) -> void:
 	for button: String in ["ult", "evade", "skill", "atk"]:
 		var place := _button_place(button)
 		_parts[button].update(Rect2(place[0], Vector2.ZERO).grow((place[1] + 14.0) * _u), [place[0], _heat(button), _shown_ult if button == "ult" else 1.0, _u])
+	var full: bool = player.ult_ready() >= 1.0 and _shown_ult >= 1.0
+	_ult_full = minf(1.0, _ult_full + get_process_delta_time() / Engine.time_scale * 2.5) if full else 0.0
+	_parts.full.update_live([_ult_full, _pulse() if full else 0.0, _u, _button_place("ult")[0]])
 	_parts.live.update_live([center, player.stick_knob if player.stick_touch != -1 else center, _u])
+
+# Two steady beats a second, in steps small enough not to show.
+func _pulse() -> float:
+	return snappedf(0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0095), 0.05)
+
+# ULT is full: its button burns in the colours of its bar and the bar blinks. The
+# first moment sends one ring outward.
+func _draw_full() -> void:
+	if _ult_full <= 0.0:
+		return
+	var beat := _pulse()
+	var place := _button_place("ult")
+	var radius: float = place[1] * _u
+	var glow: Color = ULT_COLORS[1].lerp(ULT_COLORS[0], beat)
+	for i in 4:
+		_on.draw_arc(place[0], radius + (3.0 + i * 4.0) * _u, 0.0, TAU, 72, Color(glow, (0.42 + 0.30 * beat) * (1.0 - i * 0.24)), 5.0 * _u, true)
+	_on.draw_arc(place[0], radius - 1.5 * _u, 0.0, TAU, 72, glow, 4.5 * _u, true)
+	if _ult_full < 1.0:
+		_on.draw_arc(place[0], radius * (1.0 + 0.8 * _ult_full), 0.0, TAU, 72, Color(ULT_COLORS[0], 1.0 - _ult_full), 6.0 * _u, true)
+	_on.draw_colored_polygon(STYLE.leaning(ULT_BAR.position * _u, ULT_BAR.size * _u), Color(1.0, 1.0, 0.92, 0.55 * beat))
 
 func _artifact() -> Node:
 	return player.get_parent().get_node_or_null("HologramArtifact")

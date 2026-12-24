@@ -13,6 +13,13 @@ const GRAND_TIME := 1.25
 const SHATTER_AT := 0.56 # Share of the crystals' life; the same number as in ice_spikes.gdshader.
 const BEAM_TIME := 0.42
 const LIGHT_TIME := 0.14
+const FLOOR_TIME := 1.7
+const ARC_TIME := 0.30
+const ARC_FLIGHT := 3.4 # Metres.
+const ARC_SLOTS := 4
+const ROW_LIFE := 1.45 # Of the last crystal; the same as in ice_row.gdshader.
+const ROW_FANS := [0.0, 0.24, -0.24] # Radians.
+const ROW_COUNT := 17
 const SMALL_SLOTS := 3
 const SHADERS := "res://game/characters/"
 
@@ -35,6 +42,22 @@ var _beam_age := INF
 var _light: OmniLight3D
 var _light_age := INF
 var _light_energy := 0.0
+var _light_time := LIGHT_TIME
+var _floor: MeshInstance3D
+var _floor_age := INF
+var _arcs: Array[MeshInstance3D] = []
+var _arc_ages: Array[float] = []
+var _arc_from: Array[Vector3] = []
+var _arc_way: Array[Vector3] = []
+var _next_arc := 0
+var _rows: MultiMeshInstance3D
+var _row_age := INF
+var _row_end := 0.0
+var _row_reach := 0.0
+var _row_speed := 1.0
+var _row_from := Vector3.ZERO
+var _row_way := Vector3.FORWARD
+var _row_dust: CPUParticles3D
 var _swing: CPUParticles3D
 var _warm_frames := 3
 var _samples: Node3D
@@ -55,6 +78,15 @@ func _ready() -> void:
 	column.size = Vector2(1.0, 5.2)
 	column.center_offset.y = 2.6
 	_beam = _quad(column, "ice_beam.gdshader")
+	var plate := PlaneMesh.new()
+	plate.size = Vector2(2.0, 2.0)
+	_floor = _quad(plate, "ice_floor.gdshader")
+	for i in ARC_SLOTS:
+		_arcs.append(_quad(plate, "ice_arc.gdshader"))
+		_arc_ages.append(INF)
+		_arc_from.append(Vector3.ZERO)
+		_arc_way.append(Vector3.FORWARD)
+	_make_rows()
 	_light = OmniLight3D.new()
 	_light.light_color = Color(0.45, 0.86, 1.0)
 	_light.omni_range = 4.5
@@ -97,7 +129,7 @@ func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y:
 	_param(slot.flash, "seed", fmod(absf(point.x * 5.1 + point.z * 8.7) + _next * 3.7, 40.0))
 	_param(slot.flash, "progress", 0.0)
 	slot.wave.global_position = Vector3(point.x, ground_y + 0.045, point.z)
-	slot.wave.scale = Vector3.ONE * (3.4 if grand else 2.5 if finisher else 1.25) * strength
+	slot.wave.scale = Vector3.ONE * (5.6 if grand else 2.5 if finisher else 1.25) * strength
 	_param(slot.wave, "seed", fmod(point.x * 7.3 + point.z * 3.1, 50.0))
 	slot.wave.visible = contact or finisher or point.y - ground_y < 0.55
 	slot.flash.visible = true
@@ -112,10 +144,11 @@ func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y:
 	_light.global_position = point + Vector3.UP * 0.25
 	_light_energy = 2.6 * strength
 	_light_age = 0.0
+	_light_time = 0.45 if grand else LIGHT_TIME
 	if finisher:
 		_spike_age = 0.0
 		_spike_time = GRAND_TIME if grand else SPIKE_TIME
-		var size := 1.25 if grand else 1.0
+		var size := 1.75 if grand else 1.0
 		_spikes.scale = Vector3.ONE * size
 		_param(_spikes, "progress", 0.0)
 		_mist.global_position = _spikes_at(point, ground_y)
@@ -131,6 +164,67 @@ func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y:
 func clash(point: Vector3, cut: Vector3, ground_y: float) -> void:
 	_burst_with(_large, point, cut, 1.75, ground_y, 3.0)
 	_light_energy = 4.0
+
+## The ground freezes around a planted sword and lights up blue.
+func freeze(at: Vector3, radius: float) -> void:
+	_floor_age = 0.0
+	_floor.global_position = at + Vector3.UP * 0.055
+	_floor.scale = Vector3(radius, 1.0, radius)
+	_param(_floor, "metres", radius)
+	_param(_floor, "seed", fmod(absf(at.x * 3.1 + at.z * 1.7), 20.0))
+	_param(_floor, "progress", 0.0)
+	_light.global_position = at + Vector3.UP * 0.6
+	_light_energy = 4.5
+	_light_time = 0.6
+	_light_age = 0.0
+
+## A crescent of ice leaves the blade. `roll` tilts it: 0 lies flat, a quarter turn
+## stands upright.
+func arc(at: Vector3, way: Vector3, roll: float, size: float) -> void:
+	var node := _arcs[_next_arc]
+	_arc_ages[_next_arc] = 0.0
+	_arc_from[_next_arc] = at
+	_arc_way[_next_arc] = way
+	_next_arc = (_next_arc + 1) % ARC_SLOTS
+	var side := Vector3.UP.cross(way).normalized().rotated(way, roll)
+	node.global_transform = Transform3D(Basis(side * size, way.cross(side) * size, way * size), at)
+	_param(node, "seed", randf() * 20.0)
+	_param(node, "progress", 0.0)
+
+## Three rows of crystals run away from `from`, `length` metres far. `world` knows the
+## height of the ground, if it is not flat.
+func row(from: Vector3, way: Vector3, length: float, speed: float, world: Node) -> void:
+	var uneven := world != null and world.has_method("ground_at")
+	var field := _rows.multimesh
+	var index := 0
+	for fan in ROW_FANS.size():
+		var along := way.rotated(Vector3.UP, ROW_FANS[fan])
+		var side := along.cross(Vector3.UP)
+		var reach := length * (1.0 if fan == 0 else 0.72)
+		for i in ROW_COUNT:
+			var share := (i + 1.0) / ROW_COUNT
+			var far := lerpf(0.7, reach, share)
+			var at := from + along * far + side * randf_range(-0.28, 0.28)
+			at.y = float(world.call("ground_at", Vector2(at.x, at.z))) if uneven else from.y
+			# Grows along the way, the tallest just before the end.
+			var tall := lerpf(0.75, 2.1 if fan == 0 else 1.35, sin(minf(share * 1.1, 1.0) * PI * 0.5)) * randf_range(0.78, 1.18)
+			var thick := tall * randf_range(0.75, 1.0)
+			var lean := along * randf_range(0.18, 0.42) + side * randf_range(-0.28, 0.28)
+			var turn := Basis(Vector3.UP, randf() * TAU)
+			var basis := Basis(turn.x * thick, (Vector3.UP + lean) * tall, turn.z * thick)
+			field.set_instance_transform(index, Transform3D(basis, at - Vector3.UP * 0.08))
+			field.set_instance_custom_data(index, Color(far / speed, randf(), 0.0, 0.0))
+			index += 1
+	_rows.custom_aabb = AABB(from - Vector3.ONE * (length + 2.0), Vector3.ONE * (length + 2.0) * 2.0)
+	_row_age = 0.0
+	_row_end = length / speed + ROW_LIFE
+	_row_reach = length
+	_row_speed = speed
+	_row_from = from
+	_row_way = way
+	_param(_rows, "age", 0.0)
+	_row_dust.direction = (way + Vector3.UP * 1.3).normalized()
+	freeze(from, 5.0)
 
 ## Frost racing outward from her feet: a blow was dodged at the last moment.
 func ring(feet: Vector3) -> void:
@@ -155,7 +249,7 @@ func is_idle() -> bool:
 	for slot in _small + [_large]:
 		if slot.age < WAVE_TIME:
 			return false
-	return _spike_age >= _spike_time and _beam_age >= BEAM_TIME and not _light.visible
+	return _spike_age >= _spike_time and _beam_age >= BEAM_TIME and _row_age >= _row_end and _floor_age >= FLOOR_TIME and not _light.visible
 
 func _process(delta: float) -> void:
 	if _warm_frames > 0:
@@ -185,10 +279,31 @@ func _process(delta: float) -> void:
 		_beam_age += delta
 		_beam.visible = _beam_age < BEAM_TIME
 		_param(_beam, "progress", clampf(_beam_age / BEAM_TIME, 0.0, 1.0))
-	if _light_age < LIGHT_TIME:
+	if _floor_age < FLOOR_TIME:
+		_floor_age += delta
+		_floor.visible = _floor_age < FLOOR_TIME
+		_param(_floor, "progress", clampf(_floor_age / FLOOR_TIME, 0.0, 1.0))
+	for i in ARC_SLOTS:
+		if _arc_ages[i] >= ARC_TIME:
+			continue
+		_arc_ages[i] += delta
+		var share := clampf(_arc_ages[i] / ARC_TIME, 0.0, 1.0)
+		_arcs[i].visible = share < 1.0
+		_arcs[i].global_position = _arc_from[i] + _arc_way[i] * ARC_FLIGHT * (1.0 - pow(1.0 - share, 2.0))
+		_param(_arcs[i], "progress", share)
+	if _row_age < _row_end:
+		_row_age += delta
+		_rows.visible = _row_age < _row_end
+		_param(_rows, "age", _row_age)
+		var running := _row_age * _row_speed < _row_reach
+		if running:
+			_row_dust.global_position = _row_from + _row_way * _row_age * _row_speed + Vector3.UP * 0.2
+		if _row_dust.emitting != running:
+			_row_dust.emitting = running
+	if _light_age < _light_time:
 		_light_age += delta
-		_light.visible = _light_age < LIGHT_TIME
-		_light.light_energy = _light_energy * (1.0 - _light_age / LIGHT_TIME)
+		_light.visible = _light_age < _light_time
+		_light.light_energy = _light_energy * (1.0 - _light_age / _light_time)
 
 # Draw every layer once under the opening curtain. Phones compile a shader on
 # first sight, which would otherwise freeze the very first hit.
@@ -205,7 +320,7 @@ func _warm_up() -> void:
 			for burst in [slot.slivers, slot.shards]:
 				burst.global_position = camera.global_position - camera.global_basis.z * 3.0
 				burst.emitting = true
-	for node in [_spikes, _mist, _beam]:
+	for node in [_spikes, _mist, _beam, _floor, _arcs[0], _rows]:
 		node.visible = show
 	_light.visible = show
 	_light.light_energy = 0.01
@@ -219,9 +334,14 @@ func _warm_up() -> void:
 		_samples = null
 	if show:
 		_light.global_position = camera.global_position
-		for node in [_spikes, _mist, _beam]:
+		for node in [_spikes, _mist, _beam, _floor, _arcs[0]]:
 			node.global_position = camera.global_position - camera.global_basis.z * 3.0
 			_param(node, "progress", 0.5)
+		_rows.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.02), camera.global_position - camera.global_basis.z * 3.0))
+		_rows.multimesh.set_instance_custom_data(0, Color(0.0, 0.5, 0.0, 0.0))
+		_param(_rows, "age", 0.4)
+	else:
+		_param(_rows, "age", 9.0)
 
 # A speck of every material in the world, also of what is hidden or off screen.
 func _show_samples(camera: Camera3D) -> void:
@@ -264,7 +384,7 @@ func _sample(material: Material, many: bool) -> GeometryInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
 
-func _param(node: MeshInstance3D, parameter: String, value: Variant) -> void:
+func _param(node: GeometryInstance3D, parameter: String, value: Variant) -> void:
 	(node.material_override as ShaderMaterial).set_shader_parameter(parameter, value)
 
 func _make_impact(sliver_count: int, shard_count: int) -> Impact:
@@ -293,6 +413,55 @@ func _make_impact(sliver_count: int, shard_count: int) -> Impact:
 	slot.shards.initial_velocity_max = 4.6
 	slot.shards.gravity = Vector3(0.0, -11.0, 0.0)
 	return slot
+
+func _make_rows() -> void:
+	var field := MultiMesh.new()
+	field.transform_format = MultiMesh.TRANSFORM_3D
+	field.use_custom_data = true
+	field.mesh = _cluster_mesh()
+	field.instance_count = ROW_FANS.size() * ROW_COUNT
+	for i in field.instance_count:
+		field.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.001), Vector3.ZERO))
+	_rows = MultiMeshInstance3D.new()
+	_rows.name = "IceRows"
+	_rows.multimesh = field
+	var material := ShaderMaterial.new()
+	material.shader = load(SHADERS + "ice_row.gdshader")
+	_rows.material_override = material
+	_rows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rows.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
+	_rows.visible = false
+	add_child(_rows)
+	_row_dust = _particles(40, 0.55, _shard_mesh())
+	_row_dust.one_shot = false
+	_row_dust.explosiveness = 0.0
+	_row_dust.particle_flag_align_y = false
+	_row_dust.particle_flag_rotate_y = true
+	_row_dust.angle_max = 360.0
+	_row_dust.spread = 50.0
+	_row_dust.initial_velocity_min = 2.0
+	_row_dust.initial_velocity_max = 6.0
+	_row_dust.gravity = Vector3(0.0, -12.0, 0.0)
+	_row_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_row_dust.emission_box_extents = Vector3(1.4, 0.1, 1.4)
+
+# One tall, sharp crystal of height 1 with two smaller ones leaning off its foot.
+func _cluster_mesh() -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tones := [0.95, 0.15, 0.60, 0.05, 0.45]
+	for spike: Array in [[Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.125], [Vector3(0.12, 0.0, 0.05), Vector3(0.42, 0.52, 0.12), 0.075], [Vector3(-0.10, 0.0, -0.06), Vector3(-0.34, 0.40, -0.16), 0.065]]:
+		var base: Vector3 = spike[0]
+		var top: Vector3 = spike[1]
+		var waist := base.lerp(top, 0.52)
+		for i in 5:
+			var a := Vector3(cos(TAU * i / 5.0), 0.0, sin(TAU * i / 5.0)) * float(spike[2])
+			var b := Vector3(cos(TAU * (i + 1) / 5.0), 0.0, sin(TAU * (i + 1) / 5.0)) * float(spike[2])
+			for corner: Array in [[waist + a, 0.0, 0.52], [base + a * 0.8, 0.0, 0.0], [base + b * 0.8, 1.0, 0.0], [waist + a, 0.0, 0.52], [base + b * 0.8, 1.0, 0.0], [waist + b, 1.0, 0.52], [top, 0.5, 1.0], [waist + a, 0.0, 0.52], [waist + b, 1.0, 0.52]]:
+				tool.set_uv(Vector2(corner[1], corner[2]))
+				tool.set_uv2(Vector2(tones[i], 0.0))
+				tool.add_vertex(corner[0])
+	return tool.commit()
 
 func _quad(mesh: Mesh, shader: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()

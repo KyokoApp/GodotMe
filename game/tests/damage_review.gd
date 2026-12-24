@@ -176,6 +176,7 @@ func _run() -> void:
 		await _calm()
 		_enemy._enter("idle")
 		_stand(4.5)
+		_player.energy = 1.0
 		await _hold(button[1])
 		var number := {}
 		for i in 150:

@@ -208,6 +208,7 @@ func _run() -> void:
 	for item in [["evade", _player.evade_button_center(view)], ["skill", _player.skill_button_center(view)], ["ult", _player.ult_button_center(view)]]:
 		await _step(150)
 		enemies[0].global_position = _player.global_position + _player._visual.global_basis.z * 4.0
+		_player.energy = 1.0
 		_touch(item[1], true)
 		await _step(4)
 		if item[0] == "evade":
@@ -217,7 +218,7 @@ func _run() -> void:
 		else:
 			_check(_player._shot_timer > 0.0 and _player.selected_skill == (0 if item[0] == "skill" else 1), item[0] + " casts on the press")
 			_touch(item[1], false)
-			for i in 14:
+			for i in 14 if item[0] == "skill" else 34:
 				await _step(8)
 				await _shot("2x_%s_%02d" % [item[0], i])
 	# Joystick by touch.

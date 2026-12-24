@@ -44,7 +44,7 @@ const ATTACK_ENDS := {
 	"Attack_Normal_04": "Attack_Normal_04_End",
 	"Attack_Normal_05": "Attack_Normal_05_End",
 	"Attack_Special_01": "Attack_Special_01_End",
-	"Attack_ExSpecial_01": "Attack_ExSpecial_01_End",
+	"SwitchIn_Attack_Ex": "SwitchIn_Attack_Ex_End",
 	"Attack_Rush": "Attack_Rush_End",
 	"Attack_Counter_01": "Attack_Counter_01_End",
 	"ParryAid_H": "ParryAid_H_End",
@@ -55,17 +55,20 @@ const CITY := "MainCity_"
 # The counter leaps 5 m high, out of the picture. Above this height only a part of
 # it is kept.
 const LEAP_FROM := 1.4
-const LEAP_SHARE := 0.32
+const LEAP_SHARE := {"Attack_Counter_01": 0.16, "SwitchIn_Attack_Ex_Start": 0.42, "SwitchIn_Attack_Ex": 0.42}
+# Goes straight on into the next clip, still as one action.
+const NEXT := {"SwitchIn_Attack_Ex_Start": "SwitchIn_Attack_Ex"}
 const PRELOAD := [
 	"MainCity_Idle_Loop", "MainCity_Run_Start", "MainCity_Run_Loop", "MainCity_Sprint_Loop",
 	"Evade_Front", "Evade_Back", "Attack_Normal_01", "Attack_Normal_02", "Attack_Normal_03", "Attack_Normal_04",
-	"Attack_Normal_05", "Attack_Rush", "Attack_Special_01", "Attack_ExSpecial_01", "Hit_Shake",
+	"Attack_Normal_05", "Attack_Rush", "Attack_Special_01", "SwitchIn_Attack_Ex_Start", "SwitchIn_Attack_Ex", "Hit_Shake",
 	"MainCity_Run_End_L", "MainCity_Run_End_R", "MainCity_Run_TurnBack", "MainCity_Walk_Start",
 	"MainCity_Walk_Loop", "MainCity_Walk_End_L", "MainCity_Walk_End_R", "MainCity_RunToWalk",
 	"MainCity_TurnAround_L", "MainCity_TurnAround_R", "Run_Start", "Run_Loop", "Run_End",
 	"TurnBack", "Walk_Start", "Walk_Loop", "Walk_End", "MainCity_Stand_Idle01_Loop",
 	"Attack_Normal_01_End", "Attack_Normal_02_End", "Attack_Normal_03_End", "Attack_Normal_04_End",
-	"Attack_Normal_05_End", "Attack_Rush_End", "Attack_Special_01_End", "Attack_ExSpecial_01_End",
+	"Attack_Normal_05_End", "Attack_Rush_End", "Attack_Special_01_End", "SwitchIn_Attack_Ex_End",
+	"Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branch_02",
 	"ParryAid_Start", "ParryAid_H", "Attack_Counter_01", "Evade_Front_01", "ParryAid_H_End", "Attack_Counter_01_End",
 ]
 # Where in a loop the left foot is farthest forward: lets one gait take over
@@ -77,7 +80,7 @@ const PACE := {
 	"MainCity_Run_Start": [2.6, 1.2, 1.9], "MainCity_Run_Loop": [2.43, 0.9, 2.1], "MainCity_Sprint_Loop": [3.67, 0.9, 1.8],
 	"MainCity_Walk_Start": [0.78, 1.0, 2.2], "MainCity_Walk_Loop": [0.78, 0.9, 2.4], "MainCity_RunToWalk": [0.95, 1.2, 2.0],
 }
-const FIXED_PACE := {"MainCity_Run_TurnBack": 1.7, "TurnBack": 1.25, "MainCity_TurnAround_L": 1.7, "MainCity_TurnAround_R": 1.7, "Walk_Start": 1.2}
+const FIXED_PACE := {"MainCity_Run_TurnBack": 1.7, "TurnBack": 1.25, "MainCity_TurnAround_L": 1.7, "MainCity_TurnAround_R": 1.7, "Walk_Start": 1.2, "SwitchIn_Attack_Ex_Start": 1.25}
 const TURN_SIDE := {"MainCity_Run_TurnBack": -1.0, "TurnBack": -1.0, "MainCity_TurnAround_L": 1.0, "MainCity_TurnAround_R": -1.0}
 const SPRINT_AFTER := 1.1 # Seconds of full stick.
 var exploring := false
@@ -315,8 +318,8 @@ func _prepare(clip: String) -> bool:
 				var point: Vector3 = animation.track_get_key_value(track, key)
 				point.x = 0.0
 				point.z = 0.0
-				if clip == "Attack_Counter_01" and point.y > LEAP_FROM:
-					point.y = LEAP_FROM + (point.y - LEAP_FROM) * LEAP_SHARE
+				if LEAP_SHARE.has(clip) and point.y > LEAP_FROM:
+					point.y = LEAP_FROM + (point.y - LEAP_FROM) * float(LEAP_SHARE[clip])
 				animation.track_set_key_value(track, key, point)
 		_native_library.add_animation(clip, animation)
 	return true
@@ -347,7 +350,7 @@ func advance_original(delta: float, freeze: bool = false) -> Vector3:
 	var clip := str(native_animator.current_animation)
 	var root_delta := Vector3.ZERO
 	var coasts := clip.begins_with("MainCity_Run_End") or clip.begins_with("MainCity_Walk_End")
-	if (coasts or clip.begins_with("Attack_") or clip.begins_with("ParryAid")) and _original_root_tracks.has(clip):
+	if (coasts or clip.begins_with("Attack_") or clip.begins_with("SwitchIn_") or clip.begins_with("ParryAid")) and _original_root_tracks.has(clip):
 		var source: Dictionary = _original_root_tracks[clip]
 		var anim: Animation = source.animation
 		var track: int = source.track
@@ -364,7 +367,9 @@ func advance_original(delta: float, freeze: bool = false) -> Vector3:
 
 func _on_original_finished(clip: StringName) -> void:
 	var name := str(clip)
-	if ATTACK_ENDS.has(name):
+	if NEXT.has(name) and _native_action:
+		play_original(NEXT[name], true, 0.04)
+	elif ATTACK_ENDS.has(name):
 		# The strike is over, so control returns at once. The authored recovery is
 		# only decoration while standing still; any input replaces it.
 		_locomotion_state = "attack_end"
@@ -383,6 +388,27 @@ func _on_original_finished(clip: StringName) -> void:
 func release_action() -> void:
 	_native_action = false
 	_locomotion_state = "free"
+
+## The strike is over but its clip runs on as decoration; any input replaces it.
+func settle() -> void:
+	_native_action = false
+	_locomotion_state = "attack_end"
+
+## 0..1: the blade and its outline burn orange.
+func heat_blade(amount: float) -> void:
+	for blade in [weapon, weapon02]:
+		var mesh_node := blade as MeshInstance3D
+		if mesh_node == null:
+			continue
+		for surface in mesh_node.mesh.get_surface_count():
+			var material := mesh_node.get_surface_override_material(surface) as ShaderMaterial
+			if material == null:
+				continue
+			material.set_shader_parameter("glow", Vector3(1.0, 0.36, 0.04) * amount)
+			var line := material.next_pass as ShaderMaterial
+			if line != null:
+				line.set_shader_parameter("line_color", Color(0.045, 0.055, 0.11).lerp(Color(1.0, 0.42, 0.06), amount))
+				line.set_shader_parameter("line_pixels", lerpf(1.7, 4.6, amount))
 
 func action_clip() -> String:
 	return str(native_animator.current_animation) if native_animator != null and _native_action else ""
