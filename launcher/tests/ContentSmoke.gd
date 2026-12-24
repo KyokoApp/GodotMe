@@ -387,8 +387,11 @@ func _run() -> void:
 			_fail("Previous skill animation did not complete before the next cast")
 			return
 		player.request_shot()
-		for i in range(27):
+		# Looked at as it leaves the hand: a tree may stand in its way.
+		for i in range(40):
 			await physics_frame
+			if player._spell_fired:
+				break
 		var shots := root.find_children("MagicProjectile", "Node3D", true, false)
 		if shots.size() != 1:
 			_fail("Facing test did not spawn projectile")

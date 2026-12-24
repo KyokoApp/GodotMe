@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           rm -rf /tmp/out/.godot
           for log in review build smoke launcher; do
-            echo "::notice::$log $(grep -aE 'FAIL|ERROR|PASSED|_OK' /tmp/out/$log.log | grep -av '^PASS' | head -8 | cut -c1-300 | tr '\n' '|') END $(tail -3 /tmp/out/$log.log | tr '\n' '|')"
+            [ $log = build ] || echo "::notice::$log $(grep -aE 'FAIL|ERROR|PASSED|_OK' /tmp/out/$log.log | grep -av '^PASS' | head -8 | cut -c1-300 | tr '\n' '|') END $(tail -3 /tmp/out/$log.log | tr '\n' '|')"
           done
           echo "::notice::size $(du -a /tmp/out | sort -rn | head -5 | tr '\n' ' ')"
           tar -czf /tmp/review.tgz --exclude='combo_*_sparks*' -C /tmp/out .
