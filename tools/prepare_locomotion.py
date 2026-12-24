@@ -97,6 +97,7 @@ def main():
     parser.add_argument("archive", type=pathlib.Path)
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("--clips", nargs="*", default=CLIPS)
+    parser.add_argument("--names", type=pathlib.Path, help="paths.json of an earlier run, for clips without spelled-out bones")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
@@ -105,6 +106,8 @@ def main():
         clips = {name: json.loads(gzip.decompress((folder / (name + ".json.gz")).read_bytes())) for name in args.clips}
     # Most clips name their bones by CRC32 only; Walk_Start spells them out.
     names = {"path_%d" % zlib.crc32(path.encode()): path for clip in clips.values() for path in clip["rotation"] if not path.startswith("path_")}
+    if args.names:
+        names = json.loads(args.names.read_text()) | names
     held = {}
     for name, clip in clips.items():
         for kind in ("rotation", "position", "scale"):

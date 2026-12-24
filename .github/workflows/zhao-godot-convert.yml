@@ -29,13 +29,14 @@ jobs:
           curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/main.zip
           echo "::notice::MAIN $(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//; s/\.anim//' | tr '\n' ' ')"
           python3 tools/prepare_locomotion.py /tmp/pack.zip /tmp/curves --clips ParryAid_Start ParryAid_H ParryAid_H_End Evade_Front_01 Walk_Start
-          extra=$(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//; s/\.anim//' | grep -iE 'counter|assault|^Evade' || true)
-          if [ -n "$extra" ]; then python3 tools/prepare_locomotion.py /tmp/main.zip /tmp/more --clips $extra Walk_Start; cp -n /tmp/more/*.json.gz /tmp/curves/; fi
+          extra=$(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//; s/\.anim//' | grep -E '^Attack_Counter|^Evade_Front$|^ParryAid_L$' || true)
+          if [ -n "$extra" ]; then python3 tools/prepare_locomotion.py /tmp/main.zip /tmp/more --names /tmp/curves/paths.json --clips $extra; cp -n /tmp/more/*.json.gz /tmp/curves/; fi
           godot --headless --path game --import > /tmp/import.log 2>&1
           mkdir -p /tmp/out
           godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves /tmp/out > /tmp/convert.log 2>&1 || true
           echo "::notice::$(grep -E 'CONVERT|ERROR|Error' /tmp/convert.log | head -c 3500 | tr '\n' '|')"
           grep -q ZHAO_CONVERT_OK /tmp/convert.log
+          mkdir -p /tmp/out/curves && cp /tmp/curves/{Attack_Counter,Evade_Front}*.json.gz /tmp/curves/paths.json /tmp/out/curves/
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           echo "::notice::REVIEW_BLOB $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)"
