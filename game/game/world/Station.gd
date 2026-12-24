@@ -132,6 +132,20 @@ func _build_model() -> void:
 	_world._share_ground(timber)
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var own: bool = String(part.name) == "Station"
+		# From afar a version with a sixth of the triangles stands in.
+		var turn := 48.0 if String(part.name).begins_with("Station") else 60.0
+		if String(part.name).ends_with("Far"):
+			if String(part.name) == "StationFar":
+				_world._dress(part.mesh)
+			else:
+				part.mesh.surface_set_material(0, timber)
+			part.visibility_range_begin = turn
+			part.visibility_range_begin_margin = 1.0
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
+		if String(part.name) != "Timber":
+			part.visibility_range_end = turn
+			part.visibility_range_end_margin = 1.0
 		if own:
 			_world._dress(part.mesh)
 			part.mesh = _world.WorldArtwork.with_far_versions(part.mesh, [0.05, 0.12, 0.25])

@@ -1,6 +1,6 @@
 """Makes the little seaside station from the owner's package.
 
-    python tools/build_station.py PACKAGE_DIR        (Pillow and numpy)
+    python tools/build_station.py PACKAGE_DIR        (Pillow, numpy and bpy)
 
 Reads stasiun/anime-train-station-platform-tanpa-rel.glb and Kenney's
 rel-kenney/railroad-straight.glb. Writes game/game/world/station/station.glb:
@@ -8,6 +8,7 @@ rel-kenney/railroad-straight.glb. Writes game/game/world/station/station.glb:
   Track*    Kenney's straight pieces in a row, bent along the line out to sea,
             on timber piles; vertex colours, alpha 0 at the far end
   Timber    fence, steps and buffer stop, in vertex colours
+  *Far      the same with a sixth of the triangles, for whoever is far away
 All in world metres; Station.gd holds the same numbers for walking on it, and
 tools/build_island.py paints the path to it.
 """
@@ -228,6 +229,83 @@ for z in (TRACK_Z - 0.55, TRACK_Z + 0.55):
 timber.box([x - 0.05, 0.92, TRACK_Z], (0.20, 0.30, 1.75), (0.50, 0.25, 0.19))
 timber.box([x - 0.05, 0.60, TRACK_Z], (0.14, 0.16, 1.45), (0.42, 0.32, 0.24))
 
+# ------------------------------------------------------- the same, from afar --
+def far_station(share):
+    import bpy
+    p, _, uv, tri = station
+    data = bpy.data.meshes.new("far")
+    data.from_pydata(p.tolist(), [], tri.tolist())
+    layer = data.uv_layers.new(name="UV")
+    corner = np.zeros(len(data.loops), int)
+    data.loops.foreach_get("vertex_index", corner)
+    layer.data.foreach_set("uv", uv[corner].astype("f4").ravel())
+    thing = bpy.data.objects.new("far", data)
+    bpy.context.scene.collection.objects.link(thing)
+    weld = thing.modifiers.new("weld", "WELD")
+    weld.merge_threshold = 0.004
+    less = thing.modifiers.new("less", "DECIMATE")
+    less.ratio = share
+    less.use_collapse_triangulate = True
+    done = thing.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    done.calc_loop_triangles()
+    points = np.array([v.co for v in done.vertices])
+    uvs = np.array([c.uv for c in done.uv_layers[0].data])
+    out = {}
+    index = []
+    for t in done.loop_triangles:
+        q = points[list(t.vertices)]
+        n = np.cross(q[1] - q[0], q[2] - q[0])
+        size = np.linalg.norm(n)
+        if size < 1e-7:
+            continue
+        n = np.round(n / size, 2)
+        index.append([out.setdefault((*q[k].round(4), *n, *uvs[t.loops[k]].round(5)), len(out)) for k in range(3)])
+    table = np.array(list(out))
+    return table[:, :3], table[:, 3:6], table[:, 6:8], np.array(index)
+
+
+def far_track(first, last):
+    mesh = Mesh()
+    steel, plank = (look[~wood & (P[:, 1] > 0.09)].mean(0), look[wood].mean(0))
+    edges = np.unique(np.round(P[wood & (P[:, 0] < -0.499) & (P[:, 1] > 0.04)][:, 2], 3))
+    sleepers = []
+    for z in edges:  # Runs of plank edges closer than a hand are one sleeper.
+        if sleepers and z - sleepers[-1][1] < 0.30:
+            sleepers[-1][1] = z
+        else:
+            sleepers.append([z, z])
+
+    def quad(s1, s2, d1, d2, y1, y2, way, color):
+        """From s1 to s2 along the line; d is the way to its sea side."""
+        q, alpha = [], []
+        for s, d, y in ((s1, d1, y1), (s2, d1 if s1 != s2 else d2, y1 if s1 != s2 else y2), (s2, d2, y2), (s1, d2 if s1 != s2 else d1, y2 if s1 != s2 else y1)):
+            x, z, turn = on_line(s)
+            q.append([x + math.sin(turn) * d, TRACK_BASE + y, z - math.cos(turn) * d]); alpha.append(float(fade(s)))
+        turn = on_line((s1 + s2) / 2)[2]
+        n = [math.sin(turn) * way[0] - math.cos(turn) * way[2], way[1], -math.cos(turn) * way[0] - math.sin(turn) * way[2]]
+        mesh.add(q, np.tile(n, (4, 1)), np.column_stack([np.tile(color, (4, 1)), alpha]), [0, 1, 2, 0, 2, 3])
+
+    k = TRACK_SCALE
+    for piece in range(first, last):
+        for half in (0, 2):
+            s1, s2 = (piece * 4 + half) * k, (piece * 4 + half + 2) * k
+            for d in (-0.30 * k, 0.30 * k):
+                quad(s1, s2, d - 0.05 * k, d + 0.05 * k, 0.1 * k, 0.1 * k, (0, 1, 0), steel)
+                for side in (-1, 1):
+                    quad(s1, s2, d + side * 0.05 * k, d + side * 0.05 * k, 0.0, 0.1 * k, (side, 0, 0), steel)
+        for z1, z2 in sleepers:
+            s1, s2 = (piece * 4 + z1) * k, (piece * 4 + z2) * k
+            quad(s1, s2, -0.5 * k, 0.5 * k, 0.05 * k, 0.05 * k, (0, 1, 0), plank)
+        s0 = (piece + 0.5) * 4 * k
+        x, z, turn = on_line(s0)
+        a = float(fade(s0))
+        for d in (-0.52, 0.52):
+            mesh.box([x + math.sin(turn) * d, TRACK_BASE - 0.09, z - math.cos(turn) * d], (4 * k + 0.05, 0.18, 0.16), STRUT, turn=-turn, alpha=a)
+        for d in (-0.62, 0.62):
+            mesh.box([x + math.sin(turn) * d * 1.22, -0.95, z - math.cos(turn) * d * 1.22], (0.20, 2.0, 0.20), (0.33, 0.26, 0.21), turn=-turn, alpha=a, lean=0.12 * np.sign(d))
+    return mesh.arrays()
+
+
 # ----------------------------------------------------------------- write glb --
 blob, views, accessors, meshes, nodes = bytearray(), [], [], [], []
 
@@ -265,6 +343,11 @@ for k, t in enumerate(tracks):
     mesh("Track%d" % k, p, n, i, 1, color=c)
 p, n, c, i = timber.arrays()
 mesh("Timber", p, n, i, 1, color=c)
+p, n, uv, i = far_station(0.13)
+mesh("StationFar", p, n, i, 0, uv=uv)
+for k in range(len(tracks)):
+    p, n, c, i = far_track(k * 4, min(k * 4 + 4, PIECES))
+    mesh("Track%dFar" % k, p, n, i, 1, color=c)
 image = put(jpg.getvalue())
 doc = {
     "asset": {"version": "2.0", "generator": "tools/build_station.py"},
