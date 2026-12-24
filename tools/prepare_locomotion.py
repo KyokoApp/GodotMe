@@ -96,9 +96,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", type=pathlib.Path)
     parser.add_argument("output", type=pathlib.Path)
-    parser.add_argument("--clips", nargs="*", default=CLIPS)
+    parser.add_argument("--clips", nargs="*", default=CLIPS, help="Name, or Name:seconds to keep only its beginning")
     parser.add_argument("--names", type=pathlib.Path, help="paths.json of an earlier run, for clips without spelled-out bones")
     args = parser.parse_args()
+    until = {name.partition(":")[0]: float(name.partition(":")[2] or "inf") for name in args.clips}
+    args.clips = list(until)
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
@@ -115,6 +117,8 @@ def main():
             if name == "Walk_Start":
                 held[kind] = {path: [keys[0]] for path, keys in clip[kind].items() if PROP in path}
     for name, clip in clips.items():
+        for kind in ("rotation", "position", "scale"):
+            clip[kind] = {path: [key for key in keys if key[0] <= until[name]] or keys[:1] for path, keys in clip[kind].items()}
         if name in TURNS:
             clip["turn"] = take_turn(clip["rotation"][HIPS], TURNS[name])
         before = after = 0
