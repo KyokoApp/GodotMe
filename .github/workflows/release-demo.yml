@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.66
-      VERSION: 0.5.66
+      TAG: demo-v0.5.67
+      VERSION: 0.5.67
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -74,7 +74,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Ombak pantai kini naik-turun acak: tiap bagian pantai maju dan surut dengan waktu dan jaraknya sendiri.', 'Pasir yang baru ditinggalkan ombak tampak basah, lalu mengering.']
+          manifest['changelog'] = ['PARRY: tekan ATK tepat sebelum pukulan musuh mendarat. Tanpa luka, musuh terpental dan terbuka.', 'COUNTER: saat ATK bercincin es, tekan ATK sekali lagi untuk serangan balik yang keras.', 'PERFECT DODGE: tekan EVADE tepat sebelum kena, dunia melambat 1,5 detik sementara Zhao tetap cepat.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -107,14 +107,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.65 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.66 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=600000 | tee /tmp/delta.log
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=3900000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
@@ -133,7 +133,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.66" --notes "Ombak pantai yang maju-mundur secara acak, dengan buih dan pasir basah. Dari 0.5.65 hanya paket kode yang diunduh. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.67" --notes "Parry, serangan balik, dan perfect dodge dengan gerak lambat. Dari 0.5.66 hanya paket kode dan satu paket klip/suara baru yang diunduh. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |

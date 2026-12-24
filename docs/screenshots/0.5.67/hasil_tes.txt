@@ -1,0 +1,101 @@
+CHECK ok mesin slam: ATK in time braces
+CHECK ok mesin slam: parried, no damage (0)
+CHECK ok mesin slam: recoil clip, voice and clash
+CHECK ok mesin slam: ice flash
+CHECK ok mesin slam: it reels, open, pushed 1.00 m
+CHECK ok mesin slam: the hint is on
+CHECK ok mesin slam: the next ATK counters
+CHECK ok mesin slam: counter from 3.7 m deals 20, slam 14
+CHECK ok mesin slam: large number and its sounds
+CHECK ok mesin slam: she ends beside it, highest 2.7 m
+CHECK ok mesin slam: unhurt, normal pace
+CHECK ok mesin tail: ATK in time braces
+CHECK ok mesin tail: parried, no damage (0)
+CHECK ok mesin tail: recoil clip, voice and clash
+CHECK ok mesin tail: ice flash
+CHECK ok mesin tail: it reels, open, pushed 0.00 m
+CHECK ok mesin tail: the hint is on
+CHECK ok mesin tail: the next ATK counters
+CHECK ok mesin tail: counter from 5.0 m deals 20, slam 14
+CHECK ok mesin tail: large number and its sounds
+CHECK ok mesin tail: she ends beside it, highest 2.7 m
+CHECK ok mesin tail: unhurt, normal pace
+CHECK ok ATK half a second early: hit for 150
+CHECK ok with her back to it: hit
+CHECK ok ATK every 0.13 s for 12 s: no parry, 5 blows landed
+CHECK ok ATK every 0.23 s for 12 s: no parry, 5 blows landed
+CHECK ok ATK every 0.50 s for 12 s: no parry, 5 blows landed
+CHECK ok ATK with nobody striking is the combo
+CHECK ok a dodge with nobody striking slows nothing
+CHECK ok nor does a dodge far from the blow
+CHECK ok mesin slam: a dodge in time slows the world
+CHECK ok mesin slam: its own sound
+CHECK ok mesin slam: 0.3 s of hers are 0.07 s for it, she moved 1.8 m
+CHECK ok mesin slam: ice on the edges of the screen
+CHECK ok mesin slam: ATK in slow motion counters
+CHECK ok mesin slam: that counter deals 20
+CHECK ok mesin slam: back to normal 1.50 s after the dodge, largest jump 0.05
+CHECK ok mesin slam: the ice is gone, no damage
+CHECK ok mesin tail: a dodge in time slows the world
+CHECK ok mesin tail: its own sound
+CHECK ok mesin tail: 0.3 s of hers are 0.07 s for it, she moved 2.1 m
+CHECK ok mesin tail: ice on the edges of the screen
+CHECK ok mesin tail: ATK in slow motion counters
+CHECK ok mesin tail: that counter deals 20
+CHECK ok mesin tail: back to normal 1.50 s after the dodge, largest jump 0.05
+CHECK ok mesin tail: the ice is gone, no damage
+CHECK ok a second one too soon: safe, without slow motion
+CHECK ok slow motion is over after: home
+CHECK ok slow motion is over after: wardrobe
+CHECK ok slow motion is over after: again
+CHECK ok the window closes
+CHECK ok then ATK opens the combo
+CHECK ok dullahan blade: ATK in time braces
+CHECK ok dullahan blade: parried, no damage (0)
+CHECK ok dullahan blade: recoil clip, voice and clash
+CHECK ok dullahan blade: ice flash
+CHECK ok dullahan blade: it reels, open, pushed 0.67 m
+CHECK ok dullahan blade: the hint is on
+CHECK ok dullahan blade: the next ATK counters
+CHECK ok dullahan blade: counter from 3.5 m deals 20, slam 14
+CHECK ok dullahan blade: large number and its sounds
+CHECK ok dullahan blade: she ends beside it, highest 2.7 m
+CHECK ok dullahan blade: unhurt, normal pace
+CHECK ok dullahan leap: ATK in time braces
+CHECK ok dullahan leap: parried, no damage (0)
+CHECK ok dullahan leap: recoil clip, voice and clash
+CHECK ok dullahan leap: ice flash
+CHECK ok dullahan leap: it reels, open, pushed 0.82 m
+CHECK ok dullahan leap: the hint is on
+CHECK ok dullahan leap: the next ATK counters
+CHECK ok dullahan leap: counter from 3.5 m deals 20, slam 14
+CHECK ok dullahan leap: large number and its sounds
+CHECK ok dullahan leap: she ends beside it, highest 2.7 m
+CHECK ok dullahan leap: unhurt, normal pace
+CHECK ok dullahan blade: a dodge in time slows the world
+CHECK ok dullahan blade: its own sound
+CHECK ok dullahan blade: 0.3 s of hers are 0.07 s for it, she moved 2.1 m
+CHECK ok dullahan blade: ice on the edges of the screen
+CHECK ok dullahan blade: ATK in slow motion counters
+CHECK ok dullahan blade: that counter deals 20
+CHECK ok dullahan blade: back to normal 1.50 s after the dodge, largest jump 0.05
+CHECK ok dullahan blade: the ice is gone, no damage
+CHECK ok tengkorak scratch: ATK in time braces
+CHECK ok tengkorak scratch: parried, no damage (0)
+CHECK ok tengkorak scratch: recoil clip, voice and clash
+CHECK ok tengkorak scratch: ice flash
+CHECK ok tengkorak scratch: it reels, open, pushed 1.00 m
+CHECK ok tengkorak scratch: the hint is on
+CHECK ok tengkorak scratch: the next ATK counters
+CHECK ok tengkorak scratch: counter from 3.0 m deals 20, slam 14
+CHECK ok tengkorak scratch: large number and its sounds
+CHECK ok tengkorak scratch: she ends beside it, highest 2.7 m
+CHECK ok tengkorak scratch: unhurt, normal pace
+CHECK ok tengkorak scratch: a dodge in time slows the world
+CHECK ok tengkorak scratch: its own sound
+CHECK ok tengkorak scratch: 0.3 s of hers are 0.07 s for it, she moved 1.8 m
+CHECK ok tengkorak scratch: ice on the edges of the screen
+CHECK ok tengkorak scratch: ATK in slow motion counters
+CHECK ok tengkorak scratch: that counter deals 20
+CHECK ok tengkorak scratch: back to normal 1.50 s after the dodge, largest jump 0.05
+CHECK ok tengkorak scratch: the ice is gone, no damage
