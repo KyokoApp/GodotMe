@@ -308,7 +308,7 @@ func _fly_bubbles(delta: float) -> void:
 			continue
 		shot.age = -1.0
 		vfx.call("ball_off", i)
-		var hit := _flat(shot.to).distance_to(_player_flat()) < BUBBLE_RADIUS or player.call("is_bracing", self)
+		var hit: bool = _flat(shot.to).distance_to(_player_flat()) < BUBBLE_RADIUS or player.call("is_bracing", self)
 		vfx.call("splash", shot.to, 1.05, player.global_position.y, 1.0)
 		sounds.call("play", POP, -2.0)
 		if hit:
