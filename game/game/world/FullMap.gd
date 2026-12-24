@@ -350,7 +350,6 @@ func _draw() -> void:
 
 	var sub_hdr := "Ketuk ikon tujuan untuk teleport"
 	var sub_sz := maxi(11, roundi(15.0 * s))
-	var sub_w := _font.get_string_size(sub_hdr, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_sz).x
 	draw_string(_font, Vector2(inner.position.x + icon_hdr + roundf(22.0 * s) + _font.get_string_size("PETA DUNIA", HORIZONTAL_ALIGNMENT_LEFT, -1, title_sz).x, inner.position.y + roundf(27.0 * s)),
 		sub_hdr, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_sz, Color(0.74, 0.72, 0.65, 0.88 * a))
 

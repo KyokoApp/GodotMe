@@ -276,16 +276,16 @@ func _pictures() -> void:
 		_train._aim()
 		await _step(3)
 		await _shot(look[0])
-	_train._look = _train.LOOK
+	_train._look = Vector2.ZERO
 	_train._aim()
 	for part: Array in [["06_jendela_atas_air", true, 0.40], ["07_jendela_pulau_awal_menjauh", true, 0.52], ["08_jendela_mendekati_pulau_jauh", true, 0.74], ["09_jendela_gunung_utara", false, 0.30], ["10_jendela_gunung_timur", false, 0.56], ["11_jendela_pulang", false, 0.80]]:
 		_during(part[1], part[2])
 		if String(part[0]).begins_with("07"):
 			_train._look = Vector2(-2.3, -0.10)
-		_train._aim()
+			_train._aim()
 		await _step(20)
 		await _shot(part[0])
-		_train._look = _train.LOOK
+		_train._look = Vector2.ZERO
 		_train._aim()
 	# From outside, over the water.
 	var camera := Camera3D.new()

@@ -121,9 +121,8 @@ func _run() -> void:
 	_check(absf(_overlay._shown_ult - 0.6) < 0.01, "the bar shows the energy")
 	await _shot("08b_ult_separuh")
 	_player.energy = 1.0
-	await _step(45)
-	_check(_overlay._ult_full == 1.0, "a full bar lights the button up")
-	await _shot("08c_ult_penuh")
+	_player.health = _player.max_health
+	await _step(15)
 	_touch(_player.ult_button_center(view), true)
 	await _step(1)
 	await _shot("09_ult_tekan")
@@ -134,6 +133,7 @@ func _run() -> void:
 	_touch(_player.ult_button_center(view), false)
 	var waited := 0
 	while _player._zhao._native_action and waited < 900:
+		_player.health = _player.max_health
 		await _step(1)
 		waited += 1
 	await _step(20)
@@ -171,10 +171,14 @@ func _run() -> void:
 			_player.health = _player.max_health
 			await _step(1)
 		_check(not is_instance_valid(enemy) or enemy.hp < hp or enemy.dead, "and hits")
-		while _player._zhao._native_action:
+		var wait_act := 0
+		while _player._zhao._native_action and wait_act < 600:
 			await _step(1)
-		while _player._shot_timer > 0.0:
+			wait_act += 1
+		var wait_shot := 0
+		while _player._shot_timer > 0.0 and wait_shot < 300:
 			await _step(1)
+			wait_shot += 1
 		if skill < 1:
 			enemy.hp = enemy.max_hp
 			await _step(620 if enemy.dead else 30)

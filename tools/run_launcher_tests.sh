@@ -60,7 +60,15 @@ run_case() {
     first_install)     case_manifest first_install v100.json t_first ;;
     partial_update)    case_manifest partial_update v110.json t_partial ;;
     resume)            case_manifest resume slow.json t_resume ;;
-    bad_hash)          case_manifest bad_hash v110_badhash.json t_bad ;;
+    bad_hash)
+      note "scenario: bad_hash (t_bad)"
+      timeout -k 5 150 "$GODOT" --headless --path launcher res://tests/TestRunner.tscn -- \
+          --scenario="bad_hash" --data-root="user://t_bad" --budget=135 \
+          --manifest="$HOST/v110_badhash.json"
+      local code=$?
+      [ $code -ne 0 ] && fail "bad_hash (exit $code)"
+      return $code
+      ;;
     offline)           case_manifest offline v110.json t_offline ;;
     launcher_too_old)  case_manifest launcher_too_old v100_toonew.json t_old ;;
     blocked)           case_manifest blocked v110.json t_blocked ;;

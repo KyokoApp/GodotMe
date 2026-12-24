@@ -76,8 +76,6 @@ jobs:
           godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=ui_input --data-root=user://t_ui --budget=120 --manifest=http://127.0.0.1:$PORT/v100.json > /tmp/out/launcher_ui.log 2>&1 || true
           echo "::notice::LAUNCHER_UI $(grep -E 'RESULT|FAIL|FAILED|ERROR' /tmp/out/launcher_ui.log | tail -n 10 | tr '\n' '|')"
           grep -qE "RESULT ui_input PASS|OK" /tmp/out/launcher_ui.log
-          godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=bad_hash --data-root=user://t_bad_diag --budget=95 --manifest=http://127.0.0.1:$PORT/v110_badhash.json > /tmp/out/bad_hash.log 2>&1 || true
-          echo "::notice::BAD_HASH $(grep -E 'CHECK|RESULT|FAIL|ERROR' /tmp/out/bad_hash.log | tail -n 15 | tr '\n' '|')"
           # Capture launcher calm RPG screenshots
           xvfb-run -a -s '-screen 0 1280x720x24' env LIBGL_ALWAYS_SOFTWARE=1 \
             godot --path launcher --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 \
@@ -85,24 +83,71 @@ jobs:
             --budget=120 --manifest=http://127.0.0.1:$PORT/slow.json --captures=/tmp/out/launcher > /tmp/out/launcher_cap.log 2>&1 || true
           ls -la /tmp/out/launcher
 
-      - name: Headless game logic reviews (HUD, Rail, Station, Visual)
+      - name: Diagnostic bad_hash run
+        if: always()
         run: |
           set -euo pipefail
-          godot --headless --path game --fixed-fps 60 --script res://tests/hud_review.gd > /tmp/out/hud_logic.log 2>&1 || true
-          echo "::notice::HUD_LOGIC $(grep -E 'FAILED|HUD_REVIEW_OK|ERROR|SCRIPT' /tmp/out/hud_logic.log | tail -n 15 | tr '\n' '|')"
-          godot --headless --path game --fixed-fps 60 --script res://tests/station_review.gd > /tmp/out/station_logic.log 2>&1 || true
-          echo "::notice::STATION_LOGIC $(grep -E 'FAILED|STATION_REVIEW_OK|ERROR|SCRIPT' /tmp/out/station_logic.log | tail -n 15 | tr '\n' '|')"
-          godot --headless --path game --fixed-fps 60 --script res://tests/visual_review.gd > /tmp/out/visual_logic.log 2>&1 || true
-          echo "::notice::VISUAL_LOGIC $(grep -E 'FAILED|VISUAL_REVIEW_OK|ERROR|SCRIPT' /tmp/out/visual_logic.log | tail -n 15 | tr '\n' '|')"
-          # Run full rail_review logic directly here too
-          godot --headless --path game --fixed-fps 60 --script res://tests/rail_review.gd > /tmp/out/rail_logic.log 2>&1 || true
-          echo "::notice::RAIL_LOGIC $(grep -E 'FAILED|RAIL_REVIEW_OK|RIDE|loop closes|ERROR|SCRIPT' /tmp/out/rail_logic.log | tail -n 15 | tr '\n' '|')"
-          ok=1
-          grep -q HUD_REVIEW_OK /tmp/out/hud_logic.log || ok=0
-          grep -q STATION_REVIEW_OK /tmp/out/station_logic.log || ok=0
-          grep -q VISUAL_REVIEW_OK /tmp/out/visual_logic.log || ok=0
-          grep -q RAIL_REVIEW_OK /tmp/out/rail_logic.log || ok=0
-          exit $((1 - ok))
+          PORT=8766
+          python3 tools/testserver.py --root /tmp/rel --port $PORT > /tmp/out/server_bad.log 2>&1 &
+          SRV=$!
+          trap 'kill $SRV 2>/dev/null || true' EXIT
+          for _ in $(seq 1 40); do curl -sf http://127.0.0.1:$PORT/_health > /dev/null && break; sleep 0.25; done
+          timeout -k 5 150 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=bad_hash --data-root=user://t_bad_diag --budget=135 --manifest=http://127.0.0.1:$PORT/v110_badhash.json > /tmp/out/bad_hash.log 2>&1 || true
+          OUT=$(grep -E 'CHECK|RESULT|FAIL|ERROR|BAD_HASH_DIAG|Hash ' /tmp/out/bad_hash.log | tail -n 20 | tr '\n' '|')
+          if grep -q "RESULT bad_hash PASS" /tmp/out/bad_hash.log; then
+            echo "::notice::BAD_HASH $OUT"
+          else
+            echo "::error::BAD_HASH_FAIL $OUT"
+            exit 1
+          fi
+
+      - name: Headless HUD logic review
+        run: |
+          set -euo pipefail
+          timeout 240 godot --headless --path game --fixed-fps 60 --script res://tests/hud_review.gd > /tmp/out/hud_logic.log 2>&1 || true
+          OUT=$(grep -E 'FAILED|HUD_REVIEW_OK|ERROR|SCRIPT|CHECK ' /tmp/out/hud_logic.log | tail -n 25 | tr '\n' '|')
+          if grep -q HUD_REVIEW_OK /tmp/out/hud_logic.log; then
+            echo "::notice::HUD_LOGIC OK $OUT"
+          else
+            echo "::error::HUD_LOGIC_FAIL $OUT"
+            exit 1
+          fi
+
+      - name: Headless Station logic review
+        run: |
+          set -euo pipefail
+          timeout 240 godot --headless --path game --fixed-fps 60 --script res://tests/station_review.gd > /tmp/out/station_logic.log 2>&1 || true
+          OUT=$(grep -E 'FAILED|STATION_REVIEW_OK|ERROR|SCRIPT|CHECK ' /tmp/out/station_logic.log | tail -n 25 | tr '\n' '|')
+          if grep -q STATION_REVIEW_OK /tmp/out/station_logic.log; then
+            echo "::notice::STATION_LOGIC OK $OUT"
+          else
+            echo "::error::STATION_LOGIC_FAIL $OUT"
+            exit 1
+          fi
+
+      - name: Headless Visual logic review
+        run: |
+          set -euo pipefail
+          timeout 240 godot --headless --path game --fixed-fps 60 --script res://tests/visual_review.gd > /tmp/out/visual_logic.log 2>&1 || true
+          OUT=$(grep -E 'FAILED|VISUAL_REVIEW_OK|ERROR|SCRIPT|CHECK ' /tmp/out/visual_logic.log | tail -n 25 | tr '\n' '|')
+          if grep -q VISUAL_REVIEW_OK /tmp/out/visual_logic.log; then
+            echo "::notice::VISUAL_LOGIC OK $OUT"
+          else
+            echo "::error::VISUAL_LOGIC_FAIL $OUT"
+            exit 1
+          fi
+
+      - name: Headless Rail logic review
+        run: |
+          set -euo pipefail
+          timeout 240 godot --headless --path game --fixed-fps 60 --script res://tests/rail_review.gd > /tmp/out/rail_logic.log 2>&1 || true
+          OUT=$(grep -E 'FAILED|RAIL_REVIEW_OK|RIDE|loop closes|ERROR|SCRIPT|CHECK ' /tmp/out/rail_logic.log | tail -n 25 | tr '\n' '|')
+          if grep -q RAIL_REVIEW_OK /tmp/out/rail_logic.log; then
+            echo "::notice::RAIL_LOGIC OK $OUT"
+          else
+            echo "::error::RAIL_LOGIC_FAIL $OUT"
+            exit 1
+          fi
 
       - name: Capture rendered game screenshots (Loading, HUD, FullMap, House, Bed, Rail)
         run: |

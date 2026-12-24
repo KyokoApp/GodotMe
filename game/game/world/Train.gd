@@ -26,11 +26,11 @@ const REACH := 2.7 # Metres from the door at which she can board.
 # Carriage interior geometry (measured from train.glb CoachInside)
 const COACH_FLOOR_Y := 0.60
 const COACH_BENCH_Y := 1.04
-const STANDING_SPOT := Vector3(-0.10, COACH_FLOOR_Y, 1.15)
-const SEATED_SPOT := Vector3(-0.46, COACH_FLOOR_Y, 1.15)
-const EYE_STANDING := Vector3(0.34, 1.90, 2.32)
+const STANDING_SPOT := Vector3(0.06, COACH_FLOOR_Y, 1.24)
+const SEATED_SPOT := Vector3(-0.36, COACH_FLOOR_Y, 1.22)
+const EYE_STANDING := Vector3(0.42, 1.94, 2.48)
 const EYE_SEATED := Vector3(0.44, 1.72, 2.18)
-const LOOK_STANDING := Vector3(-0.22, 1.28, 1.15)
+const LOOK_STANDING := Vector3(-0.08, 1.24, 1.18)
 const LOOK_SEATED := Vector3(-0.38, 1.20, 1.15)
 
 enum {OPEN, SHUT, CALLING, RUNNING, ARRIVED}
@@ -209,7 +209,7 @@ func _mount_rider_visual(as_seated: bool) -> void:
 		vis.rotation.y = PI * 0.5 - 0.18
 	else:
 		vis.position = STANDING_SPOT
-		vis.rotation.y = -0.35
+		vis.rotation.y = PI - 0.42
 	if zhao_node != null:
 		zhao_node.visible = true
 

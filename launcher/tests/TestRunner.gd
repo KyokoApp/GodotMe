@@ -319,7 +319,9 @@ func _scenario_resume() -> void:
 func _scenario_bad_hash() -> void:
 	await _restart()
 	Updater.start()
-	var r := await _wait_state([Updater.State.READY, Updater.State.ERROR])
+	var r := await _wait_state([Updater.State.READY, Updater.State.ERROR], 80.0)
+	if r["state"] != Updater.State.ERROR:
+		print("BAD_HASH_DIAG state=%s ctx=%s partials=%s" % [str(r), str(r.get("ctx", {})), str(Util.list_files(Cfg.partial_dir()))])
 	_check(r["state"] == Updater.State.ERROR, "berakhir di ERROR", str(r))
 	_check(String(r["ctx"].get("kind", "")) == "hash", "jenis kesalahan hash",
 		String(r["ctx"].get("kind", "")))
