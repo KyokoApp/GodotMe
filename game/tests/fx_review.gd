@@ -204,6 +204,22 @@ func _run() -> void:
 		for entry in _heard:
 			print("  HEARD %s %s %.3f" % entry)
 
+	# The end of ULT from the side: the rows run on ahead of her.
+	await _quiet()
+	_enemy.remove_from_group("targetable_enemies")
+	_stand(9.0)
+	_player._visual.rotation.y += PI
+	_player._yaw += PI * 0.5 - 0.5
+	_player.energy = 1.0
+	_touch(_player.ult_button_center(_view), true)
+	_touch(_player.ult_button_center(_view), false)
+	for i in 320:
+		await _step()
+		if _player.impact_age < INF and i % 4 == 0:
+			await _shot("6_baris_f%03d" % i)
+	_check(_player._sword_vfx.is_idle() and _player._row.is_empty(), "the rows melt away")
+	_enemy.add_to_group("targetable_enemies")
+
 	# ATK held: the charge attack, from standing and out of a combo.
 	for combo in [false, true]:
 		await _quiet()

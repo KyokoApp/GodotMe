@@ -29,11 +29,19 @@ void fragment() {
 		float down = grey(SCREEN_UV + vec2(0.0, px.y));
 		float left = grey(SCREEN_UV - vec2(px.x, 0.0));
 		float up = grey(SCREEN_UV - vec2(0.0, px.y));
-		float edge = smoothstep(0.10, 0.20, abs(right - left) + abs(down - up));
+		// Ink is what is darker than its surroundings, so a figure keeps its shape on
+		// dark grass as well as against the sky.
+		float around = 0.0;
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.7853982;
+			float reach = (i % 2 == 0) ? 0.025 : 0.05;
+			around += grey(clamp(SCREEN_UV + vec2(cos(a) / aspect, sin(a)) * reach, vec2(0.002), vec2(0.998)));
+		}
+		around *= 0.125;
+		float edge = smoothstep(0.12, 0.24, abs(right - left) + abs(down - up));
 		vec2 p = (UV - focus) * vec2(aspect, 1.0);
 		float r = length(p);
-		// Paper is brighter around the blade, so she stands out as a dark shape.
-		float paper = smoothstep(-0.02, 0.02, mid - mix(0.34, 0.50, smoothstep(0.1, 0.9, r)));
+		float paper = smoothstep(-0.02, 0.02, mid - around * 0.84);
 		float tone = max(paper - edge, 0.0);
 		// A new set of lines every twelfth of the moment: drawn, not animated.
 		float drawn = floor(progress * 12.0);

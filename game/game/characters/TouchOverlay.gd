@@ -183,7 +183,7 @@ func _pulse() -> float:
 	return snappedf(0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0095), 0.05)
 
 # ULT is full: its button burns in the colours of its bar and the bar blinks. The
-# first moment sends one ring outward.
+# first moment sends one ring outward. Open at the bottom, where its name stands.
 func _draw_full() -> void:
 	if _ult_full <= 0.0:
 		return
@@ -192,8 +192,8 @@ func _draw_full() -> void:
 	var radius: float = place[1] * _u
 	var glow: Color = ULT_COLORS[1].lerp(ULT_COLORS[0], beat)
 	for i in 4:
-		_on.draw_arc(place[0], radius + (3.0 + i * 4.0) * _u, 0.0, TAU, 72, Color(glow, (0.42 + 0.30 * beat) * (1.0 - i * 0.24)), 5.0 * _u, true)
-	_on.draw_arc(place[0], radius - 1.5 * _u, 0.0, TAU, 72, glow, 4.5 * _u, true)
+		_on.draw_arc(place[0], radius + (3.0 + i * 4.0) * _u, PI * 0.72, PI * 2.28, 72, Color(glow, (0.42 + 0.30 * beat) * (1.0 - i * 0.24)), 5.0 * _u, true)
+	_on.draw_arc(place[0], radius - 1.5 * _u, PI * 0.72, PI * 2.28, 72, glow, 4.5 * _u, true)
 	if _ult_full < 1.0:
 		_on.draw_arc(place[0], radius * (1.0 + 0.8 * _ult_full), 0.0, TAU, 72, Color(ULT_COLORS[0], 1.0 - _ult_full), 6.0 * _u, true)
 	_on.draw_colored_polygon(STYLE.leaning(ULT_BAR.position * _u, ULT_BAR.size * _u), Color(1.0, 1.0, 0.92, 0.55 * beat))

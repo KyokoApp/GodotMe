@@ -132,10 +132,10 @@ const ROW_DAMAGE := 15.0 # The ice that runs on from there; only for those the b
 const ROW_SPEED := 26.0
 const ROW_LENGTH := 13.0
 # The last frames before that blow: black and white, the world almost at rest.
-const IMPACT_FROM := 1.47
+const IMPACT_FROM := 1.46
 const IMPACT_TIME := 0.65 # Real seconds.
 const IMPACT_PACE := 0.05
-const IMPACT_OWN := 0.09 # Her own pace, so the blade arrives as it ends.
+const IMPACT_OWN := 0.07 # Her own pace, so the blade arrives as it ends.
 # ATK held: sword into the ground, a short perch on it, then a low roll of slashes.
 const HOLD_TIME := 0.32
 const CHARGE := ["Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branch_02"]

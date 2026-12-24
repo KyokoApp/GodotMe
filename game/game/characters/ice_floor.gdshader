@@ -32,12 +32,12 @@ void fragment() {
 	float grow = 1.0 - pow(1.0 - clamp(progress / 0.22, 0.0, 1.0), 3.0);
 	float front = grow * mix(0.72, 1.0, dice);
 	float body = smoothstep(front, front - 0.10, r);
-	float crack = smoothstep(0.09, 0.0, second - near);
+	float crack = smoothstep(0.055, 0.0, second - near);
 	float rim = smoothstep(0.14, 0.0, abs(r - front)) * (1.0 - smoothstep(0.15, 0.40, progress));
 	float light = 1.0 - smoothstep(0.10, 0.75, progress);
 	float fade = 1.0 - smoothstep(0.55, 1.0, progress);
-	vec3 plate = mix(vec3(0.16, 0.48, 0.86), vec3(0.72, 0.93, 1.0), dice * 0.7 + 0.15);
-	float cover = body * (0.38 + 0.25 * dice) * fade;
+	vec3 plate = mix(vec3(0.10, 0.36, 0.72), vec3(0.62, 0.88, 1.0), dice * 0.75);
+	float cover = body * (0.24 + 0.24 * dice) * fade;
 	vec3 glow = vec3(0.12, 0.62, 1.0) * (crack * 1.1 + exp(-r * 3.5) * 0.8) * body * light + vec3(0.75, 0.97, 1.0) * (rim * 0.8 * body + crack * 0.35 * body * fade);
 	ALBEDO = plate * cover + glow;
 	ALPHA = clamp(cover + crack * body * 0.2 * fade, 0.0, 1.0);
