@@ -606,10 +606,10 @@ func _settle(speed: float) -> void:
 			_enter("idle", _of_set("Idle_Loop"), 0.16)
 
 func set_sword_visible(value: bool) -> void:
-	var clip := playing_clip()
-	var city_clip := clip.is_empty() or clip.begins_with(CITY)
-	var armed := _native_action or _locomotion_state in ["attack_end", "action"] or not city_clip
-	var effective := value and pose_mode == "none" and (not exploring or armed)
+	var clip: String = playing_clip()
+	var city_clip: bool = clip.is_empty() or clip.begins_with(CITY)
+	var armed: bool = _native_action or _locomotion_state in ["attack_end", "action"] or not city_clip
+	var effective: bool = value and pose_mode == "none" and (not exploring or armed)
 	if is_instance_valid(weapon):
 		weapon.visible = effective
 	if is_instance_valid(weapon02):
