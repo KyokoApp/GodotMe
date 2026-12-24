@@ -24,7 +24,6 @@ func _press(keycode: Key) -> void:
 func _reset(pitch: float, facing: float) -> void:
 	_player._cancel_sword()
 	_player._shot_timer = 0.0
-	_player._charging = false
 	_player._evade_timer = 0.0
 	_player._evade_cooldown = 0.0
 	_player._zhao.release_action()

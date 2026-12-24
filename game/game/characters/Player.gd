@@ -20,8 +20,6 @@ const STICK_RADIUS := 65.0
 const FIREBALL_ANIMATION := "OverhandThrow"
 const FIREBALL_DURATION := 1.3333333
 const FIREBALL_RELEASE_TIME := 0.38
-const CHARGE_WINDUP_TIME := 0.22
-const CHARGE_MAX_TIME := 1.5
 # Converge the pet's shoulder-offset shot onto the player's camera-facing line.
 const PLAYER_AIM_DISTANCE := 8.0
 
@@ -55,6 +53,7 @@ var _spell_fired := false
 # Existing fire and the original Binbun fire projectile preset.
 const SKILL_NAMES := ["Api Klasik", "MagicThunder"]
 var selected_skill := 0
+var _ult_length := 1.0
 # HUD button name -> time of the last press, for its short press flash.
 var hud_pressed := {}
 var _shot_skill := 0
@@ -62,22 +61,12 @@ var _shot_direction := Vector3.FORWARD
 var wardrobe_open := false
 var _source_model: Node3D
 var _source_skeleton: Skeleton3D
-var _charge_audio: AudioStreamPlayer
 var _whoosh_audio: AudioStreamPlayer
 var _impact_shake: Tween
 var _moving_throw := false
-var _charging := false
-var _charge_time := 0.0
-var _throw_power := 0.0
-var auto_aim_enabled := false
-var _aim_target: Node3D
 var max_health := 1248.0
 var health := 1248.0
 var _damage_invulnerability := 0.0
-var _attack_touch := -1
-var _mouse_charging := false
-var _held_spear: Node3D
-const SPEAR_VISUAL := preload("res://game/characters/SpearVisual.gd")
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
@@ -217,14 +206,9 @@ func _ready() -> void:
 	camera.current = true
 	_spring.add_child(camera)
 	_update_camera()
-	_held_spear = SPEAR_VISUAL.create()
-	_held_spear.name = "HeldSpear"
-	_held_spear.visible = false
-	add_child(_held_spear)
-	_charge_audio = _make_sfx("MagicChargeAudio", "res://game/audio/sfx/magic_charge.wav", -14.0)
 	_sounds = ZHAO_SOUNDS.new()
 	add_child(_sounds)
-	_whoosh_audio = _make_sfx("SpearWhooshAudio", "res://game/audio/sfx/spear_whoosh.wav", -14.0)
+	_whoosh_audio = _make_sfx("BoltWhooshAudio", "res://game/audio/sfx/spear_whoosh.wav", -19.0)
 	process_priority = 100
 	_sword_vfx = SWORD_VFX.new()
 	_sword_vfx.shattered.connect(func() -> void: _sounds.play(_sounds.SHATTER, -3.0))
@@ -258,16 +242,6 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_zhao):
 		# Zhao carries her sword even outside the attack animation.
 		_zhao.set_sword_visible(not _zhao.playing_clip().begins_with(_zhao.CITY))
-	_update_held_spear()
-
-func _update_held_spear() -> void:
-	if not is_instance_valid(_held_spear):
-		return
-	_held_spear.visible = _shot_timer > 0.0 and not _spell_fired and not wardrobe_open
-	if _held_spear.visible:
-		_held_spear.global_position = _fireball_hand_position()
-		# Aim toward target while the animated hand winds up and releases.
-		_held_spear.global_basis = SPEAR_VISUAL.aim((_shot_direction + Vector3.UP * 0.055).normalized())
 
 # Files are small self-generated PCM WAVs loaded directly from the raw PCK.
 func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStreamPlayer:
@@ -306,11 +280,6 @@ func set_wardrobe_open(value: bool) -> void:
 		_evade_timer = 0.0
 		if is_instance_valid(_zhao):
 			_zhao.release_action()
-		_charging = false
-		_attack_touch = -1
-		_mouse_charging = false
-		if _charge_audio != null:
-			_charge_audio.stop()
 
 func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)
@@ -344,23 +313,24 @@ func request_evade() -> void:
 	_evade_direction.y = 0.0
 	_cancel_sword()
 	_shot_timer = 0.0
-	_charging = false
-	_attack_touch = -1
-	_mouse_charging = false
-	if _charge_audio != null:
-		_charge_audio.stop()
 	_evade_timer = EVADE_DURATION
 	_evade_cooldown = 0.65
 	_damage_invulnerability = maxf(_damage_invulnerability, 0.22)
 	_zhao.play_original("Evade_Front" if moving else "Evade_Back")
 	_sounds.play(_sounds.DASH, -7.0)
 
-# A short tap remains usable by scripted callers; real input holds until release.
-func request_shot() -> void:
-	if begin_spear_charge():
-		release_spear_charge()
+# SKILL (0) or ULT (1): one press is one cast.
+func cast_skill(index: int) -> bool:
+	select_skill(index)
+	return request_shot()
 
-func begin_spear_charge() -> bool:
+## How far ULT has recovered: 0 as it starts, 1 when it can be used again.
+func ult_ready() -> float:
+	if not is_instance_valid(_zhao) or _zhao.action_clip() != "Attack_ExSpecial_01":
+		return 1.0
+	return clampf(_zhao.action_position() / _ult_length, 0.0, 1.0)
+
+func request_shot() -> bool:
 	if wardrobe_open or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action) or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return false
 	# The visual body's +Z is its actual forward, regardless of camera yaw.
@@ -369,50 +339,26 @@ func begin_spear_charge() -> bool:
 	if facing.length_squared() < 0.001:
 		facing = Vector3.FORWARD
 	_shot_direction = facing.normalized()
-	_aim_target = null
-	_sword_target = null
-	if auto_aim_enabled:
-		var closest := 35.0
-		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
-			if not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
-				continue
-			var offset: Vector3 = enemy.global_position - global_position
-			offset.y = 0.0
-			var distance := offset.length()
-			if distance > 0.01 and distance < closest:
-				closest = distance
-				_shot_direction = offset / distance
-				_aim_target = enemy
-		# Turn the body as well as the spear so auto aim never fires backwards.
-		if closest < 35.0:
-			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
-			if closest - _girth(_aim_target) <= ASSIST_RANGE:
-				_sword_target = _aim_target
-	else:
-		var target := _assist_target(_stick_direction())
-		if target != null:
-			_sword_target = target
-			_shot_direction = _flat_offset(target).normalized()
-			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
+	_sword_target = _assist_target(_stick_direction())
+	if _sword_target != null:
+		_shot_direction = _flat_offset(_sword_target).normalized()
+		_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
 	_moving_throw = move_input.length() > 0.1 or Vector2(velocity.x, velocity.z).length() > 0.3 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)
 	_shot_timer = FIREBALL_DURATION
 	_shot_skill = selected_skill
 	_skill_beat = 0
 	if is_instance_valid(_zhao):
-		_zhao.play_original("Attack_Special_01" if selected_skill == 0 else "Attack_ExSpecial_01")
+		var length: float = _zhao.play_original("Attack_Special_01" if selected_skill == 0 else "Attack_ExSpecial_01")
+		if selected_skill == 1:
+			_ult_length = maxf(0.1, length)
 	_spell_fired = false
 	_skill_victims.clear()
 	_beat_hits.clear()
 	_beat_touches.clear()
 	_strike_from = global_position
-	_charging = true
-	_charge_time = 0.0
-	_throw_power = 0.0
-	if _charge_audio != null and _charge_audio.stream != null:
-		_charge_audio.play()
 	return true
 
-# Melee is separate from the existing hold-to-throw skill input.
+# Melee is separate from the skill input.
 # Every press is one combo step: it starts at once when the current swing is
 # past its chain point, otherwise it waits in the queue with its own direction.
 func request_sword_attack() -> bool:
@@ -739,14 +685,6 @@ func _land_sword(beat: int, struck: bool) -> void:
 	if finisher or not contacts.is_empty():
 		shake_camera(0.085 if finisher else lerpf(0.035, 0.055, power))
 
-func release_spear_charge() -> void:
-	if not _charging:
-		return
-	_throw_power = clampf(_charge_time / CHARGE_MAX_TIME, 0.0, 1.0)
-	_charging = false
-	if _charge_audio != null:
-		_charge_audio.stop()
-
 func _exit_tree() -> void:
 	if is_instance_valid(_sword_trail):
 		_sword_trail.queue_free()
@@ -754,19 +692,6 @@ func _exit_tree() -> void:
 		_sword_vfx.queue_free()
 	if is_instance_valid(_ground_marks):
 		_ground_marks.queue_free()
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _charging:
-		# Cancel, don't fire, when a call/overlay interrupts a held touch.
-		_charging = false
-		_shot_timer = 0.0
-		_attack_touch = -1
-		_mouse_charging = false
-		if _charge_audio != null:
-			_charge_audio.stop()
-
-func toggle_auto_aim() -> void:
-	auto_aim_enabled = not auto_aim_enabled
 
 func receive_enemy_damage(amount: float) -> void:
 	if _damage_invulnerability > 0.0 or _death_timer > 0.0:
@@ -787,10 +712,7 @@ func receive_enemy_damage(amount: float) -> void:
 			_sword_trail.clear()
 		_death_timer = _zhao.play_original("Death") if is_instance_valid(_zhao) else 0.1
 		velocity = Vector3.ZERO
-		_charging = false
 		_shot_timer = 0.0
-		_attack_touch = -1
-		_mouse_charging = false
 		var artifact := get_parent().get_node_or_null("HologramArtifact")
 		if artifact != null:
 			artifact.call("cancel_encounter")
@@ -801,10 +723,7 @@ func return_home() -> bool:
 		return false
 	_cancel_sword()
 	_evade_timer = 0.0
-	_charging = false
 	_shot_timer = 0.0
-	_attack_touch = -1
-	_mouse_charging = false
 	if is_instance_valid(_sword_trail):
 		_sword_trail.clear()
 	if is_instance_valid(_zhao):
@@ -819,7 +738,7 @@ func return_home() -> bool:
 
 func _tap_map(at: Vector2) -> bool:
 	var map := get_tree().get_first_node_in_group("minimap") as Control
-	if map == null or not map.is_visible_in_tree() or not map.get_global_rect().has_point(at):
+	if map == null or not map.call("contains", at):
 		return false
 	if return_home():
 		map.call("tapped")
@@ -841,7 +760,7 @@ func select_skill(index: int) -> void:
 const ATK_RADIUS := 105.0
 const SMALL_RADIUS := 75.0
 const TOUCH_MARGIN := 6.0
-const ATK_CENTER := Vector2(1743.0, 911.0)
+const ATK_CENTER := Vector2(1640.0, 896.0)
 const ARC_RADIUS := 230.0
 
 func hud_scale(viewport_size: Vector2) -> float:
@@ -883,20 +802,17 @@ func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:
 		return "ult"
 	return ""
 
-# Returns true while the press holds a skill that must be released later.
-func _press_hud_button(button: String) -> bool:
+func _press_hud_button(button: String) -> void:
 	hud_pressed[button] = Time.get_ticks_msec()
 	match button:
 		"atk":
 			request_sword_attack()
 		"evade":
 			request_evade()
-		"skill", "ult":
-			if _charging:
-				return false
-			select_skill(0 if button == "skill" else 1)
-			return begin_spear_charge()
-	return false
+		"skill":
+			cast_skill(0)
+		"ult":
+			cast_skill(1)
 
 func _physics_process(delta: float) -> void:
 	if _sword_time <= 0.0:
@@ -956,11 +872,7 @@ func _physics_process(delta: float) -> void:
 	if _shot_timer > 0.0 and requested_input.length() > 0.1:
 		_moving_throw = true
 	if _shot_timer > 0.0:
-		if _charging:
-			_charge_time = minf(CHARGE_MAX_TIME, _charge_time + delta)
-			_shot_timer = maxf(FIREBALL_DURATION - CHARGE_WINDUP_TIME, _shot_timer - delta)
-		else:
-			_shot_timer = maxf(0.0, _shot_timer - delta)
+		_shot_timer = maxf(0.0, _shot_timer - delta)
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var top_speed := SPRINT_SPEED if is_instance_valid(_zhao) and _zhao.sprinting() else SPEED
@@ -994,9 +906,6 @@ func _physics_process(delta: float) -> void:
 		var turn := angle_difference(_visual.rotation.y, atan2(direction.x, direction.z)) if direction.length_squared() > 0.01 else 0.0
 		_zhao.update_pose(Vector2(velocity.x, velocity.z).length(), input.length(), delta, turn, _combat_hold <= 0.0)
 		_update_sword_trail(delta)
-	# Reattach the held spear after this tick's authored skeleton animation has
-	# advanced, avoiding a frame of lag at the hand during cast/recovery blends.
-	_update_held_spear()
 	# There is no swimming: the sea and the lake stop her ankle-deep.
 	if get_parent().has_method("keep_inside"):
 		var allowed: Vector2 = get_parent().call("keep_inside", Vector2(position.x, position.z))
@@ -1070,8 +979,6 @@ func _physics_process(delta: float) -> void:
 				fraction = lerpf(0.75, 1.0, (_sword_elapsed - SWORD_WINDUP - SWORD_FALL) / SWORD_RECOVERY)
 			if _animation.active:
 				_animation.seek(_animation.get_animation("Sword_Heavy_Combo").length * clampf(fraction, 0.0, 1.0), true)
-		elif _charging and not _moving_throw and _shot_timer <= FIREBALL_DURATION - CHARGE_WINDUP_TIME + 0.001:
-			_animation.speed_scale = 0.0
 
 func grounded_or_walking() -> bool:
 	return is_on_floor() and _shot_timer <= 0.0
@@ -1099,8 +1006,7 @@ func _input(event: InputEvent) -> void:
 		if touch.pressed:
 			var pressed := hud_button_at(touch.position, viewport_size)
 			if not pressed.is_empty():
-				if _press_hud_button(pressed):
-					_attack_touch = touch.index
+				_press_hud_button(pressed)
 				get_viewport().set_input_as_handled()
 				return
 			if _tap_map(touch.position):
@@ -1113,11 +1019,7 @@ func _input(event: InputEvent) -> void:
 			elif touch.position.x >= viewport_size.x * 0.46 and touch.position.y > 85 and look_touch == -1:
 				look_touch = touch.index
 		else:
-			if touch.index == _attack_touch:
-				_attack_touch = -1
-				release_spear_charge()
-				get_viewport().set_input_as_handled()
-			elif touch.index == stick_touch:
+			if touch.index == stick_touch:
 				stick_touch = -1
 				set_move_input(Vector2.ZERO)
 			elif touch.index == look_touch:
@@ -1132,14 +1034,11 @@ func _input(event: InputEvent) -> void:
 			_orbit(drag.relative)
 	elif event is InputEventKey:
 		var key := event as InputEventKey
-		if key.keycode == KEY_F and not key.echo:
-			if key.pressed:
-				begin_spear_charge()
-			else:
-				release_spear_charge()
-			get_viewport().set_input_as_handled()
-		elif key.pressed and not key.echo:
-			if key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT:
+		if key.pressed and not key.echo:
+			if key.keycode == KEY_F:
+				request_shot()
+				get_viewport().set_input_as_handled()
+			elif key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT:
 				request_evade()
 			elif key.keycode == KEY_1:
 				select_skill(0)
@@ -1147,8 +1046,6 @@ func _input(event: InputEvent) -> void:
 				select_skill(1)
 			elif key.keycode == KEY_Q:
 				request_sword_attack()
-			elif key.keycode == KEY_G:
-				toggle_auto_aim()
 			elif key.keycode == KEY_E:
 				var artifact := get_parent().get_node_or_null("HologramArtifact")
 				if artifact != null:
@@ -1156,15 +1053,10 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
-			if not button.pressed and _mouse_charging:
-				_mouse_charging = false
-				release_spear_charge()
-				get_viewport().set_input_as_handled()
-				return
 			var pressed := hud_button_at(button.position, viewport_size) if button.pressed else ""
 			if not pressed.is_empty():
 				_mouse_looking = false
-				_mouse_charging = _press_hud_button(pressed)
+				_press_hud_button(pressed)
 				get_viewport().set_input_as_handled()
 				return
 			if button.pressed and _tap_map(button.position):
@@ -1174,52 +1066,21 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _mouse_looking:
 		_orbit((event as InputEventMouseMotion).relative)
 
-# The spear leaves the animated hand and travels in physics ticks.
+# The ice bolt leaves the animated hand and travels in physics ticks.
 # Targets can opt into damage through Fireball.gd's documented callback.
 func _spawn_spell() -> void:
 	_sounds.play(_sounds.BOLT_THROW, 0.0 if _shot_skill == 0 else -8.0)
-	if _throw_power > 0.35:
-		_sounds.say(_sounds.CHARGED, _sounds.HEAVY)
 	if _whoosh_audio != null and _whoosh_audio.stream != null:
-		_whoosh_audio.volume_db = lerpf(-19.0, -6.0, _throw_power)
-		_whoosh_audio.pitch_scale = lerpf(0.85, 1.1, _throw_power)
+		_whoosh_audio.pitch_scale = 0.85
 		_whoosh_audio.play()
 	var origin := _fireball_hand_position()
-	_held_spear.visible = false
 	_spawn_release_sparks(origin)
 	var orb := Node3D.new()
 	orb.set_script(load("res://game/characters/Fireball.gd"))
 	orb.name = "MagicProjectile"
 	get_parent().add_child(orb)
 	orb.global_position = origin
-	var projectile_spear := _held_spear.duplicate() as Node3D
-	projectile_spear.name = "FlightSpear"
-	projectile_spear.visible = true
-	orb.add_child(projectile_spear)
-	projectile_spear.position = Vector3.ZERO
-	orb.set("spear_mode", true)
-	orb.set("spear_charge", _throw_power)
-	var launch_direction := _shot_direction
-	if auto_aim_enabled and is_instance_valid(_aim_target) and not _aim_target.is_queued_for_deletion() and _aim_target.is_in_group("targetable_enemies"):
-		# Solve from the actual hand, not the player's centre, and lead the slow
-		# moving target. Compensate the spear's gravity and upward launch boost.
-		var offset: Vector3 = _aim_target.global_position + Vector3.UP * 0.9 - origin
-		var speed := lerpf(10.0, 42.0, _throw_power)
-		var travel := Vector2(offset.x, offset.z).length() / speed
-		var target_velocity: Vector3 = _aim_target.velocity if _aim_target is CharacterBody3D else Vector3.ZERO
-		offset += Vector3(target_velocity.x, 0.0, target_velocity.z) * travel
-		var flat := Vector3(offset.x, 0.0, offset.z)
-		if flat.length_squared() > 0.01:
-			_shot_direction = flat.normalized()
-			_visual.rotation.y = atan2(_shot_direction.x, _shot_direction.z)
-			offset.y += 1.5 * travel * travel - 1.3 * travel
-			launch_direction = offset.normalized()
-	orb.call("launch", launch_direction, self)
-	var wind := Node3D.new()
-	wind.name = "SpearWind"
-	wind.set_script(load("res://game/characters/SpearWind.gd"))
-	orb.add_child(wind)
-	wind.call("configure", _throw_power, orb.get("velocity"))
+	orb.call("launch", _shot_direction, self)
 	# SKILL and ULT are both ice: the same plume in flight, the same frost burst.
 	load("res://game/characters/FireEffects.gd").add_flames(orb, _shot_direction)
 # The visible fireball is the plume attached above; no concentric halo or ring.

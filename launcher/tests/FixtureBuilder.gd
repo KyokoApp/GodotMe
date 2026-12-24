@@ -28,9 +28,6 @@ const PACK_FILES := {
 		"files": [
 			"game/assets/parchment.png",
 			"game/characters/Player.gd",
-			"game/characters/SpearVisual.gd",
-			"game/characters/weapons/Spear.glb",
-			"game/characters/weapons/CREDITS.txt",
 			"game/characters/traveller.glb",
 			"game/characters/ZhaoBoneMap.gd",
 			"game/characters/BowBoneMap.gd",
@@ -103,7 +100,6 @@ const PACK_FILES := {
 			"game/characters/Wardrobe.gd",
 			"game/characters/vfx/hover_wind/wind_ring.gdshader",
 			"game/characters/Fireball.gd",
-			"game/characters/SpearWind.gd",
 			"game/characters/EffekseerSkill.gd",
 			"game/characters/vfx/effekseer/MagicThunder.efkefc",
 			"game/characters/vfx/effekseer/Texture/Burst01.png",
@@ -121,6 +117,12 @@ const PACK_FILES := {
 			"game/characters/fire_flame.gdshader",
 			"game/characters/TouchOverlay.gd",
 			"game/characters/HudLayer.gd",
+			"game/hud/frame.webp",
+			"game/hud/btn_atk.webp",
+			"game/hud/btn_ult.webp",
+			"game/hud/btn_evade.webp",
+			"game/hud/btn_skill.webp",
+			"game/hud/island.webp",
 			"game/characters/SwordVfx.gd",
 			"game/characters/ZhaoSounds.gd",
 			"game/characters/ice_mist.gdshader",
@@ -388,7 +390,7 @@ const CODE_ORDER := 100
 const PATCH_ORDER := {
 	"animations": 110, "character_art": 120, "enemy_art": 130,
 	"world_art": 140, "ui_art": 150, "sounds": 160,
-	"dullahan": 170, "monster_sounds": 180,
+	"dullahan": 170, "monster_sounds": 180, "hud_art": 190,
 }
 
 var base_path := ""
@@ -442,6 +444,8 @@ static func part_of(rel: String) -> String:
 	if rel.begins_with("game/characters/ui/") or rel.begins_with("game/assets/"):
 		return "ui_art"
 	# Later additions have their own parts, so older ones are not sent again.
+	if rel.begins_with("game/hud/"):
+		return "hud_art"
 	if rel.begins_with("game/audio/monsters/"):
 		return "monster_sounds"
 	if rel.begins_with("game/enemies/") and rel.contains("Dullahan"):

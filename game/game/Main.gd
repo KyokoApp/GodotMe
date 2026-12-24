@@ -26,7 +26,6 @@ const CREAM := Color(0.98, 0.94, 0.86)
 var _font_body: Font
 var _font_title: Font
 var _hud: CanvasLayer
-var _hint: Label
 var _diorama: Node3D
 
 
@@ -119,28 +118,6 @@ func _build_hud() -> void:
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
 
-	# --- one-time control hint near the bottom centre
-	_hint = Label.new()
-	_hint.text = "Geser kiri: gerak · tahan SKILL atau ULT · lepas untuk lempar"
-	_hint.add_theme_font_override("font", _font_body)
-	_hint.add_theme_font_size_override("font_size", 16)
-	_hint.add_theme_color_override("font_color", CREAM)
-	_hint.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.02, 0.9))
-	_hint.add_theme_constant_override("shadow_offset_y", 2)
-	_hint.add_theme_constant_override("shadow_outline_size", 4)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.anchor_left = 0.0
-	_hint.anchor_right = 1.0
-	_hint.anchor_top = 1.0
-	_hint.anchor_bottom = 1.0
-	_hint.offset_left = 180.0
-	_hint.offset_right = -180.0
-	_hint.offset_top = -116.0
-	_hint.offset_bottom = -88.0
-	root.add_child(_hint)
-	var tw := create_tween()
-	tw.tween_interval(5.0)
-	tw.tween_property(_hint, "modulate:a", 0.0, 1.2)
 	_add_wardrobe(root)
 
 # Character customization restored alongside the original mobile HUD.
@@ -326,12 +303,7 @@ func _capture_transition_sequence(dir: String) -> void:
 			# Strafe right while casting toward the unchanged camera aim.
 			player.set_move_input(Vector2(1, 0))
 		elif frame == 90:
-			if sword_capture:
-				player.begin_spear_charge()
-			else:
-				player.request_shot()
-		elif frame == (183 if wind_capture else 130) and sword_capture:
-			player.release_spear_charge()
+			player.request_shot()
 		elif frame == 170:
 			player.set_move_input(Vector2.ZERO)
 		await get_tree().process_frame

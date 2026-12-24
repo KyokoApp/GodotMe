@@ -1,0 +1,140 @@
+extends SceneTree
+## The HUD: one frame at the top left with a round map that follows her, portrait
+## and bars; four picture buttons; no spear and no auto aim switch.
+var _player: CharacterBody3D
+var _world: Node3D
+var _map: Control
+var _overlay: Control
+var _out := ""
+var _failed := false
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _check(ok: bool, label: String) -> void:
+	print(("CHECK ok " if ok else "CHECK FAILED ") + label)
+	_failed = _failed or not ok
+
+func _step(count := 1) -> void:
+	for i in count:
+		await physics_frame
+
+func _teleport(at: Vector2) -> void:
+	_player.global_position = Vector3(at.x, _world.ground_at(at) + 0.05, at.y)
+	_player.velocity = Vector3.ZERO
+	_player._pivot.global_position = _player._camera_anchor()
+
+func _shot(label: String) -> void:
+	if _out.is_empty():
+		return
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg(_out.path_join(label + ".jpg"), 0.92)
+
+func _touch(at: Vector2, down: bool) -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.index = 3
+	touch.position = at
+	touch.pressed = down
+	root.push_input(touch, true)
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		_out = args[0]
+	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await _step(90)
+	_player = scene.find_child("Player", true, false)
+	_world = _player.get_parent()
+	_map = scene.find_child("MiniMap", true, false)
+	_overlay = scene.find_child("TouchOverlay", true, false)
+	_check(scene.find_child("AutoAimButton", true, false) == null, "no auto aim switch")
+	_check(scene.find_children("*", "Label", true, false).filter(func(l): return "lempar" in l.text or "tahan" in l.text.to_lower()).is_empty(), "no throwing hint")
+	_check(scene.find_child("HeldSpear", true, false) == null, "no spear in her hand")
+	_check(_overlay._icons.size() == 5 and _map._picture != null, "all HUD pictures loaded")
+	await _shot("01_rumah")
+	# The map follows her and she stays in its middle.
+	var middle: Vector2 = _map.size * 0.5
+	for spot in [["02_hutan", Vector2(-40, -4)], ["03_danau", Vector2(4, -8)], ["04_area_musuh", Vector2(-20, 14)], ["05_pantai", Vector2(56, -19)], ["06_arena", Vector2(52.8, 30)]]:
+		_teleport(spot[1])
+		await _step(30)
+		var here: Vector2 = _map.world_to_map(Vector2(_player.global_position.x, _player.global_position.z))
+		_check(here.distance_to(middle) < 0.5, "%s: she is in the middle of the map" % spot[0])
+		await _shot(spot[0])
+	var arena: Vector3 = _world.place("arena")
+	_check(_map.world_to_map(Vector2(arena.x, arena.z)).distance_to(middle) < _map.size.x * 0.5, "beside the arena the map shows it")
+	_check(_map.world_to_map(Vector2(_player.home.x, _player.home.z)).distance_to(middle) > _map.size.x, "and no longer the whole island")
+	# A tap on it goes home; one just outside the ring does not.
+	var rect := _map.get_global_rect()
+	_touch(rect.position + rect.size * 1.02, true)
+	_touch(rect.position + rect.size * 1.02, false)
+	await _step(3)
+	_check(_player.global_position.distance_to(_player.home) > 20.0, "a tap in the corner outside the ring does nothing")
+	_touch(rect.get_center(), true)
+	_touch(rect.get_center(), false)
+	await _step(3)
+	_check(_player.global_position.distance_to(_player.home) < 0.5, "a tap on the map brings her home")
+	await _step(60)
+	await _shot("07_pulang")
+	# Bars.
+	_player.receive_enemy_damage(500.0)
+	await _step(60)
+	_check(absf(_overlay._shown_health - 748.0) < 1.0, "the health bar follows her health")
+	await _shot("08_darah_kurang")
+	var view := root.get_visible_rect().size
+	_check(_player.ult_ready() == 1.0, "ULT is ready")
+	_touch(_player.ult_button_center(view), true)
+	await _step(1)
+	await _shot("09_ult_tekan")
+	_check(_player._zhao.action_clip() == "Attack_ExSpecial_01", "a press casts ULT at once, without holding")
+	await _step(40)
+	_check(_overlay._shown_ult < 0.6, "its bar runs empty and fills again (%.2f)" % _overlay._shown_ult)
+	await _shot("10_ult_isi")
+	_touch(_player.ult_button_center(view), false)
+	var waited := 0
+	while _player._zhao._native_action and waited < 900:
+		await _step(1)
+		waited += 1
+	await _step(20)
+	_check(_overlay._shown_ult == 1.0 and _player.ult_ready() == 1.0, "and is full when she can cast it again")
+	_touch(_player.skill_button_center(view), true)
+	_touch(_player.skill_button_center(view), false)
+	await _step(28)
+	_check(_world.find_child("MagicProjectile", true, false) != null and _world.find_child("FlightSpear", true, false) == null, "SKILL throws ice, not a spear")
+	await _shot("11_skill")
+	await _step(200)
+	_touch(_player.sword_button_center(view), true)
+	_touch(_player.sword_button_center(view), false)
+	await _step(6)
+	await _shot("12_atk")
+	await _step(120)
+	# Without the switch her attacks still turn to an enemy beside her.
+	for skill in [-1, 0, 1]:
+		var enemy: Node3D = _world.get_node("AreaSkeleton1")
+		_teleport(Vector2(enemy.global_position.x - 2.4, enemy.global_position.z))
+		_player.health = _player.max_health
+		_player._visual.rotation.y = PI * 0.25
+		await _step(2)
+		var hp: float = enemy.hp
+		var started: bool = _player.request_sword_attack() if skill < 0 else _player.cast_skill(skill)
+		_check(started and _player._is_target(_player._sword_target), "%s aims by itself" % ["ATK", "SKILL", "ULT"][skill + 1])
+		for i in 90:
+			_player.health = _player.max_health
+			await _step(1)
+		_check(not is_instance_valid(enemy) or enemy.hp < hp or enemy.dead, "and hits")
+		while _player._zhao._native_action:
+			await _step(1)
+		if skill < 1:
+			enemy.hp = enemy.max_hp
+			await _step(620 if enemy.dead else 30)
+	_player.return_home()
+	await _step(60)
+	for wide in [Vector2i(1920, 1080), Vector2i(1440, 1080), Vector2i(2400, 1080)]:
+		if _out.is_empty():
+			break
+		root.size = wide
+		await _step(12)
+		await _shot("20_layar_%dx%d" % [wide.x, wide.y])
+	print("HUD_REVIEW_FAILED" if _failed else "HUD_REVIEW_OK")
+	quit(1 if _failed else 0)

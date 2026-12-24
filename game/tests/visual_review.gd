@@ -212,14 +212,11 @@ func _run() -> void:
 		await _step(4)
 		if item[0] == "evade":
 			_check(_player._evade_timer > 0.0, "EVADE starts the dash")
+			_touch(item[1], false)
 			await _shot("20_evade")
 		else:
-			_check(_player._charging and _player.selected_skill == (0 if item[0] == "skill" else 1), item[0] + " charges its skill")
-			await _step(30)
-			await _shot("2x_%s_hold" % item[0])
-		_touch(item[1], false)
-		if item[0] != "evade":
-			_check(not _player._charging, item[0] + " fires on release")
+			_check(_player._shot_timer > 0.0 and _player.selected_skill == (0 if item[0] == "skill" else 1), item[0] + " casts on the press")
+			_touch(item[1], false)
 			for i in 14:
 				await _step(8)
 				await _shot("2x_%s_%02d" % [item[0], i])
