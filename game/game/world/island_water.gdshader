@@ -1,9 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 #include "res://game/world/ground_color.gdshaderinc"
-// The same outlines as Diorama.shore_distance() and lake_distance().
-uniform vec2 beach_half = vec2(79.6, 40.8);
-uniform float beach_corner = 21.0;
+#include "res://game/world/shore.gdshaderinc"
+// The same outline as Diorama.lake_distance().
 uniform vec4 lake = vec4(3.4, -21.6, 16.4, 9.2);
 uniform vec3 horizon : source_color = vec3(0.8, 0.9, 0.95);
 uniform vec3 to_sun = vec3(0.367, 0.755, 0.544);
@@ -13,8 +12,8 @@ void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	vec2 p = at.xz;
-	vec2 q = abs(p) - beach_half + beach_corner;
-	float sea = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - beach_corner;
+	vec2 bank;
+	float sea = sea_distance(p, bank);
 	vec2 l = (p - lake.xy) / lake.zw;
 	float k = length(l);
 	float pond = -(k - 1.0) * k / max(length(l / lake.zw), 0.0001);
@@ -37,9 +36,21 @@ void fragment() {
 	float shine = max(dot(reflect(-view, ripple), normalize(vec3(to_sun.x, 0.24, to_sun.z))), 0.0);
 	float glint = smoothstep(0.965, 0.990, shine) * (1.0 - 0.5 * smoothstep(60.0, 150.0, away));
 
-	float edge = 0.50 + 0.28 * sin(TIME * 0.8 + swell * 3.0 + p.x * 0.2) + (a - 0.5) * 0.7;
-	float foam = 1.0 - smoothstep(edge, edge + 0.22, abs(off_shore - 0.2));
-	foam = max(foam, 0.55 * (1.0 - smoothstep(0.06, 0.24, abs(off_shore - 2.0 - swell * 0.7 - (b - 0.5) * 1.2))));
+	float foam = 0.0;
+	if (sea < pond) {
+		// The lake only laps at its bank.
+		float edge = 0.50 + 0.28 * sin(TIME * 0.8 + swell * 3.0 + p.x * 0.2) + (a - 0.5) * 0.7;
+		foam = 1.0 - smoothstep(edge, edge + 0.22, abs(off_shore - 0.2));
+		foam = max(foam, 0.55 * (1.0 - smoothstep(0.06, 0.24, abs(off_shore - 2.0 - swell * 0.7 - (b - 0.5) * 1.2))));
+	} else if (sea < 6.0) {
+		// The sea's waves; the sand shows the part that runs up on it.
+		vec4 run = surf(bank);
+		float torn = noise2(p * 3.1 + TIME * 0.12);
+		foam = surf_foam(sea + run.x, torn, away);
+		float crest = sea - run.z + (b - 0.5) * 0.7;
+		float wide = 0.10 + 0.22 * run.w;
+		foam = max(foam, run.w * smoothstep(0.30, 0.60, a * 0.5 + torn * 0.5) * (1.0 - smoothstep(wide * 0.4, wide + away * 0.003, abs(crest))));
+	}
 	color = mix(color, vec3(0.80, 0.88, 0.90), foam * 0.8);
 
 	// It dissolves into the sky's haze before the view ends, so no hard edge is left.

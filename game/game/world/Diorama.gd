@@ -212,6 +212,8 @@ func _build_terrain() -> void:
 	ground_mat.shader = load(WORLD_DIR + "island_ground.gdshader")
 	_share_ground(ground_mat)
 	ground_mat.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
+	ground_mat.set_shader_parameter("beach_half", _beach_half)
+	ground_mat.set_shader_parameter("beach_corner", _beach_corner)
 	ground_mat.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
 	# Drawn after the grass, so what the blades hide costs nothing.
 	ground_mat.render_priority = 2

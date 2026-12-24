@@ -169,6 +169,7 @@ const PACK_FILES := {
 			"game/world/island_ground.gdshader",
 			"game/world/island_water.gdshader",
 			"game/world/ground_color.gdshaderinc",
+			"game/world/shore.gdshaderinc",
 			"game/world/foliage.gdshader",
 			"game/world/painted.gdshader",
 			"game/world/gem.gdshader",
