@@ -19,7 +19,7 @@ func _run() -> void:
 	for layer in scene.find_children("*", "CanvasLayer", true, false):
 		layer.visible = false
 	var camera := Camera3D.new()
-	camera.fov = 18.0
+	camera.fov = 13.0
 	var plain := Environment.new()
 	plain.background_mode = Environment.BG_COLOR
 	plain.background_color = Color(1.0, 0.0, 1.0)
@@ -38,6 +38,9 @@ func _run() -> void:
 		var ahead: Vector3 = player._visual.global_basis.z.normalized().rotated(Vector3.UP, turn)
 		camera.global_position = at + ahead * 2.0 + Vector3.UP * 0.1
 		camera.look_at(at)
+		# The sun from her front, a little to one side, so her face is not in shade.
+		for sun in scene.find_children("*", "DirectionalLight3D", true, false):
+			sun.look_at_from_position(Vector3.ZERO, -(ahead.rotated(Vector3.UP, 0.45) + Vector3.UP * 0.35))
 		for i in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw
