@@ -17,7 +17,7 @@ MIDDLE = (62.65, -190.0)
 HALF, CORNER, BEACH = (90.0, 54.0), 42.0, 4.8
 WORLD = (200.0, 128.0)
 PIXELS = 4  # Per metre.
-PEAK = (43.0, -1.0)
+PEAK = (40.5, -1.0)
 RIM = json.load(open(os.path.join(ROOT, "mountain.json")))["rim"]
 # From the station's gate through the valley to the foot of the mountain, with a
 # turn-off to the south beach, from where the first island can be seen.
@@ -238,7 +238,7 @@ rim = np.interp(angle, np.arange(len(RIM) + 1), RIM + RIM[:1])
 climb = np.clip(1 - np.hypot(xs - PEAK[0], zs - PEAK[1]) / rim, 0, 1)
 facet = 0.5 + 0.5 * np.sin(np.arctan2(zs - PEAK[1], xs - PEAK[0]) * 9 + climb * 9)
 tone = np.where(climb > 0, 84 + 70 * climb + 34 * facet, tone)
-tone = np.where(climb > 0.62, 226 - 40 * (1 - facet), tone)
+tone = np.where(np.minimum(np.hypot(xs - PEAK[0] - 9, zs - PEAK[1] + 8), np.hypot(xs - PEAK[0] + 9, zs - PEAK[1] - 8)) < 9 + 2.5 * facet, 222 - 40 * (1 - facet), tone)
 tone *= 0.55 + 0.45 * b
 picture = Image.fromarray(np.clip(tone, 0, 255).astype("uint8")).convert("RGB")
 d = ImageDraw.Draw(picture)

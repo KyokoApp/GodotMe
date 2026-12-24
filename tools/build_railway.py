@@ -116,7 +116,12 @@ def paint(b, names, look):
     """look(material, middle, normal, part) gives a colour; the middle's height is
     that of the face's lowest corner, so both halves of a square agree."""
     mesh = Mesh()
+    seen = set()  # Some faces lie there twice.
     for f, part in zip(b.faces, loose_parts(b)):
+        key = frozenset(tuple(round(x, 3) for x in v.co) for v in f.verts)
+        if key in seen or f.normal.length < 0.5:
+            continue
+        seen.add(key)
         c = np.array(f.calc_center_median())
         c[2] = min(v.co.z for v in f.verts)
         color = look(names[f.material_index], c, np.array(f.normal), part)
@@ -266,7 +271,9 @@ for z in (0.55, 2.30):
 gone = []
 for f in b.faces:
     c = f.calc_center_median()
-    if names[f.material_index] == "Windows" or (abs(c.x) < DOOR and 0.55 < c.z < 2.30 and abs(c.y) > 0.5):
+    if names[f.material_index] == "Windows" or (abs(c.x) < DOOR and 0.55 < c.z < 2.30 and abs(c.y) > 0.5) \
+            or (max(abs(v.co.x) for v in f.verts) < (3.75 if abs(f.normal.y) > 0.7 and abs(c.y) > 0.5 else 3.55) and min(abs(v.co.y) for v in f.verts) < 0.80 and max(v.co.z for v in f.verts) > 0.65 and c.z < 2.45) \
+            or (abs(c.x) > 3.5 and abs(c.z - 0.9) < 0.02 and f.normal.z < -0.9):  # It had a wall along the corridor.
         gone.append(f)
 bmesh.ops.delete(b, geom=gone, context="FACES")
 coach = paint(b, names, lambda name, c, n, part: {"LightWood": WOOD, "Green": SAGE, "DarkGreen": FRAME, "Grey": VENT, "Red": ROOF if c[2] > 2.2 else (IRON if c[2] < 0.6 and abs(c[1]) < 0.4 else RED)}[name])
@@ -292,7 +299,7 @@ train.add("Coach", coach, PAINT)
 leaf = Mesh()  # Seen from both sides; its pane is in the glass.
 def leaf_box(z1, z2, x1, x2, y1, y2, color):
     leaf.box((y1, z1, x1), (y2, z2, x2), color)
-for x1, x2, z1, z2 in ((-0.44, -0.29, 0.56, 2.28), (0.29, 0.44, 0.56, 2.28), (-0.29, 0.29, 0.56, 1.24), (-0.29, 0.29, 2.10, 2.28)):
+for x1, x2, z1, z2 in ((-0.47, -0.29, 0.56, 2.28), (0.29, 0.47, 0.56, 2.28), (-0.29, 0.29, 0.56, 1.24), (-0.29, 0.29, 2.10, 2.28)):
     leaf_box(z1, z2, x1, x2, -0.02, 0.02, SAGE)
 for x1, x2, z1, z2 in ((-0.33, -0.29, 1.20, 2.14), (0.29, 0.33, 1.20, 2.14), (-0.33, 0.33, 1.20, 1.24), (-0.33, 0.33, 2.10, 2.14), (-0.36, 0.36, 0.66, 0.70), (-0.36, 0.36, 1.10, 1.14), (-0.36, -0.32, 0.66, 1.14), (0.32, 0.36, 0.66, 1.14)):
     leaf_box(z1, z2, x1, x2, -0.032, 0.032, FRAME)
@@ -305,7 +312,7 @@ FLOOR, SEAT_Y = 0.60, 1.05
 def light(q, n):
     up = np.clip((q[:, 1] - FLOOR) / 1.7, 0, 1)
     face = 1.0 if abs(n[0]) > 0.5 else (0.98 if n[1] < -0.5 else (0.90 if n[1] > 0.5 else 0.80))
-    return face * (0.62 + 0.38 * up ** 0.8)
+    return face * (0.74 + 0.26 * up ** 0.8)
 CREAM, PANEL, PLANK, CLOTH, CURTAIN = (0.88, 0.80, 0.66), (0.60, 0.43, 0.29), (0.50, 0.37, 0.27), (0.60, 0.33, 0.26), (0.84, 0.70, 0.46)
 WALL = 0.835
 def inner(x1, x2, z1, z2, side, color, out=WALL):
@@ -344,7 +351,7 @@ for side in (-1, 1):
         for x in np.linspace(row[0] + 0.1, row[-1] - 0.1, 4):
             inside_box(x - 0.012, x + 0.012, 2.20, 2.215, 0.56, WALL, side, BRASS)
     inner(-DOOR, DOOR, 2.28, 2.30, side, CREAM)
-    inside_box(-DOOR, DOOR, FLOOR - 0.03, FLOOR, 0.80, 1.03, side, PLANK)
+    inside_box(-DOOR, DOOR, FLOOR - 0.03, FLOOR, WALL, 1.03, side, PLANK)
     for x in (-DOOR - 0.04, DOOR + 0.0):
         inside_box(x, x + 0.04, FLOOR, 2.28, 0.80, 0.86, side, WOOD)
     # Benches for two rows of travellers, all looking ahead; one of them is hers.
@@ -359,7 +366,7 @@ for side in (-1, 1):
 # Floor boards, vaulted ceiling with ribs and lamps, the end walls with their doors.
 for k in range(8):
     y1 = -WALL + k * WALL / 4
-    room.quad((y1, FLOOR, -3.47), (y1 + WALL / 4, FLOOR, -3.47), (y1 + WALL / 4, FLOOR, 3.47), (y1, FLOOR, 3.47), np.array(PLANK) * (0.62 + 0.06 * (k % 2)), (0, 1, 0))
+    room.quad((y1, FLOOR, -3.47), (y1 + WALL / 4, FLOOR, -3.47), (y1 + WALL / 4, FLOOR, 3.47), (y1, FLOOR, 3.47), np.array(PLANK) * (0.80 + 0.07 * (k % 2)), (0, 1, 0))
 arch = [(WALL * math.sin(a), 2.29 + 0.36 * (math.cos(a) if abs(a) < 1.57 else 0)) for a in np.linspace(-math.pi / 2, math.pi / 2, 9)]
 for (y1, z1), (y2, z2) in zip(arch, arch[1:]):
     k = 0.80 + 0.12 * abs(y1 + y2) / 2 / WALL
@@ -371,7 +378,7 @@ for (y1, z1), (y2, z2) in zip(arch, arch[1:]):
 for end in (-1, 1):
     x = 3.47 * end
     q = [(-WALL, FLOOR, x), (WALL, FLOOR, x), (WALL, 1.12, x), (-WALL, 1.12, x)]
-    room.face(q, (0, 0, -end), [np.array(PANEL) * s for s in (0.55, 0.55, 0.72, 0.72)])
+    room.face(q, (0, 0, -end), [np.array(PANEL) * s for s in (0.72, 0.72, 0.82, 0.82)])
     room.face([(-WALL, 1.12, x), (WALL, 1.12, x)] + [(y, z, x) for y, z in arch[::-1]], (0, 0, -end), np.array(CREAM) * 0.80)
     def on_wall(y1, y2, z1, z2, thick, color):
         a, c = sorted((x, x - end * thick)); room.box((y1, z1, a), (y2, z2, c), np.array(color) * 0.85)
@@ -408,7 +415,10 @@ def view(j, data, i):
     v = j["bufferViews"][a["bufferView"]]
     t = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[a["componentType"]]
     c = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
-    return np.frombuffer(data, t, a["count"] * c, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c)
+    size, start = np.dtype(t).itemsize * c, v.get("byteOffset", 0) + a.get("byteOffset", 0)
+    step = v.get("byteStride", size)  # Several kinds may lie woven into each other.
+    rows = np.lib.stride_tricks.as_strided(np.frombuffer(data, "u1")[start:], (a["count"], size), (step, 1))
+    return np.frombuffer(rows.tobytes(), t).reshape(-1, c)
 
 
 SCALE, BASE = 1.7, 0.28
@@ -492,7 +502,7 @@ train.add("TrackFar", far, TIMBER)
 train.save(os.path.join(OUT, "train.glb"))
 
 # -------------------------------------------------------------- the mountain --
-PEAK, TURN = 0.36, math.radians(55)  # The two summits stand side by side seen from the station.
+PEAK, TURN = 0.30, math.radians(55)  # The two summits stand side by side seen from the station.
 j, data = read(os.path.join(SRC, "gunung", "model", "twin-peaks.glb"))
 c, s = math.cos(TURN), math.sin(TURN)
 spin = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])

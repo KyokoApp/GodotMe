@@ -10,8 +10,8 @@ const WHEELS_APART := {"Loco": 2.8, "Tender": 1.7, "Coach": 2.6} # Half the dist
 const AHEAD := {"Loco": 13.45, "Tender": 6.85, "Coach": 0.0, "Coach2": -8.45} # Middle of each from the first wagon's.
 const NOSE := 18.3 # The front of the engine from there,
 const TAIL := 47.0 # and the length of the water behind it that is stirred up.
-const DOOR_SHUT := 0.44 # Middle of a leaf from the middle of the doorway, shut
-const DOOR_WIDE := 1.30 # and slid open.
+const DOOR_SHUT := 0.47 # Middle of a leaf from the middle of the doorway, shut
+const DOOR_WIDE := 1.33 # and slid open.
 const LEAF_X := 1.075
 # Metres a second, and seconds to reach that and to stop from it. The way home
 # around the island is longer and a little faster.
@@ -106,14 +106,15 @@ func build(world: Node3D, line: RefCounted, model: Node3D) -> void:
 func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform3D) -> void:
 	var copy := MeshInstance3D.new()
 	copy.name = part.name
-	copy.mesh = part.mesh
+	var body := String(part.name) in ["Loco", "Tender", "Coach"]
+	copy.mesh = _world.WorldArtwork.with_far_versions(part.mesh, [0.05, 0.12, 0.25]) if body else part.mesh
 	copy.transform = at
 	for i in copy.mesh.get_surface_count():
 		var paint := copy.mesh.surface_get_material(i)
 		if paint != null and looks.has(paint.resource_name):
 			copy.mesh.surface_set_material(i, looks[paint.resource_name])
-	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if String(part.name) in ["Loco", "Tender", "Coach"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if "Inside" in String(part.name) or "Leaf" in String(part.name):
+	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if body else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if "Inside" in String(part.name) or "Leaf" in String(part.name) or "Glass" in String(part.name) or "Wheels" in String(part.name):
 		copy.visibility_range_end = 90.0
 	parent.add_child(copy)
 	if "Wheels" in String(part.name):

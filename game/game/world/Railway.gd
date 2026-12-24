@@ -5,7 +5,7 @@ extends Node3D
 const RailLine = preload("res://game/world/RailLine.gd")
 const Train = preload("res://game/world/Train.gd")
 const PIECE := 6.8 # Metres of track in one instance.
-const CHUNK := 4
+const CHUNK := 6
 const NEAR := 55.0
 const EDGE := 1.05 # From the middle of the track to where she is stopped.
 const SOLID := 8
@@ -39,6 +39,7 @@ func _build_track(model: Node3D, timber: Material) -> void:
 		for first in range(0, count, CHUNK):
 			var many := MultiMesh.new()
 			many.transform_format = MultiMesh.TRANSFORM_3D
+			many.use_colors = true # Without them the vertex colours count as black.
 			many.use_custom_data = true
 			many.mesh = mesh
 			many.instance_count = mini(CHUNK, count - first)
@@ -47,6 +48,7 @@ func _build_track(model: Node3D, timber: Material) -> void:
 			for i in many.instance_count:
 				var s := (first + i + 0.5) * span
 				many.set_instance_transform(i, origin.affine_inverse() * line.frame(s, 0.0).scaled_local(Vector3(1, 1, span / PIECE)))
+				many.set_instance_color(i, Color.WHITE)
 				# How much this piece bends; the shader curves it.
 				many.set_instance_custom_data(i, Color(angle_difference(line.turn(s - span * 0.5 + 0.01), line.turn(s + span * 0.5 - 0.01)) / span, 0, 0, 0))
 			var chunk := MultiMeshInstance3D.new()

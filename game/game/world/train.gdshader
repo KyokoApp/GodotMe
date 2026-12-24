@@ -12,7 +12,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 color = pow(COLOR.rgb, vec3(2.2));
+	vec3 color = pow(COLOR.rgb, vec3(1.85));
 	float blotch = noise2(vec2(own.z + own.x * 0.8, own.y * 0.9 + own.x * 0.3) * 1.1) * 0.65 + noise2(vec2(own.z - own.x, own.y) * 4.7) * 0.35;
 	color *= mix(vec3(0.80, 0.84, 0.92), vec3(1.16, 1.12, 1.05), blotch);
 	color *= 1.0 + 0.14 * smoothstep(0.3, 0.9, sky_side);

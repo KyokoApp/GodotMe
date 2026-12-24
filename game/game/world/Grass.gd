@@ -109,6 +109,7 @@ func refresh() -> void:
 	if away and _asleep:
 		return
 	_asleep = away
+	visible = not away
 	for patch in _patches:
 		var gap := Vector3(maxf(absf(at.x - patch.position.x) - PATCH * 0.5, 0.0), at.y, maxf(absf(at.z - patch.position.z) - PATCH * 0.5, 0.0))
 		# She may come up to a metre closer before the next look.

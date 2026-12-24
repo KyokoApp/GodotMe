@@ -3,5 +3,5 @@ shader_type spatial;
 render_mode cull_disabled, unshaded;
 
 void fragment() {
-	ALBEDO = pow(COLOR.rgb, vec3(2.2)) * vec3(1.05, 1.0, 0.94);
+	ALBEDO = pow(COLOR.rgb, vec3(1.75)) * vec3(1.05, 1.0, 0.94);
 }

@@ -121,3 +121,55 @@ static func with_far_versions(source: ArrayMesh, cells: Array) -> ArrayMesh:
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		result.surface_set_material(surface, source.surface_get_material(surface))
 	return result
+
+
+## A plant seen from very far: of its leaf cards only every `keep`-th stays, grown
+## so that the crown looks as full; bark goes by its coarsest version.
+static func thinned(source: ArrayMesh, leaves: Array, keep: int) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var paint := source.surface_get_material(surface)
+		if paint in leaves:
+			# Triangles that share a corner are one card.
+			var card := PackedInt32Array()
+			card.resize(points.size())
+			for i in points.size():
+				card[i] = i
+			for i in range(0, indices.size(), 3):
+				var low := mini(card[indices[i]], mini(card[indices[i + 1]], card[indices[i + 2]]))
+				for k in 3:
+					card[indices[i + k]] = low
+			var number := {}
+			var middle := {}
+			var count := {}
+			for i in points.size():
+				var own := card[i]
+				if not number.has(own):
+					number[own] = number.size()
+					middle[own] = Vector3.ZERO
+					count[own] = 0
+				middle[own] += points[i]
+				count[own] += 1
+			var fewer := PackedInt32Array()
+			for i in range(0, indices.size(), 3):
+				if number[card[indices[i]]] % keep == 0:
+					fewer.append_array([indices[i], indices[i + 1], indices[i + 2]])
+			for i in points.size():
+				var heart: Vector3 = middle[card[i]] / float(count[card[i]])
+				points[i] = heart + (points[i] - heart) * sqrt(float(keep)) * 0.92
+			arrays[Mesh.ARRAY_VERTEX] = points
+			arrays[Mesh.ARRAY_INDEX] = fewer
+			result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		else:
+			var maker := ImporterMesh.new()
+			maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			maker.generate_lods(60.0, 25.0, [])
+			var last := maker.get_surface_lod_count(0) - 1
+			if last >= 0:
+				arrays[Mesh.ARRAY_INDEX] = maker.get_surface_lod_indices(0, last)
+			result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		result.surface_set_material(result.get_surface_count() - 1, paint)
+	return result

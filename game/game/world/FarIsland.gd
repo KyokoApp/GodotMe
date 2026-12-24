@@ -10,8 +10,8 @@ const CELL := 1.6
 const FOOT := 0.5 # The ground climbs this much to meet the mountain,
 const FOOT_WIDTH := 6.0 # over so many metres.
 # Things the size of a hand are not drawn from the train.
-const SEEN := {"Flower_3_Group": 65.0, "Flower_4_Single": 65.0, "Pebble_Round_1": 40.0, "Bush_Common": 150.0, "Rock_Medium_1": 150.0, "Rock_Medium_2": 150.0, "Rock_Medium_3": 150.0}
-const TREES_SEEN := 250.0
+const SEEN := {"Flower_3_Group": 65.0, "Flower_4_Single": 65.0, "Pebble_Round_1": 40.0, "Bush_Common": 110.0, "Rock_Medium_1": 110.0, "Rock_Medium_2": 110.0, "Rock_Medium_3": 110.0}
+const TREE_NEAR := 95.0 # Metres from the camera at which a tree becomes a light one.
 # The mountain's own pictures, toned to the island: tint, share of meadow green.
 const PEAK_LOOKS := {
 	"PeakRock": [Vector3(0.96, 0.88, 0.86), 0.0], "PeakRock_Dark": [Vector3(0.92, 0.86, 0.90), 0.0], "PeakScree": [Vector3(0.98, 0.92, 0.84), 0.12],
@@ -26,6 +26,8 @@ var _corner := 1.0
 var _width := 1.0
 var _peak := Vector2.ZERO
 var _rim := PackedFloat32Array()
+var _trees: Array[Array] = [] # Node, the batch of light ones, its number there.
+var _next_tree := 0
 # The station is the first one's, turned to face west.
 var _station_at := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(13.45, 0.0, -150.0))
 
@@ -89,7 +91,7 @@ func build(world: Node3D, ground: ShaderMaterial, water: ShaderMaterial) -> void
 	var land: ArrayMesh = world.land_mesh(at, _half + Vector2.ONE * 5.0, CELL)
 	var surface := MeshInstance3D.new()
 	surface.name = "FarGround"
-	surface.mesh = land
+	surface.mesh = world.WorldArtwork.with_lods(land)
 	surface.material_override = paint
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(surface)
@@ -178,6 +180,7 @@ func _build_plants(world: Node3D) -> void:
 	add_child(root)
 	for model: String in _plan.props:
 		var blocks := {}
+		var trees: Array[Node] = []
 		for prop: Array in _plan.props[model]:
 			var p := at + Vector2(prop[0], prop[1])
 			var block := Vector2i((p / 36.0).floor())
@@ -189,7 +192,12 @@ func _build_plants(world: Node3D) -> void:
 			var first := root.get_child_count()
 			world._plant(root, model, blocks[block])
 			for i in range(first, root.get_child_count()):
-				(root.get_child(i) as GeometryInstance3D).visibility_range_end = SEEN.get(model, TREES_SEEN)
+				if SEEN.has(model):
+					(root.get_child(i) as GeometryInstance3D).visibility_range_end = SEEN[model]
+				else:
+					trees.append(root.get_child(i))
+		if not trees.is_empty():
+			_build_light_trees(world, model, trees)
 	var body := StaticBody3D.new()
 	body.name = "FarSolids"
 	body.collision_layer = 8
@@ -204,3 +212,34 @@ func _build_plants(world: Node3D) -> void:
 		shape.position = Vector3(p.x, ground_at(p) + post.height * 0.5 - 0.2, p.y)
 		body.add_child(shape)
 	add_child(body)
+
+# From the other island and most of the sea the woods are ten small batches.
+func _build_light_trees(world: Node3D, model: String, trees: Array[Node]) -> void:
+	var leaves := [world._materials.get("TreeLeaves"), world._materials.get("Leaves_Pine")]
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = world.WorldArtwork.thinned((trees[0] as MeshInstance3D).mesh, leaves, 5)
+	many.instance_count = trees.size()
+	for i in trees.size():
+		many.set_instance_transform(i, (trees[i] as Node3D).transform)
+		(trees[i] as Node3D).visible = false
+		_trees.append([trees[i], many, i])
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "Light" + model
+	batch.multimesh = many
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+
+# Each tree changes by itself, a few looked at per frame.
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or _trees.is_empty():
+		return
+	for k in 16:
+		_next_tree = (_next_tree + 1) % _trees.size()
+		var tree := _trees[_next_tree][0] as Node3D
+		var away := camera.global_position.distance_to(tree.position)
+		var near := away < (TREE_NEAR + 4.0 if tree.visible else TREE_NEAR)
+		if near != tree.visible:
+			tree.visible = near
+			(_trees[_next_tree][1] as MultiMesh).set_instance_transform(_trees[_next_tree][2], tree.transform if not near else Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
