@@ -82,6 +82,7 @@ func _logic() -> void:
 	_check(absf(_player.global_position.y - 0.62) < 0.05, "she stands on the platform")
 	await _go([Vector2(43.55, -37.7), Vector2(34.9, -37.95), Vector2(45.2, -37.95)], "along the platform's front and back, past the bench")
 	await _go([Vector2(43.55, -37.7), Vector2(43.55, -34.2), Vector2(42.0, -33.87), Vector2(35.0, -33.87), Vector2(34.85, -37.7)], "around the house")
+	await _go([Vector2(33.9, -36.0), Vector2(35.0, -36.8)], "off the end and back up")
 	await _go([Vector2(38.0, -37.9), Vector2(38.0, -39.3)], "down on the line")
 	_check(absf(_player.global_position.y - 0.42) < 0.06, "she stands on the sleepers")
 	await _go([Vector2(44.0, -39.3), Vector2(44.0, -37.9)], "and back up")

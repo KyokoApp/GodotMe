@@ -187,6 +187,11 @@ func _build_solids() -> void:
 	add_child(things)
 	# The steps are one easy slope to her, wider than they look.
 	_slope(things, Vector3(GATE_X, DECK_Y, DECK.end.y - 0.02), Vector3(GATE_X, 0.16, DECK.end.y + 1.35), 1.65)
+	# So are the other edges: whoever steps off a side walks straight back up.
+	_slope(things, Vector3(DECK.get_center().x, DECK_Y, DECK.end.y - 0.02), Vector3(DECK.get_center().x, 0.22, DECK.end.y + 0.75), DECK.size.x)
+	for side: float in [-1.0, 1.0]:
+		var edge := DECK.get_center().x + side * DECK.size.x * 0.5
+		_slope(things, Vector3(edge - side * 0.02, DECK_Y, DECK.get_center().y), Vector3(edge + side * 0.75, 0.22, DECK.get_center().y), DECK.size.y, Vector3.BACK)
 	_box(things, Vector3(39.35, 1.0, -37.33), Vector3(2.0, 0.8, 0.50)) # Bench.
 	_box(things, Vector3(36.85, 1.5, -36.75), Vector3(1.45, 1.8, 0.26)) # Notice board.
 	_box(things, Vector3(44.42, 2.0, -36.0), Vector3(0.28, 2.8, 0.28)) # Poles.
@@ -217,13 +222,13 @@ func _box(body: StaticBody3D, middle: Vector3, size: Vector3, turn := 0.0) -> vo
 	shape.rotation.y = turn
 	body.add_child(shape)
 
-# A plate from one edge to another, both running along x.
-func _slope(body: StaticBody3D, high: Vector3, low: Vector3, width: float) -> void:
+# A plate from one edge to another, both running along `across`.
+func _slope(body: StaticBody3D, high: Vector3, low: Vector3, width: float, across := Vector3.RIGHT) -> void:
 	var points := PackedVector3Array()
-	for x in [-width * 0.5, width * 0.5]:
+	for x: float in [-width * 0.5, width * 0.5]:
 		for end: Vector3 in [high, low]:
-			points.append(end + Vector3(x, 0, 0))
-			points.append(end + Vector3(x, -0.8, 0))
+			points.append(end + across * x)
+			points.append(end + across * x + Vector3.DOWN * 0.8)
 	var shape := CollisionShape3D.new()
 	var wedge := ConvexPolygonShape3D.new()
 	wedge.points = points
