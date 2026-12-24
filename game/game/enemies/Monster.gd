@@ -11,6 +11,7 @@ const VFX := preload("res://game/enemies/MonsterVfx.gd")
 const SOUNDS := preload("res://game/enemies/MonsterSounds.gd")
 const LOOPS := ["Idle", "Walk", "Run"]
 const STAGGER_TIME := 0.62
+const OPEN_TIME := 1.7 # Reeling from a parry: a little longer than her counter waits.
 const RESPAWN_DELAY := 3.0
 # Layer 4 is solid for the player only, so the camera and the bolts ignore it.
 const SOLID_LAYER := 8
@@ -53,6 +54,8 @@ var _calm := 0.0
 var _flash := 0.0
 var _growl := 4.0
 var _shove := Vector3.ZERO
+var _daze := STAGGER_TIME
+var _recoil := Vector3.ZERO # Speed at which a parry throws it back.
 var _material: ShaderMaterial
 
 func configure(target: CharacterBody3D) -> void:
@@ -104,6 +107,29 @@ func _rise() -> void:
 
 func _say_growl() -> void:
 	pass
+
+## World seconds until a blow that is on its way reaches her, INF when none would.
+func blow_in() -> float:
+	return INF
+
+## Is that blow a shot? Then she stands her ground instead of stepping in.
+func blow_flies() -> bool:
+	return false
+
+## Her blade stopped the blow: it reels back and stays open for a while.
+func parried(push: Vector3) -> void:
+	if dead or state in ["sunk", "born"]:
+		return
+	_armour = 0.0
+	_staggers = 0
+	_calm = 0.0
+	_enter("hit")
+	_reel(true)
+	animator.speed_scale = 0.6
+	_daze = OPEN_TIME
+	_recoil = push
+	_flash = 0.12
+	cooldown = maxf(cooldown, OPEN_TIME + 0.4)
 
 func _load_model() -> void:
 	var document := GLTFDocument.new()
@@ -160,6 +186,8 @@ func _play(next: String, blend := 0.18, speed := 1.0) -> void:
 func _enter(next: String) -> void:
 	state = next
 	clock = 0.0
+	_daze = STAGGER_TIME
+	_recoil = Vector3.ZERO
 	if next != "chase" and next != "return":
 		velocity = Vector3.ZERO
 
@@ -212,7 +240,10 @@ func _physics_process(delta: float) -> void:
 		"attack":
 			_attack(offset, distance, delta)
 		"hit":
-			if clock >= STAGGER_TIME:
+			if _recoil != Vector3.ZERO:
+				_move(_recoil * delta, delta)
+				_recoil = _recoil.move_toward(Vector3.ZERO, delta * 14.0)
+			if clock >= _daze:
 				_enter("chase")
 		"dead":
 			if clock > down_time:

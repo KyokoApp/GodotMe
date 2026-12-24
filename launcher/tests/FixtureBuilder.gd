@@ -77,6 +77,12 @@ const PACK_FILES := {
 			"game/characters/zhao/animations/Evade_Back.res",
 			"game/characters/zhao/animations/Hit_Shake.res",
 			"game/characters/zhao/animations/Death.res",
+			"game/characters/zhao/animations/Attack_Counter_01.res",
+			"game/characters/zhao/animations/Attack_Counter_01_End.res",
+			"game/characters/zhao/animations/Evade_Front_01.res",
+			"game/characters/zhao/animations/ParryAid_H.res",
+			"game/characters/zhao/animations/ParryAid_H_End.res",
+			"game/characters/zhao/animations/ParryAid_Start.res",
 			"game/characters/zhao/CREDITS.txt",
 			"game/characters/zhao/Textures/Eff_MatCap_006.png",
 			"game/characters/zhao/Textures/Eff_MatCap_021.png",
@@ -127,6 +133,7 @@ const PACK_FILES := {
 			"game/characters/ZhaoSounds.gd",
 			"game/characters/ice_mist.gdshader",
 			"game/characters/ice_beam.gdshader",
+			"game/characters/frost_edge.gdshader",
 			"game/characters/GroundMarks.gd",
 			"game/characters/ground_impact.gdshader",
 			"game/characters/ground_scratch.gdshader",
@@ -309,6 +316,22 @@ const PACK_FILES := {
 			"game/audio/zhao/SwitchInAttack_2_v1.ogg",
 			"game/audio/zhao/SwitchInAttack_2_v2.ogg",
 			"game/audio/zhao/SwitchInAttack_2_v3.ogg",
+			"game/audio/zhao/AttackCounter_1_v3.ogg",
+			"game/audio/zhao/AttackCounter_1_v4.ogg",
+			"game/audio/zhao/AttackCounter_1_v6.ogg",
+			"game/audio/zhao/Guard_v1.ogg",
+			"game/audio/zhao/Guard_v4.ogg",
+			"game/audio/zhao/Impact_Attack_Counter_1.ogg",
+			"game/audio/zhao/Impact_Attack_Counter_2.ogg",
+			"game/audio/zhao/Impact_Attack_Counter_6.ogg",
+			"game/audio/zhao/Impact_SwitchIn_Attack_2.ogg",
+			"game/audio/zhao/Impact_SwitchIn_Attack_5.ogg",
+			"game/audio/zhao/Parry_2_v1.ogg",
+			"game/audio/zhao/Parry_2_v3.ogg",
+			"game/audio/zhao/Skill_Attack_Counter_1.ogg",
+			"game/audio/zhao/Skill_Attack_Counter_2.ogg",
+			"game/audio/zhao/Skill_Attack_Counter_4.ogg",
+			"game/audio/zhao/Skill_SwitchIn_Attack_5.ogg",
 			"game/audio/monsters/CREDITS.txt",
 			"game/audio/monsters/complex-corrupted/sfx_Attack_01_A_v1.ogg",
 			"game/audio/monsters/complex-corrupted/sfx_Attack_01_A_v2.ogg",
@@ -392,7 +415,11 @@ const PATCH_ORDER := {
 	"animations": 110, "character_art": 120, "enemy_art": 130,
 	"world_art": 140, "ui_art": 150, "sounds": 160,
 	"dullahan": 170, "monster_sounds": 180, "hud_art": 190,
+	"counter": 200,
 }
+const COUNTER_FILES := [
+	"Attack_Counter_01", "Attack_Counter_01_End", "Evade_Front_01", "ParryAid_H", "ParryAid_H_End", "ParryAid_Start", "AttackCounter_1_v3", "AttackCounter_1_v4", "AttackCounter_1_v6", "Guard_v1", "Guard_v4", "Impact_Attack_Counter_1", "Impact_Attack_Counter_2", "Impact_Attack_Counter_6", "Impact_SwitchIn_Attack_2", "Impact_SwitchIn_Attack_5", "Parry_2_v1", "Parry_2_v3", "Skill_Attack_Counter_1", "Skill_Attack_Counter_2", "Skill_Attack_Counter_4", "Skill_SwitchIn_Attack_5",
+]
 
 var base_path := ""
 var base_dir := ""
@@ -440,6 +467,10 @@ static func all_files() -> Array:
 
 
 static func part_of(rel: String) -> String:
+	# The parry, the counter and the perfect dodge came later than the other clips
+	# and sounds of hers; in a part of their own those are not sent again.
+	if rel.get_file().get_basename() in COUNTER_FILES:
+		return "counter"
 	if rel.begins_with("game/characters/zhao/animations/"):
 		return "animations"
 	if rel.begins_with("game/characters/ui/") or rel.begins_with("game/assets/"):

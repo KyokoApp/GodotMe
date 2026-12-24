@@ -23,6 +23,9 @@ const TRIM := {
 	"AttackCharge_v1": 0.8,
 	"AttackCharge_v2": -1.2,
 	"AttackCharge_v3": 0.6,
+	"AttackCounter_1_v3": -0.6,
+	"AttackCounter_1_v4": 3.9,
+	"AttackCounter_1_v6": 5.7,
 	"AttackCounter_2_v1": -1.2,
 	"AttackCounter_2_v2": -1.2,
 	"AttackCounter_2_v3": -0.7,
@@ -49,6 +52,8 @@ const TRIM := {
 	"Death_v4": -1.9,
 	"Death_v5": -0.1,
 	"Death_v6": -0.1,
+	"Guard_v1": -0.7,
+	"Guard_v4": 0.6,
 	"Idle_End_v1": -1.0,
 	"Idle_End_v2": -0.5,
 	"Idle_End_v3": -2.2,
@@ -62,8 +67,11 @@ const TRIM := {
 	"Impact_Attack_AssaultAid_3": -0.6,
 	"Impact_Attack_AssaultAid_4": 2.2,
 	"Impact_Attack_AssaultAid_5": -2.9,
+	"Impact_Attack_Counter_1": 0.1,
+	"Impact_Attack_Counter_2": 0.1,
 	"Impact_Attack_Counter_3": -1.3,
 	"Impact_Attack_Counter_4": -1.2,
+	"Impact_Attack_Counter_6": -3.4,
 	"Impact_Attack_Normal_01": 0.7,
 	"Impact_Attack_Normal_02": -2.1,
 	"Impact_Attack_Run_End": -1.3,
@@ -71,12 +79,16 @@ const TRIM := {
 	"Impact_Attack_Rush_2": 0.8,
 	"Impact_Attack_Rush_3": 2.9,
 	"Impact_Attack_Rush_4": 1.1,
+	"Impact_SwitchIn_Attack_2": -2.3,
 	"Impact_SwitchIn_Attack_3": -1.2,
+	"Impact_SwitchIn_Attack_5": -0.3,
 	"Impact_SwitchIn_Attack_Ex_1": -3.1,
 	"Impact_SwitchIn_Attack_Ex_2": -1.1,
 	"Impact_SwitchIn_Attack_Ex_3": 0.1,
 	"Impact_SwitchIn_Attack_Ex_4": -2.2,
 	"Impact_SwitchIn_Attack_Ex_5": 0.0,
+	"Parry_2_v1": 3.9,
+	"Parry_2_v3": -0.9,
 	"QTE_v1": -0.1,
 	"QTE_v2": -1.2,
 	"QTE_v3": -1.7,
@@ -86,10 +98,14 @@ const TRIM := {
 	"Skill_Attack_AssaultAid_2": 2.7,
 	"Skill_Attack_AssaultAid_3": -1.5,
 	"Skill_Attack_AssaultAid_4": -0.3,
+	"Skill_Attack_Counter_1": 3.4,
+	"Skill_Attack_Counter_2": 2.0,
 	"Skill_Attack_Counter_3": 4.4,
+	"Skill_Attack_Counter_4": 0.9,
 	"Skill_Attack_Rush_1": 1.3,
 	"Skill_Attack_Rush_2": 4.9,
 	"Skill_Attack_Rush_3": 0.2,
+	"Skill_SwitchIn_Attack_5": -1.0,
 	"Skill_SwitchIn_Attack_Ex_1": 0.7,
 	"Skill_SwitchIn_Attack_Ex_2": 3.6,
 	"Skill_SwitchIn_Attack_Ex_3": 1.1,
@@ -112,6 +128,11 @@ const CUES := {
 		[0.04, ["Skill_Attack_Rush_1"], 0.0],
 		[0.18, ["Skill_Attack_Rush_2"], 0.0],
 		[0.27, ["Skill_Attack_Rush_3"], -5.0],
+	],
+	"Attack_Counter_01": [
+		[0.05, ["Skill_Attack_Counter_1"], 0.0],
+		[0.27, ["Skill_Attack_Counter_2"], 0.0],
+		[0.58, ["Skill_Attack_Counter_4"], 0.0],
 	],
 	"Attack_Special_01": [
 		[0.11, ["Skill_Attack_AssaultAid_1", "Skill_Attack_AssaultAid_2"], 0.0],
@@ -140,6 +161,7 @@ const VOICES := {
 	"Attack_Normal_04": [[0.12], ["AttackBranch_A_v1", "AttackBranch_A_v2", "AttackBranch_A_v3"], HEAVY],
 	"Attack_Normal_05": [[0.18, 1.08], ["AttackCharge_2_v1", "AttackCharge_2_v2", "AttackCharge_2_v3"], HEAVY],
 	"Attack_Rush": [[0.02], ["AttackRush_v1", "AttackRush_v2", "AttackRush_v3", "AttackRush_End_v1", "AttackRush_End_v2"], HEAVY],
+	"Attack_Counter_01": [[0.02], ["AttackCounter_1_v3", "AttackCounter_1_v4", "AttackCounter_1_v6"], HEAVY],
 	"Attack_Special_01": [[0.10], ["AttackCounter_2_v1", "AttackCounter_2_v2", "AttackCounter_2_v3"], HEAVY],
 	"Attack_ExSpecial_01": [[0.02], ["QTE_v1", "QTE_v2", "QTE_v3", "QTE_v4", "QTE_v5", "SwitchInAttack_1_v1", "SwitchInAttack_1_v2", "SwitchInAttack_1_v4", "SwitchInAttack_2_v1", "SwitchInAttack_2_v2", "SwitchInAttack_2_v3"], ULTIMATE],
 	"Death": [[0.02], ["Death_v1", "Death_v2", "Death_v3", "Death_v4", "Death_v5", "Death_v6"], DEATH],
@@ -156,6 +178,15 @@ const HIT_ULTIMATE := ["Impact_SwitchIn_Attack_Ex_2", "Impact_SwitchIn_Attack_Ex
 const LAND_ULTIMATE := ["Impact_SwitchIn_Attack_Ex_1"]
 const SHATTER := ["Impact_SwitchIn_Attack_3"]
 const DASH := ["Skill_Attack_Counter_3"]
+# The supplied package has no effect named after the parry: the hardest and the
+# longest ringing ice impacts stand in. Its voice lines are the real ones.
+const PARRY := ["Impact_SwitchIn_Attack_2"]
+const PARRY_RING := ["Impact_SwitchIn_Attack_5"]
+const PARRY_VOICE := ["Parry_2_v1", "Parry_2_v3"]
+const DODGE := ["Skill_SwitchIn_Attack_5"] # Icy air, as long as the slow motion.
+const DODGE_VOICE := ["Guard_v1", "Guard_v4"]
+const HIT_COUNTER := ["Impact_Attack_Counter_1", "Impact_Attack_Counter_2"]
+const LAND_COUNTER := ["Impact_Attack_Counter_6"]
 const HURT := ["Impact_Attack_Counter_4"]
 const RUN_STOP := ["Impact_Attack_Run_End"]
 const CHARGED := ["AttackCharge_v1", "AttackCharge_v2", "AttackCharge_v3"]

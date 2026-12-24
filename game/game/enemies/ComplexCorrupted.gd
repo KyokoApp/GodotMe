@@ -147,11 +147,28 @@ func _attack(offset: Vector3, distance: float, delta: float) -> void:
 		var weapon: Array = WEAPONS[clip]
 		var tip := _bone_point(weapon[0], weapon[1])
 		vfx.call("blow", Vector3(tip.x, global_position.y + 0.25, tip.z), global_basis.z, 0.75, global_position.y, true)
-		if distance < SLAM_REACH and global_basis.z.dot(offset.normalized()) > 0.2:
-			player.call("receive_enemy_damage", DAMAGE)
+		if player.call("is_bracing", self) or distance < SLAM_REACH and global_basis.z.dot(offset.normalized()) > 0.2:
+			player.call("receive_enemy_damage", DAMAGE, self)
 	if clock >= (3.1 if ranged else 2.1):
 		cooldown = 0.9
 		_enter("chase")
+
+func blow_in() -> float:
+	if _bolt_age >= 0.0 and _bolt_age < BOLT_TIME:
+		var left := BOLT_TIME - _bolt_age
+		for ahead: float in [0.0, left]: # Where she is, and where she is heading.
+			var miss := player.global_position + player.velocity * ahead - _bolt_to
+			miss.y = 0.0
+			if miss.length() < BOLT_RADIUS:
+				return left
+	if state == "attack" and not _struck and clip != "Range_Attack":
+		var offset := _to_player()
+		if offset.length() < SLAM_REACH and global_basis.z.dot(offset.normalized()) > 0.2:
+			return maxf(0.0, SLAM_TIME - clock)
+	return INF
+
+func blow_flies() -> bool:
+	return _bolt_age >= 0.0 and _bolt_age < BOLT_TIME
 
 func _launch_bolt() -> void:
 	_bolt_from = _bone_point("Skn_Tail_12")
@@ -182,8 +199,8 @@ func _update_extras(delta: float) -> void:
 		miss.y = 0.0
 		vfx.call("blow", _bolt_to - Vector3.UP * 0.3, _bolt_to - _bolt_from, 0.35, _bolt_to.y - 0.5, true)
 		sounds.call("play", LAND, -3.0)
-		if miss.length() < BOLT_RADIUS:
-			player.call("receive_enemy_damage", DAMAGE)
+		if player.call("is_bracing", self) or miss.length() < BOLT_RADIUS:
+			player.call("receive_enemy_damage", DAMAGE, self)
 	# A short soft green flash marks where it landed.
 	var fade := (_bolt_age - BOLT_TIME) / 0.22
 	_bolt.visible = false

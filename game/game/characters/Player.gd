@@ -93,6 +93,26 @@ const ASSIST_SIDE := 0.3 # Part of a sidestep kept near an enemy, or she would c
 const ASSIST_DASH := 11.0 # Fastest approach, in m/s, so the next strike arrives in reach.
 const ASSIST_NEAR := 3.0 # This close she also turns to an enemy beside or behind her.
 const EVADE_DURATION := 0.32
+# ATK or EVADE pressed this long before a blow lands, in seconds: wide enough for a
+# thumb and the delay of a touchscreen.
+const PARRY_WINDOW := 0.30
+const DODGE_WINDOW := 0.30
+const PARRY_QUIET := 0.55 # ATK must have rested this long: hammering it never parries.
+const PARRY_CLASH := 0.30 # Moment in ParryAid_Start at which the blades meet.
+const PARRY_HITSTOP := 0.11
+const PARRY_FREE := 0.35 # From here a held stick walks out of the recoil.
+const PARRY_SLIDE := 0.4 # Share of the authored recoil of 3.4 m.
+const PARRY_PUSH := 5.5 # Metres per second the enemy is thrown back with.
+const COUNTER_WINDOW := 1.5
+const COUNTER_CLIP := "Attack_Counter_01"
+const COUNTER_HITS := [3.0, 3.0, 14.0] # A combo step deals 8 in all.
+const COUNTER_RANGE := 12.0
+const COUNTER_DASH := 24.0 # So the first slash already reaches a shooter far away.
+# After a perfect dodge the world runs at this pace while she keeps her own.
+const SLOW_PACE := 0.22
+const SLOW_TIME := 1.5
+const SLOW_OUT := 0.4 # The last part, in which the world gathers speed again.
+const SLOW_REST := 3.0 # Until the next one.
 # Seconds inside each authored clip, measured from the blade tip's speed
 # (game/tests/zhao_clip_probe.gd). strikes: blade contact. chain: the next
 # buffered step may start. free: the swing has settled, a held stick may walk away.
@@ -108,6 +128,7 @@ const ATTACK_TIMING := {
 	"Attack_Normal_04": {"strikes": [0.42, 0.74], "chain": 0.90, "free": 1.10},
 	"Attack_Normal_05": {"strikes": [0.27, 0.53, 0.80, 1.33], "chain": 1.50, "free": 1.60},
 	"Attack_Rush": {"strikes": [0.17, 0.30], "chain": 0.55, "free": 0.90},
+	"Attack_Counter_01": {"strikes": [0.12, 0.33, 0.68], "chain": 0.95, "free": 1.00},
 	"Attack_Special_01": {"strikes": [], "free": 1.20},
 	"Attack_ExSpecial_01": {"strikes": [], "free": 2.30},
 }
@@ -138,6 +159,17 @@ var _ground_marks: Node3D
 var _struck := false
 var _skill_beat := 0
 var _sounds: Node
+var _attack_quiet := 10.0 # Since the last press of ATK.
+var _parry_enemy: Node3D # Whose blow she is about to stop.
+var _parry_left := 0.0
+var _counter_target: Node3D
+var _counter_left := 0.0
+var _counter_full := COUNTER_WINDOW
+var _slow_left := 0.0
+var _slow_rest := 0.0
+var parries := 0 # These three are for the tests.
+var counters := 0
+var slowmos := 0
 
 func _ready() -> void:
 	var hitbox := CollisionShape3D.new()
@@ -277,6 +309,7 @@ func set_wardrobe_open(value: bool) -> void:
 		velocity.z = 0.0
 		_shot_timer = 0.0
 		_cancel_sword()
+		_end_tricks()
 		_evade_timer = 0.0
 		if is_instance_valid(_zhao):
 			_zhao.release_action()
@@ -303,6 +336,8 @@ func _stick_direction() -> Vector3:
 func request_evade() -> void:
 	if wardrobe_open or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
 		return
+	var threat := _threat(DODGE_WINDOW) if _slow_left <= 0.0 else null
+	var saved := threat != null and _damage_invulnerability <= float(threat.call("blow_in"))
 	var stick := _stick_direction()
 	var moving := stick != Vector3.ZERO
 	if moving:
@@ -316,8 +351,148 @@ func request_evade() -> void:
 	_evade_timer = EVADE_DURATION
 	_evade_cooldown = 0.65
 	_damage_invulnerability = maxf(_damage_invulnerability, 0.22)
-	_zhao.play_original("Evade_Front" if moving else "Evade_Back")
+	var perfect := saved and _slow_rest <= 0.0
+	_zhao.play_original(("Evade_Front_01" if perfect else "Evade_Front") if moving else "Evade_Back")
 	_sounds.play(_sounds.DASH, -7.0)
+	if saved: # In time is in time, also while the slow motion still rests.
+		_damage_invulnerability = maxf(_damage_invulnerability, float(threat.call("blow_in")) + 0.15)
+	if perfect:
+		_begin_slowmo(threat)
+
+# The enemy whose blow lands on her next, within `limit` seconds.
+func _threat(limit: float) -> Node3D:
+	var next: Node3D = null
+	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+		if _is_target(enemy) and enemy.has_method("blow_in"):
+			var left: float = enemy.call("blow_in")
+			if left <= limit:
+				limit = left
+				next = enemy
+	return next
+
+func _begin_slowmo(enemy: Node3D) -> void:
+	slowmos += 1
+	_slow_left = SLOW_TIME
+	Engine.time_scale = SLOW_PACE
+	# The blow still crawls towards her; nothing may touch her in the meantime.
+	_damage_invulnerability = SLOW_TIME + 0.2
+	_open_counter(enemy, SLOW_TIME)
+	_sounds.play(_sounds.DODGE)
+	_sounds.say(_sounds.DODGE_VOICE, _sounds.HEAVY)
+	if _sword_vfx != null:
+		_sword_vfx.ring(global_position)
+
+func _end_slowmo() -> void:
+	if _slow_left > 0.0:
+		_slow_left = 0.0
+		_slow_rest = SLOW_REST
+		Engine.time_scale = 1.0
+
+# Her own time: the engine slows every clock in the world, she keeps the real one.
+func _own_time(delta: float) -> float:
+	if _slow_left <= 0.0:
+		return delta
+	_slow_left -= 1.0 / Engine.physics_ticks_per_second
+	if _slow_left <= 0.0:
+		_slow_left = 0.001
+		_end_slowmo()
+	else:
+		Engine.time_scale = lerpf(1.0, SLOW_PACE, smoothstep(0.0, SLOW_OUT, _slow_left))
+	return 1.0 / Engine.physics_ticks_per_second
+
+func _open_counter(enemy: Node3D, time: float) -> void:
+	_counter_target = enemy
+	_counter_left = time
+	_counter_full = time
+
+func _end_tricks() -> void:
+	_parry_left = 0.0
+	_parry_enemy = null
+	_counter_left = 0.0
+	_counter_target = null
+	_end_slowmo()
+
+## Share of the time that is left to answer with a counter; 0 when there is none.
+func counter_share() -> float:
+	return clampf(_counter_left / _counter_full, 0.0, 1.0)
+
+## Seconds the slow motion still lasts.
+func slow_left() -> float:
+	return _slow_left
+
+# ATK just before a blow: she steps in and meets it. Refused after hammering, when
+# nobody strikes, or with her back to the enemy.
+func _try_parry(quiet: float) -> bool:
+	if quiet < PARRY_QUIET or _slow_left > 0.0 or _evade_timer > 0.0 or _shot_timer > 0.0 or not is_on_floor():
+		return false
+	var enemy := _threat(PARRY_WINDOW)
+	if enemy == null:
+		return false
+	var ahead := _flat_offset(enemy).normalized()
+	if _visual.global_basis.z.dot(ahead) <= 0.0:
+		return false
+	var left: float = enemy.call("blow_in")
+	_cancel_sword()
+	_parry_enemy = enemy
+	_parry_left = left + 0.2
+	_visual.rotation.y = atan2(ahead.x, ahead.z)
+	_zhao.play_original("ParryAid_Start", true, 0.05)
+	_zhao.skip_to(maxf(0.0, PARRY_CLASH - left))
+	return true
+
+## Asked by an enemy at the moment of its blow.
+func is_bracing(enemy: Node3D) -> bool:
+	return _parry_left > 0.0 and enemy == _parry_enemy
+
+func _parry(enemy: Node3D) -> void:
+	parries += 1
+	_parry_left = 0.0
+	_parry_enemy = null
+	_damage_invulnerability = maxf(_damage_invulnerability, 0.6)
+	var ahead := _flat_offset(enemy).normalized()
+	var point: Vector3 = _zhao.sword_grip_position().lerp(_zhao.sword_tip_position(), 0.6)
+	point.y = maxf(point.y, global_position.y + 0.55)
+	if _sword_vfx != null:
+		_sword_vfx.clash(point, ahead.cross(Vector3.UP), global_position.y)
+	_zhao.play_original("ParryAid_H", true, 0.05)
+	_sword_hitstop = PARRY_HITSTOP
+	_sounds.play(_sounds.PARRY, 1.0)
+	_sounds.play(_sounds.PARRY_RING, -2.0)
+	_sounds.say(_sounds.PARRY_VOICE, _sounds.HEAVY)
+	shake_camera(0.075)
+	_open_counter(enemy, COUNTER_WINDOW)
+	if enemy.has_method("parried"):
+		enemy.call("parried", ahead * PARRY_PUSH if _flat_offset(enemy).length() < 4.0 else Vector3.ZERO)
+
+# The step into the blow stops at the enemy's body; a shot is met on the spot.
+# The recoil is shorter than authored, or every parry would cost the duel's distance.
+func _parry_step(clip: String, root_delta: Vector3) -> Vector3:
+	if clip == "ParryAid_H":
+		return root_delta * PARRY_SLIDE
+	if not _is_target(_parry_enemy) or _parry_enemy.call("blow_flies"):
+		return Vector3.ZERO
+	var offset := _flat_offset(_parry_enemy)
+	var ahead := offset.normalized()
+	return ahead * clampf(root_delta.dot(ahead), 0.0, maxf(0.0, offset.length() - _girth(_parry_enemy) - 0.8))
+
+func _start_counter(direction: Vector3) -> bool:
+	if _shot_timer > 0.0 or not is_on_floor():
+		return false
+	var target := _counter_target if _is_target(_counter_target) else _assist_target(direction)
+	_counter_left = 0.0
+	_counter_target = null
+	if target == null or _flat_offset(target).length() > COUNTER_RANGE:
+		return false
+	counters += 1
+	_cancel_sword()
+	_evade_timer = 0.0
+	_sword_target = target
+	var ahead := _flat_offset(target)
+	_visual.rotation.y = atan2(ahead.x, ahead.z)
+	_combo_index = 0 # The combo opens again after it.
+	_swing(COUNTER_CLIP, 0.05)
+	_damage_invulnerability = maxf(_damage_invulnerability, 0.85)
+	return true
 
 # SKILL (0) or ULT (1): one press is one cast.
 func cast_skill(index: int) -> bool:
@@ -331,7 +506,7 @@ func ult_ready() -> float:
 	return clampf(_zhao.action_position() / _ult_length, 0.0, 1.0)
 
 func request_shot() -> bool:
-	if wardrobe_open or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action) or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
+	if wardrobe_open or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action and _zhao.action_clip() != "ParryAid_H") or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return false
 	# The visual body's +Z is its actual forward, regardless of camera yaw.
 	var facing := _visual.global_basis.z
@@ -365,6 +540,12 @@ func request_sword_attack() -> bool:
 	if wardrobe_open or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
 		return false
 	var direction := _stick_direction()
+	var quiet := _attack_quiet
+	_attack_quiet = 0.0
+	if _parry_left > 0.0:
+		return false # Braced already; the blow arrives in a moment.
+	if _counter_left > 0.0 and _start_counter(direction) or _try_parry(quiet):
+		return true
 	if _sword_time > 0.0:
 		if _combo_queue.is_empty() and _sword_elapsed >= float(ATTACK_TIMING[_sword_clip].chain):
 			_start_sword_step(direction)
@@ -453,7 +634,7 @@ func _follow_target(root_delta: Vector3, delta: float) -> Vector3:
 	var step := minf(closing, maxf(0.0, distance - stop))
 	if striking and distance > stop + ASSIST_DRIFT:
 		var left := maxf(float(beats.times[beats.done]) - float(beats.at), delta)
-		step = maxf(step, minf((distance - stop) / left, ASSIST_DASH) * delta)
+		step = maxf(step, minf((distance - stop) / left, COUNTER_DASH if _sword_clip == COUNTER_CLIP and _sword_time > 0.0 else ASSIST_DASH) * delta)
 	root_delta += ahead * (step - closing)
 	if striking:
 		var gap := offset - root_delta
@@ -475,11 +656,14 @@ func _start_sword_step(direction: Vector3) -> void:
 		_combo_index = 0
 	else:
 		_combo_index = _combo_index % COMBO_STEPS + 1 if _combo_expiry > 0.0 else 1
+	_swing("Attack_Rush" if rushing else "Attack_Normal_%02d" % _combo_index, 0.08)
+
+func _swing(clip: String, blend: float) -> void:
 	_strike_from = global_position
 	_beat_hits.clear()
 	_beat_touches.clear()
-	_sword_clip = "Attack_Rush" if rushing else "Attack_Normal_%02d" % _combo_index
-	_sword_duration = _zhao.play_original(_sword_clip, true, 0.08)
+	_sword_clip = clip
+	_sword_duration = _zhao.play_original(_sword_clip, true, blend)
 	_combo_expiry = COMBO_WINDOW
 	_sword_elapsed = 0.0
 	_sword_hitstop = 0.0
@@ -631,7 +815,7 @@ func _update_sword_trail(delta: float) -> void:
 	_sword_trail.power = _swing_power()
 	# The opener is plain steel; ice joins from the second slash, as in her kit.
 	_sword_trail.steel = 1.0 if _sword_time > 0.0 and _sword_clip == "Attack_Normal_01" else 0.0
-	_sword_trail.sample(tip, grip, global_position, _zhao.action_clip().begins_with("Attack_"), delta)
+	_sword_trail.sample(tip, grip, global_position, _zhao.action_clip().begins_with("Attack_") or _zhao.action_clip() == "ParryAid_Start", delta)
 	if _sword_vfx != null and _sword_vfx.is_inside_tree():
 		_sword_vfx.follow_blade(tip, grip, _sword_trail.swing_velocity, _sword_trail.strength)
 	_track_blade()
@@ -641,7 +825,7 @@ func _mark_ground(tip: Vector3, grip: Vector3, delta: float) -> void:
 		return
 	# Recovery clips sweep the blade over the grass too.
 	var clip: String = _zhao.playing_clip()
-	var last_hit: bool = _combo_index == COMBO_STEPS and clip == "Attack_Normal_05" and _sword_strikes == ATTACK_TIMING[clip].strikes.size()
+	var last_hit: bool = (_combo_index == COMBO_STEPS and clip == "Attack_Normal_05" or clip == COUNTER_CLIP) and _sword_strikes == ATTACK_TIMING[clip].strikes.size()
 	var heavy: bool = clip == "Attack_ExSpecial_01" and _zhao.action_position() > 1.4
 	_ground_marks.follow(tip, grip, self, _visual.global_basis.z, clip.begins_with("Attack_"), _struck, _swing_power(), last_hit or heavy, delta)
 
@@ -649,6 +833,8 @@ func _mark_ground(tip: Vector3, grip: Vector3, delta: float) -> void:
 func _swing_power() -> float:
 	if _sword_time <= 0.0:
 		return 1.0 if _shot_timer > 0.0 else 0.0
+	if _sword_clip == COUNTER_CLIP:
+		return 1.0
 	return 0.35 if _sword_clip == "Attack_Rush" else float(_combo_index - 1) / float(COMBO_STEPS - 1)
 
 func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, grand := false) -> void:
@@ -665,9 +851,12 @@ func _strike() -> void:
 func _land_sword(beat: int, struck: bool) -> void:
 	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
 	var last := beat == strikes.size() - 1
-	var finisher := struck and last and _combo_index == COMBO_STEPS
-	# Every strike of the closing attack counts as heavy.
-	var contacts := _hit_enemies(beat, SWORD_DAMAGE / strikes.size(), _combo_index == COMBO_STEPS, struck)
+	var counter := _sword_clip == COUNTER_CLIP
+	var closing := counter and last
+	var finisher := struck and last and (_combo_index == COMBO_STEPS or counter)
+	# Every strike of the closing attack counts as heavy, and the slam of the counter,
+	# which also shakes everyone around it.
+	var contacts := _hit_enemies(beat, COUNTER_HITS[beat] if counter else SWORD_DAMAGE / strikes.size(), _combo_index == COMBO_STEPS or closing, struck, _zhao.sword_tip_position() if closing and struck else Vector3.INF)
 	var power := _swing_power()
 	if contacts.is_empty():
 		if struck:
@@ -677,15 +866,18 @@ func _land_sword(beat: int, struck: bool) -> void:
 		_sword_impact(_nearest_contact(contacts), power, true, finisher)
 		if _sword_clip == "Attack_Rush":
 			_sounds.play(_sounds.HIT_RUSH_LAST if last else _sounds.HIT_RUSH)
+		elif counter:
+			_sounds.play(_sounds.HIT_COUNTER)
 		else:
 			_sounds.play(_sounds.HIT_COMBO)
 		_sword_hitstop = FINISHER_HITSTOP if finisher else SWORD_HITSTOP
 	if finisher:
-		_sounds.play(_sounds.HIT_FINISHER)
+		_sounds.play(_sounds.LAND_COUNTER if counter else _sounds.HIT_FINISHER, 2.0 if counter else 0.0)
 	if finisher or not contacts.is_empty():
 		shake_camera(0.085 if finisher else lerpf(0.035, 0.055, power))
 
 func _exit_tree() -> void:
+	_end_tricks()
 	if is_instance_valid(_sword_trail):
 		_sword_trail.queue_free()
 	if is_instance_valid(_sword_vfx):
@@ -693,8 +885,13 @@ func _exit_tree() -> void:
 	if is_instance_valid(_ground_marks):
 		_ground_marks.queue_free()
 
-func receive_enemy_damage(amount: float) -> void:
-	if _damage_invulnerability > 0.0 or _death_timer > 0.0:
+func receive_enemy_damage(amount: float, source: Node3D = null) -> void:
+	if _death_timer > 0.0:
+		return
+	if source != null and is_bracing(source):
+		_parry(source)
+		return
+	if _damage_invulnerability > 0.0:
 		return
 	health = maxf(0.0, health - maxf(amount, 0.0))
 	_damage_invulnerability = 0.8
@@ -707,6 +904,7 @@ func receive_enemy_damage(amount: float) -> void:
 			_zhao.play_original("Hit_Shake")
 	else:
 		_cancel_sword()
+		_end_tricks()
 		_evade_timer = 0.0
 		if is_instance_valid(_sword_trail):
 			_sword_trail.clear()
@@ -722,6 +920,7 @@ func return_home() -> bool:
 	if wardrobe_open or _death_timer > 0.0:
 		return false
 	_cancel_sword()
+	_end_tricks()
 	_evade_timer = 0.0
 	_shot_timer = 0.0
 	if is_instance_valid(_sword_trail):
@@ -814,7 +1013,17 @@ func _press_hud_button(button: String) -> void:
 		"ult":
 			cast_skill(1)
 
-func _physics_process(delta: float) -> void:
+func _physics_process(world_delta: float) -> void:
+	var delta := _own_time(world_delta)
+	_attack_quiet += delta
+	_counter_left = maxf(0.0, _counter_left - delta)
+	_slow_rest = maxf(0.0, _slow_rest - delta) if _slow_left <= 0.0 else _slow_rest
+	if _parry_left > 0.0:
+		_parry_left -= delta
+		if _parry_left <= 0.0: # The blow never came: back to normal at once.
+			_parry_enemy = null
+			if _zhao.action_clip() == "ParryAid_Start":
+				_zhao.release_action()
 	if _sword_time <= 0.0:
 		_combo_expiry = maxf(0.0, _combo_expiry - delta)
 	_evade_cooldown = maxf(0.0, _evade_cooldown - delta)
@@ -851,7 +1060,10 @@ func _physics_process(delta: float) -> void:
 		var clip: String = _zhao.action_clip()
 		if _sword_time > 0.0 or SKILL_BEATS.has(clip):
 			root_delta = _follow_target(root_delta, delta)
-		playing_attack = clip.begins_with("Attack_")
+		var parrying := clip.begins_with("ParryAid")
+		if parrying:
+			root_delta = _parry_step(clip, root_delta)
+		playing_attack = parrying or clip.begins_with("Attack_")
 		if SKILL_BEATS.has(clip) and _skill_beat < SKILL_BEATS[clip].size() and _zhao.action_position() >= float(SKILL_BEATS[clip][_skill_beat]):
 			_skill_beat += 1
 			_struck = true
@@ -861,6 +1073,11 @@ func _physics_process(delta: float) -> void:
 		if requested_input.length() > 0.1:
 			if clip == "Hit_Shake":
 				_zhao.release_action()
+			elif parrying:
+				if clip == "ParryAid_H" and _zhao.action_position() >= PARRY_FREE:
+					_zhao.release_action()
+					playing_attack = false
+					root_delta = Vector3.ZERO
 			elif playing_attack and _combo_queue.is_empty() and _zhao.action_position() >= float(ATTACK_TIMING[clip].free) and (_sword_time > 0.0 or _spell_fired):
 				_finish_attack()
 				playing_attack = false
@@ -901,7 +1118,11 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal_velocity.z
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
+	# move_and_slide() counts in world time.
+	var haste := delta / maxf(get_physics_process_delta_time(), 0.0001)
+	velocity *= haste
 	move_and_slide()
+	velocity /= haste
 	if is_instance_valid(_zhao):
 		var turn := angle_difference(_visual.rotation.y, atan2(direction.x, direction.z)) if direction.length_squared() > 0.01 else 0.0
 		_zhao.update_pose(Vector2(velocity.x, velocity.z).length(), input.length(), delta, turn, _combat_hold <= 0.0)
@@ -1108,7 +1329,7 @@ func shake_camera(strength: float) -> void:
 		_impact_shake.kill()
 	camera.h_offset = 0.0
 	camera.v_offset = 0.0
-	_impact_shake = create_tween()
+	_impact_shake = create_tween().set_ignore_time_scale(true)
 	var last := Vector2.ZERO
 	for kick in [Vector2(0.6, 1.0), Vector2(-0.8, -0.6), Vector2(0.5, 0.35), Vector2(-0.2, -0.15), Vector2.ZERO]:
 		_impact_shake.tween_method(_shift_lens.bind(camera), last, kick * strength, 0.032)
@@ -1171,7 +1392,7 @@ func _follow_camera(delta: float) -> void:
 	if lag.length() > CAMERA_CUT_DISTANCE:
 		_pivot.global_position = anchor
 		return
-	var fighting := _sword_time > 0.0 or _shot_timer > 0.0 or _evade_timer > 0.0
+	var fighting := _sword_time > 0.0 or _shot_timer > 0.0 or _evade_timer > 0.0 or _counter_left > 0.0
 	_follow_ease = lerpf(_follow_ease, 1.0 if fighting else 0.0, 1.0 - exp(-delta * (20.0 if fighting else 4.0)))
 	var axis := Vector3(sin(_yaw), 0.0, cos(_yaw))
 	var depth := lag.dot(axis)

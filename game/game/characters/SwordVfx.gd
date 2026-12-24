@@ -127,6 +127,24 @@ func impact(point: Vector3, cut: Vector3, power: float, contact: bool, ground_y:
 		_spikes.global_position = _spikes_at(point, ground_y)
 		_spikes.rotation.y = atan2(direction.x, direction.z)
 
+## Two blades meet: the large star with its shards, and a wide ring on the ground.
+func clash(point: Vector3, cut: Vector3, ground_y: float) -> void:
+	_burst_with(_large, point, cut, 1.75, ground_y, 3.0)
+	_light_energy = 4.0
+
+## Frost racing outward from her feet: a blow was dodged at the last moment.
+func ring(feet: Vector3) -> void:
+	_burst_with(_large, feet + Vector3.UP * 0.6, Vector3.UP, 1.5, feet.y, 4.4)
+
+func _burst_with(slot: Impact, point: Vector3, cut: Vector3, size: float, ground_y: float, wave: float) -> void:
+	var kept := _next
+	var small := _small[_next]
+	_small[_next] = slot
+	impact(point, cut, 1.0, true, ground_y, false)
+	_small[kept] = small
+	_param(slot.flash, "size", size)
+	slot.wave.scale = Vector3.ONE * wave
+
 func _spikes_at(point: Vector3, ground_y: float) -> Vector3:
 	return Vector3(point.x, ground_y, point.z)
 
@@ -143,6 +161,7 @@ func _process(delta: float) -> void:
 	if _warm_frames > 0:
 		_warm_up()
 		return
+	delta /= Engine.time_scale # Her effects keep her own pace; only the shards hang.
 	for slot in _small + [_large]:
 		if slot.age > WAVE_TIME:
 			continue

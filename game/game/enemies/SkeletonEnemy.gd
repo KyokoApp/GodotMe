@@ -20,6 +20,9 @@ const SIGHT := 9.0
 const LOSE_SIGHT := 15.0
 const LEASH := 14.0
 const RESPAWN_DELAY := 9.0
+const OPEN_TIME := 1.7 # Reeling from a parry.
+var _daze := 0.0
+var _recoil := Vector3.ZERO
 
 func configure(target: CharacterBody3D) -> void:
 	player = target
@@ -65,6 +68,9 @@ func _physics_process(delta: float) -> void:
 	var delta_to_player := player.global_position - global_position
 	delta_to_player.y = 0.0
 	var distance := delta_to_player.length()
+	if _daze > 0.0:
+		_reel(delta)
+		return
 	if resident and attack_time <= 0.0:
 		if animator != null:
 			animator.active = distance < 45.0
@@ -84,8 +90,8 @@ func _physics_process(delta: float) -> void:
 		attack_time -= delta
 		if not attack_done and attack_time < 0.5:
 			attack_done = true
-			if distance < 1.7 and player.has_method("receive_enemy_damage"):
-				player.call("receive_enemy_damage", 125.0)
+			if player.has_method("receive_enemy_damage") and (distance < 1.7 or player.call("is_bracing", self)):
+				player.call("receive_enemy_damage", 125.0, self)
 		velocity = Vector3.ZERO
 	elif distance < 1.45 and cooldown <= 0.0:
 		attack_time = 1.0
@@ -100,6 +106,36 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = Vector3.ZERO
 		_play("Zombie_Idle_Loop")
+
+## World seconds until its scratch reaches her, INF when it would not.
+func blow_in() -> float:
+	if dead or attack_time <= 0.0 or attack_done or Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length() >= 1.7:
+		return INF
+	return maxf(0.0, attack_time - 0.5)
+
+func blow_flies() -> bool:
+	return false
+
+## Her blade stopped the scratch: thrown back, bent over backwards and open.
+func parried(push: Vector3) -> void:
+	if dead:
+		return
+	attack_time = 0.0
+	cooldown = OPEN_TIME + 0.4
+	_daze = OPEN_TIME
+	_recoil = push
+	_play("Zombie_Idle_Loop")
+
+func _reel(delta: float) -> void:
+	_daze = maxf(0.0, _daze - delta)
+	velocity = _recoil
+	move_and_slide()
+	velocity = Vector3.ZERO
+	_recoil = _recoil.move_toward(Vector3.ZERO, delta * 14.0)
+	_keep_on_ground()
+	if visual != null: # There is no hit clip for this one.
+		var since := OPEN_TIME - _daze
+		visual.rotation.x = -0.5 * smoothstep(0.0, 0.12, since) * smoothstep(0.0, 0.7, _daze)
 
 func _go_home(away: Vector3, delta: float) -> void:
 	if away.length() < 0.2:
@@ -120,6 +156,9 @@ func _respawn() -> void:
 	global_position = home
 	hp = max_hp
 	dead = false
+	_daze = 0.0
+	if visual != null:
+		visual.rotation.x = 0.0
 	attack_time = 0.0
 	cooldown = 0.0
 	_awake = false
@@ -136,6 +175,8 @@ func receive_fireball_hit(amount: float, _source: Object, _point: Vector3, _dire
 	get_tree().call_group("combat_hud", "show_damage", self, amount)
 	if hp <= 0:
 		dead = true
+		if visual != null:
+			visual.rotation.x = 0.0
 		remove_from_group("targetable_enemies")
 		collision_layer = 0
 		_play("Death_Collapse", false)

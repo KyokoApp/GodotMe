@@ -18,6 +18,8 @@ var _on: CanvasItem = self # What the helpers below draw on.
 var _parts := {} # Resting parts by name; see HudLayer.gd.
 var _pills := {}
 var _had_marks := true
+var _frost: ColorRect # Ice on the edges of the screen after a perfect dodge.
+var _frost_warm := 3
 const HUD_LAYER := preload("res://game/characters/HudLayer.gd")
 const ICON_DIR := "res://game/characters/ui/"
 const ART_DIR := "res://game/hud/"
@@ -44,6 +46,8 @@ const HEAVY_PIXELS := 82.0
 # Hits show large anime-style numbers. One full 8-point sword hit reads 4310.
 const DAMAGE_DISPLAY := 538.75
 const BAR_RANGE := 30.0
+const ICE := Color(0.62, 0.92, 1.0)
+const COUNTER_PIXELS := 54.0
 
 func _ready() -> void:
 	name = "TouchOverlay"
@@ -53,6 +57,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_bold = _font("hud_bold.ttf")
 	_regular = _font("hud_regular.ttf")
+	_frost = ColorRect.new()
+	_frost.name = "Frost"
+	_frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frost.show_behind_parent = true # Under every number and button.
+	var ice := ShaderMaterial.new()
+	ice.shader = load("res://game/characters/frost_edge.gdshader")
+	_frost.material = ice
+	add_child(_frost)
 	_part("status", _draw_status)
 	_part("goals", _draw_objectives)
 	_part("stick", _draw_stick)
@@ -83,6 +95,8 @@ func _font(file: String) -> Font:
 	return font
 
 func _process(delta: float) -> void:
+	delta /= Engine.time_scale # The HUD does not take part in her slow motion.
+	_update_frost()
 	if is_instance_valid(player):
 		var artifact := _artifact()
 		_fight.visible = artifact != null and bool(artifact.call("can_start")) and not player.get("wardrobe_open")
@@ -97,6 +111,19 @@ func _process(delta: float) -> void:
 	if is_instance_valid(player):
 		_refresh(_artifact())
 
+func _update_frost() -> void:
+	var left: float = player.slow_left() if is_instance_valid(player) else 0.0
+	_frost_warm = maxi(0, _frost_warm - 1) # Drawn empty at first: compiles its shader.
+	_frost.visible = left > 0.0 or _frost_warm > 0
+	if not _frost.visible:
+		return
+	var since: float = player.SLOW_TIME - left if left > 0.0 else 9.0
+	_frost.size = size
+	var ice := _frost.material as ShaderMaterial
+	ice.set_shader_parameter("aspect", size.x / maxf(size.y, 1.0))
+	ice.set_shader_parameter("strength", smoothstep(0.0, 0.45, left) * lerpf(0.55, 1.0, smoothstep(0.0, 0.12, since)))
+	ice.set_shader_parameter("flash", clampf(1.0 - since / 0.18, 0.0, 1.0))
+
 func _part(part: String, paint: Callable) -> void:
 	var layer: Control = HUD_LAYER.new(func(canvas: CanvasItem) -> void:
 		_on = canvas
@@ -110,7 +137,7 @@ func _part(part: String, paint: Callable) -> void:
 # Only what changed is drawn again. HP bars and damage numbers follow the camera.
 func _refresh(artifact: Node) -> void:
 	_u = player.hud_scale(size) / 1.5
-	var marks := not _damage.is_empty() or _warm_scale != _u
+	var marks: bool = not _damage.is_empty() or _warm_scale != _u or player.counter_share() > 0.0
 	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
 		marks = marks or (enemy.get("max_hp") != null and enemy.global_position.distance_to(player.global_position) < BAR_RANGE + 12.0)
 	if marks or _had_marks:
@@ -277,8 +304,31 @@ func _warm_digits() -> void:
 	if _warm_scale == _u:
 		return
 	_warm_scale = _u
+	_text(_bold, size * 0.5, "COUNTER!", COUNTER_PIXELS, Color(ICE, 0.0), 9.0)
 	for look: Array in [[DAMAGE_PIXELS, 5.0], [HEAVY_PIXELS, 11.0]]:
 		_text(_bold, size * 0.5, "0123456789", look[0], Color(YELLOW, 0.0), look[1])
+
+# ATK answers with a counter now: a ring of ice around the button runs out with
+# the time that is left, and the word stands beside her.
+func _draw_counter() -> void:
+	var share: float = player.counter_share()
+	if share <= 0.0:
+		return
+	var place := _button_place("atk")
+	var radius: float = (place[1] + 14.0) * _u
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.018)
+	draw_circle(place[0], radius + 8.0 * _u, Color(0.45, 0.85, 1.0, 0.22 + 0.16 * beat), true, -1.0, true)
+	draw_arc(place[0], radius, 0.0, TAU, 64, Color(0.10, 0.32, 0.55, 0.55), 13.0 * _u, true)
+	draw_arc(place[0], radius, -PI * 0.5, -PI * 0.5 + TAU * share, 64, ICE.lerp(WHITE, beat * 0.6), 11.0 * _u, true)
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or camera.is_position_behind(player.global_position):
+		return
+	var since: float = (1.0 - share) * player._counter_full
+	var pop := 1.0 + 0.7 * pow(1.0 - minf(since / 0.14, 1.0), 2.0)
+	var at := camera.unproject_position(player.global_position + Vector3.UP * 1.0) + Vector2(-265.0, 0.0) * _u
+	draw_set_transform(at, -0.07, Vector2.ONE * pop)
+	_text(_bold, Vector2.ZERO, "COUNTER!", COUNTER_PIXELS, Color(ICE.lerp(WHITE, 0.35 + 0.35 * beat), smoothstep(0.0, 0.12, share)), 9.0)
+	draw_set_transform(Vector2.ZERO)
 
 func _pill(center: Vector2, extent: Vector2, color: Color) -> void:
 	var radius := roundi(extent.y * 0.5 * _u)
@@ -297,4 +347,5 @@ func _draw() -> void:
 		return
 	_u = player.hud_scale(size) / 1.5
 	_warm_digits()
+	_draw_counter()
 	_draw_enemies()

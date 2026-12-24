@@ -46,10 +46,16 @@ const ATTACK_ENDS := {
 	"Attack_Special_01": "Attack_Special_01_End",
 	"Attack_ExSpecial_01": "Attack_ExSpecial_01_End",
 	"Attack_Rush": "Attack_Rush_End",
+	"Attack_Counter_01": "Attack_Counter_01_End",
+	"ParryAid_H": "ParryAid_H_End",
 }
 # Without enemies around she moves with the unarmed exploration clips; the sword
 # clips belong to fights. Both sets answer the same states.
 const CITY := "MainCity_"
+# The counter leaps 5 m high, out of the picture. Above this height only a part of
+# it is kept.
+const LEAP_FROM := 1.4
+const LEAP_SHARE := 0.32
 const PRELOAD := [
 	"MainCity_Idle_Loop", "MainCity_Run_Start", "MainCity_Run_Loop", "MainCity_Sprint_Loop",
 	"Evade_Front", "Evade_Back", "Attack_Normal_01", "Attack_Normal_02", "Attack_Normal_03", "Attack_Normal_04",
@@ -60,6 +66,7 @@ const PRELOAD := [
 	"TurnBack", "Walk_Start", "Walk_Loop", "Walk_End", "MainCity_Stand_Idle01_Loop",
 	"Attack_Normal_01_End", "Attack_Normal_02_End", "Attack_Normal_03_End", "Attack_Normal_04_End",
 	"Attack_Normal_05_End", "Attack_Rush_End", "Attack_Special_01_End", "Attack_ExSpecial_01_End",
+	"ParryAid_Start", "ParryAid_H", "Attack_Counter_01", "Evade_Front_01", "ParryAid_H_End", "Attack_Counter_01_End",
 ]
 # Where in a loop the left foot is farthest forward: lets one gait take over
 # from another on the same foot.
@@ -308,6 +315,8 @@ func _prepare(clip: String) -> bool:
 				var point: Vector3 = animation.track_get_key_value(track, key)
 				point.x = 0.0
 				point.z = 0.0
+				if clip == "Attack_Counter_01" and point.y > LEAP_FROM:
+					point.y = LEAP_FROM + (point.y - LEAP_FROM) * LEAP_SHARE
 				animation.track_set_key_value(track, key, point)
 		_native_library.add_animation(clip, animation)
 	return true
@@ -338,7 +347,7 @@ func advance_original(delta: float, freeze: bool = false) -> Vector3:
 	var clip := str(native_animator.current_animation)
 	var root_delta := Vector3.ZERO
 	var coasts := clip.begins_with("MainCity_Run_End") or clip.begins_with("MainCity_Walk_End")
-	if (coasts or clip.begins_with("Attack_")) and _original_root_tracks.has(clip):
+	if (coasts or clip.begins_with("Attack_") or clip.begins_with("ParryAid")) and _original_root_tracks.has(clip):
 		var source: Dictionary = _original_root_tracks[clip]
 		var anim: Animation = source.animation
 		var track: int = source.track
@@ -377,6 +386,9 @@ func release_action() -> void:
 
 func action_clip() -> String:
 	return str(native_animator.current_animation) if native_animator != null and _native_action else ""
+
+func skip_to(at: float) -> void:
+	native_animator.seek(at, false)
 
 ## Any authored clip on the body, including the recovery clips after an attack.
 func playing_clip() -> String:

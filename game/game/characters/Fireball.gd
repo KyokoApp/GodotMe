@@ -24,6 +24,7 @@ func launch(direction: Vector3, shooter: CollisionObject3D) -> void:
 func _physics_process(delta: float) -> void:
 	if _hit:
 		return
+	delta /= Engine.time_scale # Hers, so it does not slow down with the world.
 	age += delta
 	if age >= LIFETIME:
 		queue_free()

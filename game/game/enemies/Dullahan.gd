@@ -202,9 +202,26 @@ func _attack(offset: Vector3, distance: float, delta: float) -> void:
 	else:
 		_strike_next(distance, 0.08)
 
+func _reaches(kind: String, offset: Vector3) -> bool:
+	return offset.length() < float(REACH[kind]) and (kind == "slam" and offset.length() < 1.8 or global_basis.z.dot(offset.normalized()) > 0.25)
+
+# Counts the dash it still makes before the blow falls.
+func blow_in() -> float:
+	if state != "attack":
+		return INF
+	var blows: Array = BLOWS[clip][1]
+	if _blow >= blows.size():
+		return INF
+	var offset := _to_player()
+	var step := (_travelled(clip, blows[_blow][0]) - _walked) * _stretch
+	var ahead := offset.dot(global_basis.z)
+	if step > 0.0 and ahead > 0.0 and offset.length() < ahead * 1.3:
+		step = minf(step, maxf(0.0, ahead - CONTACT))
+	return maxf(0.0, float(blows[_blow][0]) - clock) if _reaches(blows[_blow][1], offset - global_basis.z * step) else INF
+
 func _land(kind: String) -> void:
 	var offset := _to_player()
-	var hits := offset.length() < float(REACH[kind]) and (kind == "slam" and offset.length() < 1.8 or global_basis.z.dot(offset.normalized()) > 0.25)
+	var hits: bool = player.call("is_bracing", self) or _reaches(kind, offset)
 	var ground := global_position.y
 	match kind:
 		"sword":
@@ -216,7 +233,7 @@ func _land(kind: String) -> void:
 		_:
 			vfx.call("blow", global_position + global_basis.z * 1.5 + Vector3.UP * 0.3, global_basis.z, 1.0, ground, true)
 	if hits:
-		player.call("receive_enemy_damage", DAMAGE[kind])
+		player.call("receive_enemy_damage", DAMAGE[kind], self)
 
 func receive_fireball_hit(amount: float, source: Object, point: Vector3, direction: Vector3) -> void:
 	if dead:
