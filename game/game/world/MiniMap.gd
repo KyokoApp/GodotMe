@@ -20,6 +20,7 @@ var _railway: Node
 var _line := PackedVector2Array()
 var _tapped := 1.0
 var _shown: Array = []
+var _map_badge: Texture2D
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE # Player.gd reads the touches.
@@ -33,6 +34,15 @@ func _ready() -> void:
 	var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/railway/far.json"))
 	_far_world.size = Vector2(far.world[0], far.world[1])
 	_far_world.position = Vector2(far.at[0], far.at[1]) - _far_world.size * 0.5
+	_map_badge = _load_png("res://game/ui/icons/icon_map.png")
+
+func _load_png(path: String) -> Texture2D:
+	if not FileAccess.file_exists(path):
+		return null
+	var img := Image.new()
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		return null
+	return ImageTexture.create_from_image(img)
 
 func _load_picture(path: String) -> Texture2D:
 	var image := Image.new()
@@ -61,13 +71,16 @@ func _process(delta: float) -> void:
 	size = Vector2.ONE * RADIUS * 2.0 * unit
 	position = CENTER * unit - size * 0.5
 	_tapped = minf(1.0, _tapped + delta * 2.5)
+	visible = not bool(player.get("full_map_open"))
 	# Drawn again only when something on it moved.
 	if _railway == null:
 		_find_railway()
-	var dots := [size, _tapped, player.global_position, _forward(), _railway.train.s if _railway != null else 0.0]
-	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
-		if enemy is Node3D:
-			dots.append(enemy.global_position)
+	var in_house := bool(player.get("inside_house"))
+	var dots := [size, _tapped, player.global_position, _forward(), _railway.train.s if _railway != null else 0.0, in_house]
+	if not in_house:
+		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+			if enemy is Node3D:
+				dots.append(enemy.global_position)
 	if dots != _shown:
 		_shown = dots
 		queue_redraw()
@@ -77,9 +90,14 @@ func tapped() -> void:
 
 ## Whether a touch at this point of the screen is on the round map.
 func contains(at: Vector2) -> bool:
-	return is_visible_in_tree() and at.distance_to(get_global_rect().get_center()) <= size.x * 0.5 * 1.2
+	return is_visible_in_tree() and at.distance_to(get_global_rect().get_center()) <= size.x * 0.5 * 1.25
 
 func _here() -> Vector2:
+	if player != null and bool(player.get("inside_house")):
+		var w := player.get_parent()
+		if w != null and w.get("_house_pos") is Vector2:
+			return w.get("_house_pos")
+		return Vector2(-57.6, 25.4)
 	return Vector2(player.global_position.x, player.global_position.z)
 
 func world_to_map(point: Vector2) -> Vector2:
@@ -121,11 +139,12 @@ func _draw() -> void:
 	if _tapped < 1.0:
 		draw_circle(middle, radius, Color(1, 1, 1, 0.45 * (1.0 - _tapped)))
 	# Enemies she can meet, while they are alive: diamonds.
-	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
-		if enemy is Node3D:
-			var dot := world_to_map(Vector2(enemy.global_position.x, enemy.global_position.z))
-			if dot.distance_to(middle) < radius - 9.0 * unit:
-				_mark(dot, [Vector2(0, -7), Vector2(7, 0), Vector2(0, 7), Vector2(-7, 0)], unit)
+	if not bool(player.get("inside_house")):
+		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+			if enemy is Node3D:
+				var dot := world_to_map(Vector2(enemy.global_position.x, enemy.global_position.z))
+				if dot.distance_to(middle) < radius - 9.0 * unit:
+					_mark(dot, [Vector2(0, -7), Vector2(7, 0), Vector2(0, 7), Vector2(-7, 0)], unit)
 	# Home stays on the map: at the ring, in its direction, when it is far.
 	var home := world_to_map(Vector2(player.home.x, player.home.z)) - middle
 	_mark(middle + home.limit_length(radius - 15.0 * unit), [Vector2(0, -9), Vector2(9, -1), Vector2(6, -1), Vector2(6, 7), Vector2(-6, 7), Vector2(-6, -1), Vector2(-9, -1)], unit)
@@ -134,6 +153,11 @@ func _draw() -> void:
 	_mark(middle, [forward * 14.0, side * 9.0 - forward * 10.0, forward * -5.0, side * -9.0 - forward * 10.0], unit)
 	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 72, STYLE.BLACK, 6.0 * unit, true)
 	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 72, Color(STYLE.WHITE, 0.9), 2.5 * unit, true)
+	# Subtle calm map emblem cue on the rim showing the minimap opens the full map.
+	if _map_badge != null:
+		var badge_r := 18.0 * unit
+		var badge_pos := middle + Vector2.from_angle(PI * 0.24) * (radius + 1.0 * unit)
+		draw_texture_rect(_map_badge, Rect2(badge_pos - Vector2.ONE * badge_r, Vector2.ONE * badge_r * 2.0), false)
 
 # A line on the ground, cut off at the ring.
 func _trail(points: Variant, color: Color, width: float) -> void:

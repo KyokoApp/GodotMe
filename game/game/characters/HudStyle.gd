@@ -83,3 +83,38 @@ static func dress(button: Button, face: Font, font_size := 17) -> void:
 		button.add_theme_color_override(state, WHITE)
 	button.add_theme_font_override("font", face)
 	button.add_theme_font_size_override("font_size", font_size)
+
+## Calm, mature RPG action button: matte pine-slate surface, antique-bronze rim,
+## warm aged-ivory label, crisp balanced padding — no harsh debug strips.
+static func dress_rpg(button: Button, face: Font, font_size := 19) -> void:
+	var ivory := Color(0.93, 0.90, 0.83)
+	var brass := Color(0.74, 0.67, 0.54, 0.88)
+	var brass_hi := Color(0.88, 0.82, 0.70, 0.98)
+	var normal_bg := Color(0.12, 0.17, 0.16, 0.92)
+	var hover_bg := Color(0.17, 0.23, 0.21, 0.96)
+	var press_bg := Color(0.22, 0.29, 0.26, 0.98)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var box := StyleBoxFlat.new()
+		if state == "pressed":
+			box.bg_color = press_bg
+			box.border_color = brass_hi
+			box.set_border_width_all(2)
+		elif state == "hover":
+			box.bg_color = hover_bg
+			box.border_color = brass_hi
+			box.set_border_width_all(2)
+		else:
+			box.bg_color = normal_bg
+			box.border_color = brass
+			box.set_border_width_all(1)
+		box.set_corner_radius_all(6)
+		box.content_margin_left = 16.0
+		box.content_margin_right = 16.0
+		box.content_margin_top = 8.0
+		box.content_margin_bottom = 8.0
+		box.anti_aliasing = true
+		button.add_theme_stylebox_override(state, box)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, ivory)
+	button.add_theme_font_override("font", face)
+	button.add_theme_font_size_override("font_size", font_size)

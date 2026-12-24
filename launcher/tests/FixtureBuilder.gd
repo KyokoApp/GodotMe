@@ -261,6 +261,28 @@ const PACK_FILES := {
 		"files": [
 			"game/assets/Jacquard12.woff2",
 			"game/assets/PixelifySans.woff2",
+			"game/ui/LoadingScreen.gd",
+			"game/ui/loading_backdrop.png",
+			"game/ui/icons/icon_arena.png",
+			"game/ui/icons/icon_bed.png",
+			"game/ui/icons/icon_character.png",
+			"game/ui/icons/icon_check.png",
+			"game/ui/icons/icon_close.png",
+			"game/ui/icons/icon_door.png",
+			"game/ui/icons/icon_house.png",
+			"game/ui/icons/icon_island.png",
+			"game/ui/icons/icon_lake.png",
+			"game/ui/icons/icon_map.png",
+			"game/ui/icons/icon_pause.png",
+			"game/ui/icons/icon_play.png",
+			"game/ui/icons/icon_railway.png",
+			"game/ui/icons/icon_retry.png",
+			"game/ui/icons/icon_sit.png",
+			"game/ui/icons/icon_station.png",
+			"game/ui/icons/icon_walk.png",
+			"game/ui/icons/icon_waypoint.png",
+			"game/world/FullMap.gd",
+			"game/world/HouseInterior.gd",
 		],
 	},
 	"audio": {
@@ -545,7 +567,7 @@ static func part_of(rel: String) -> String:
 		return "ultimate"
 	if rel.begins_with("game/characters/zhao/animations/"):
 		return "animations"
-	if rel.begins_with("game/characters/ui/") or rel.begins_with("game/assets/"):
+	if rel.begins_with("game/characters/ui/") or rel.begins_with("game/assets/") or rel.begins_with("game/ui/"):
 		return "ui_art"
 	# Later additions have their own parts, so older ones are not sent again.
 	if rel.begins_with("game/hud/"):

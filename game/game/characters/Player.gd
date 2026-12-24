@@ -63,6 +63,14 @@ var _shot_direction := Vector3.FORWARD
 var ride: Node3D # The train while she sits in it.
 var _walk_layer := 0
 var wardrobe_open := false
+var full_map_open := false
+var _full_map: Control = null
+var inside_house := false
+var resting_on_bed := false
+var _bed_lerp := 0.0
+var _bed_yaw := 0.78
+var _bed_pitch := -0.44
+var _bed_settled := false
 var _source_model: Node3D
 var _source_skeleton: Skeleton3D
 var _whoosh_audio: AudioStreamPlayer
@@ -322,8 +330,9 @@ func _process(_delta: float) -> void:
 				var target := clip.rotation_track_interpolate(track, elapsed)
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
 	if is_instance_valid(_zhao):
-		# Zhao carries her sword even outside the attack animation.
-		_zhao.set_sword_visible(not _zhao.playing_clip().begins_with(_zhao.CITY))
+		# Sword is sheathed while exploring indoors, resting, or sitting in the train.
+		var hide_blade := inside_house or resting_on_bed or ride != null or _combat_hold <= 0.0
+		_zhao.set_sword_visible(not hide_blade and not _zhao.playing_clip().begins_with(_zhao.CITY))
 
 # Files are small self-generated PCM WAVs loaded directly from the raw PCK.
 func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStreamPlayer:
@@ -348,27 +357,40 @@ func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStream
 	audio.stream = stream
 	return audio
 
+func get_visual() -> Node3D:
+	return _visual
+
+func get_zhao() -> Node3D:
+	return _zhao
+
 ## Whether she could step into the train now.
 func can_ride() -> bool:
+	if inside_house or resting_on_bed or wardrobe_open or full_map_open or _death_timer > 0.0:
+		return false
 	var artifact := get_parent().get_node_or_null("HologramArtifact")
-	return ride == null and not wardrobe_open and _death_timer <= 0.0 and (artifact == null or artifact.get("state") == "idle")
+	return ride == null and (artifact == null or artifact.get("state") == "idle")
 
-## Aboard she is only a pair of eyes: the train carries her and has the camera.
+## Aboard the train she stands visibly inside the carriage; Train.gd mounts
+## her visual inside the coach and switches to the interior camera.
 func enter_train(train: Node3D) -> void:
 	_stand_down()
 	ride = train
-	_visual.visible = false
+	_pivot.visible = false
 	_walk_layer = collision_layer
 	collision_layer = 0
+	if is_instance_valid(_visual):
+		_visual.visible = true
 
 func leave_train(at: Vector3, yaw: float) -> void:
 	ride = null
 	_let_go_controls()
 	_visual.visible = true
+	_pivot.visible = true
 	collision_layer = _walk_layer
 	global_position = at
 	velocity = Vector3.ZERO
-	_visual.rotation.y = yaw + PI
+	_visual.position = Vector3.ZERO
+	_visual.rotation = Vector3(0.0, yaw + PI, 0.0)
 	_turn_target = _visual.rotation.y
 	_yaw = yaw
 	_pitch = -0.22
@@ -419,7 +441,7 @@ func set_move_input(value: Vector2) -> void:
 
 # Current keyboard/analog input, before any action lock.
 func _requested_input() -> Vector2:
-	if wardrobe_open:
+	if wardrobe_open or full_map_open or resting_on_bed:
 		return Vector2.ZERO
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
@@ -434,7 +456,7 @@ func _stick_direction() -> Vector3:
 	return (Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)).normalized()
 
 func request_evade() -> void:
-	if wardrobe_open or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
+	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
 		return
 	if _in_ult():
 		_damage_invulnerability = 0.0 # Only as long as she stays in it.
@@ -638,7 +660,7 @@ func _gain_energy(damage: float) -> void:
 func request_shot() -> bool:
 	if selected_skill == 1 and energy < 1.0:
 		return false
-	if wardrobe_open or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action and _zhao.action_clip() != "ParryAid_H") or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
+	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action and _zhao.action_clip() != "ParryAid_H") or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return false
 	# The visual body's +Z is its actual forward, regardless of camera yaw.
 	var facing := _visual.global_basis.z
@@ -675,7 +697,7 @@ func request_shot() -> bool:
 # Every press is one combo step: it starts at once when the current swing is
 # past its chain point, otherwise it waits in the queue with its own direction.
 func request_sword_attack() -> bool:
-	if wardrobe_open or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
+	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
 		return false
 	var direction := _stick_direction()
 	var quiet := _attack_quiet
@@ -717,6 +739,8 @@ func _girth(enemy: Node3D) -> float:
 	return 0.25 if girth == null else float(girth)
 
 func _is_target(enemy: Variant) -> bool:
+	if inside_house or ride != null or resting_on_bed:
+		return false
 	return is_instance_valid(enemy) and enemy is Node3D and not enemy.is_queued_for_deletion() and enemy.is_in_group("targetable_enemies")
 
 # Nearest enemy in front of her, or around the stick when it is held: pushing
@@ -1154,35 +1178,266 @@ func receive_enemy_damage(amount: float, source: Node3D = null) -> void:
 		if artifact != null:
 			artifact.call("cancel_encounter")
 
-## Tapping the small map: straight back to the diamond near the house.
+## Back to the diamond near the house directly (used by tests and fallback).
 func return_home() -> bool:
 	if wardrobe_open or _death_timer > 0.0:
 		return false
-	if ride != null:
-		ride.call("let_go", home)
-	_cancel_sword()
-	_end_tricks()
-	_evade_timer = 0.0
-	_shot_timer = 0.0
-	if is_instance_valid(_sword_trail):
-		_sword_trail.clear()
-	if is_instance_valid(_zhao):
-		_zhao.release_action()
-	var artifact := get_parent().get_node_or_null("HologramArtifact")
-	if artifact != null and artifact.get("state") != "idle":
-		artifact.call("cancel_encounter")
-	global_position = home
-	velocity = Vector3.ZERO
-	_follow_camera(0.0)
+	teleport_to_world_pos(Vector2(home.x, home.z), "home")
 	return true
 
 func _tap_map(at: Vector2) -> bool:
 	var map := get_tree().get_first_node_in_group("minimap") as Control
 	if map == null or not map.call("contains", at):
 		return false
-	if return_home():
+	if not full_map_open and not wardrobe_open and _death_timer <= 0.0:
+		open_full_map()
 		map.call("tapped")
-	return true
+		return true
+	return false
+
+# --------------------------------------------------------- Full Map & Teleport --
+func get_full_map() -> Control:
+	if _full_map != null and is_instance_valid(_full_map):
+		return _full_map
+	var layer := CanvasLayer.new()
+	layer.name = "FullMapLayer"
+	layer.layer = 95
+	add_child(layer)
+	var script_res := load("res://game/world/FullMap.gd")
+	_full_map = script_res.new()
+	_full_map.set("player", self)
+	layer.add_child(_full_map)
+	_full_map.connect("closed", func() -> void: full_map_open = false)
+	_full_map.connect("teleport_requested", _on_map_teleport)
+	return _full_map
+
+func open_full_map() -> void:
+	if wardrobe_open or _death_timer > 0.0:
+		return
+	_let_go_controls()
+	velocity = Vector3.ZERO
+	_stand_down()
+	full_map_open = true
+	var fm := get_full_map()
+	fm.call("open_map")
+
+func close_full_map() -> void:
+	full_map_open = false
+	if _full_map != null and is_instance_valid(_full_map) and bool(_full_map.get("is_open")):
+		_full_map.call("close_map")
+
+func toggle_full_map() -> void:
+	if full_map_open:
+		close_full_map()
+	else:
+		open_full_map()
+
+func _on_map_teleport(dest_id: String, world_pos: Vector2, label: String, icon_key: String) -> void:
+	full_map_open = false
+	var parent := get_parent()
+	if parent != null and parent.has_method("request_teleport"):
+		parent.call("request_teleport", dest_id, world_pos, label, icon_key)
+	else:
+		teleport_to_world_pos(world_pos, dest_id)
+
+## Warps Zhao safely to a world position, cleanly exiting train or house if needed.
+func teleport_to_world_pos(world_pos: Vector2, dest_id: String = "") -> void:
+	if ride != null:
+		ride.call("let_go", Vector3(world_pos.x, 0.0, world_pos.y))
+	if inside_house:
+		resting_on_bed = false
+		if is_instance_valid(_zhao):
+			_zhao.call("set_pose_mode", "none")
+		inside_house = false
+		var parent_in := get_parent()
+		if parent_in != null and parent_in.has_method("set_inside_house"):
+			parent_in.call("set_inside_house", false)
+	full_map_open = false
+	Engine.time_scale = 1.0
+	_stand_down()
+	var parent := get_parent()
+	var artifact := parent.get_node_or_null("HologramArtifact") if parent != null else null
+	if artifact != null and artifact.get("state") != "idle":
+		artifact.call("cancel_encounter")
+	var allowed := world_pos
+	if parent != null and parent.has_method("keep_inside"):
+		allowed = parent.call("keep_inside", world_pos)
+	var y := 0.05
+	if parent != null and parent.has_method("ground_at"):
+		y = float(parent.call("ground_at", allowed)) + 0.06
+	global_position = Vector3(allowed.x, y, allowed.y)
+	velocity = Vector3.ZERO
+	_yaw = 0.0
+	_pitch = -0.22
+	_visual.position = Vector3.ZERO
+	_visual.rotation = Vector3(0.0, PI, 0.0)
+	_visual.visible = true
+	_pivot.visible = true
+	_turn_target = _visual.rotation.y
+	_update_camera()
+	if is_instance_valid(_zhao):
+		_zhao.set("exploring", true)
+		_zhao.call("set_pose_mode", "none")
+		_zhao.call("release_action")
+	_follow_camera(0.0)
+	_pivot.global_position = _camera_anchor()
+	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
+
+# ---------------------------------------------------------- House Interior & Bed --
+func world_offers() -> Array:
+	if inside_house or resting_on_bed or ride != null or wardrobe_open or full_map_open or _death_timer > 0.0:
+		return []
+	var world := get_parent()
+	if world == null or not world.has_method("house_door_pos"):
+		return []
+	var artifact := world.get_node_or_null("HologramArtifact")
+	if artifact != null and artifact.get("state") != "idle":
+		return []
+	var door_pos: Vector3 = world.call("house_door_pos")
+	if global_position.distance_to(door_pos) <= 3.2:
+		return [["Masuk Rumah", enter_house]]
+	return []
+
+func house_offers() -> Array:
+	if not inside_house or full_map_open or wardrobe_open:
+		return []
+	if resting_on_bed:
+		return [["Bangun", wake_up_from_bed]]
+	var world := get_parent()
+	var interior: Node3D = world.get("house_interior") if world != null else null
+	var opts: Array = []
+	if interior != null:
+		var bed_d: float = interior.call("bed_distance", global_position)
+		var bed_reach := float(interior.get("BED_REACH"))
+		if bed_d <= bed_reach:
+			opts.append(["Berbaring", lie_down_on_bed])
+	opts.append(["Keluar Rumah", exit_house])
+	return opts
+
+func enter_house() -> void:
+	if inside_house or ride != null or _death_timer > 0.0:
+		return
+	var world := get_parent()
+	if world != null and world.has_method("request_enter_house"):
+		world.call("request_enter_house")
+	else:
+		apply_enter_house()
+
+func apply_enter_house() -> void:
+	_stand_down()
+	resting_on_bed = false
+	_bed_lerp = 0.0
+	inside_house = true
+	var world := get_parent()
+	if world != null and world.has_method("set_inside_house"):
+		world.call("set_inside_house", true)
+	var spawn := Vector3(1.35, 0.02, 1.55)
+	if world != null and world.get("house_interior") != null:
+		spawn = world.house_interior.get("DOOR_SPAWN") + Vector3(0.0, 0.02, 0.0)
+	global_position = spawn
+	velocity = Vector3.ZERO
+	_yaw = 0.55
+	_pitch = -0.24
+	_visual.position = Vector3.ZERO
+	_visual.rotation = Vector3(0.0, PI * 0.85, 0.0)
+	_turn_target = _visual.rotation.y
+	_pivot.visible = true
+	_update_camera()
+	_pivot.global_position = _camera_anchor()
+	if is_instance_valid(_zhao):
+		_zhao.set("exploring", true)
+		_zhao.call("set_pose_mode", "none")
+		_zhao.call("release_action")
+		_zhao.set_sword_visible(false)
+	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
+
+func exit_house() -> void:
+	if not inside_house:
+		return
+	var world := get_parent()
+	if world != null and world.has_method("request_exit_house"):
+		world.call("request_exit_house")
+	else:
+		apply_exit_house()
+
+func apply_exit_house() -> void:
+	resting_on_bed = false
+	_bed_lerp = 0.0
+	if is_instance_valid(_zhao):
+		_zhao.call("set_pose_mode", "none")
+	inside_house = false
+	var world := get_parent()
+	if world != null and world.has_method("set_inside_house"):
+		world.call("set_inside_house", false)
+	var door_out := Vector3(-57.6, 0.08, 31.1)
+	if world != null and world.has_method("house_door_pos"):
+		door_out = world.call("house_door_pos") + Vector3(0.0, 0.08, 0.45)
+	global_position = door_out
+	velocity = Vector3.ZERO
+	_yaw = PI * 0.15
+	_pitch = -0.22
+	_visual.position = Vector3.ZERO
+	_visual.rotation = Vector3(0.0, 0.0, 0.0)
+	_turn_target = _visual.rotation.y
+	_pivot.visible = true
+	_update_camera()
+	_pivot.global_position = _camera_anchor()
+	if is_instance_valid(_zhao):
+		_zhao.set("exploring", true)
+		_zhao.call("release_action")
+	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
+
+func lie_down_on_bed() -> void:
+	if not inside_house or resting_on_bed:
+		return
+	var world := get_parent()
+	var interior: Node3D = world.get("house_interior") if world != null else null
+	if interior == null:
+		return
+	resting_on_bed = true
+	_bed_settled = false
+	_bed_lerp = 0.0
+	_bed_yaw = 0.78
+	_bed_pitch = -0.46
+	_let_go_controls()
+	_stand_down()
+	health = max_health
+	var bed_center: Vector3 = interior.get("BED_CENTER")
+	var mattress_y: float = float(interior.get("BED_MATTRESS_Y"))
+	_visual.rotation = Vector3.ZERO
+	if is_instance_valid(_zhao):
+		_zhao.set("exploring", true)
+		_zhao.call("set_pose_mode", "lie")
+		var back_y := clampf(float(_zhao.call("lie_back_offset")), -0.15, 0.30)
+		var head_z := clampf(float(_zhao.call("lie_head_z_offset")), -1.20, -0.20)
+		global_position = Vector3(bed_center.x, mattress_y - back_y, -2.28 - head_z)
+		_zhao.set_sword_visible(false)
+	else:
+		global_position = Vector3(bed_center.x, mattress_y, bed_center.z)
+
+func wake_up_from_bed() -> void:
+	if not inside_house or not resting_on_bed:
+		return
+	resting_on_bed = false
+	_bed_lerp = 0.0
+	_bed_settled = false
+	if is_instance_valid(_zhao):
+		_zhao.call("set_pose_mode", "none")
+		_zhao.call("release_action")
+		_zhao.set_sword_visible(false)
+	var world := get_parent()
+	var interior: Node3D = world.get("house_interior") if world != null else null
+	var wake_pos := Vector3(-0.95, 0.02, -1.35)
+	if interior != null:
+		wake_pos = interior.get("BED_WAKE_POS") + Vector3(0.0, 0.02, 0.0)
+	global_position = wake_pos
+	velocity = Vector3.ZERO
+	_yaw = -0.65
+	_pitch = -0.24
+	_visual.rotation = Vector3(0.0, PI * 0.45, 0.0)
+	_turn_target = _visual.rotation.y
+	_update_camera()
+	_pivot.global_position = _camera_anchor()
 
 func skill_count() -> int:
 	return SKILL_NAMES.size()
@@ -1269,8 +1524,29 @@ func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 func _physics_process(world_delta: float) -> void:
 	var delta := _own_time(world_delta)
 	_attack_quiet += delta
+	if full_map_open:
+		velocity = Vector3.ZERO
+		return
 	if ride != null:
 		return
+	if resting_on_bed:
+		velocity = Vector3.ZERO
+		move_and_slide()
+		if is_instance_valid(_zhao):
+			_zhao.call("advance_original", delta)
+			if not _bed_settled and float(_zhao.get("_pose_blend")) >= 0.99:
+				_bed_settled = true
+				var world := get_parent()
+				var interior: Node3D = world.get("house_interior") if world != null else null
+				if interior != null:
+					var bed_center: Vector3 = interior.get("BED_CENTER")
+					var mattress_y: float = float(interior.get("BED_MATTRESS_Y"))
+					var back_y := clampf(float(_zhao.call("lie_back_offset")), -0.15, 0.30)
+					var head_z := clampf(float(_zhao.call("lie_head_z_offset")), -1.20, -0.20)
+					global_position = Vector3(bed_center.x, mattress_y - back_y, -2.28 - head_z)
+		_update_bed_camera(delta)
+		return
+	_bed_lerp = maxf(0.0, _bed_lerp - delta * 3.0)
 	_run_row(delta)
 	if _hold >= 0 and _death_timer <= 0.0:
 		_hold_time += delta
@@ -1525,13 +1801,50 @@ func _ride_input(event: InputEvent) -> void:
 		if key.pressed and not key.echo and key.keycode == KEY_E:
 			_train_offer()
 
+func _interact_world() -> bool:
+	if resting_on_bed:
+		wake_up_from_bed()
+		return true
+	if inside_house:
+		var opts := house_offers()
+		if not opts.is_empty():
+			(opts[0][1] as Callable).call()
+			return true
+		return false
+	var w_opts := world_offers()
+	if not w_opts.is_empty():
+		(w_opts[0][1] as Callable).call()
+		return true
+	return false
+
 func _input(event: InputEvent) -> void:
-	if wardrobe_open:
+	if wardrobe_open or full_map_open:
 		return
 	# Touchscreens may also synthesize a mouse event for the same tap. Handling
 	# both toggled the picker open and immediately closed it on some devices.
 	# Keep the emulated event available to GUI controls; only skip it here.
 	if event.device == InputEvent.DEVICE_ID_EMULATION and (event is InputEventMouseButton or event is InputEventMouseMotion or event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_M:
+		toggle_full_map()
+		get_viewport().set_input_as_handled()
+		return
+	if resting_on_bed:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var rk := event as InputEventKey
+			if rk.keycode == KEY_E or rk.keycode == KEY_SPACE or rk.keycode == KEY_ESCAPE:
+				wake_up_from_bed()
+				get_viewport().set_input_as_handled()
+		elif event is InputEventScreenDrag:
+			var rd := event as InputEventScreenDrag
+			_bed_yaw = clampf(_bed_yaw - rd.relative.x * 0.003, -0.4, 1.6)
+			_bed_pitch = clampf(_bed_pitch - rd.relative.y * 0.0025, -0.75, -0.18)
+		elif event is InputEventMouseMotion and _mouse_looking:
+			var rm := event as InputEventMouseMotion
+			_bed_yaw = clampf(_bed_yaw - rm.relative.x * 0.003, -0.4, 1.6)
+			_bed_pitch = clampf(_bed_pitch - rm.relative.y * 0.0025, -0.75, -0.18)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			_mouse_looking = (event as InputEventMouseButton).pressed
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
 	if ride != null:
@@ -1540,7 +1853,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			var pressed := hud_button_at(touch.position, viewport_size)
+			var pressed := "" if inside_house else hud_button_at(touch.position, viewport_size)
 			if not pressed.is_empty():
 				_press_hud_button(pressed, touch.index)
 				get_viewport().set_input_as_handled()
@@ -1574,28 +1887,29 @@ func _input(event: InputEvent) -> void:
 		if key.keycode == KEY_Q and not key.pressed:
 			_let_go_attack(KEY_HOLD)
 		if key.pressed and not key.echo:
-			if key.keycode == KEY_F:
+			if key.keycode == KEY_F and not inside_house:
 				request_shot()
 				get_viewport().set_input_as_handled()
-			elif key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT:
+			elif (key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT) and not inside_house:
 				request_evade()
-			elif key.keycode == KEY_1:
+			elif key.keycode == KEY_1 and not inside_house:
 				select_skill(0)
-			elif key.keycode == KEY_2:
+			elif key.keycode == KEY_2 and not inside_house:
 				select_skill(1)
-			elif key.keycode == KEY_Q:
+			elif key.keycode == KEY_Q and not inside_house:
 				request_sword_attack()
 				_hold_attack(KEY_HOLD)
-			elif key.keycode == KEY_E and not _train_offer():
-				var artifact := get_parent().get_node_or_null("HologramArtifact")
-				if artifact != null:
-					artifact.call("start_fight")
+			elif key.keycode == KEY_E:
+				if not _interact_world() and not _train_offer() and not inside_house:
+					var artifact := get_parent().get_node_or_null("HologramArtifact")
+					if artifact != null:
+						artifact.call("start_fight")
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
 			if not button.pressed:
 				_let_go_attack(MOUSE_HOLD)
-			var pressed := hud_button_at(button.position, viewport_size) if button.pressed else ""
+			var pressed := "" if inside_house else (hud_button_at(button.position, viewport_size) if button.pressed else "")
 			if not pressed.is_empty():
 				_mouse_looking = false
 				_press_hud_button(pressed)
@@ -1646,7 +1960,7 @@ func push_away(speed: Vector3) -> void:
 		_push = Vector3(speed.x, 0.0, speed.z)
 
 func shake_camera(strength: float) -> void:
-	if wardrobe_open or _pivot == null:
+	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _pivot == null:
 		return
 	var camera := _pivot.get_node_or_null("SpringArm/Camera3D") as Camera3D
 	if camera == null:
@@ -1730,6 +2044,18 @@ func _follow_camera(delta: float) -> void:
 func _update_combat_camera(delta: float) -> void:
 	if _spring == null:
 		return
+	if inside_house:
+		_combat_hold = 0.0
+		var target_in := 2.45
+		var eye_axis := _spring.global_basis.z.normalized()
+		var query := PhysicsRayQueryParameters3D.create(_pivot.global_position, _pivot.global_position + eye_axis * (target_in + 0.15), 1, [get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			var clear := maxf(1.35, _pivot.global_position.distance_to(hit.position) - 0.18)
+			if clear < target_in:
+				target_in = clear
+		_spring.spring_length = lerpf(_spring.spring_length, target_in, 1.0 - exp(-delta * 8.0))
+		return
 	var combat := _sword_time > 0.0 or _shot_timer > 0.0 or _in_ult() or _evade_timer > 0.0
 	if not combat:
 		for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
@@ -1751,6 +2077,21 @@ func _update_combat_camera(delta: float) -> void:
 			if clear < _spring.spring_length:
 				rate = 7.0
 	_spring.spring_length = lerpf(_spring.spring_length, target_distance, 1.0 - exp(-delta * rate))
+
+func _update_bed_camera(delta: float) -> void:
+	if _pivot == null or _spring == null:
+		return
+	var world := get_parent()
+	var interior: Node3D = world.get("house_interior") if world != null else null
+	var target_anchor := Vector3(-2.35, 0.92, -1.62)
+	if interior != null:
+		var bc: Vector3 = interior.get("BED_CENTER")
+		target_anchor = Vector3(bc.x + 0.15, 0.94, bc.z + 0.05)
+	_bed_lerp = minf(1.0, _bed_lerp + delta * 2.2)
+	var w := smoothstep(0.0, 1.0, _bed_lerp)
+	_pivot.global_position = _pivot.global_position.lerp(target_anchor, 1.0 - exp(-delta * 8.0))
+	_pivot.rotation = _pivot.rotation.lerp(Vector3(_bed_pitch, _bed_yaw, 0.0), 1.0 - exp(-delta * 8.0))
+	_spring.spring_length = lerpf(_spring.spring_length, lerpf(2.35, 2.15, w), 1.0 - exp(-delta * 6.0))
 
 func _orbit(delta: Vector2) -> void:
 	_yaw -= delta.x * 0.004

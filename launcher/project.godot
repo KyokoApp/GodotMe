@@ -12,10 +12,10 @@ config/version="1.0.0"
 run/main_scene="res://scenes/Launcher.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon/icon.png"
-boot_splash/bg_color=Color(0.086, 0.063, 0.051, 1)
+boot_splash/bg_color=Color(0.063, 0.086, 0.094, 1)
 boot_splash/show_image=true
 boot_splash/image="res://ui/textures/splash_boot.png"
-boot_splash/use_filter=false
+boot_splash/use_filter=true
 boot_splash/stretch_mode="keep"
 
 [autoload]
@@ -31,7 +31,7 @@ Updater="*res://scripts/UpdateManager.gd"
 ; Stamped into the APK (assets/project.binary) and shown in the launcher
 ; journal, so "which build is installed" is never a guess. CI reads this file
 ; and fails when an exported APK does not contain the value.
-build_id="rt-launcher-v3-effekseer"
+build_id="rt-launcher-v4-calm-rpg"
 
 [debug]
 
@@ -65,7 +65,7 @@ theme/default_font_generate_mipmaps=false
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/canvas_textures/default_texture_filter=0
+textures/canvas_textures/default_texture_filter=1
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_2d=0
 environment/defaults/default_clear_color=Color(0.086, 0.063, 0.051, 1)

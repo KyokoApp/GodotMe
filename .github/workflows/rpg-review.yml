@@ -1,0 +1,139 @@
+name: RPG UI, House, Map, Train & Launcher review
+on:
+  push:
+    branches: ["arena/47dcd28b-godotme"]
+    paths:
+      - ".github/workflows/rpg-review.yml"
+      - "game/**"
+      - "launcher/**"
+      - "tools/**"
+      - "tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2 and rendering dependencies
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+          mkdir -p /tmp/out /tmp/out/launcher /tmp/out/hud /tmp/out/rail /tmp/out/misc
+
+      - name: Python unit tests and GDScript parse lint
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -v > /tmp/out/python_tests.log 2>&1
+          godot --headless --path launcher --import > /tmp/out/launcher_import.log 2>&1 || true
+          godot --headless --path game --import > /tmp/out/game_import.log 2>&1 || true
+          : > /tmp/out/lint.log
+          fail=0
+          for f in $(cd launcher && find . -name "*.gd" | sed 's|^\./||' | sort); do
+            echo "--- launcher/$f" >> /tmp/out/lint.log
+            godot --headless --path launcher --check-only --script "res://$f" 2>&1 \
+              | grep -v "^Godot Engine" \
+              | grep -vE "Identifier not found: (Cfg|Store|Log|Guard|Updater)" >> /tmp/out/lint.log || true
+          done
+          for f in $(cd game && find . -name "*.gd" | sed 's|^\./||' | sort); do
+            echo "--- game/$f" >> /tmp/out/lint.log
+            godot --headless --path game --check-only --script "res://$f" 2>&1 | grep -v "^Godot Engine" >> /tmp/out/lint.log || true
+          done
+          if grep -qE "Parse Error|Failed to parse" /tmp/out/lint.log; then
+            echo "::error::LINT_PARSE_FAILED $(grep -nE 'Parse Error|Failed to parse' /tmp/out/lint.log | tr '\n' '|')"
+            fail=1
+          else
+            echo "::notice::LINT_OK all GDScript files parsed cleanly"
+          fi
+          exit $fail
+
+      - name: Build packs and run ContentSmoke + Launcher UI input tests
+        run: |
+          set -euo pipefail
+          mkdir -p launcher/signing /tmp/rel
+          openssl genrsa -out /tmp/rt_priv.pem 2048 2>/dev/null
+          openssl rsa -in /tmp/rt_priv.pem -pubout -out launcher/signing/public_key.pem 2>/dev/null
+          godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel > /tmp/out/fixtures.log 2>&1
+          godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/out/content_smoke.log 2>&1 || true
+          echo "::notice::CONTENT_SMOKE $(grep -E 'CONTENT_SMOKE|FAILED|ERROR' /tmp/out/content_smoke.log | tail -n 10 | tr '\n' '|')"
+          grep -q CONTENT_SMOKE_OK /tmp/out/content_smoke.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/out/content_smoke.log
+          PORT=8765
+          python3 tools/testserver.py --root /tmp/rel --port $PORT > /tmp/out/server.log 2>&1 &
+          SRV=$!
+          trap 'kill $SRV 2>/dev/null || true' EXIT
+          for _ in $(seq 1 40); do curl -sf http://127.0.0.1:$PORT/_health > /dev/null && break; sleep 0.25; done
+          godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=ui_input --data-root=user://t_ui --budget=120 --manifest=http://127.0.0.1:$PORT/v100.json > /tmp/out/launcher_ui.log 2>&1 || true
+          echo "::notice::LAUNCHER_UI $(grep -E 'RESULT|FAIL|FAILED|ERROR' /tmp/out/launcher_ui.log | tail -n 10 | tr '\n' '|')"
+          grep -q "OK" /tmp/out/launcher_ui.log
+          # Capture launcher calm RPG screenshots
+          xvfb-run -a -s '-screen 0 1280x720x24' env LIBGL_ALWAYS_SOFTWARE=1 \
+            godot --path launcher --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 \
+            res://tests/TestRunner.tscn -- --scenario=capture --data-root=user://t_capture \
+            --budget=120 --manifest=http://127.0.0.1:$PORT/slow.json --captures=/tmp/out/launcher > /tmp/out/launcher_cap.log 2>&1 || true
+          ls -la /tmp/out/launcher
+
+      - name: Headless game logic reviews (HUD, Rail, Station, Visual)
+        run: |
+          set -euo pipefail
+          godot --headless --path game --fixed-fps 60 --script res://tests/hud_review.gd > /tmp/out/hud_logic.log 2>&1 || true
+          echo "::notice::HUD_LOGIC $(grep -E 'FAILED|HUD_REVIEW_OK|ERROR|SCRIPT' /tmp/out/hud_logic.log | tail -n 15 | tr '\n' '|')"
+          godot --headless --path game --fixed-fps 60 --script res://tests/station_review.gd > /tmp/out/station_logic.log 2>&1 || true
+          echo "::notice::STATION_LOGIC $(grep -E 'FAILED|STATION_REVIEW_OK|ERROR|SCRIPT' /tmp/out/station_logic.log | tail -n 15 | tr '\n' '|')"
+          godot --headless --path game --fixed-fps 60 --script res://tests/visual_review.gd > /tmp/out/visual_logic.log 2>&1 || true
+          echo "::notice::VISUAL_LOGIC $(grep -E 'FAILED|VISUAL_REVIEW_OK|ERROR|SCRIPT' /tmp/out/visual_logic.log | tail -n 15 | tr '\n' '|')"
+          # Run full rail_review logic directly here too
+          godot --headless --path game --fixed-fps 60 --script res://tests/rail_review.gd > /tmp/out/rail_logic.log 2>&1 || true
+          echo "::notice::RAIL_LOGIC $(grep -E 'FAILED|RAIL_REVIEW_OK|RIDE|loop closes|ERROR|SCRIPT' /tmp/out/rail_logic.log | tail -n 15 | tr '\n' '|')"
+          ok=1
+          grep -q HUD_REVIEW_OK /tmp/out/hud_logic.log || ok=0
+          grep -q STATION_REVIEW_OK /tmp/out/station_logic.log || ok=0
+          grep -q VISUAL_REVIEW_OK /tmp/out/visual_logic.log || ok=0
+          grep -q RAIL_REVIEW_OK /tmp/out/rail_logic.log || ok=0
+          exit $((1 - ok))
+
+      - name: Capture rendered game screenshots (Loading, HUD, FullMap, House, Bed, Rail)
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -- --capture=/tmp/out/misc --capture-name=loading_screen --capture-loading > /tmp/out/misc_loading.log 2>&1 || true
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 --script res://tests/hud_review.gd -- /tmp/out/hud > /tmp/out/hud_visual.log 2>&1 || true
+          echo "::notice::HUD_VISUAL $(grep -E 'FAILED|HUD_REVIEW_OK|ERROR|SCRIPT' /tmp/out/hud_visual.log | tail -n 10 | tr '\n' '|')"
+          grep -q HUD_REVIEW_OK /tmp/out/hud_visual.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|ERROR:' /tmp/out/hud_visual.log
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 --script res://tests/rail_review.gd -- /tmp/out/rail > /tmp/out/rail_visual.log 2>&1 || true
+          echo "::notice::RAIL_VISUAL $(grep -E 'FAILED|RAIL_REVIEW_OK|ERROR|SCRIPT' /tmp/out/rail_visual.log | tail -n 10 | tr '\n' '|')"
+          grep -q RAIL_REVIEW_OK /tmp/out/rail_visual.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|ERROR:' /tmp/out/rail_visual.log
+          find /tmp/out -maxdepth 2 -type f | sort
+
+      - name: Hand review files over
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Keep blob compact (<35 MB) for fast retrieval
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for p in Path('/tmp/out').rglob('*.png'):
+              im = Image.open(p)
+              if max(im.size) > 1280:
+                  im.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+              im.save(p, optimize=True)
+          PY
+          tar -czf /tmp/review.tgz -C /tmp/out .
+          ls -lh /tmp/review.tgz
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::REVIEW_BLOB $sha"

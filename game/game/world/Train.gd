@@ -1,11 +1,10 @@
 extends Node3D
-## The train on the loop (Railway.gd): it waits at a platform with open doors,
-## takes her over the sea and stops exactly at the next one. She rides inside the
-## first wagon, seen through her own eyes, and may look around freely.
-## Nobody aboard and she is on the other island: it comes to fetch her.
+## The train on the loop (Railway.gd): it waits at a platform with open doors.
+## Zhao must board/enter the train first; only while inside the carriage are the
+## "Jalan" (drive/run) and "Duduk" (sit) actions offered. No drive button from outside.
 
 const SOUND_DIR := "res://game/world/railway/sound/"
-const RAIL := 0.435 # Top of the rails above the ground.
+const RAIL := 0.435 # Top of the rails above the ground (added to lowered track_y_at(s)).
 const WHEELS_APART := {"Loco": 2.8, "Tender": 1.7, "Coach": 2.6} # Half the distance of the points held to the line.
 const AHEAD := {"Loco": 13.45, "Tender": 6.85, "Coach": 0.0, "Coach2": -8.45} # Middle of each from the first wagon's.
 const NOSE := 18.3 # The front of the engine from there,
@@ -23,8 +22,16 @@ const SHUTTING := 3.3 # Doors, then the whistle or bell,
 const CALL := 1.9 # then the wheels.
 const OPENING := 2.5
 const REACH := 2.7 # Metres from the door at which she can board.
-const SEAT := Vector3(-0.16, 1.80, 2.02) # Her eyes, from the middle of the wagon's floor.
-const LOOK := Vector2(-1.18, -0.10) # Out of the window, a little ahead.
+
+# Carriage interior geometry (measured from train.glb CoachInside)
+const COACH_FLOOR_Y := 0.60
+const COACH_BENCH_Y := 1.04
+const STANDING_SPOT := Vector3(-0.10, COACH_FLOOR_Y, 1.15)
+const SEATED_SPOT := Vector3(-0.46, COACH_FLOOR_Y, 1.15)
+const EYE_STANDING := Vector3(0.34, 1.90, 2.32)
+const EYE_SEATED := Vector3(0.44, 1.72, 2.18)
+const LOOK_STANDING := Vector3(-0.22, 1.28, 1.15)
+const LOOK_SEATED := Vector3(-0.38, 1.20, 1.15)
 
 enum {OPEN, SHUT, CALLING, RUNNING, ARRIVED}
 
@@ -32,18 +39,21 @@ var state := OPEN
 var s := 0.0 # Metres along the line of the first wagon's middle.
 var speed := 0.0
 var rider: Node3D
+var seated := false # True only when Zhao chooses "Duduk" inside the train.
 var at_far := false # The platform it stands at, or heads for while running.
 var eye: Camera3D
 var door := 1.0 # 1 is open.
 var ride_time := 0.0 # Seconds of the last run, for tests.
 var _world: Node3D
 var _line: RefCounted
+var _railway: Node3D
 var _clock := 0.0
 var _run := {}
 var _cars := {}
 var _wheels: Array[Array] = [] # Node, radius, its place on the car.
 var _leaves: Array[Array] = [] # Node, side, direction it slides.
-var _look := LOOK
+var _look := Vector2.ZERO
+var _eye_base := EYE_STANDING
 var _curtain: ColorRect
 var _busy := false # The screen is dark for a moment.
 var _wake: MeshInstance3D
@@ -51,10 +61,11 @@ var _ribbon := ImmediateMesh.new()
 var _smoke: CPUParticles3D
 var _sounds := {}
 
-func build(world: Node3D, line: RefCounted, model: Node3D) -> void:
+func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = null) -> void:
 	name = "Train"
 	_world = world
 	_line = line
+	_railway = railway
 	var looks := {}
 	for look: Array in [["TrainPaint", "train"], ["TrainInside", "train_inside"], ["TrainGlass", "train_glass"]]:
 		var paint := ShaderMaterial.new()
@@ -85,7 +96,7 @@ func build(world: Node3D, line: RefCounted, model: Node3D) -> void:
 	eye.near = 0.05
 	eye.far = 460.0
 	eye.fov = 62.0
-	eye.position = SEAT
+	eye.position = EYE_STANDING
 	(_cars.Coach as Node3D).add_child(eye)
 	_build_wake(world)
 	_build_smoke(world)
@@ -122,41 +133,121 @@ func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform
 
 # ------------------------------------------------------------------- the ride --
 ## What she can do here now: [label, what to call], for the HUD.
+## Outside the train: ONLY "Masuk Kereta" (never "Jalan" or "Duduk").
+## Inside the train (stopped & open): "Jalan", "Duduk" / "Berdiri", and "Turun".
 func offers() -> Array:
-	if state != OPEN or _busy or not is_instance_valid(_world.player):
+	if _busy or not is_instance_valid(_world.player):
 		return []
 	if rider != null:
-		return [["GET OFF", get_off], ["RIDE ON", ride_on]]
+		if state != OPEN:
+			return []
+		var sit_label := "Berdiri" if seated else "Duduk"
+		return [["Jalan", drive_train], [sit_label, toggle_sit], ["Turun", get_off]]
+	if state != OPEN:
+		return []
 	var player: Node3D = _world.player
 	if not player.call("can_ride") or player.global_position.y < 0.4 or player.global_position.distance_to(platform_spot()) > REACH:
 		return []
-	return [["BOARD TRAIN", board]]
+	return [["Masuk Kereta", board]]
 
 ## Where she stands on the platform in front of the open door.
 func platform_spot() -> Vector3:
-	return _line.frame(stop_at(at_far), 0.0) * Vector3(_side() * 2.15, 0.66, 0.0)
+	var track_y := _railway.track_y_at(stop_at(at_far)) if _railway != null else 0.0
+	return _line.frame(stop_at(at_far), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
 
 func stop_at(far: bool) -> float:
 	return _line.far_stop if far else 0.0
 
+## Zhao enters the train FIRST (standing inside the carriage, doors stay open,
+## train does NOT auto-sit or auto-drive).
 func board() -> void:
-	if offers().is_empty() or rider != null:
+	if rider != null or _busy or state != OPEN or not is_instance_valid(_world.player):
 		return
 	var player: Node3D = _world.player
+	if not player.call("can_ride"):
+		return
 	_behind_curtain(func() -> void:
 		if not is_instance_valid(player) or not player.call("can_ride") or state != OPEN:
 			return
 		rider = player
+		seated = false
+		_look = Vector2.ZERO
 		player.call("enter_train", self)
-		_look = LOOK
+		_mount_rider_visual(false)
+		_update_interior_camera(1.0)
 		_aim()
-		eye.make_current()
 		_carry()
-		_shut_doors())
+		# Doors stay OPEN and train remains calmly parked until she chooses "Jalan".
+	)
 
+func _mount_rider_visual(as_seated: bool) -> void:
+	if not is_instance_valid(rider):
+		return
+	var coach := _cars.Coach as Node3D
+	var vis: Node3D = rider.get("_visual")
+	if vis == null:
+		return
+	if vis.get_parent() != coach:
+		vis.reparent(coach, false)
+	vis.visible = true
+	vis.rotation = Vector3.ZERO
+	var zhao: Node3D = rider.get("_zhao")
+	var vis_wrapper: Node3D = rider.get("_visual")
+	var zhao_node := vis_wrapper.get_node_or_null("ZhaoVisual") if vis_wrapper != null else null
+	if zhao != null:
+		zhao.set("exploring", true)
+		zhao.call("set_pose_mode", "sit" if as_seated else "none")
+	if as_seated:
+		var sit_hip := 0.44
+		if zhao != null and zhao.has_method("sitting_hip_above_origin"):
+			sit_hip = float(zhao.call("sitting_hip_above_origin"))
+		# Place Zhao's hips cleanly onto the wooden bench cushion (Y = COACH_BENCH_Y = 1.04)
+		vis.position = Vector3(SEATED_SPOT.x, COACH_BENCH_Y - sit_hip, SEATED_SPOT.z)
+		vis.rotation.y = PI * 0.5 - 0.18
+	else:
+		vis.position = STANDING_SPOT
+		vis.rotation.y = -0.35
+	if zhao_node != null:
+		zhao_node.visible = true
+
+## Called ONLY from inside the train: toggles between "Duduk" (seated on bench) and "Berdiri".
+func toggle_sit() -> void:
+	if rider == null or state != OPEN or _busy:
+		return
+	if seated:
+		stand_up()
+	else:
+		sit_down()
+
+func sit_down() -> void:
+	if rider == null or state != OPEN or _busy:
+		return
+	seated = true
+	_look = Vector2.ZERO
+	_mount_rider_visual(true)
+	_update_interior_camera(1.0)
+	_aim()
+
+func stand_up() -> void:
+	if rider == null or state != OPEN or _busy:
+		return
+	seated = false
+	_look = Vector2.ZERO
+	_mount_rider_visual(false)
+	_update_interior_camera(1.0)
+	_aim()
+
+## Called ONLY from inside the train ("Jalan"): seats Zhao comfortably if needed, closes doors, and runs the train.
+func drive_train() -> void:
+	if rider == null or state != OPEN or _busy:
+		return
+	if not seated:
+		sit_down()
+	_shut_doors()
+
+## Legacy alias kept clean for any caller; only operates when rider is already inside.
 func ride_on() -> void:
-	if rider != null and state == OPEN:
-		_shut_doors()
+	drive_train()
 
 func get_off() -> void:
 	if rider == null or state != OPEN:
@@ -165,21 +256,41 @@ func get_off() -> void:
 		if rider != null:
 			let_go(platform_spot()))
 
-## She leaves the wagon, at this place; also when the small map takes her home.
+## She leaves the wagon, at this place; also when the full map teleports her.
 func let_go(at: Vector3) -> void:
 	var player := rider
 	rider = null
+	seated = false
 	if is_instance_valid(player):
-		var out: Vector3 = _line.frame(s, 0.0).basis.x * _side()
+		var vis: Node3D = player.get("_visual")
+		if vis != null:
+			var zhao: Node3D = player.get("_zhao")
+			if zhao != null:
+				zhao.call("set_pose_mode", "none")
+			if vis.get_parent() != player:
+				vis.reparent(player, false)
+			vis.position = Vector3.ZERO
+			vis.rotation = Vector3(0.0, PI, 0.0)
+			vis.visible = true
+		var out: Vector3 = _line.frame(s, _railway.track_y_at(s) if _railway != null else 0.0).basis.x * _side()
 		player.call("leave_train", at, atan2(-out.x, -out.z))
 
 func look(moved: Vector2) -> void:
 	_look.x = wrapf(_look.x - moved.x * 0.004, -PI, PI)
-	_look.y = clampf(_look.y - moved.y * 0.003, -0.55, 0.40)
+	_look.y = clampf(_look.y - moved.y * 0.003, -0.52, 0.42)
 	_aim()
 
+func _update_interior_camera(blend: float) -> void:
+	var target_eye := EYE_SEATED if seated else EYE_STANDING
+	_eye_base = _eye_base.lerp(target_eye, blend)
+	eye.position = _eye_base
+
 func _aim() -> void:
-	eye.rotation = Vector3(_look.y, _look.x, 0.0)
+	var target := LOOK_SEATED if seated else LOOK_STANDING
+	var base_dir := (target - _eye_base).normalized()
+	var yaw0 := atan2(-base_dir.x, -base_dir.z)
+	var pitch0 := asin(clampf(base_dir.y, -0.95, 0.95))
+	eye.rotation = Vector3(clampf(pitch0 + _look.y, -0.55, 0.45), yaw0 + _look.x, 0.0)
 
 # The platform is on the left at the first island and on the right at the far one.
 func _side() -> float:
@@ -255,6 +366,9 @@ func _process(delta: float) -> void:
 			door = smoothstep(0.55, 2.1, _clock)
 			if _clock >= OPENING:
 				state = OPEN
+	if rider != null:
+		_update_interior_camera(minf(1.0, delta * 4.0))
+		_aim()
 	_fetch()
 	_place()
 	_carry()
@@ -286,8 +400,15 @@ func _place() -> void:
 		var back: Vector2 = _line.at(middle - apart)
 		var way := (front - back).normalized()
 		var sway: float = sin(beat * 0.5 + AHEAD[car]) * 0.0055 * lively
+		var bob: float = RAIL + absf(sin(beat * 0.5 + AHEAD[car])) * 0.006 * lively
+		var track_y := _railway.track_y_at(middle) if _railway != null else 0.0
+		var pitch := 0.0
+		if _railway != null:
+			var t_xf: Transform3D = _railway.track_transform_at(middle, 0.0)
+			pitch = asin(clampf(t_xf.basis.z.y, -0.35, 0.35))
+		var basis := Basis.looking_at(Vector3(way.x, 0.0, way.y)) * Basis(Vector3.RIGHT, -pitch) * Basis(Vector3.BACK, sway)
 		var node: Node3D = _cars[car]
-		node.transform = Transform3D(Basis.looking_at(Vector3(way.x, 0.0, way.y)) * Basis(Vector3.BACK, sway), Vector3((front.x + back.x) * 0.5, RAIL + absf(sin(beat * 0.5 + AHEAD[car])) * 0.006 * lively, (front.y + back.y) * 0.5))
+		node.transform = Transform3D(basis, Vector3((front.x + back.x) * 0.5, track_y + bob, (front.y + back.y) * 0.5))
 	for wheel in _wheels:
 		(wheel[0] as Node3D).rotation.x = -fmod(s / float(wheel[1]), TAU)
 	for leaf in _leaves:
@@ -296,14 +417,15 @@ func _place() -> void:
 	_smoke.emitting = speed > 0.5 or state == CALLING
 	_stir()
 
-# She sits in it: everything that asks where she is gets the wagon's place.
+# She is inside the coach: keep her logical world position synced to the carriage.
 func _carry() -> void:
 	if rider == null:
 		return
 	if not is_instance_valid(rider):
 		rider = null
+		seated = false
 		return
-	rider.global_position = (_cars.Coach as Node3D).global_transform * Vector3(SEAT.x, 0.6, SEAT.z)
+	rider.global_position = (_cars.Coach as Node3D).global_transform * STANDING_SPOT
 	rider.set("velocity", Vector3.ZERO)
 
 # -------------------------------------------------------------- what surrounds it --
@@ -404,7 +526,7 @@ func _build_curtain() -> void:
 	add_child(layer)
 	_curtain = ColorRect.new()
 	_curtain.name = "Curtain"
-	_curtain.color = Color(0.055, 0.055, 0.063, 0.0)
+	_curtain.color = Color(0.06, 0.09, 0.08, 0.0)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_curtain.visible = false

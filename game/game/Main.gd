@@ -1,18 +1,17 @@
 extends Control
 ## Re - Traveller : boot shell (Project B).
 ##
-## Until Phase 2 adds actors, this is the game's front door: it boots the first
-## HD-2D diorama, applies the tilt-shift pass and shows the themed HUD. It also
-## keeps the two obligations of the pack contract:
+## Boots the island diorama, shows a calm RPG loading screen while genuinely
+## preparing world assets, and provides calm loading transitions for map
+## teleport and entering/exiting the house interior. Keeps the two obligations
+## of the pack contract:
 ##   1. report a healthy boot to the launcher (user://retraveller/boot_ok.json)
 ##   2. load every texture off the pack at runtime (no .import files exist)
-##
-## The sample screen's honesty note stays: this is still engine work, not a world
-## with people in it.
 
 const STYLE := preload("res://game/characters/HudStyle.gd")
 const DIORAMA := "res://game/world/Diorama.tscn"
 const TILT_SHIFT := "res://game/world/tiltshift.gdshader"
+const LOADING_SCREEN_SCRIPT := "res://game/ui/LoadingScreen.gd"
 
 const FONT_BODY := "res://game/assets/PixelifySans.woff2"
 const FONT_TITLE := "res://game/assets/PixelifySans-SemiBold.woff2"
@@ -28,6 +27,10 @@ var _font_body: Font
 var _font_title: Font
 var _hud: CanvasLayer
 var _diorama: Node3D
+var _loading_layer: CanvasLayer
+var loading_screen: Control
+var _back_button: Button
+var _transitioning := false
 
 
 func _ready() -> void:
@@ -37,13 +40,111 @@ func _ready() -> void:
 
 	# Two samples are enough to keep the thin toon outline from shimmering.
 	get_viewport().msaa_3d = Viewport.MSAA_2X
-	_report_healthy_boot()
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
+	_build_loading_screen()
+	loading_screen.call("begin", "RE - TRAVELLER", "Menyiapkan dunia...", "island", 0.42)
+	_boot_staged()
+
+
+func _process(_delta: float) -> void:
+	if _back_button != null and is_instance_valid(_back_button):
+		var map_open := false
+		if _diorama != null and is_instance_valid(_diorama) and _diorama.get("player") != null:
+			map_open = bool(_diorama.player.get("full_map_open"))
+		var loading_now := loading_screen != null and bool(loading_screen.get("active"))
+		_back_button.visible = not map_open and not loading_now
+
+
+func _build_loading_screen() -> void:
+	_loading_layer = CanvasLayer.new()
+	_loading_layer.name = "LoadingLayer"
+	_loading_layer.layer = 100
+	add_child(_loading_layer)
+	loading_screen = load(LOADING_SCREEN_SCRIPT).new()
+	loading_screen.name = "LoadingScreen"
+	_loading_layer.add_child(loading_screen)
+
+
+func _boot_staged() -> void:
+	# Let the calm RPG loading screen paint cleanly first, then prepare world stages.
+	await get_tree().process_frame
+	loading_screen.call("set_stage", "Memuat pulau dan garis pantai...", 0.28)
 	_build_world()
+	await get_tree().process_frame
+	loading_screen.call("set_stage", "Menyiapkan rel, kereta, dan peta...", 0.68)
 	_build_hud()
-	_fade_in()
+	await get_tree().process_frame
+	_report_healthy_boot()
+	loading_screen.call("finish_loading", "Selamat datang")
 	_maybe_capture_or_quit()
+
+
+# -------------------------------------------------- teleport & house loading --
+func request_teleport(dest_id: String, world_pos: Vector2, label: String, icon_key: String) -> void:
+	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
+		return
+	_transitioning = true
+	var player := _diorama.get("player")
+	if is_instance_valid(player):
+		player.set("velocity", Vector3.ZERO)
+	loading_screen.call("begin", label, "Menyiapkan dunia tujuan...", icon_key, 0.90)
+	await get_tree().create_timer(0.20).timeout
+	loading_screen.call("set_stage", "Memuat kawasan " + label + "...", 0.52)
+	# Prepare destination world content genuinely behind the loading veil.
+	if _diorama.has_method("ensure_house_interior"):
+		_diorama.call("ensure_house_interior")
+	await get_tree().process_frame
+	if is_instance_valid(player):
+		player.call("teleport_to_world_pos", world_pos, dest_id)
+	loading_screen.call("set_stage", "Tiba di " + label, 0.86)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	loading_screen.call("finish_loading", "Tiba di " + label)
+	await loading_screen.finished
+	_transitioning = false
+
+
+func request_enter_house() -> void:
+	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
+		return
+	_transitioning = true
+	var player := _diorama.get("player")
+	if is_instance_valid(player):
+		player.set("velocity", Vector3.ZERO)
+	loading_screen.call("begin", "Rumah", "Menyiapkan interior rumah...", "house", 0.80)
+	await get_tree().create_timer(0.18).timeout
+	if _diorama.has_method("ensure_house_interior"):
+		_diorama.call("ensure_house_interior")
+	loading_screen.call("set_stage", "Menata ruangan dan tempat tidur...", 0.60)
+	await get_tree().process_frame
+	if is_instance_valid(player):
+		player.call("apply_enter_house")
+	loading_screen.call("set_stage", "Di dalam rumah", 0.88)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	loading_screen.call("finish_loading", "Di dalam rumah")
+	await loading_screen.finished
+	_transitioning = false
+
+
+func request_exit_house() -> void:
+	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
+		return
+	_transitioning = true
+	var player := _diorama.get("player")
+	if is_instance_valid(player):
+		player.set("velocity", Vector3.ZERO)
+	loading_screen.call("begin", "Kembali ke Pulau", "Membuka halaman pulau...", "island", 0.72)
+	await get_tree().create_timer(0.16).timeout
+	if is_instance_valid(player):
+		player.call("apply_exit_house")
+	loading_screen.call("set_stage", "Halaman rumah", 0.85)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	loading_screen.call("finish_loading", "Pulau Pertama")
+	await loading_screen.finished
+	_transitioning = false
 
 
 # ------------------------------------------------------------------ world ----
@@ -93,20 +194,20 @@ func _build_hud() -> void:
 		root.add_child(minimap)
 
 	# --- back to the launcher, top right
-	var back := Button.new()
-	back.text = "Peluncur"
-	STYLE.dress(back, STYLE.font())
-	back.custom_minimum_size = Vector2(108, 40)
-	back.anchor_left = 1.0
-	back.anchor_right = 1.0
-	back.anchor_top = 0.0
-	back.anchor_bottom = 0.0
-	back.offset_left = -134.0
-	back.offset_right = -26.0
-	back.offset_top = 16.0
-	back.offset_bottom = 56.0
-	back.pressed.connect(_on_back_pressed)
-	root.add_child(back)
+	_back_button = Button.new()
+	_back_button.text = "Peluncur"
+	STYLE.dress_rpg(_back_button, STYLE.font(), 17)
+	_back_button.custom_minimum_size = Vector2(112, 38)
+	_back_button.anchor_left = 1.0
+	_back_button.anchor_right = 1.0
+	_back_button.anchor_top = 0.0
+	_back_button.anchor_bottom = 0.0
+	_back_button.offset_left = -136.0
+	_back_button.offset_right = -24.0
+	_back_button.offset_top = 16.0
+	_back_button.offset_bottom = 54.0
+	_back_button.pressed.connect(_on_back_pressed)
+	root.add_child(_back_button)
 
 	_add_wardrobe(root)
 
@@ -120,34 +221,9 @@ func _add_wardrobe(root: Control) -> void:
 
 func _on_back_pressed() -> void:
 	var tree := get_tree()
-	await _fade_out()
+	loading_screen.call("begin", "RE - TRAVELLER", "Kembali ke peluncur...", "island", 0.50)
+	await loading_screen.finished
 	tree.change_scene_to_file("res://scenes/Launcher.tscn")
-
-
-# ---------------------------------------------------------------- curtain ----
-func _fade_in() -> void:
-	var curtain := _make_curtain()
-	add_child(curtain)
-	var tw := create_tween()
-	tw.tween_property(curtain, "modulate:a", 0.0, 0.7).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(curtain.queue_free)
-
-
-func _fade_out() -> void:
-	var curtain := _make_curtain()
-	curtain.modulate.a = 0.0
-	add_child(curtain)
-	var tw := create_tween()
-	tw.tween_property(curtain, "modulate:a", 1.0, 0.35).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-
-
-func _make_curtain() -> ColorRect:
-	var rect := ColorRect.new()
-	rect.color = Color(0.07, 0.05, 0.04, 1.0)
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
 
 
 # --------------------------------------------------------------- contract ----
@@ -197,7 +273,11 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-character" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-loading" in OS.get_cmdline_user_args():
+				loading_screen.call("begin", "RE - TRAVELLER", "Memuat pulau dan garis pantai...", "island", 5.0)
+				loading_screen.call("set_stage", "Memuat pulau dan garis pantai...", 0.58)
+				await get_tree().create_timer(0.25).timeout
+			elif "--capture-character" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.0).timeout
 				var wardrobe = find_child("Wardrobe", true, false)
 				wardrobe.open_wardrobe()

@@ -138,9 +138,45 @@ func _run() -> void:
 	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 4:
 		_fail("HUD portrait, typeface or icons missing")
 		return
-	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("AutoAimButton", true, false) != null:
-		_fail("Round map missing, or the auto aim switch is back")
+	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("MiniMap", true, false)._map_badge == null or root.find_child("AutoAimButton", true, false) != null:
+		_fail("Round map missing, badge missing, or the auto aim switch is back")
 		return
+	if root.find_child("LoadingScreen", true, false) == null:
+		_fail("RPG LoadingScreen missing")
+		return
+	# Verify Full Map and House Interior (enter, lie on bed, wake, exit) load and run from the packs.
+	player.open_full_map()
+	await process_frame
+	if not player.full_map_open or player.get_full_map().get_destinations().size() != 8:
+		_fail("FullMap did not open with 8 destinations")
+		return
+	player.close_full_map()
+	if player.full_map_open:
+		_fail("FullMap did not close")
+		return
+	player.apply_enter_house()
+	await physics_frame
+	if not player.inside_house or not bool(world.get("inside_house")):
+		_fail("House interior failed to enter")
+		return
+	player.lie_down_on_bed()
+	for i in range(25):
+		await physics_frame
+	if not player.resting_on_bed or player._zhao.pose_mode != "lie":
+		_fail("Zhao failed to lie on bed inside house")
+		return
+	player.wake_up_from_bed()
+	await physics_frame
+	if player.resting_on_bed or player._zhao.pose_mode != "none":
+		_fail("Zhao failed to wake up from bed")
+		return
+	player.apply_exit_house()
+	await physics_frame
+	if player.inside_house or bool(world.get("inside_house")):
+		_fail("House interior failed to exit cleanly")
+		return
+	player.global_position = original_position
+	player.velocity = Vector3.ZERO
 	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
 		_fail("Throw clip or right hand rig missing")
 		return

@@ -84,6 +84,18 @@ const FIXED_PACE := {"MainCity_Run_TurnBack": 1.7, "TurnBack": 1.25, "MainCity_T
 const TURN_SIDE := {"MainCity_Run_TurnBack": -1.0, "TurnBack": -1.0, "MainCity_TurnAround_L": 1.0, "MainCity_TurnAround_R": -1.0}
 const SPRINT_AFTER := 1.1 # Seconds of full stick.
 var exploring := false
+var pose_mode: String = "none" # "none", "sit", "lie"
+var _pose_time := 0.0
+var _pose_blend := 0.0
+var _pose_transitioning_out := false
+var _saved_rest_position := Vector3.ZERO
+var _saved_base_rots: Array[Quaternion] = []
+var _saved_base_pos: PackedVector3Array = PackedVector3Array()
+var _has_saved_rest := false
+var _bone_cache: Dictionary = {}
+var _sit_hip_height := 0.44
+var _lie_back_y := 0.0
+var _lie_head_z := -0.65
 var _state_time := 0.0
 var _released := 0.0
 var _turned := 1.0 # Share of the running turn clip's turn that is done.
@@ -188,6 +200,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 		var secondary_index := skeleton.find_bone(secondary_name)
 		if secondary_index >= 0:
 			_secondary_indices.append(secondary_index)
+	_cache_pose_bones()
 	_locate_blade_tip()
 	native_animator = AnimationPlayer.new()
 	native_animator.name = "OriginalAnimationPlayer"
@@ -345,6 +358,11 @@ func play_original(clip: String, action: bool = true, blend_time: float = -1.0) 
 # Advance exactly once per physics tick; attack horizontal displacement comes
 # from the unmodified source track, while the displayed root stays in-place.
 func advance_original(delta: float, freeze: bool = false) -> Vector3:
+	if pose_mode != "none" and not _pose_transitioning_out:
+		_pose_time += delta
+		_pose_blend = minf(1.0, _pose_blend + delta * 2.5)
+		_apply_custom_pose()
+		return Vector3.ZERO
 	if native_animator == null or not native_animator.is_playing() or freeze:
 		return Vector3.ZERO
 	var clip := str(native_animator.current_animation)
@@ -478,6 +496,9 @@ func turn_toward(yaw: float, target: float) -> float:
 ## body gliding in idle. `turn` is the angle from her heading to the stick;
 ## `explore` is false while enemies are near.
 func update_pose(speed: float, input_strength: float, delta := 1.0 / 60.0, turn := 0.0, explore := false) -> void:
+	if pose_mode != "none" or _pose_transitioning_out:
+		exploring = explore
+		return
 	if native_animator == null or _native_action:
 		exploring = explore
 		return
@@ -585,10 +606,293 @@ func _settle(speed: float) -> void:
 			_enter("idle", _of_set("Idle_Loop"), 0.16)
 
 func set_sword_visible(value: bool) -> void:
+	var effective := value and pose_mode == "none" and not exploring
 	if is_instance_valid(weapon):
-		weapon.visible = value
+		weapon.visible = effective
 	if is_instance_valid(weapon02):
-		weapon02.visible = value
+		weapon02.visible = effective
+
+## Switch Zhao cleanly between standing ("none"), seated ("sit"), and lying ("lie").
+func set_pose_mode(mode: String) -> void:
+	if mode == pose_mode and not _pose_transitioning_out:
+		return
+	if skeleton == null or native_animator == null:
+		pose_mode = mode
+		return
+	if mode == "none":
+		var was_posed := pose_mode != "none"
+		pose_mode = "none"
+		_pose_transitioning_out = false
+		_pose_blend = 0.0
+		_restore_rest_root()
+		if was_posed:
+			_native_action = false
+			_locomotion_state = "idle"
+			_enter("idle", _of_set("Idle_Loop"), 0.18)
+		return
+	if pose_mode == "none":
+		# Sample a clean upright idle pose as our starting base.
+		_native_action = false
+		if exploring:
+			play_original("MainCity_Idle_Loop", false, 0.0)
+		else:
+			play_original("Idle_Loop", false, 0.0)
+		native_animator.seek(0.0, true)
+		_save_rest_root()
+	pose_mode = mode
+	_pose_transitioning_out = false
+	_pose_time = 0.0
+	_pose_blend = 0.35
+	set_sword_visible(false)
+	_apply_custom_pose()
+	_measure_active_pose_metrics()
+
+
+func _cache_pose_bones() -> void:
+	_bone_cache.clear()
+	var names := {
+		"root": "Bip001",
+		"hips": "Bip001 Pelvis",
+		"spine": "Bip001 Spine",
+		"spine1": "Bip001 Spine1",
+		"spine2": "Bip001 Spine2",
+		"neck": "Bip001 Neck",
+		"head": "Bip001 Head",
+		"l_uarm": "Bip001 L UpperArm",
+		"r_uarm": "Bip001 R UpperArm",
+		"l_farm": "Bip001 L Forearm",
+		"r_farm": "Bip001 R Forearm",
+		"l_hand": "Bip001 L Hand",
+		"r_hand": "Bip001 R Hand",
+		"l_thigh": "Bip001 L Thigh",
+		"r_thigh": "Bip001 R Thigh",
+		"l_calf": "Bip001 L Calf",
+		"r_calf": "Bip001 R Calf",
+		"l_foot": "Bip001 L Foot",
+		"r_foot": "Bip001 R Foot",
+		"l_toe": "Bip001 L Toe0",
+		"r_toe": "Bip001 R Toe0",
+		"f_skirt": "Ctr_F_Skirt_01",
+	}
+	for k in names.keys():
+		var idx := skeleton.find_bone(names[k])
+		if idx >= 0:
+			_bone_cache[k] = idx
+
+
+func _save_rest_root() -> void:
+	if skeleton == null:
+		return
+	_saved_base_rots.clear()
+	var count := skeleton.get_bone_count()
+	_saved_base_pos.resize(count)
+	for i in range(count):
+		_saved_base_rots.append(skeleton.get_bone_pose_rotation(i))
+		_saved_base_pos[i] = skeleton.get_bone_pose_position(i)
+	if _bone_cache.has("root"):
+		_saved_rest_position = skeleton.get_bone_pose_position(_bone_cache["root"])
+	_has_saved_rest = true
+
+
+func _restore_rest_root() -> void:
+	if skeleton == null or not _has_saved_rest:
+		return
+	var count := mini(skeleton.get_bone_count(), _saved_base_rots.size())
+	for i in range(count):
+		skeleton.set_bone_pose_rotation(i, _saved_base_rots[i])
+		skeleton.set_bone_pose_position(i, _saved_base_pos[i])
+
+
+func _rotate_bone_global(bone_idx: int, rot_basis: Basis) -> void:
+	var parent := skeleton.get_bone_parent(bone_idx)
+	var gp := skeleton.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
+	var local_b := skeleton.get_bone_pose_rotation(bone_idx)
+	var new_local := (gp.inverse() * rot_basis * gp * Basis(local_b)).orthonormalized()
+	skeleton.set_bone_pose_rotation(bone_idx, new_local.get_rotation_quaternion())
+
+
+func _aim_bone_child(bone_idx: int, child_idx: int, target_dir: Vector3) -> void:
+	var from_v := skeleton.get_bone_global_pose(child_idx).origin - skeleton.get_bone_global_pose(bone_idx).origin
+	if from_v.length_squared() < 0.00001:
+		return
+	var q := Quaternion(from_v.normalized(), target_dir.normalized())
+	_rotate_bone_global(bone_idx, Basis(q))
+
+
+func _model_dir(d: Vector3) -> Vector3:
+	var axis_x := signf(skeleton.get_bone_global_rest(_bone_cache["l_thigh"]).origin.x - skeleton.get_bone_global_rest(_bone_cache["r_thigh"]).origin.x)
+	if axis_x < 0.0:
+		return Vector3(-d.x, d.y, d.z)
+	return d
+
+
+func standing_hip_above_origin() -> float:
+	if skeleton == null or not _bone_cache.has("hips"):
+		return 0.82
+	var hip_y := skeleton.get_bone_global_pose(_bone_cache["hips"]).origin.y
+	var foot_y := _rest_foot_y
+	if _feet.size() == 2:
+		foot_y = minf(skeleton.get_bone_global_pose(_feet[0]).origin.y, skeleton.get_bone_global_pose(_feet[1]).origin.y)
+	return maxf(0.55, hip_y - foot_y)
+
+
+func sitting_hip_above_origin() -> float:
+	return _sit_hip_height
+
+
+func lie_back_offset() -> float:
+	return _lie_back_y
+
+
+func lie_head_z_offset() -> float:
+	return _lie_head_z
+
+
+func _apply_custom_pose() -> void:
+	if skeleton == null or not _bone_cache.has("root") or not _bone_cache.has("hips"):
+		return
+	# Reset cleanly to saved upright idle base before applying target pose so it never drifts.
+	var root_idx: int = _bone_cache["root"]
+	if _has_saved_rest:
+		skeleton.set_bone_pose_position(root_idx, _saved_rest_position)
+	var breath := sin(_pose_time * (1.5 if pose_mode == "lie" else 1.85))
+	var w := smoothstep(0.0, 1.0, _pose_blend)
+
+	_restore_rest_root()
+	if pose_mode == "sit":
+		_apply_sit_pose(breath, w)
+	elif pose_mode == "lie":
+		_apply_lie_pose(breath, w)
+
+
+func _apply_sit_pose(breath: float, w: float) -> void:
+	var root_idx: int = _bone_cache["root"]
+	var hips_idx: int = _bone_cache["hips"]
+	var hip_y := skeleton.get_bone_global_pose(hips_idx).origin.y
+	var foot_y := _rest_foot_y
+	if _feet.size() == 2:
+		foot_y = minf(skeleton.get_bone_global_pose(_feet[0]).origin.y, skeleton.get_bone_global_pose(_feet[1]).origin.y)
+	var thigh_len := 0.36
+	if _bone_cache.has("l_thigh") and _bone_cache.has("l_calf"):
+		thigh_len = skeleton.get_bone_global_pose(_bone_cache["l_thigh"]).origin.distance_to(skeleton.get_bone_global_pose(_bone_cache["l_calf"]).origin)
+	var desired_sit_hip := clampf(thigh_len + 0.08, 0.40, 0.50)
+	var drop := clampf((hip_y - foot_y) - desired_sit_hip, 0.24, 0.46) * w
+	if _has_saved_rest:
+		var base_pos := _saved_rest_position
+		skeleton.set_bone_pose_position(root_idx, base_pos + Vector3(0.0, -drop, -0.06 * w))
+
+	# Gentle relaxed upright torso with calm breathing
+	if _bone_cache.has("spine"):
+		_rotate_bone_global(_bone_cache["spine"], Basis(Vector3.RIGHT, deg_to_rad(5.0 * w)))
+	if _bone_cache.has("spine1"):
+		_rotate_bone_global(_bone_cache["spine1"], Basis(Vector3.RIGHT, deg_to_rad((3.0 + breath * 0.9) * w)))
+	if _bone_cache.has("spine2"):
+		_rotate_bone_global(_bone_cache["spine2"], Basis(Vector3.RIGHT, deg_to_rad((1.5 + breath * 0.6) * w)))
+	if _bone_cache.has("head"):
+		_rotate_bone_global(_bone_cache["head"], Basis(Vector3.RIGHT, deg_to_rad(-4.0 * w)))
+
+	# Thighs horizontal forward, calves vertical down, feet flat on carriage floor
+	if _bone_cache.has("l_thigh") and _bone_cache.has("l_calf"):
+		_aim_bone_child(_bone_cache["l_thigh"], _bone_cache["l_calf"], _model_dir(Vector3(0.10, -0.05, 0.99)))
+	if _bone_cache.has("r_thigh") and _bone_cache.has("r_calf"):
+		_aim_bone_child(_bone_cache["r_thigh"], _bone_cache["r_calf"], _model_dir(Vector3(-0.10, -0.05, 0.99)))
+	if _bone_cache.has("l_calf") and _bone_cache.has("l_foot"):
+		_aim_bone_child(_bone_cache["l_calf"], _bone_cache["l_foot"], _model_dir(Vector3(0.02, -1.0, 0.06)))
+	if _bone_cache.has("r_calf") and _bone_cache.has("r_foot"):
+		_aim_bone_child(_bone_cache["r_calf"], _bone_cache["r_foot"], _model_dir(Vector3(-0.02, -1.0, 0.06)))
+	if _bone_cache.has("l_foot") and _bone_cache.has("l_toe"):
+		_aim_bone_child(_bone_cache["l_foot"], _bone_cache["l_toe"], _model_dir(Vector3(0.0, -0.06, 1.0)))
+	if _bone_cache.has("r_foot") and _bone_cache.has("r_toe"):
+		_aim_bone_child(_bone_cache["r_foot"], _bone_cache["r_toe"], _model_dir(Vector3(0.0, -0.06, 1.0)))
+
+	# Arms resting calmly on lap/thighs
+	if _bone_cache.has("l_uarm") and _bone_cache.has("l_farm"):
+		_aim_bone_child(_bone_cache["l_uarm"], _bone_cache["l_farm"], _model_dir(Vector3(0.12, -0.82, 0.56)))
+	if _bone_cache.has("l_farm") and _bone_cache.has("l_hand"):
+		_aim_bone_child(_bone_cache["l_farm"], _bone_cache["l_hand"], _model_dir(Vector3(-0.20, -0.26, 0.94)))
+	if _bone_cache.has("r_uarm") and _bone_cache.has("r_farm"):
+		_aim_bone_child(_bone_cache["r_uarm"], _bone_cache["r_farm"], _model_dir(Vector3(-0.12, -0.82, 0.56)))
+	if _bone_cache.has("r_farm") and _bone_cache.has("r_hand"):
+		_aim_bone_child(_bone_cache["r_farm"], _bone_cache["r_hand"], _model_dir(Vector3(0.20, -0.26, 0.94)))
+
+	_measure_active_pose_metrics()
+
+
+func _apply_lie_pose(breath: float, w: float) -> void:
+	var root_idx: int = _bone_cache["root"]
+	var hips_idx: int = _bone_cache["hips"]
+	var orig_hip_y := skeleton.get_bone_global_pose(hips_idx).origin.y
+	if _has_saved_rest:
+		skeleton.set_bone_pose_position(root_idx, _saved_rest_position)
+
+	# Rotate pelvis into calm supine posture lying on back: head toward -Z (pillow), chest facing +Y (up)
+	var tilt := deg_to_rad(-84.0) * w
+	_rotate_bone_global(hips_idx, Basis(Vector3.RIGHT, tilt))
+	# Elevate pelvis slightly so torso rests naturally above the origin plane
+	var cur_hip := skeleton.get_bone_global_pose(hips_idx).origin
+	var shift_y := (0.22 - cur_hip.y) * w
+	var shift_z := (0.08 - cur_hip.z) * w
+	var gp_root := skeleton.get_bone_global_pose(root_idx).basis
+	var delta_local := gp_root.inverse() * Vector3(0.0, shift_y, shift_z)
+	skeleton.set_bone_pose_position(root_idx, skeleton.get_bone_pose_position(root_idx) + delta_local)
+
+	# Gentle breathing rise/fall across torso & relaxed head on pillow
+	if _bone_cache.has("spine"):
+		_rotate_bone_global(_bone_cache["spine"], Basis(Vector3.RIGHT, deg_to_rad(breath * 1.1)))
+	if _bone_cache.has("spine1"):
+		_rotate_bone_global(_bone_cache["spine1"], Basis(Vector3.RIGHT, deg_to_rad(2.0 + breath * 1.5)))
+	if _bone_cache.has("spine2"):
+		_rotate_bone_global(_bone_cache["spine2"], Basis(Vector3.RIGHT, deg_to_rad(1.5 + breath * 1.2)))
+	if _bone_cache.has("neck"):
+		_rotate_bone_global(_bone_cache["neck"], Basis(Vector3.RIGHT, deg_to_rad(8.0 * w)))
+	if _bone_cache.has("head"):
+		_rotate_bone_global(_bone_cache["head"], Basis(Vector3.RIGHT, deg_to_rad(6.0 * w)))
+
+	# Legs extended naturally along +Z (bed length) resting on mattress
+	if _bone_cache.has("l_thigh") and _bone_cache.has("l_calf"):
+		_aim_bone_child(_bone_cache["l_thigh"], _bone_cache["l_calf"], _model_dir(Vector3(0.11, 0.04, 0.99)))
+	if _bone_cache.has("r_thigh") and _bone_cache.has("r_calf"):
+		_aim_bone_child(_bone_cache["r_thigh"], _bone_cache["r_calf"], _model_dir(Vector3(-0.11, 0.04, 0.99)))
+	if _bone_cache.has("l_calf") and _bone_cache.has("l_foot"):
+		_aim_bone_child(_bone_cache["l_calf"], _bone_cache["l_foot"], _model_dir(Vector3(0.04, 0.08, 0.99)))
+	if _bone_cache.has("r_calf") and _bone_cache.has("r_foot"):
+		_aim_bone_child(_bone_cache["r_calf"], _bone_cache["r_foot"], _model_dir(Vector3(-0.04, 0.08, 0.99)))
+	if _bone_cache.has("l_foot") and _bone_cache.has("l_toe"):
+		_aim_bone_child(_bone_cache["l_foot"], _bone_cache["l_toe"], _model_dir(Vector3(0.05, 0.65, 0.76)))
+	if _bone_cache.has("r_foot") and _bone_cache.has("r_toe"):
+		_aim_bone_child(_bone_cache["r_foot"], _bone_cache["r_toe"], _model_dir(Vector3(-0.05, 0.65, 0.76)))
+
+	# Arms resting calmly beside torso with hands relaxed near waist/chest
+	if _bone_cache.has("l_uarm") and _bone_cache.has("l_farm"):
+		_aim_bone_child(_bone_cache["l_uarm"], _bone_cache["l_farm"], _model_dir(Vector3(0.20, -0.18, 0.96)))
+	if _bone_cache.has("l_farm") and _bone_cache.has("l_hand"):
+		_aim_bone_child(_bone_cache["l_farm"], _bone_cache["l_hand"], _model_dir(Vector3(-0.52, 0.26, 0.81)))
+	if _bone_cache.has("r_uarm") and _bone_cache.has("r_farm"):
+		_aim_bone_child(_bone_cache["r_uarm"], _bone_cache["r_farm"], _model_dir(Vector3(-0.20, -0.18, 0.96)))
+	if _bone_cache.has("r_farm") and _bone_cache.has("r_hand"):
+		_aim_bone_child(_bone_cache["r_farm"], _bone_cache["r_hand"], _model_dir(Vector3(0.52, 0.26, 0.81)))
+
+	# Keep skirt flat and calm while lying
+	if _bone_cache.has("f_skirt"):
+		_rotate_bone_global(_bone_cache["f_skirt"], Basis(Vector3.RIGHT, deg_to_rad(-35.0 * w)))
+
+	var _unused_y := orig_hip_y
+	_measure_active_pose_metrics()
+
+
+func _measure_active_pose_metrics() -> void:
+	if skeleton == null or not _bone_cache.has("hips"):
+		return
+	if pose_mode == "sit":
+		_sit_hip_height = skeleton.get_bone_global_pose(_bone_cache["hips"]).origin.y
+	elif pose_mode == "lie":
+		var hip_p := skeleton.get_bone_global_pose(_bone_cache["hips"]).origin
+		var spine1_p := skeleton.get_bone_global_pose(_bone_cache["spine1"]).origin if _bone_cache.has("spine1") else hip_p
+		var spine2_p := skeleton.get_bone_global_pose(_bone_cache["spine2"]).origin if _bone_cache.has("spine2") else spine1_p
+		var head_p := skeleton.get_bone_global_pose(_bone_cache["head"]).origin if _bone_cache.has("head") else spine2_p
+		# Approximate underside of torso/back bones (minus ~0.11 m body thickness)
+		_lie_back_y = minf(minf(hip_p.y, spine1_p.y), spine2_p.y) - 0.10
+		_lie_head_z = head_p.z
 
 func _locate_blade_tip() -> void:
 	var blade := weapon as MeshInstance3D

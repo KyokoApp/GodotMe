@@ -84,18 +84,18 @@ func _ready() -> void:
 	_part("full", _draw_full)
 	_fight = Button.new()
 	_fight.name = "FightButton"
-	_fight.text = "FIGHT"
-	_fight.custom_minimum_size = Vector2(150, 46)
+	_fight.text = "Mulai Tanding"
+	_fight.custom_minimum_size = Vector2(164, 44)
 	_fight.visible = false
-	STYLE.dress(_fight, _label, 20)
+	STYLE.dress_rpg(_fight, _label, 18)
 	_fight.pressed.connect(_start_fight)
 	add_child(_fight)
-	for i in 2:
+	for i in 3:
 		var ticket := Button.new()
 		ticket.name = "TrainButton%d" % i
-		ticket.custom_minimum_size = Vector2(172, 46)
+		ticket.custom_minimum_size = Vector2(152, 44)
 		ticket.visible = false
-		STYLE.dress(ticket, _label, 20)
+		STYLE.dress_rpg(ticket, _label, 18)
 		ticket.pressed.connect(func() -> void:
 			if i < _offers.size():
 				(_offers[i][1] as Callable).call())
@@ -212,21 +212,61 @@ func _draw_full() -> void:
 		_on.draw_arc(place[0], radius * (1.0 + 0.8 * _ult_full), 0.0, TAU, 72, Color(ULT_COLORS[0], 1.0 - _ult_full), 6.0 * _u, true)
 	_on.draw_colored_polygon(STYLE.leaning(ULT_BAR.position * _u, ULT_BAR.size * _u), Color(1.0, 1.0, 0.92, 0.55 * beat))
 
-# At an open door: one button to board, two once she sits in the wagon. The
-# controls of walking and fighting leave the screen during the ride.
+# Contextual RPG action buttons:
+# - Outside near open train door: ONLY "Masuk Kereta" (never "Jalan" from outside).
+# - Inside train: "Jalan", "Duduk"/"Berdiri", "Turun".
+# - Outside near house door: "Masuk Rumah".
+# - Inside house: "Berbaring" near bed, "Bangun" while lying on bed, "Keluar Rumah".
 func _update_train() -> void:
-	var railway: Node = player.get_parent().get_node_or_null("Railway")
-	var train: Node = railway.get("train") if railway != null else null
-	_offers = train.call("offers") if train != null and not _fight.visible else []
-	var wide := 172.0 * _offers.size() + 24.0 * maxi(0, _offers.size() - 1)
+	var full_map: bool = bool(player.get("full_map_open"))
+	var wardrobe: bool = bool(player.get("wardrobe_open"))
+	var riding: bool = player.get("ride") != null
+	var in_house: bool = bool(player.get("inside_house"))
+	var resting_bed: bool = bool(player.get("resting_on_bed"))
+	var artifact := _artifact()
+	var artifact_busy: bool = artifact != null and artifact.get("state") != "idle"
+	_fight.visible = (not full_map and not wardrobe and not riding and not in_house) and artifact != null and bool(artifact.call("can_start"))
+
+	_offers = []
+	if not full_map and not wardrobe and not _fight.visible and not artifact_busy:
+		if riding:
+			_offers = player.ride.call("offers")
+		elif in_house:
+			_offers = player.call("house_offers")
+		else:
+			var world_offers: Array = player.call("world_offers") if player.has_method("world_offers") else []
+			if not world_offers.is_empty():
+				_offers = world_offers
+			else:
+				var railway: Node = player.get_parent().get_node_or_null("Railway")
+				var train: Node = railway.get("train") if railway != null else null
+				if train != null:
+					_offers = train.call("offers")
+
+	_u = player.hud_scale(size) / 1.5
+	var btn_w := roundf(clampf(164.0 * _u, 112.0, 176.0))
+	var btn_h := roundf(clampf(44.0 * _u, 34.0, 48.0))
+	var gap := roundf(clampf(16.0 * _u, 10.0, 22.0))
+	var count := mini(_offers.size(), _train.size())
+	var wide := btn_w * count + gap * maxi(0, count - 1)
+	var btn_y := roundf(size.y * (0.78 if in_house and not resting_bed else 0.74))
 	for i in _train.size():
-		_train[i].visible = i < _offers.size()
-		if _train[i].visible:
-			_train[i].text = _offers[i][0]
-			_train[i].position = Vector2(size.x * 0.5 - wide * 0.5 + 196.0 * i, size.y * 0.67)
-	var walking: bool = player.get("ride") == null
-	for part: String in ["stick", "ult", "evade", "skill", "atk", "live", "full", "goals"]:
+		var b := _train[i]
+		b.visible = i < count
+		if b.visible:
+			b.text = _offers[i][0]
+			b.add_theme_font_size_override("font_size", maxi(13, roundi(19.0 * _u)))
+			b.size = Vector2(btn_w, btn_h)
+			b.custom_minimum_size = Vector2(btn_w, btn_h)
+			b.position = Vector2(roundf(size.x * 0.5 - wide * 0.5 + (btn_w + gap) * i), btn_y)
+
+	var walking: bool = not riding and not resting_bed and not full_map and not wardrobe
+	var combat_ok: bool = not riding and not in_house and not full_map and not wardrobe
+	for part: String in ["stick", "live"]:
 		_parts[part].visible = walking
+	for part: String in ["ult", "evade", "skill", "atk", "full", "goals"]:
+		_parts[part].visible = combat_ok
+	_parts.status.visible = not full_map
 
 func _artifact() -> Node:
 	return player.get_parent().get_node_or_null("HologramArtifact")

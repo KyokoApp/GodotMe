@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: ["arena/5c17933c-godotme"]
+    branches: ["arena/47dcd28b-godotme"]
   workflow_dispatch:
 
 permissions:

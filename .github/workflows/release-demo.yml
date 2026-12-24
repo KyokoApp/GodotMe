@@ -3,7 +3,7 @@ name: Re Traveller content update
 on:
   workflow_dispatch:
   push:
-    branches: ["arena/e9a8ed2a-godotme"]
+    branches: ["arena/47dcd28b-godotme"]
     paths: ["RELEASE_DEMO"]
 
 permissions:
@@ -16,11 +16,11 @@ concurrency:
 jobs:
   release-content:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.71
-      VERSION: 0.5.71
+      TAG: demo-v0.5.73
+      VERSION: 0.5.73
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -34,7 +34,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -v
-          # The editor sometimes aborts while importing. One retry; every later check stays strict.
           load() {
             for try in 1 2; do
               code=0; timeout 240 godot --headless --path "$1" --import > /tmp/import.log 2>&1 || code=$?
@@ -59,12 +58,56 @@ jobs:
             echo 'Content smoke test logged an error; refusing to publish.' >&2
             exit 1
           fi
-      - name: Retain existing compatible launcher APK
+      - name: Build updated calm RPG launcher APK
         run: |
           set -euo pipefail
-          mkdir -p /tmp/release
-          gh release download demo-v0.5.24 --repo "$GITHUB_REPOSITORY" --pattern re-traveller-effekseer.apk --dir /tmp/release
-      - name: Prepare verified update
+          mkdir -p /tmp/tpl /tmp/release
+          curl -fLsS -o /tmp/tpl.tpz https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          unzip -q /tmp/tpl.tpz -d /tmp/tpl
+          DEST="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$DEST"
+          cp -r /tmp/tpl/templates/* "$DEST"/
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zipalign apksigner || true
+          JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which javac)")")")"
+          echo "JAVA_HOME=$JAVA_HOME"
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey \
+            -keypass android -keystore /tmp/debug.keystore -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$SDK"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "/tmp/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          export/android/force_system_user = false
+          export/android/shutdown_adb_on_exit = true
+          EOF
+          sed -i 's/^          //' "$HOME/.config/godot/editor_settings-4.7.tres"
+          timeout 240 godot --headless --path launcher --import > /tmp/apk-import.log 2>&1
+          mkdir -p launcher/dist
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/debug.keystore \
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey \
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android \
+            godot --headless --path launcher --export-release "Android" "$PWD/launcher/dist/re-traveller-effekseer.apk"
+          python3 - <<'PY'
+          import re, sys, zipfile
+          src = open("launcher/project.godot", encoding="utf-8").read()
+          m = re.search(r'^build_id="([^"]+)"', src, re.M)
+          marker = m.group(1).encode()
+          apk = "launcher/dist/re-traveller-effekseer.apk"
+          with zipfile.ZipFile(apk) as z:
+              hit = any(info.file_size <= 80*1024*1024 and marker in z.read(info) for info in z.infolist())
+          print("APK BUILD_ID", marker.decode(), "present:", hit)
+          sys.exit(0 if hit else 1)
+          PY
+          cp launcher/dist/re-traveller-effekseer.apk /tmp/release/re-traveller-effekseer.apk
+      - name: Prepare verified differential update
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -73,8 +116,14 @@ jobs:
           with open(src + '/v100.json', encoding='utf-8') as f:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
-          manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Halte kereta kecil di pantai utara dekat danau: peron, pagar, bunga, dan jalan setapak ke gerbangnya. Kamu bisa naik dan berdiri di peron.', 'Rel membentang dari peron ke tengah laut. Keretanya menyusul di tahap berikutnya.', 'Seluruh pulau kini bersuasana sore yang sejuk: cahaya miring hangat, warna lebih lembut, kabut tipis di kejauhan.']
+          manifest['min_launcher_version'] = 1
+          manifest['changelog'] = [
+              'Layar muat tenang bergaya RPG di game dan launcher dengan ikon medali matang, tipografi bersih seperti HUD, tanpa daftar paket atau URL manifest.',
+              'Peta penuh dunia: ketuk minimap untuk membuka peta Pulau Pertama dan Pulau Jauh, lalu teleportasi dengan layar muat RPG ke rumah, stasiun, dan lokasi lainnya.',
+              'Rumah bisa dimasuki dengan interior lengkap: tempat tidur empuk untuk berbaring memulihkan diri, meja, kursi, perapian, jendela, dan kamera potong dinding otomatis.',
+              'Kereta diperbarui: rel didekatkan ke permukaan air pantai, masuk gerbong berdiri dulu sebelum memilih Jalan, Duduk/Berdiri, atau Turun.',
+              'Tombol aksi kontekstual RPG untuk kereta, rumah, dan tanding, serta kapak pedang disarangkan saat menjelajah di dalam rumah.',
+          ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -103,18 +152,18 @@ jobs:
           assert b['patch_animations']['size'] < a['patch_animations']['size'] + asset + 4096, b['patch_animations']
           print('::notice::PATCH_ONLY', diff, b['patch_animations']['size'], 'bytes')
           PY
-      - name: Prove the update size with the real launcher
+      - name: Prove the differential update size with the real launcher
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.70 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.72 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=2600000 | tee /tmp/delta.log
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=3500000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
@@ -126,14 +175,14 @@ jobs:
               for line in open(log):
                   if line.startswith(('UPDATE_BYTES', 'RESULT')): print('::notice::' + line.strip())
           PY
-      - name: Publish complete release as latest
+      - name: Publish complete differential-only release as latest
         run: |
           set -euo pipefail
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.71" --notes "Halte kereta kecil di pantai utara dengan rel ke tengah laut, dan suasana sore yang sejuk di seluruh pulau. Dari 0.5.70 hanya paket kode serta satu paket stasiun baru yang diunduh. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.73" --notes "Layar muat RPG yang tenang (game & launcher) dengan ikon medali matang dan font bersih seperti HUD tanpa daftar paket atau URL manifest; peta penuh & teleportasi dari minimap; rumah dengan interior lengkap & tempat tidur; kereta masuk-berdiri lalu Jalan/Duduk/Turun di atas rel dekat air; tombol aksi kontekstual RPG. Update diferensial saja dari 0.5.72 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |

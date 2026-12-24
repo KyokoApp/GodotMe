@@ -9,12 +9,40 @@ const CHUNK := 6
 const NEAR := 55.0
 const EDGE := 1.05 # From the middle of the track to where she is stopped.
 const SOLID := 8
+# Lowered track elevation: on beach/stations it sits low and flush with the land
+# while preserving platform clearance, and over the sea the wooden sleepers sit
+# right at the water surface (flush with SEA_LEVEL = -0.50, never deeply submerged).
+const BEACH_TRACK_Y := -0.32
+const SLEEPER_BOTTOM := 0.280
+const SLEEPER_WATER_CLEARANCE := 0.015
 
 var line := RailLine.new()
 var train: Node3D
+var _world: Node3D
+
+func track_y_at(s: float) -> float:
+	if _world == null:
+		return 0.0
+	var p := line.at(s)
+	var wet := smoothstep(-1.0, 1.8, _world.shore_distance(p))
+	var water_y: float = _world.SEA_LEVEL - SLEEPER_BOTTOM + SLEEPER_WATER_CLEARANCE
+	return lerpf(BEACH_TRACK_Y, water_y, wet)
+
+func track_transform_at(s: float, y_offset: float = 0.0) -> Transform3D:
+	var a := line.at(s - 0.5)
+	var b := line.at(s + 0.5)
+	var ya := track_y_at(s - 0.5)
+	var yb := track_y_at(s + 0.5)
+	var y := track_y_at(s) + y_offset
+	var dist := maxf(a.distance_to(b), 0.001)
+	var pitch := atan2(yb - ya, dist)
+	var flat := line.frame(s, y)
+	var basis := flat.basis * Basis(Vector3.RIGHT, pitch)
+	return Transform3D(basis, flat.origin)
 
 func build(world: Node3D) -> void:
 	name = "Railway"
+	_world = world
 	var model: Node3D = world._load_model("railway/train.glb")
 	if model == null:
 		return
@@ -27,7 +55,7 @@ func build(world: Node3D) -> void:
 	_build_edge(world)
 	train = Train.new()
 	add_child(train)
-	train.build(world, line, model)
+	train.build(world, line, model, self)
 	model.free()
 
 func _build_track(model: Node3D, timber: Material) -> void:
@@ -44,10 +72,12 @@ func _build_track(model: Node3D, timber: Material) -> void:
 			many.mesh = mesh
 			many.instance_count = mini(CHUNK, count - first)
 			# The chunk stands at its own place, so its distance can be told.
-			var origin := line.frame((first + many.instance_count * 0.5) * span, 0.0)
+			var s_mid := (first + many.instance_count * 0.5) * span
+			var origin := line.frame(s_mid, track_y_at(s_mid))
 			for i in many.instance_count:
 				var s := (first + i + 0.5) * span
-				many.set_instance_transform(i, origin.affine_inverse() * line.frame(s, 0.0).scaled_local(Vector3(1, 1, span / PIECE)))
+				var xf := track_transform_at(s, 0.0).scaled_local(Vector3(1, 1, span / PIECE))
+				many.set_instance_transform(i, origin.affine_inverse() * xf)
 				many.set_instance_color(i, Color.WHITE)
 				# How much this piece bends; the shader curves it.
 				many.set_instance_custom_data(i, Color(angle_difference(line.turn(s - span * 0.5 + 0.01), line.turn(s + span * 0.5 - 0.01)) / span, 0, 0, 0))

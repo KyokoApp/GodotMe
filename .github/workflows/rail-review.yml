@@ -1,7 +1,7 @@
 name: Rail review
 on:
   push:
-    branches: ["arena/e9a8ed2a-godotme"]
+    branches: ["arena/47dcd28b-godotme"]
     paths: [".github/workflows/rail-review.yml", "game/tests/rail_review.gd", "game/game/**"]
 permissions:
   contents: write

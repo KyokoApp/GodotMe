@@ -24,8 +24,8 @@ void fragment() {
 	color = mix(vec3(dot(color, vec3(0.30, 0.59, 0.11))) * vec3(1.12, 1.0, 0.88), color, 0.55); // Weathered.
 	color *= mix(0.78, 1.20, noise2(vec2(place.x + place.z * 0.7, place.y * 1.6 + place.z) * 2.3));
 	color *= 1.0 + 0.18 * smoothstep(0.3, 0.9, sky_side);
-	// Wet and dark near the water, sandy shade near the ground.
-	color *= mix(vec3(0.34, 0.38, 0.46), vec3(1.0), smoothstep(-0.45, 0.20, place.y));
+	// Wet and dark deep in the water; warm weathered wood right at and above the waterline.
+	color *= mix(vec3(0.46, 0.50, 0.54), vec3(1.0), smoothstep(-0.82, -0.44, place.y));
 	float haze = sea_haze(length(VERTEX));
 	ALBEDO = color * (1.0 - haze);
 	EMISSION = horizon * haze;

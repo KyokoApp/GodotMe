@@ -1,7 +1,7 @@
 name: Station review
 on:
   push:
-    branches: ["arena/e9a8ed2a-godotme"]
+    branches: ["arena/47dcd28b-godotme"]
     paths: [".github/workflows/station-review.yml", "game/tests/station_review.gd", "game/game/**"]
 permissions:
   contents: write

@@ -105,8 +105,8 @@ func _run() -> void:
 
 	var local_version := Store.active_version()
 	_set_state(State.CHECKING, {
-		"message": "Mencari kabar dari kerajaan…",
-		"detail": "Menghubungi server pembaruan",
+		"message": "Menyiapkan perjalanan",
+		"detail": "Memeriksa pembaruan dunia…",
 		"can_retry": false,
 		"can_play": has_playable_version(),
 		"version": local_version,
@@ -132,8 +132,8 @@ func _run() -> void:
 			})
 		else:
 			_set_state(State.ERROR, {
-				"message": "Tidak bisa memeriksa pembaruan.",
-				"detail": String(fetched["error"]) + " Periksa koneksi internet lalu coba lagi.",
+				"message": "Belum dapat terhubung",
+				"detail": "Periksa koneksi internet Anda lalu coba lagi.",
 				"kind": "network",
 				"can_retry": true,
 				"can_play": false,
@@ -219,8 +219,8 @@ func _run() -> void:
 
 	# 4. download -----------------------------------------------------------
 	_set_state(State.DOWNLOADING, {
-		"message": "Mengunduh pembaruan",
-		"detail": "%d paket berubah dari %d." % [changed.size(), plan_list.size()],
+		"message": "Memperbarui dunia",
+		"detail": "Mengunduh pembaruan ringan…",
 		"can_retry": false,
 		"can_play": has_playable_version(),
 		"version": remote_version,
@@ -276,7 +276,7 @@ func _run() -> void:
 			"load_order": int(pkg.get("load_order", 0)),
 		}
 		if not Store.pack_ready(entry):
-			_fail("Paket %s tidak lengkap setelah pemasangan." % String(entry["name"]), "install")
+			_fail("Berkas permainan belum lengkap setelah pembaruan. Silakan coba lagi.", "install")
 			_running = false
 			return
 		meta["packages"].append(entry)
@@ -416,8 +416,8 @@ func _download_package(pkg: Dictionary, pkg_total: int) -> bool:
 		if resumed > 0:
 			Log.info("Melanjutkan %s dari %s." % [name, Util.human_size(resumed)])
 		_set_state(State.DOWNLOADING, {
-			"message": "Mengunduh pembaruan",
-			"detail": "%s (%s) — paket %d dari %d" % [name, Util.human_size(expected), _pkg_index + 1, pkg_total],
+			"message": "Memperbarui dunia",
+			"detail": "Mengunduh (%s) — bagian %d dari %d" % [Util.human_size(expected), _pkg_index + 1, pkg_total],
 			"can_retry": false,
 			"can_play": has_playable_version(),
 			"version": Manifest.version(manifest),
@@ -448,8 +448,8 @@ func _download_package(pkg: Dictionary, pkg_total: int) -> bool:
 
 		# ---- verify --------------------------------------------------------
 		_set_state(State.VERIFYING, {
-			"message": "Memeriksa keutuhan paket",
-			"detail": "%s — SHA-256" % name,
+			"message": "Menyiapkan dunia",
+			"detail": "Memverifikasi berkas permainan…",
 			"can_retry": false,
 			"can_play": has_playable_version(),
 			"version": Manifest.version(manifest),
@@ -463,7 +463,7 @@ func _download_package(pkg: Dictionary, pkg_total: int) -> bool:
 			Log.error("Hash %s tidak cocok (dapat %s, harus %s). Berkas dihapus." % [name, digest, want])
 			DirAccess.remove_absolute(tmp)
 			if attempt >= Cfg.DOWNLOAD_RETRIES:
-				_fail("Paket %s rusak (SHA-256 tidak cocok) setelah %d percobaan." % [name, attempt], "hash")
+				_fail("Berkas pembaruan tidak cocok setelah %d percobaan. Silakan coba lagi." % attempt, "hash")
 				return false
 			continue
 		Log.ok("SHA-256 %s cocok." % name)
@@ -474,7 +474,7 @@ func _download_package(pkg: Dictionary, pkg_total: int) -> bool:
 			DirAccess.remove_absolute(dest)
 		var mv := DirAccess.rename_absolute(tmp, dest)
 		if mv != OK:
-			_fail("Tidak bisa memindahkan paket %s ke tempatnya." % name, "install")
+			_fail("Tidak dapat menyimpan pembaruan ke perangkat.", "install")
 			return false
 		return true
 	return false
@@ -543,8 +543,8 @@ func _fail(message: String, kind: String) -> void:
 func _finish_cancel() -> void:
 	Log.warn("Dihentikan oleh pengguna.")
 	_set_state(State.IDLE, {
-		"message": "Dihentikan",
-		"detail": "Unduhan dijeda. Tekan Coba Lagi untuk melanjutkan.",
+		"message": "Dijeda",
+		"detail": "Pembaruan dijeda. Tekan Lanjutkan untuk meneruskan.",
 		"can_retry": true,
 		"can_play": has_playable_version(),
 		"version": Store.active_version(),

@@ -68,18 +68,45 @@ func _run() -> void:
 	var arena: Vector3 = _world.place("arena")
 	_check(_map.world_to_map(Vector2(arena.x, arena.z)).distance_to(middle) < _map.size.x * 0.5, "beside the arena the map shows it")
 	_check(_map.world_to_map(Vector2(_player.home.x, _player.home.z)).distance_to(middle) > _map.size.x, "and no longer the whole island")
-	# A tap on it goes home; one just outside the ring does not.
+	# A tap on the small map opens the Full Map; a tap outside the ring does nothing.
 	var rect := _map.get_global_rect()
 	_touch(rect.position + rect.size * 1.02, true)
 	_touch(rect.position + rect.size * 1.02, false)
 	await _step(3)
-	_check(_player.global_position.distance_to(_player.home) > 20.0, "a tap in the corner outside the ring does nothing")
+	_check(_player.global_position.distance_to(_player.home) > 20.0 and not _player.full_map_open, "a tap in the corner outside the ring does nothing")
 	_touch(rect.get_center(), true)
 	_touch(rect.get_center(), false)
-	await _step(3)
-	_check(_player.global_position.distance_to(_player.home) < 0.5, "a tap on the map brings her home")
-	await _step(60)
+	await _step(15)
+	_check(_player.full_map_open and _player.get_full_map().visible, "a tap on the small map opens the full map")
+	_check(_player.get_full_map().get_destinations().size() == 8, "full map lists 8 destinations across both islands")
+	await _shot("06b_peta_penuh")
+	# Teleport home via the full map (shows calm RPG loading screen).
+	_player.get_full_map().teleport_to_id("home")
+	for i in 12:
+		await process_frame
+	await _shot("06c_layar_muat")
+	var wait_tp := 0
+	while (bool(_scene.get("_transitioning")) or _player.full_map_open or (_scene.get("loading_screen") != null and bool(_scene.loading_screen.get("active")))) and wait_tp < 180:
+		await _step(2)
+		wait_tp += 2
+	await _step(15)
+	_check(_player.global_position.distance_to(_player.home) < 0.6, "teleporting home from the full map lands at home")
 	await _shot("07_pulang")
+	# House interior & bed rest.
+	_player.apply_enter_house()
+	await _step(25)
+	_check(_player.inside_house and bool(_world.get("inside_house")), "entering the house interior switches cleanly indoors")
+	await _shot("06d_dalam_rumah")
+	_player.lie_down_on_bed()
+	await _step(45)
+	_check(_player.resting_on_bed and _player.health == _player.max_health, "Zhao lies down on the bed and restores health")
+	await _shot("06e_berbaring")
+	_player.wake_up_from_bed()
+	await _step(20)
+	_check(not _player.resting_on_bed, "Zhao can wake up from the bed")
+	_player.apply_exit_house()
+	await _step(20)
+	_check(not _player.inside_house and not bool(_world.get("inside_house")), "exiting the house restores the island outdoors")
 	# Bars.
 	_player.receive_enemy_damage(500.0)
 	await _step(60)

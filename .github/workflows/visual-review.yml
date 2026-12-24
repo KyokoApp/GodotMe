@@ -1,7 +1,7 @@
 name: Visual review
 on:
   push:
-    branches: ["arena/e9a8ed2a-godotme"]
+    branches: ["arena/47dcd28b-godotme"]
     paths: [".github/workflows/visual-review.yml", "game/tests/visual_review.gd", "game/game/**"]
 permissions:
   contents: write

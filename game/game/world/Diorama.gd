@@ -10,6 +10,7 @@ const WorldArtwork = preload("res://game/world/WorldArt.gd")
 const StationPlace = preload("res://game/world/Station.gd")
 const FarIsland = preload("res://game/world/FarIsland.gd")
 const Railway = preload("res://game/world/Railway.gd")
+const HouseInterior = preload("res://game/world/HouseInterior.gd")
 const GROUND_MASK := WORLD_DIR + "station/ground.png" # The plan's zones, with the path to the station.
 const PlayerController = preload("res://game/characters/Player.gd")
 const SEA_LEVEL := -0.5
@@ -74,6 +75,12 @@ var _mask: ImageTexture
 var _contact: StandardMaterial3D
 var _diamond: Node3D
 var _clock := 0.0
+var inside_house := false
+var house_interior: Node3D
+var _house_pos := Vector2(-57.6, 25.4)
+var _house_scale := 1.35
+var _outdoor_hidden_state: Array[Dictionary] = []
+var _outdoor_col_state: Array[Dictionary] = []
 
 func _ready() -> void:
 	_plan = JSON.parse_string(FileAccess.get_file_as_string(WORLD_DIR + "island.json"))
@@ -81,6 +88,8 @@ func _ready() -> void:
 	_beach_corner = _plan.beach.corner
 	_beach_width = _plan.beach.width
 	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
+	_house_pos = Vector2(float(_plan.house[0]), float(_plan.house[1]))
+	_house_scale = float(_plan.house[2])
 	home = place("home") + SPAWN_OFFSET
 	far = FarIsland.new()
 	add_child(far)
@@ -104,8 +113,13 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_diamond.position.y = 1.75 + 0.12 * sin(_clock * 1.6)
-	_diamond.rotation.y += delta * 0.8
+	if not inside_house and _diamond != null:
+		_diamond.position.y = 1.75 + 0.12 * sin(_clock * 1.6)
+		_diamond.rotation.y += delta * 0.8
+	elif inside_house and house_interior != null and is_instance_valid(player):
+		var cam := get_viewport().get_camera_3d()
+		if cam != null and house_interior.has_method("update_camera_cutaway"):
+			house_interior.call("update_camera_cutaway", cam.global_position)
 
 ## Centre of a zone of the plan: home, house, lake, forest, sand or arena.
 func place(zone: String) -> Vector3:
@@ -133,6 +147,8 @@ func lake_distance(point: Vector2) -> float:
 	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
 
 func ground_at(point: Vector2) -> float:
+	if inside_house:
+		return 0.0
 	if FarIsland.holds(point):
 		return far.ground_at(point)
 	var bare := bare_ground_at(point)
@@ -140,6 +156,8 @@ func ground_at(point: Vector2) -> float:
 
 ## The same without the station's rise of sand and its platform.
 func bare_ground_at(point: Vector2) -> float:
+	if inside_house:
+		return 0.0
 	if FarIsland.holds(point):
 		return far.bare_ground_at(point)
 	var sea := shore_distance(point)
@@ -151,6 +169,9 @@ func bare_ground_at(point: Vector2) -> float:
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
 func keep_inside(point: Vector2) -> Vector2:
+	if inside_house:
+		var lim := Vector2(HouseInterior.ROOM_HALF_X - 0.55, HouseInterior.ROOM_HALF_Z - 0.55)
+		return point.clamp(-lim, lim)
 	if FarIsland.holds(point):
 		return far.keep_inside(point)
 	var core := _beach_half - Vector2.ONE * _beach_corner
@@ -384,6 +405,86 @@ func _build_house() -> void:
 	collision.position.y = box.size.y * 0.5
 	body.add_child(collision)
 	add_child(body)
+	# Calm stone doorstep right outside the +Z front door so the entrance is clear and inviting.
+	var step := MeshInstance3D.new()
+	step.name = "HouseDoorstep"
+	var step_box := BoxMesh.new()
+	step_box.size = Vector3(1.85, 0.14, 1.25)
+	step.mesh = step_box
+	var step_mat := StandardMaterial3D.new()
+	step_mat.albedo_color = Color(0.56, 0.52, 0.47)
+	step_mat.roughness = 0.94
+	step.material_override = step_mat
+	var door_out := house_door_pos()
+	step.position = Vector3(door_out.x, ground_at(Vector2(door_out.x, door_out.z)) + 0.05, door_out.z - 0.55)
+	add_child(step)
+
+## Walkable spot directly in front of the house's +Z wooden front door.
+func house_door_pos() -> Vector3:
+	var z_door := _house_pos.y + 3.0 * _house_scale + 1.35
+	var y := ground_at(Vector2(_house_pos.x, z_door))
+	return Vector3(_house_pos.x, y, z_door)
+
+## Lazily builds the calm house interior during the loading screen.
+func ensure_house_interior() -> void:
+	if house_interior == null or not is_instance_valid(house_interior):
+		house_interior = HouseInterior.new()
+		house_interior.name = "HouseInterior"
+		house_interior.visible = false
+		add_child(house_interior)
+	if not bool(house_interior.get("built")):
+		house_interior.call("ensure_built")
+	_set_collision_subtree(house_interior, 0)
+
+
+func set_inside_house(value: bool) -> void:
+	if value == inside_house:
+		return
+	inside_house = value
+	if value:
+		ensure_house_interior()
+		_outdoor_hidden_state.clear()
+		_outdoor_col_state.clear()
+		for child in get_children():
+			if child == player or child == house_interior:
+				continue
+			if child is Node3D:
+				var n3 := child as Node3D
+				_outdoor_hidden_state.append({"node": n3, "vis": n3.visible})
+				n3.visible = false
+				_collect_and_disable_collision(n3, _outdoor_col_state)
+		house_interior.visible = true
+		_set_collision_subtree(house_interior, 1)
+	else:
+		if house_interior != null and is_instance_valid(house_interior):
+			house_interior.visible = false
+			_set_collision_subtree(house_interior, 0)
+		for entry in _outdoor_hidden_state:
+			var n3: Node3D = entry.node
+			if is_instance_valid(n3):
+				n3.visible = bool(entry.vis)
+		_outdoor_hidden_state.clear()
+		for entry in _outdoor_col_state:
+			var obj: Object = entry.node
+			if is_instance_valid(obj):
+				obj.set("collision_layer", int(entry.layer))
+		_outdoor_col_state.clear()
+
+
+func _collect_and_disable_collision(node: Node, out_list: Array[Dictionary]) -> void:
+	if node is CollisionObject3D:
+		var co := node as CollisionObject3D
+		out_list.append({"node": co, "layer": co.collision_layer})
+		co.collision_layer = 0
+	for child in node.get_children():
+		_collect_and_disable_collision(child, out_list)
+
+
+func _set_collision_subtree(node: Node, layer: int) -> void:
+	if node is CollisionObject3D:
+		(node as CollisionObject3D).collision_layer = layer
+	for child in node.get_children():
+		_set_collision_subtree(child, layer)
 
 func _build_nature() -> void:
 	_nature = _load_model("models/nature.glb")
