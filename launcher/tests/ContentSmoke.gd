@@ -513,11 +513,14 @@ func _run() -> void:
 				nearest = enemy
 		await physics_frame
 		aim_wait += 1
+	if nearest != null:
+		var side: Vector3 = player._flat_offset(nearest)
+		player._visual.rotation.y = atan2(side.x, side.z) + 1.0 # Looks past it.
 	if nearest == null or not player.request_shot():
 		_fail("No skeleton came near, or the skill did not start")
 		return
 	if not player._sword_target in skeletons or player._visual.global_basis.z.normalized().dot(player._flat_offset(player._sword_target).normalized()) < 0.98:
-		_fail("The skill did not turn her toward a skeleton")
+		_fail("The skill did not turn her toward a skeleton (target %s, %s, looks %s)" % [player._sword_target, player._flat_offset(nearest), player._visual.global_basis.z])
 		return
 	nearest = player._sword_target
 	for i in range(88):
