@@ -153,7 +153,7 @@ func offers() -> Array:
 ## Where she stands on the platform in front of the open door.
 func platform_spot() -> Vector3:
 	var track_y: float = float(_railway.track_y_at(stop_at(at_far))) if _railway != null else 0.0
-	var spot := _line.frame(stop_at(at_far), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
+	var spot: Vector3 = _line.frame(stop_at(at_far), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
 	spot.y = maxf(spot.y, 0.64)
 	return spot
 
