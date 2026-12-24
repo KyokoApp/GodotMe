@@ -94,7 +94,7 @@ func _draw() -> void:
 	_pin(middle + home.limit_length(radius - 24.0 * unit), unit)
 	var forward := _forward()
 	var side := Vector2(-forward.y, forward.x)
-	for look: Array in [[1.28, Color(0.16, 0.24, 0.13, 0.75)], [1.0, Color.WHITE]]:
+	for look: Array in [[1.62, Color(0.16, 0.14, 0.10, 0.75)], [1.42, Color.WHITE], [1.0, Color(0.96, 0.42, 0.13)]]:
 		var s: float = look[0] * unit
 		draw_colored_polygon(PackedVector2Array([middle + forward * 17.0 * s, middle + (side * 12.0 - forward * 12.0) * s, middle - forward * 6.5 * s, middle - (side * 12.0 + forward * 12.0) * s]), look[1])
 

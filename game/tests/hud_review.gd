@@ -116,6 +116,11 @@ func _run() -> void:
 		_player.health = _player.max_health
 		_player._visual.rotation.y = PI * 0.25
 		await _step(2)
+		# Somebody may be hitting her just now.
+		var free := 0
+		while _player._zhao._native_action and free < 300:
+			await _step(1)
+			free += 1
 		var hp: float = enemy.hp
 		var started: bool = _player.request_sword_attack() if skill < 0 else _player.cast_skill(skill)
 		print("AIM started %s, target %s, timers %.2f %.2f %.2f, action %s, floor %s, enemy at %.2f m, hp %.0f dead %s in group %s" % [started, _player._sword_target, _player._shot_timer, _player._sword_time, _player._death_timer, _player._zhao.action_clip(), _player.is_on_floor(), _player._flat_offset(enemy).length(), enemy.hp, enemy.dead, enemy.is_in_group("targetable_enemies")])
@@ -125,6 +130,8 @@ func _run() -> void:
 			await _step(1)
 		_check(not is_instance_valid(enemy) or enemy.hp < hp or enemy.dead, "and hits")
 		while _player._zhao._native_action:
+			await _step(1)
+		while _player._shot_timer > 0.0:
 			await _step(1)
 		if skill < 1:
 			enemy.hp = enemy.max_hp

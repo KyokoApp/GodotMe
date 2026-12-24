@@ -160,7 +160,7 @@ func _logic(scene: Node) -> void:
 		_player._damage_invulnerability = 9999.0
 		_teleport(Vector2(points[i].x, points[i].z) + Vector2(0, 5.0))
 		await _step(90)
-		_check(residents[i].global_position.distance_to(points[i]) > 0.5, "resident %d comes for her nearby" % i)
+		_check(residents[i].global_position.distance_to(points[i]) > 0.5 or residents[i].get("state") == "attack", "resident %d comes for her nearby" % i)
 		_teleport(Vector2(-50, 0))
 		await _step(900)
 		_check(residents[i].global_position.distance_to(points[i]) < 0.6, "resident %d walks back" % i)

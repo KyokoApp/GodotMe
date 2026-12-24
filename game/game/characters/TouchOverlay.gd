@@ -30,7 +30,7 @@ const HP_FILL := Rect2(2, 427, 752, 58)
 const HP_AT := Vector2(724.2, 51.9)
 const ULT_FILL := Rect2(2, 488, 653, 37)
 const ULT_AT := Vector2(720.0, 148.8)
-const HP_TEXT := Vector2(716.0, 226.0) # Left end, middle of the digits.
+const HP_TEXT := Vector2(728.0, 226.0) # Left end, middle of the digits.
 const LEAF := Color(0.13, 0.36, 0.16)
 const GREEN := Color(0.549, 0.863, 0.157)
 const YELLOW := Color(1.0, 0.824, 0.157)
@@ -195,7 +195,7 @@ func _draw_status() -> void:
 		part.size.x *= bar[2]
 		if part.size.x >= 4.0:
 			_on.draw_texture_rect_region(sheet, Rect2(from + bar[1] * zoom, part.size * zoom), part, WHITE, false, true)
-	var font_size := roundi(29.0 * _u)
+	var font_size := roundi(25.0 * _u)
 	var at := from + HP_TEXT * zoom + Vector2(0.0, font_size * 0.3645)
 	var text := "HP %d / %d" % [ceili(player.health), roundi(player.max_health)]
 	_on.draw_string_outline(_bold, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(1, roundi(7.0 * _u)), WHITE)

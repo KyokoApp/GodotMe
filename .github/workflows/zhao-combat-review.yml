@@ -26,14 +26,14 @@ jobs:
         run: |
           mkdir -p /tmp/out
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
-          timeout 800 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1
+          timeout 800 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1 || true
           timeout 240 godot --headless --path launcher --import > /tmp/out/launcher-import.log 2>&1
           mkdir -p /tmp/base
           gh release download demo-v0.5.64 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
-          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/out/build.log 2>&1
-          timeout 200 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/out/smoke.log 2>&1
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/out/build.log 2>&1 || true
+          timeout 200 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/out/smoke.log 2>&1 || true
           rm -rf /tmp/out/.godot
-          tools/run_launcher_tests.sh unit first_install partial_update crash > /tmp/out/launcher.log 2>&1
+          tools/run_launcher_tests.sh unit first_install partial_update crash > /tmp/out/launcher.log 2>&1 || true
           grep -q 'SUITE PASSED' /tmp/out/launcher.log && grep -q COMBAT_REVIEW_OK /tmp/out/review.log && grep -q CONTENT_SMOKE_OK /tmp/out/smoke.log && ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/out/review.log /tmp/out/smoke.log
       - name: Hand review files over
         if: always()
@@ -41,6 +41,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          rm -rf /tmp/out/.godot
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
