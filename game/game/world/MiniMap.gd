@@ -99,9 +99,8 @@ func _draw() -> void:
 
 # A white shape with a black rim, readable on every grey of the ground.
 func _mark(at: Vector2, outline: Array, unit: float) -> void:
-	var shape := PackedVector2Array()
-	for corner: Vector2 in outline:
-		shape.append(at + corner * unit)
-	draw_colored_polygon(shape, STYLE.WHITE)
-	shape.append(shape[0])
-	draw_polyline(shape, STYLE.BLACK, 2.5 * unit, true)
+	for look: Array in [[1.45, STYLE.BLACK], [1.0, STYLE.WHITE]]:
+		var shape := PackedVector2Array()
+		for corner: Vector2 in outline:
+			shape.append(at + corner * unit * float(look[0]))
+		draw_colored_polygon(shape, look[1])

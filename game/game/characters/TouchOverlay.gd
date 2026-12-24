@@ -142,7 +142,7 @@ func _refresh(artifact: Node) -> void:
 		queue_redraw()
 	_had_marks = marks
 	_parts.status.update(Rect2(_left(16.0, 12.0), _left(612.0, 190.0)), [_shown_health, player.health, player.max_health, _shown_ult, _u])
-	_parts.goals.update(Rect2(_left(20.0, 206.0), _left(420.0, 118.0)), [artifact.call("objectives") if artifact != null else [], _u])
+	_parts.goals.update(Rect2(_left(14.0, 208.0), _left(380.0, 112.0)), [artifact.call("objectives") if artifact != null else [], _u])
 	var center := _stick_center()
 	_parts.stick.update(Rect2(center, Vector2.ZERO).grow(118.0 * _u), [center, _u])
 	for button: String in ["ult", "evade", "skill", "atk"]:
@@ -207,13 +207,11 @@ func _scaled(points: Array) -> PackedVector2Array:
 		out.append(point * _u)
 	return out
 
-func _write(at: Vector2, text: String, pixels: float, color: Color, from_right := false, outline := 0.0) -> void:
+func _write(at: Vector2, text: String, pixels: float, color: Color, from_right := false) -> void:
 	var font_size := maxi(8, roundi(pixels * _u))
 	var place := at * _u
 	if from_right:
 		place.x -= _label.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	if outline > 0.0:
-		_on.draw_string_outline(_label, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(1, roundi(outline * _u)), Color(STYLE.BLACK, 0.7 * color.a))
 	_on.draw_string(_label, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _draw_button(button: String) -> void:
@@ -284,6 +282,9 @@ func _draw_objectives() -> void:
 	var y := 230.0
 	for goal in artifact.call("objectives"):
 		var color := STYLE.WHITE
+		# A thin dark plate, so it reads against the bright sky too.
+		var words := _label.get_string_size(goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, roundi(21.0 * _u))).x
+		_on.draw_colored_polygon(STYLE.leaning(Vector2(16, y - 14) * _u, Vector2(words + 46.0 * _u, 28.0 * _u)), Color(STYLE.BLACK, 0.55))
 		if goal.state == "done":
 			color = Color(0.74, 0.74, 0.76)
 			_on.draw_polyline(_scaled([Vector2(28, y), Vector2(33, y + 5), Vector2(42, y - 6)]), STYLE.WHITE, 2.5 * _u, true)
@@ -291,8 +292,8 @@ func _draw_objectives() -> void:
 			if goal.state == "failed":
 				color.a = 0.5
 			_on.draw_colored_polygon(STYLE.leaning(Vector2(27, y - 5) * _u, Vector2(10, 10) * _u), color)
-		_write(Vector2(52, y + 7.5), goal.text, 22.0, color, false, 5.0)
-		y += 34.0
+		_write(Vector2(52, y + 7.3), goal.text, 21.0, color)
+		y += 32.0
 
 # Rests at the mockup position; a touch moves it under the thumb.
 func _stick_center() -> Vector2:
