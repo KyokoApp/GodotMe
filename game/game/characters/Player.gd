@@ -330,8 +330,8 @@ func _process(_delta: float) -> void:
 				var target := clip.rotation_track_interpolate(track, elapsed)
 				_source_skeleton.set_bone_pose_rotation(bone, _source_skeleton.get_bone_pose_rotation(bone).slerp(target, weight))
 	if is_instance_valid(_zhao):
-		# Sword is sheathed while exploring indoors, resting, or sitting in the train.
-		var hide_blade := inside_house or resting_on_bed or ride != null or _combat_hold <= 0.0
+		# Sword is sheathed while exploring, indoors, resting, or sitting in the train.
+		var hide_blade := inside_house or resting_on_bed or ride != null or (_combat_hold <= 0.0 and _sword_time <= 0.0 and not _zhao._native_action)
 		_zhao.set_sword_visible(not hide_blade and not _zhao.playing_clip().begins_with(_zhao.CITY))
 
 # Files are small self-generated PCM WAVs loaded directly from the raw PCK.

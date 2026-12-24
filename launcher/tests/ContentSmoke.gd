@@ -227,8 +227,9 @@ func _run() -> void:
 	for i in range(25):
 		await physics_frame
 	await process_frame
-	if player._active_animation != "Walk_Loop" or zrig.get_bone_global_pose(right_hand).origin.distance_to(idle_wrist) < 0.005:
-		_fail("Walk did not animate Zhao")
+	var walk_delta: float = zrig.get_bone_global_pose(right_hand).origin.distance_to(idle_wrist)
+	if player._active_animation != "Walk_Loop" or walk_delta < 0.005:
+		_fail("Walk did not animate Zhao (anim=%s delta=%.5f clip=%s pose=%s floor=%s vel=%s pos=%s orig=%s house=%s bed=%s map=%s clip_on=%s)" % [player._active_animation, walk_delta, player._zhao.playing_clip(), player._zhao.pose_mode, player.is_on_floor(), player.velocity, player.global_position, original_position, player.inside_house, player.resting_on_bed, player.full_map_open, player._zhao.native_animator.is_playing()])
 		return
 	player.set_move_input(Vector2(0, -1.0))
 	for i in range(25):
