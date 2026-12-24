@@ -46,11 +46,11 @@ void fragment() {
 		float wide = 0.10 + 0.22 * run.w;
 		foam = max(foam, run.w * smoothstep(0.0, 0.7, sea) * smoothstep(0.30, 0.60, a * 0.5 + torn * 0.5) * (1.0 - smoothstep(wide * 0.4, wide + away * 0.003, abs(crest))));
 	}
-	color = mix(color, vec3(0.80, 0.88, 0.90), foam * 0.8);
+	color = mix(color, vec3(0.86, 0.85, 0.82), foam * 0.8);
 
 	// It dissolves into the sky's haze before the view ends, so no hard edge is left.
 	float haze = smoothstep(55.0, 168.0, away);
 	ALBEDO = color * (1.0 - haze);
-	EMISSION = vec3(1.0, 0.93, 0.78) * glint * 0.75 * (1.0 - haze) + horizon * haze;
+	EMISSION = vec3(1.0, 0.84, 0.60) * glint * 0.62 * (1.0 - haze) + horizon * haze;
 	ROUGHNESS = 1.0;
 }

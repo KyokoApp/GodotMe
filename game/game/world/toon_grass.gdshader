@@ -13,8 +13,8 @@ uniform float thinning = 1.6; // How fast they get sparser on the way there.
 uniform float blade_height = 0.40;
 uniform float blade_width = 0.062;
 uniform float blade_curve = 0.38;
-uniform vec4 shadow_color : source_color = vec4(0.52, 0.66, 0.88, 1.0);
-uniform vec3 gust_color = vec3(0.33, 0.43, 0.20);
+uniform vec4 shadow_color : source_color = vec4(0.62, 0.66, 0.80, 1.0);
+uniform vec3 gust_color = vec3(0.36, 0.39, 0.22);
 uniform vec2 wind = vec2(0.866, 0.5);
 varying vec3 v_color;
 varying float v_t;
@@ -61,7 +61,7 @@ void vertex() {
 
 	vec3 foot = grass_color(broad, medium);
 	vec3 tip = foot * vec3(2.05, 1.85, 1.65) + vec3(0.015, 0.030, 0.010);
-	tip = mix(tip, vec3(0.40, 0.42, 0.17), smoothstep(0.55, 0.88, broad) * 0.40);
+	tip = mix(tip, vec3(0.40, 0.37, 0.19), smoothstep(0.55, 0.88, broad) * 0.40);
 	vec3 c = mix(foot * 0.76, tip, pow(t, 1.3));
 	c *= 0.86 + COLOR.b * 0.28;
 	c = mix(c, gust_color, gust * 0.34 * t);
@@ -81,7 +81,7 @@ void fragment() {
 
 void light() {
 	// Two flat steps over the tinted shade, plus a glow against the sun.
-	float lit = step(0.35, clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION);
+	float lit = step(0.22, clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION);
 	float behind = max(dot(-VIEW, LIGHT), 0.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * lit * (0.72 + 0.20 * v_t + behind * behind * v_t * 0.5);
 }

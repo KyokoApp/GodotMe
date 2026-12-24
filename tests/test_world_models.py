@@ -42,7 +42,7 @@ class TreeModelsTest(unittest.TestCase):
     def test_island_matches_its_models_and_is_packaged(self):
         world = MODELS.parent
         fixture = (ROOT / "launcher/tests/FixtureBuilder.gd").read_text()
-        for name in ("island.json", "models/nature.glb", "models/house.glb", "textures/ground.png", "textures/map.png", "textures/noise.png"):
+        for name in ("island.json", "models/nature.glb", "models/house.glb", "textures/ground.png", "station/ground.png", "station/station.glb", "textures/map.png", "textures/noise.png"):
             self.assertTrue((world / name).is_file())
             self.assertIn(f'"game/world/{name}"', fixture)
         plan = json.loads((world / "island.json").read_text())

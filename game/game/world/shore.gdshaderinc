@@ -60,9 +60,9 @@ vec2 water_chop(vec2 p) {
 vec3 water_color(float off_shore, float swell, vec2 chop, float up) {
 	// Sand showing through, turquoise, then deep blue.
 	float depth = off_shore + swell * 0.5;
-	vec3 color = mix(vec3(0.33, 0.50, 0.42), vec3(0.085, 0.40, 0.43), smoothstep(0.0, 3.2, depth));
-	color = mix(color, vec3(0.022, 0.155, 0.31), smoothstep(2.5, 17.0, depth));
+	vec3 color = mix(vec3(0.34, 0.44, 0.38), vec3(0.130, 0.335, 0.360), smoothstep(0.0, 3.2, depth));
+	color = mix(color, vec3(0.050, 0.155, 0.245), smoothstep(2.5, 17.0, depth));
 	color *= 0.90 + 0.10 * swell + 0.22 * (chop.x + chop.y - 1.0);
 	// Flatter views see more sky in it.
-	return mix(color, vec3(0.27, 0.50, 0.68), pow(1.0 - clamp(up, 0.0, 1.0), 6.0) * 0.45);
+	return mix(color, vec3(0.56, 0.52, 0.50), pow(1.0 - clamp(up, 0.0, 1.0), 6.0) * 0.45);
 }

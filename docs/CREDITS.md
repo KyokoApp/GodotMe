@@ -152,3 +152,13 @@ Paket tidak memuat lisensi; lihat `game/game/audio/zhao/CREDITS.txt`.
 yanagi_ayunan_rush, suara-ulti-zao-akhir-serangan, suara-ulti-zao-sayatan-sebelum-dentuman,
 parry_aid_heavy_sword_hit_1 and ../ambience/*.ogg: supplied by the project owner as
 suara-fight-lengkap.zip, unmodified. The same remark about the licence applies.
+
+## Station on the north beach (0.5.71)
+
+`game/world/station/station.glb`, made by `tools/build_station.py` from the package
+`stasiun-anime-siap-kirim.zip` supplied by the project owner:
+- station: "anime train station platform" without its built-in track. The package
+  names no author and holds no licence.
+- track: `railroad-straight` by Kenney (www.kenney.nl), CC0 1.0, bent along the
+  line, colours toned to the island.
+- fence, steps, piles, buffer stop: made for this game.

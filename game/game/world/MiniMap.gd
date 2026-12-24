@@ -7,6 +7,10 @@ const RADIUS := 74.0 # in pixels of a 1920x1080 screen.
 const SIGHT := 26.0 # Metres from her to the ring.
 const EDGE := 64
 const SEA := Color8(44, 44, 44)
+# The station, the path to it and its line, drawn over the picture.
+const STATION := Rect2(34.4, -38.35, 11.2, 4.82)
+const STATION_PATH: Array[Vector2] = [Vector2(40, -8.6), Vector2(40.6, -12.2), Vector2(40.2, -16.6), Vector2(39.8, -20.6), Vector2(41, -25), Vector2(43, -28.2), Vector2(43.6, -31.6)]
+const STATION_LINE: Array[Vector2] = [Vector2(49.6, -39.32), Vector2(29.2, -39.34), Vector2(22.42, -39.76), Vector2(15.78, -41.2), Vector2(9.61, -44.02), Vector2(4.28, -48.21), Vector2(0.03, -53.51), Vector2(-3.2, -59.48), Vector2(-5.84, -65.75)]
 const STYLE := preload("res://game/characters/HudStyle.gd")
 
 var player: Node3D
@@ -80,6 +84,9 @@ func _draw() -> void:
 	draw_colored_polygon(disc, SEA)
 	if _picture != null:
 		draw_colored_polygon(disc, Color.WHITE, uvs, _picture)
+	_trail(STATION_PATH, Color8(112, 112, 112), 5.0 * unit)
+	_trail(STATION_LINE, Color8(196, 196, 196), 2.5 * unit)
+	_trail([STATION.position + Vector2(0, 2.4), Vector2(STATION.end.x, STATION.position.y + 2.4)], Color8(214, 214, 214), 9.0 * unit)
 	if _tapped < 1.0:
 		draw_circle(middle, radius, Color(1, 1, 1, 0.45 * (1.0 - _tapped)))
 	# Enemies she can meet, while they are alive: diamonds.
@@ -96,6 +103,21 @@ func _draw() -> void:
 	_mark(middle, [forward * 14.0, side * 9.0 - forward * 10.0, forward * -5.0, side * -9.0 - forward * 10.0], unit)
 	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 72, STYLE.BLACK, 6.0 * unit, true)
 	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 72, Color(STYLE.WHITE, 0.9), 2.5 * unit, true)
+
+# A line on the ground, cut off at the ring.
+func _trail(points: Array, color: Color, width: float) -> void:
+	var middle := size * 0.5
+	for i in points.size() - 1:
+		var a := world_to_map(points[i])
+		var b := world_to_map(points[i + 1])
+		var cut := Geometry2D.segment_intersects_circle(a, b, middle, size.x * 0.5)
+		var back := Geometry2D.segment_intersects_circle(b, a, middle, size.x * 0.5)
+		var inside := a.distance_to(middle) < size.x * 0.5
+		if not inside and cut < 0.0:
+			continue
+		var from := a if inside else a.lerp(b, cut)
+		var to := b if b.distance_to(middle) < size.x * 0.5 or back < 0.0 else b.lerp(a, back)
+		draw_line(from, to, color, width, true)
 
 # A white shape with a black rim, readable on every grey of the ground.
 func _mark(at: Vector2, outline: Array, unit: float) -> void:

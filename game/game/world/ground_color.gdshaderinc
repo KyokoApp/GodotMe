@@ -9,11 +9,14 @@ float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453
 uniform sampler2D noise_tex : filter_linear, repeat_enable;
 float noise2(vec2 p) { return textureLod(noise_tex, p / 16.0, 0.0).r; }
 
+// One dial for the whole island: how loud its colours are.
+vec3 calm(vec3 c) { return mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.74) * vec3(1.03, 1.0, 0.99); }
+
 // Three greens: cool hollows, plain meadow, sun-dried rises.
 vec3 grass_color(float broad, float medium) {
 	vec3 c = mix(vec3(0.070, 0.176, 0.106), vec3(0.136, 0.248, 0.100), smoothstep(0.22, 0.52, broad));
 	c = mix(c, vec3(0.268, 0.308, 0.118), smoothstep(0.52, 0.84, broad) * 0.8);
-	return c * mix(0.78, 1.24, medium);
+	return calm(c) * mix(0.80, 1.20, medium);
 }
 
 // Painted shade, which stands in for SSAO: the baked one of trees, bushes and
@@ -22,5 +25,5 @@ vec3 painted_shade(vec2 p, float baked) {
 	float k = clamp((1.0 - baked) * 1.35, 0.0, 0.76);
 	vec2 q = max(abs(p - house.xy) - house.z, vec2(0.0));
 	k = max(k, 0.82 * exp(-length(q) * 1.15));
-	return mix(vec3(1.0), vec3(0.27, 0.36, 0.52), k);
+	return mix(vec3(1.0), vec3(0.36, 0.38, 0.50), k);
 }

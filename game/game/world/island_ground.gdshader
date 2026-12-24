@@ -32,14 +32,14 @@ void fragment() {
 	color *= mix(1.0, 1.45, smoothstep(8.0, 30.0, away));
 
 	// Sand: pale and dry above, darker and firm toward the water.
-	vec3 sand = mix(vec3(0.50, 0.385, 0.235), vec3(0.68, 0.555, 0.365), variation) * mix(0.90, 1.10, grain);
+	vec3 sand = mix(vec3(0.430, 0.350, 0.255), vec3(0.560, 0.470, 0.355), variation) * mix(0.90, 1.10, grain);
 	float ripple = sin(dot(p, vec2(1.6, 3.1)) + medium * 9.0 + medium2 * 5.0);
 	sand *= 1.0 + 0.055 * ripple * near;
 	color = mix(color, sand, smoothstep(0.30, 0.70, zones.r + tooth * 0.5));
 
 	// Trampled earth of the enemy area.
 	float patches = smoothstep(0.40, 0.62, medium2 * 0.7 + fine * 0.3);
-	vec3 earth = mix(vec3(0.300, 0.180, 0.118), vec3(0.460, 0.305, 0.200), variation) * mix(0.86, 1.14, grain) * mix(0.93, 1.04, patches);
+	vec3 earth = mix(vec3(0.270, 0.185, 0.135), vec3(0.410, 0.295, 0.215), variation) * mix(0.86, 1.14, grain) * mix(0.93, 1.04, patches);
 	color = mix(color, earth, smoothstep(0.28, 0.72, 1.0 - zones.a + tooth * 0.6));
 
 	// The path: dry grass, then dark loose soil at its sides, pale and trodden in the middle.
@@ -58,7 +58,7 @@ void fragment() {
 	float reach = length(from_arena);
 	vec3 light = vec3(0.0);
 	if (reach < arena.z + 1.0) {
-		vec3 clay = mix(vec3(0.430, 0.315, 0.205), vec3(0.590, 0.455, 0.305), variation) * mix(0.88, 1.12, grain) * mix(0.94, 1.04, patches);
+		vec3 clay = mix(vec3(0.390, 0.305, 0.220), vec3(0.520, 0.420, 0.310), variation) * mix(0.88, 1.12, grain) * mix(0.94, 1.04, patches);
 		clay *= mix(0.72, 1.0, smoothstep(arena.z, arena.z - 3.0, reach));
 		color = mix(color, clay, 1.0 - smoothstep(arena.z - 0.45, arena.z, reach + tooth * 0.6));
 		float line = max(0.0015 * away, 0.015); // Keeps the edges smooth far away.
@@ -86,7 +86,7 @@ void fragment() {
 	// Wet sand near the waterline, darker below it, with a thin sheen of sky.
 	float damp = 1.0 - smoothstep(-0.44 + (medium - 0.5) * 0.10, -0.17, world_pos.y);
 	color *= mix(vec3(1.0), vec3(0.50, 0.53, 0.60), damp);
-	color = mix(color, vec3(0.30, 0.42, 0.50), (1.0 - smoothstep(-0.50, -0.40, world_pos.y)) * 0.22);
+	color = mix(color, vec3(0.36, 0.40, 0.44), (1.0 - smoothstep(-0.50, -0.40, world_pos.y)) * 0.22);
 
 	// Waves running up the beach: wet sand left behind, a film of water, foam.
 	vec2 bank;
@@ -102,7 +102,7 @@ void fragment() {
 			float covered = smoothstep(-0.05, 0.10, front + (torn - 0.5) * 0.3) * mix(0.45, 1.0, smoothstep(0.0, max(run.x, 0.2), front));
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, covered));
 			color = mix(color, film, covered);
-			color = mix(color, vec3(0.80, 0.88, 0.90), surf_foam(front, torn, away) * 0.85);
+			color = mix(color, vec3(0.86, 0.85, 0.82), surf_foam(front, torn, away) * 0.85);
 		}
 	}
 

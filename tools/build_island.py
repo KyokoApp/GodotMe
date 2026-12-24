@@ -5,7 +5,7 @@
 Every position below is a pixel of the plan (1080x855, north up); one pixel is
 0.2 m. Writes to game/game/world/:
   island.json             zones, props and solid bodies in metres, x east, z south
-  textures/ground.png     R sand, G path, B light left by baked shade, A 1 - enemy ground
+  station/ground.png      R sand, G path, B light left by baked shade, A 1 - enemy ground
   textures/map.png        the small map
   textures/noise.png      tileable soft noise, 16 cells, for ground and clouds
 """
@@ -30,9 +30,15 @@ TREES = [(257, 244), (324, 220), (391, 235), (233, 321), (305, 297), (372, 302)]
 FOREST = [(205, 200), (262, 165), (345, 150), (415, 165), (425, 235), (405, 300), (372, 322), (305, 325), (225, 335), (198, 300)]
 PATH = [(252, 447), (268, 460), (310, 466), (355, 455), (385, 435), (402, 408), (410, 370), (420, 325), (440, 290), (470, 270), (497, 267), (530, 272), (560, 285), (590, 312), (610, 335), (630, 357), (653, 366), (682, 357), (705, 335), (722, 300), (735, 265), (750, 238), (775, 215), (824, 191)]
 PATH_WIDTH = 17
+# The turn-off to the station's gate, and the platform's footprint in metres
+# (Station.gd). Both only colour the ground: the plan itself stays as it was.
+STATION_PATH = [(740, 254), (743, 236), (741, 214), (739, 194), (745, 172), (755, 156), (758, 146), (758, 139)]
+STATION_PATH_WIDTH = 11
+STATION = (34.4, -38.35, 45.6, -33.53)
 SAND = [(680, 117), (686, 145), (700, 170), (725, 199), (745, 222), (757, 240), (768, 262), (790, 283), (822, 297), (860, 301), (890, 299), (914, 292), (945, 292), (945, 88), (680, 88)]
-# Shade falls away from the game's sun, per metre of height.
-SHADE = (-0.49, -0.72)
+# Shade falls away from the game's sun, per metre of height; shorter than the
+# low sun would really throw it, or the forest floor turns black.
+SHADE = (1.12, 0.24)
 
 rng = random.Random(3107)
 
@@ -192,26 +198,31 @@ def sand(d):
 def path(d):
     for p in smooth(PATH, 60):
         disc(d, p, PATH_WIDTH / 2)
+    for i, p in enumerate(smooth(STATION_PATH, 60)):
+        disc(d, p, STATION_PATH_WIDTH / 2 * (1 + 0.10 * math.sin(i * 0.11)))
 
 
 def shade(d):
     for p, scale, kind in shades:
         if kind == "tree":
             lift = 4.4 * scale
-            disc(d, (p[0] + SHADE[0] * lift / METRES, p[1] + SHADE[1] * lift / METRES), 2.3 * scale / METRES, fill=150)
+            disc(d, (p[0] + SHADE[0] * lift / METRES, p[1] + SHADE[1] * lift / METRES), 2.3 * scale / METRES, fill=138)
             for step in range(12):
                 h = lift * step / 12
-                disc(d, (p[0] + SHADE[0] * h / METRES, p[1] + SHADE[1] * h / METRES), 0.45 * scale / METRES, fill=150)
+                disc(d, (p[0] + SHADE[0] * h / METRES, p[1] + SHADE[1] * h / METRES), 0.45 * scale / METRES, fill=138)
         else:
             r = {"bush": 0.9, "rock": 1.25}[kind] * scale / METRES
-            disc(d, (p[0] - 0.25 * r, p[1] - 0.35 * r), r * 1.05, fill=130)
+            disc(d, (p[0] + 0.42 * r, p[1] + 0.09 * r), r * 1.05, fill=130)
+    # The platform's own shade on the sand it is sunk into.
+    corners = [at((CENTRE[0] + STATION[i] / METRES, CENTRE[1] + STATION[i + 1] / METRES)) for i in (0, 2)]
+    d.rounded_rectangle((corners[0][0] - 2 * S, corners[0][1] - 1 * S, corners[1][0] + 4 * S, corners[1][1] + 3 * S), 3 * S, fill=120)
 
 
 mask = Image.merge("RGBA", (
     layer(sand, 1.2), layer(path, 1.0),
-    layer(shade, 1.1).point(lambda v: 255 - v),
+    layer(shade, 1.7).point(lambda v: 255 - v),
     layer(lambda d: d.polygon([at(p) for p in ENEMY_GROUND], fill=255), 2.0).point(lambda v: 255 - v)))
-mask.save(os.path.join(ROOT, "textures", "ground.png"), optimize=True)
+mask.save(os.path.join(ROOT, "station", "ground.png"), optimize=True)
 
 # The small map: the plan's own colours, without the labels.
 small = Image.new("RGBA", size, (0, 0, 0, 0))
@@ -255,7 +266,7 @@ part = part * part * (3 - 2 * part)
 rows = lattice[cell] * (1 - part)[:, None] + lattice[(cell + 1) % 16] * part[:, None]
 soft = rows[:, cell] * (1 - part) + rows[:, (cell + 1) % 16] * part
 Image.fromarray((soft * 255).round().astype("uint8")).convert("RGB").save(os.path.join(ROOT, "textures", "noise.png"), optimize=True)
-for name in ("island.json", "textures/ground.png", "textures/map.png", "textures/noise.png"):
+for name in ("island.json", "station/ground.png", "textures/map.png", "textures/noise.png"):
     print(name, os.path.getsize(os.path.join(ROOT, name)))
 print({k: len(v) for k, v in props.items()}, len(solids), "solids")
 if len(sys.argv) > 1:

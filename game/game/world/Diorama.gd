@@ -7,6 +7,8 @@ extends Node3D
 const WORLD_DIR := "res://game/world/"
 const TEX_DIR := WORLD_DIR + "textures/"
 const WorldArtwork = preload("res://game/world/WorldArt.gd")
+const StationPlace = preload("res://game/world/Station.gd")
+const GROUND_MASK := WORLD_DIR + "station/ground.png" # The plan's zones, with the path to the station.
 const PlayerController = preload("res://game/characters/Player.gd")
 const SEA_LEVEL := -0.5
 const CELL := 1.5 # Terrain grid.
@@ -34,11 +36,14 @@ const PAINTED := {
 	"Plaster": {"tint": Vector3(0.98, 0.94, 0.90), "uneven": 0.40, "foot": 0.7},
 	"Brick": {"tint": Vector3(0.82, 0.82, 0.88), "uneven": 0.50, "foot": 0.8, "foot_height": 1.0},
 	"RockTrim": {"tint": Vector3(0.82, 0.82, 0.88), "uneven": 0.50, "foot": 0.8, "foot_height": 1.0},
+	"Station": {"tint": Vector3(1.0, 0.97, 0.94), "uneven": 0.30, "foot": 0.55, "foot_height": 0.55, "top_light": 0.08},
 	"RoundTiles": {"tint": Vector3(0.86, 0.78, 0.80), "uneven": 0.60, "foot": 0.0, "top_light": 0.15},
 }
 # Haze where sky, sea and far land meet.
-const HORIZON := Color(0.79, 0.885, 0.935)
-const SUN_ANGLE := Vector3(-49, 34, 0)
+const HORIZON := Color(0.835, 0.775, 0.715)
+# A late afternoon sun, low in the west: it lights her side whichever way the
+# camera looks along the island, and the platform's face at a flat angle.
+const SUN_ANGLE := Vector3(-31, -102, 0)
 # Clumps of flowers along the path, clear of trees, enemies and fights.
 const PATH_FLOWERS: Array[Vector2] = [
 	Vector2(-49.97, 30.15), Vector2(-43.82, 30.09), Vector2(-37.63, 28.16), Vector2(-28.09, 29.48), Vector2(-30.44, 19.91),
@@ -70,9 +75,14 @@ func _ready() -> void:
 	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
 	home = place("home") + SPAWN_OFFSET
 	_build_environment()
-	_build_terrain()
+	var sand := _build_terrain()
 	_build_house()
 	_build_nature()
+	var station := StationPlace.new()
+	add_child(station)
+	station.build(self, sand)
+	if _nature != null:
+		_nature.free()
 	_build_grass()
 	_build_home_point()
 	_build_player()
@@ -107,6 +117,11 @@ func lake_distance(point: Vector2) -> float:
 	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
 
 func ground_at(point: Vector2) -> float:
+	var bare := bare_ground_at(point)
+	return StationPlace.height_at(point, bare) if StationPlace.covers(point) else bare
+
+## The same without the station's rise of sand and its platform.
+func bare_ground_at(point: Vector2) -> float:
 	var sea := shore_distance(point)
 	var lake := lake_distance(point)
 	# Still falling where they meet the water, which keeps the waterline crisp.
@@ -139,15 +154,16 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.64, 0.71, 0.96)
-	env.ambient_light_energy = 0.50
+	env.ambient_light_color = Color(0.74, 0.71, 0.88) # Lilac shade, never blue-black.
+	env.ambient_light_energy = 0.56
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0
 	env.tonemap_white = 6.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.05
+	env.adjustment_contrast = 1.0
+	env.adjustment_saturation = 0.98 # The land itself is painted calmer; fighters and effects keep their colours.
+	env.adjustment_color_correction = _warm_grade()
 	# Subtle low-end compatible screen-space bloom for bright VFX.
 	env.glow_enabled = true
 	env.glow_bloom = 0.0
@@ -156,7 +172,7 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = HORIZON
 	env.fog_light_energy = 1.0
-	env.fog_density = 0.0030
+	env.fog_density = 0.0052
 	env.fog_sky_affect = 0.0
 	var world_env := WorldEnvironment.new()
 	world_env.name = "DayEnvironment"
@@ -166,21 +182,32 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sunlight"
 	sun.rotation_degrees = SUN_ANGLE
-	sun.light_color = Color(1.0, 0.94, 0.82)
-	sun.light_energy = 1.0
+	sun.light_color = Color(1.0, 0.84, 0.64)
+	sun.light_energy = 1.32
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	# Only the fighters and the house cast shadows; the plants' are painted.
 	sun.directional_shadow_max_distance = 35.0
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
-	sun.shadow_blur = 0.5
+	sun.shadow_blur = 1.4
 	add_child(sun)
+
+# Warm lights, faintly violet shade that never falls to black. One lookup in the
+# pass that already sets the contrast.
+func _warm_grade() -> GradientTexture1D:
+	var tones := Gradient.new()
+	tones.offsets = PackedFloat32Array([0.0, 0.25, 0.55, 0.85, 1.0])
+	tones.colors = PackedColorArray([Color(0.030, 0.026, 0.045), Color(0.262, 0.246, 0.262), Color(0.560, 0.540, 0.522), Color(0.850, 0.825, 0.782), Color(0.985, 0.962, 0.915)])
+	var grade := GradientTexture1D.new()
+	grade.gradient = tones
+	grade.width = 256
+	return grade
 
 func _to_sun() -> Vector3:
 	return Basis.from_euler(SUN_ANGLE * PI / 180.0).z
 
-func _build_terrain() -> void:
+func _build_terrain() -> ShaderMaterial:
 	# Reaches past the shoreline until the bottom is hidden under the water.
 	var cells := Vector2i(((_beach_half + Vector2.ONE * 5.0) * 2.0 / CELL).ceil())
 	var corner := -Vector2(cells) * CELL * 0.5
@@ -190,8 +217,8 @@ func _build_terrain() -> void:
 	for z in cells.y + 1:
 		for x in cells.x + 1:
 			var at := corner + Vector2(x, z) * CELL
-			vertices.append(Vector3(at.x, ground_at(at), at.y))
-			var slope := Vector2(ground_at(at + Vector2(0.5, 0)) - ground_at(at - Vector2(0.5, 0)), ground_at(at + Vector2(0, 0.5)) - ground_at(at - Vector2(0, 0.5)))
+			vertices.append(Vector3(at.x, bare_ground_at(at), at.y))
+			var slope := Vector2(bare_ground_at(at + Vector2(0.5, 0)) - bare_ground_at(at - Vector2(0.5, 0)), bare_ground_at(at + Vector2(0, 0.5)) - bare_ground_at(at - Vector2(0, 0.5)))
 			normals.append(Vector3(-slope.x, 1.0, -slope.y).normalized())
 			if x < cells.x and z < cells.y:
 				var i := z * (cells.x + 1) + x
@@ -245,10 +272,11 @@ func _build_terrain() -> void:
 	water_mat.render_priority = 3
 	sea.material_override = water_mat
 	add_child(sea)
+	return ground_mat
 
 func _share_ground(material: ShaderMaterial) -> void:
 	if _mask == null:
-		var picture := WorldArtwork.tex(TEX_DIR + "ground.png").get_image()
+		var picture := WorldArtwork.tex(GROUND_MASK).get_image()
 		picture.generate_mipmaps()
 		_mask = ImageTexture.create_from_image(picture)
 	material.set_shader_parameter("ground_mask", _mask)
@@ -261,7 +289,7 @@ func _share_ground(material: ShaderMaterial) -> void:
 func _load_model(file: String) -> Node3D:
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
-	var error := document.append_from_buffer(FileAccess.get_file_as_bytes(WORLD_DIR + "models/" + file), "", state)
+	var error := document.append_from_buffer(FileAccess.get_file_as_bytes(WORLD_DIR + file), "", state)
 	if error != OK:
 		push_error("Model 3D gagal dimuat: %s (%d)" % [file, error])
 		return null
@@ -306,7 +334,7 @@ func _dress(mesh: Mesh) -> void:
 		mesh.surface_set_material(surface, _materials[key])
 
 func _build_house() -> void:
-	var house := _load_model("house.glb")
+	var house := _load_model("models/house.glb")
 	if house == null:
 		return
 	house.name = "House"
@@ -330,7 +358,7 @@ func _build_house() -> void:
 	add_child(body)
 
 func _build_nature() -> void:
-	_nature = _load_model("nature.glb")
+	_nature = _load_model("models/nature.glb")
 	if _nature == null:
 		return
 	var root := Node3D.new()
@@ -345,18 +373,21 @@ func _build_nature() -> void:
 		var blocks := {}
 		for prop in _plan.props[model]:
 			var at := Vector2(prop[0], prop[1])
+			if StationPlace.in_the_way(at):
+				continue
 			var block := Vector2i((at / PROP_CELL).floor())
 			if not blocks.has(block):
 				blocks[block] = [] as Array[Transform3D]
 			blocks[block].append(Transform3D(Basis(Vector3.UP, prop[2]).scaled(Vector3.ONE * float(prop[3])), Vector3(at.x, ground_at(at) - 0.04, at.y)))
 		for block in blocks:
 			_plant(root, model, blocks[block])
-	_nature.free()
 	var body := StaticBody3D.new()
 	body.name = "Solids"
 	body.collision_layer = SOLID_LAYER
 	body.collision_mask = 0
 	for solid in _plan.solids:
+		if StationPlace.in_the_way(Vector2(solid[0], solid[1])):
+			continue
 		var collision := CollisionShape3D.new()
 		var post := CylinderShape3D.new()
 		post.radius = solid[2]
@@ -407,7 +438,7 @@ func _build_grass() -> void:
 	grass.name = "Grass"
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(TEX_DIR + "ground.png").get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half)
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half)
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:

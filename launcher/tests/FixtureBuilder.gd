@@ -200,6 +200,11 @@ const PACK_FILES := {
 			"game/world/textures/ground.png",
 			"game/world/textures/map.png",
 			"game/world/textures/noise.png",
+			"game/world/Station.gd",
+			"game/world/station.gdshader",
+			"game/world/sea_mist.gdshader",
+			"game/world/station/station.glb",
+			"game/world/station/ground.png",
 			"game/world/MiniMap.gd",
 			"game/world/night_sky.gdshader",
 			"game/world/DioramaCamera.gd",
@@ -452,7 +457,7 @@ const PATCH_ORDER := {
 	"animations": 110, "character_art": 120, "enemy_art": 130,
 	"world_art": 140, "ui_art": 150, "sounds": 160,
 	"dullahan": 170, "monster_sounds": 180, "hud_art": 190,
-	"counter": 200, "ultimate": 210, "water_monster": 220,
+	"counter": 200, "ultimate": 210, "water_monster": 220, "station": 230,
 }
 const ULTIMATE_FILES := [
 	"SwitchIn_Attack_Ex_Start", "SwitchIn_Attack_Ex", "SwitchIn_Attack_Ex_End", "Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branch_02",
@@ -532,6 +537,8 @@ static func part_of(rel: String) -> String:
 		return "sounds"
 	if rel.begins_with("game/enemies/"):
 		return "enemy_art"
+	if rel.begins_with("game/world/station/"):
+		return "station"
 	if rel.begins_with("game/world/"):
 		return "world_art"
 	return "character_art"
