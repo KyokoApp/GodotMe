@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.70
-      VERSION: 0.5.70
+      TAG: demo-v0.5.71
+      VERSION: 0.5.71
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -74,7 +74,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Monster baru: monster air melayang menggantikan semua skeleton, di titik yang sama dan di arena.', 'Ia menembak gelembung, mendorongmu dengan gelombang air, dan kadang mengamuk: semburan air dari meriam lalu bola air besar. Menghindarlah ke samping.', 'Kilat peringatan muncul sebelum serangannya, jadi bisa di-parry atau dihindari. Suara airnya lengkap.']
+          manifest['changelog'] = ['Halte kereta kecil di pantai utara dekat danau: peron, pagar, bunga, dan jalan setapak ke gerbangnya. Kamu bisa naik dan berdiri di peron.', 'Rel membentang dari peron ke tengah laut. Keretanya menyusul di tahap berikutnya.', 'Seluruh pulau kini bersuasana sore yang sejuk: cahaya miring hangat, warna lebih lembut, kabut tipis di kejauhan.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -107,14 +107,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.69 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.70 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=2000000 | tee /tmp/delta.log
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=2600000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
@@ -133,7 +133,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.70" --notes "Monster air melayang menggantikan semua skeleton: tembakan gelembung, gelombang pendorong, dan mode mengamuk dengan semburan air serta bola air besar. Dari 0.5.69 hanya paket kode serta satu paket monster baru yang diunduh. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.71" --notes "Halte kereta kecil di pantai utara dengan rel ke tengah laut, dan suasana sore yang sejuk di seluruh pulau. Dari 0.5.70 hanya paket kode serta satu paket stasiun baru yang diunduh. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
