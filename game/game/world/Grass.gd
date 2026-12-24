@@ -17,6 +17,7 @@ var _caps: Array[float] = []
 var _wait := 0.0
 var _reach := Vector2.ZERO # Half the size of the meadow, around this node.
 var _asleep := false
+var suppressed := false
 
 ## `mask` is ground.png: R sand, G path, A 1 - enemy ground.
 func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2) -> void:
@@ -100,6 +101,11 @@ func _process(delta: float) -> void:
 
 ## Give every patch the thinnest mesh that still holds the blades seen from here.
 func refresh() -> void:
+	if suppressed:
+		visible = false
+		for patch in _patches:
+			patch.visible = false
+		return
 	var eye := get_viewport().get_camera_3d()
 	if eye == null:
 		return

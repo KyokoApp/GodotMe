@@ -19,17 +19,19 @@ const DESTINATIONS: Array[Dictionary] = [
 		"id": "home",
 		"name": "Rumah",
 		"note": "Titik pulang di dekat rumah",
-		"pos": Vector2(-40.4, 14.4),
+		"pos": Vector2(-40.4, 16.8),
 		"icon": "house",
 		"island": "Pulau Pertama",
+		"lbl_side": "br",
 	},
 	{
 		"id": "house_front",
 		"name": "Teras Rumah",
 		"note": "Di depan pintu kayu rumah",
-		"pos": Vector2(-55.6, 32.8),
+		"pos": Vector2(-56.8, 31.4),
 		"icon": "door",
 		"island": "Pulau Pertama",
+		"lbl_side": "bl",
 	},
 	{
 		"id": "station",
@@ -38,6 +40,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"pos": Vector2(43.6, -35.6),
 		"icon": "station",
 		"island": "Pulau Pertama",
+		"lbl_side": "br",
 	},
 	{
 		"id": "lake",
@@ -46,22 +49,25 @@ const DESTINATIONS: Array[Dictionary] = [
 		"pos": Vector2(3.4, -9.2),
 		"icon": "lake",
 		"island": "Pulau Pertama",
+		"lbl_side": "br",
 	},
 	{
 		"id": "forest",
 		"name": "Hutan Barat",
 		"note": "Pelataran teduh di tengah hutan",
-		"pos": Vector2(-40.0, -3.5),
+		"pos": Vector2(-43.6, -6.2),
 		"icon": "waypoint",
 		"island": "Pulau Pertama",
+		"lbl_side": "tr",
 	},
 	{
 		"id": "arena",
 		"name": "Arena",
 		"note": "Pelataran tenggara",
-		"pos": Vector2(52.8, 30.0),
+		"pos": Vector2(52.8, 28.5),
 		"icon": "arena",
 		"island": "Pulau Pertama",
+		"lbl_side": "br",
 	},
 	{
 		"id": "far_station",
@@ -70,6 +76,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"pos": Vector2(-22.2, -193.6),
 		"icon": "station",
 		"island": "Pulau Utara",
+		"lbl_side": "tl",
 	},
 	{
 		"id": "far_valley",
@@ -78,6 +85,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"pos": Vector2(15.0, -194.0),
 		"icon": "island",
 		"island": "Pulau Utara",
+		"lbl_side": "br",
 	},
 ]
 
@@ -196,6 +204,10 @@ func teleport_to_id(dest_id: String) -> bool:
 	for d in DESTINATIONS:
 		if d.id == dest_id:
 			var pos: Vector2 = d.pos
+			if dest_id == "home" and player != null and is_instance_valid(player):
+				var hp: Vector3 = player.get("home")
+				if hp != Vector3.ZERO:
+					pos = Vector2(hp.x, hp.z)
 			var label: String = d.name
 			var icon_key: String = d.icon
 			close_map()
@@ -456,8 +468,8 @@ func _draw_map_canvas(box: Rect2, s: float, a: float) -> void:
 
 	# Tappable Teleport Medallions across both islands
 	_icon_screen_pos.clear()
-	var icon_sz := clampf(minf(_map_rect.size.x, _map_rect.size.y) * 0.145, 26.0, 44.0 * s)
-	var dest_lbl_sz := maxi(10, roundi(13.5 * s))
+	var icon_sz := clampf(minf(_map_rect.size.x, _map_rect.size.y) * 0.138, 24.0, 42.0 * s)
+	var dest_lbl_sz := maxi(9, roundi(11.8 * s))
 
 	for d in DESTINATIONS:
 		var id: String = d.id
@@ -479,9 +491,37 @@ func _draw_map_canvas(box: Rect2, s: float, a: float) -> void:
 		elif _icons.has("waypoint"):
 			draw_texture_rect(_icons["waypoint"], r, false, Color(1.0, 1.0, 1.0, a))
 
-		# Crisp readable destination tag below icon
-		var tag_y := roundf(pt.y + cur_sz * 0.66)
-		_draw_centered_shadowed(d.name, Vector2(pt.x, tag_y), dest_lbl_sz, Color(0.96, 0.94, 0.88, a) if is_hi else Color(0.86, 0.84, 0.77, 0.92 * a))
+		# Crisp readable destination tag placed cleanly without collisions
+		var side: String = String(d.get("lbl_side", "b"))
+		var txt: String = d.name
+		var tsz := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, dest_lbl_sz)
+		var pill_pad_x := maxf(4.0, 6.0 * s)
+		var pill_pad_y := maxf(2.0, 2.5 * s)
+		var half_w := tsz.x * 0.5 + pill_pad_x
+		var half_h := tsz.y * 0.5 + pill_pad_y
+		var lx := pt.x
+		var ly := pt.y + cur_sz * 0.66
+		if side == "tl":
+			lx = pt.x - half_w - cur_sz * 0.42
+			ly = pt.y - cur_sz * 0.58
+		elif side == "tr":
+			lx = pt.x + half_w + cur_sz * 0.42
+			ly = pt.y - cur_sz * 0.58
+		elif side == "bl":
+			lx = pt.x - half_w - cur_sz * 0.34
+			ly = pt.y + cur_sz * 0.64
+		elif side == "br":
+			lx = pt.x + half_w + cur_sz * 0.30
+			ly = pt.y + cur_sz * 0.64
+		elif side == "t":
+			ly = pt.y - cur_sz * 0.68
+		# Keep label inside map frame
+		lx = clampf(lx, _map_rect.position.x + half_w + 2.0, _map_rect.end.x - half_w - 2.0)
+		ly = clampf(ly, _map_rect.position.y + half_h + 2.0, _map_rect.end.y - half_h - 2.0)
+		var pill := Rect2(roundf(lx - half_w), roundf(ly - half_h), roundf(half_w * 2.0), roundf(half_h * 2.0))
+		draw_rect(pill, Color(0.07, 0.10, 0.09, (0.86 if is_hi else 0.72) * a))
+		draw_rect(pill, Color(0.82, 0.76, 0.62, (0.75 if is_hi else 0.22) * a), false, 1.0)
+		_draw_centered_shadowed(txt, Vector2(roundf(lx), roundf(ly)), dest_lbl_sz, Color(0.98, 0.96, 0.90, a) if is_hi else Color(0.88, 0.86, 0.80, 0.94 * a))
 
 
 func _draw_destination_list(box: Rect2, s: float, a: float) -> void:

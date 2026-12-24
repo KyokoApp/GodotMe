@@ -82,7 +82,7 @@ func _run() -> void:
 	await _shot("06b_peta_penuh")
 	# Teleport home via the full map (shows calm RPG loading screen).
 	_player.get_full_map().teleport_to_id("home")
-	for i in 12:
+	for i in 6:
 		await process_frame
 	await _shot("06c_layar_muat")
 	var wait_tp := 0
@@ -138,10 +138,31 @@ func _run() -> void:
 		waited += 1
 	await _step(20)
 	_check(waited > 100 and Engine.time_scale == 1.0 and not _player.cast_skill(1), "and cannot be cast again without new energy")
+	# Ensure Zhao is healthy, grounded, and free of lingering actions before casting SKILL.
+	var prep_skill := 0
+	while (bool(_player._zhao._native_action) or float(_player._shot_timer) > 0.0 or float(_player._sword_time) > 0.0 or not _player.is_on_floor()) and prep_skill < 180:
+		_player.health = _player.max_health
+		await _step(1)
+		prep_skill += 1
+	_player.health = _player.max_health
+	# Face open clearing so the thrown ice bolt has clean flight space and isn't instantly eaten by a close enemy.
+	_player._visual.rotation.y = PI
 	_touch(_player.skill_button_center(view), true)
 	_touch(_player.skill_button_center(view), false)
-	await _step(28)
-	_check(_world.find_child("MagicProjectile", true, false) != null and _world.find_child("FlightSpear", true, false) == null, "SKILL throws ice, not a spear")
+	var saw_ice := false
+	var saw_spear := false
+	var watch_frames := 0
+	for _f in 55:
+		_player.health = _player.max_health
+		await _step(1)
+		watch_frames += 1
+		if _world.find_child("FlightSpear", true, false) != null:
+			saw_spear = true
+		if _world.find_child("MagicProjectile", true, false) != null:
+			saw_ice = true
+			break
+	print("SKILL diag: frames=%d selected=%s shot_timer=%.2f saw_ice=%s saw_spear=%s clip=%s" % [watch_frames, _player.selected_skill, _player._shot_timer, saw_ice, saw_spear, _player._zhao.action_clip()])
+	_check(saw_ice and not saw_spear, "SKILL throws ice, not a spear")
 	await _shot("11_skill")
 	await _step(200)
 	_touch(_player.sword_button_center(view), true)

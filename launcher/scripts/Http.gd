@@ -206,7 +206,7 @@ static func _http_download(url: String, dest_path: String, expected_size: int, r
 				HTTPClient.STATUS_DISCONNECTED]:
 			client.close()
 			return _err("Koneksi terputus saat menunggu respons (status %d)." % s)
-		if Time.get_ticks_msec() - started > int(STALL_TIMEOUT_S * 1000.0):
+		if Time.get_ticks_msec() - started > int(stall_timeout_s * 1000.0):
 			client.close()
 			return _err("Server tidak merespons.")
 		if cancel_cb is Callable and cancel_cb.is_valid() and cancel_cb.call():

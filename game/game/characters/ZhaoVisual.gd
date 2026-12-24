@@ -828,56 +828,56 @@ func _apply_lie_pose(breath: float, w: float) -> void:
 	if _has_saved_rest:
 		skeleton.set_bone_pose_position(root_idx, _saved_rest_position)
 
-	# Rotate pelvis into calm supine posture lying on back: head toward -Z (pillow), chest facing +Y (up)
-	var tilt := deg_to_rad(-84.0) * w
+	# Rotate pelvis into calm flat supine posture: head toward -Z (pillow), chest facing +Y (up)
+	var tilt := deg_to_rad(-90.0) * w
 	_rotate_bone_global(hips_idx, Basis(Vector3.RIGHT, tilt))
-	# Elevate pelvis slightly so torso rests naturally above the origin plane
+	# Rest pelvis low and level so her back and legs rest flat on the mattress
 	var cur_hip := skeleton.get_bone_global_pose(hips_idx).origin
-	var shift_y := (0.22 - cur_hip.y) * w
-	var shift_z := (0.08 - cur_hip.z) * w
+	var shift_y := (0.15 - cur_hip.y) * w
+	var shift_z := (0.0 - cur_hip.z) * w
 	var gp_root := skeleton.get_bone_global_pose(root_idx).basis
 	var delta_local := gp_root.inverse() * Vector3(0.0, shift_y, shift_z)
 	skeleton.set_bone_pose_position(root_idx, skeleton.get_bone_pose_position(root_idx) + delta_local)
 
-	# Gentle breathing rise/fall across torso & relaxed head on pillow
+	# Gentle calm breathing across chest, keeping back & head flat on the pillow
 	if _bone_cache.has("spine"):
-		_rotate_bone_global(_bone_cache["spine"], Basis(Vector3.RIGHT, deg_to_rad(breath * 1.1)))
+		_rotate_bone_global(_bone_cache["spine"], Basis(Vector3.RIGHT, deg_to_rad(breath * 0.45)))
 	if _bone_cache.has("spine1"):
-		_rotate_bone_global(_bone_cache["spine1"], Basis(Vector3.RIGHT, deg_to_rad(2.0 + breath * 1.5)))
+		_rotate_bone_global(_bone_cache["spine1"], Basis(Vector3.RIGHT, deg_to_rad(breath * 0.55)))
 	if _bone_cache.has("spine2"):
-		_rotate_bone_global(_bone_cache["spine2"], Basis(Vector3.RIGHT, deg_to_rad(1.5 + breath * 1.2)))
+		_rotate_bone_global(_bone_cache["spine2"], Basis(Vector3.RIGHT, deg_to_rad(breath * 0.45)))
 	if _bone_cache.has("neck"):
-		_rotate_bone_global(_bone_cache["neck"], Basis(Vector3.RIGHT, deg_to_rad(8.0 * w)))
+		_rotate_bone_global(_bone_cache["neck"], Basis(Vector3.RIGHT, deg_to_rad(-2.5 * w)))
 	if _bone_cache.has("head"):
-		_rotate_bone_global(_bone_cache["head"], Basis(Vector3.RIGHT, deg_to_rad(6.0 * w)))
+		_rotate_bone_global(_bone_cache["head"], Basis(Vector3.RIGHT, deg_to_rad(-3.0 * w)))
 
-	# Legs extended naturally along +Z (bed length) resting on mattress
+	# Legs extended straight and flat along +Z (mattress length)
 	if _bone_cache.has("l_thigh") and _bone_cache.has("l_calf"):
-		_aim_bone_child(_bone_cache["l_thigh"], _bone_cache["l_calf"], _model_dir(Vector3(0.11, 0.04, 0.99)))
+		_aim_bone_child(_bone_cache["l_thigh"], _bone_cache["l_calf"], _model_dir(Vector3(0.09, -0.04, 0.995)))
 	if _bone_cache.has("r_thigh") and _bone_cache.has("r_calf"):
-		_aim_bone_child(_bone_cache["r_thigh"], _bone_cache["r_calf"], _model_dir(Vector3(-0.11, 0.04, 0.99)))
+		_aim_bone_child(_bone_cache["r_thigh"], _bone_cache["r_calf"], _model_dir(Vector3(-0.09, -0.04, 0.995)))
 	if _bone_cache.has("l_calf") and _bone_cache.has("l_foot"):
-		_aim_bone_child(_bone_cache["l_calf"], _bone_cache["l_foot"], _model_dir(Vector3(0.04, 0.08, 0.99)))
+		_aim_bone_child(_bone_cache["l_calf"], _bone_cache["l_foot"], _model_dir(Vector3(0.04, -0.02, 0.998)))
 	if _bone_cache.has("r_calf") and _bone_cache.has("r_foot"):
-		_aim_bone_child(_bone_cache["r_calf"], _bone_cache["r_foot"], _model_dir(Vector3(-0.04, 0.08, 0.99)))
+		_aim_bone_child(_bone_cache["r_calf"], _bone_cache["r_foot"], _model_dir(Vector3(-0.04, -0.02, 0.998)))
 	if _bone_cache.has("l_foot") and _bone_cache.has("l_toe"):
-		_aim_bone_child(_bone_cache["l_foot"], _bone_cache["l_toe"], _model_dir(Vector3(0.05, 0.65, 0.76)))
+		_aim_bone_child(_bone_cache["l_foot"], _bone_cache["l_toe"], _model_dir(Vector3(0.04, 0.45, 0.89)))
 	if _bone_cache.has("r_foot") and _bone_cache.has("r_toe"):
-		_aim_bone_child(_bone_cache["r_foot"], _bone_cache["r_toe"], _model_dir(Vector3(-0.05, 0.65, 0.76)))
+		_aim_bone_child(_bone_cache["r_foot"], _bone_cache["r_toe"], _model_dir(Vector3(-0.04, 0.45, 0.89)))
 
-	# Arms resting calmly beside torso with hands relaxed near waist/chest
+	# Arms resting calmly flat beside torso on the mattress
 	if _bone_cache.has("l_uarm") and _bone_cache.has("l_farm"):
-		_aim_bone_child(_bone_cache["l_uarm"], _bone_cache["l_farm"], _model_dir(Vector3(0.20, -0.18, 0.96)))
+		_aim_bone_child(_bone_cache["l_uarm"], _bone_cache["l_farm"], _model_dir(Vector3(0.22, -0.12, 0.97)))
 	if _bone_cache.has("l_farm") and _bone_cache.has("l_hand"):
-		_aim_bone_child(_bone_cache["l_farm"], _bone_cache["l_hand"], _model_dir(Vector3(-0.52, 0.26, 0.81)))
+		_aim_bone_child(_bone_cache["l_farm"], _bone_cache["l_hand"], _model_dir(Vector3(-0.34, -0.14, 0.93)))
 	if _bone_cache.has("r_uarm") and _bone_cache.has("r_farm"):
-		_aim_bone_child(_bone_cache["r_uarm"], _bone_cache["r_farm"], _model_dir(Vector3(-0.20, -0.18, 0.96)))
+		_aim_bone_child(_bone_cache["r_uarm"], _bone_cache["r_farm"], _model_dir(Vector3(-0.22, -0.12, 0.97)))
 	if _bone_cache.has("r_farm") and _bone_cache.has("r_hand"):
-		_aim_bone_child(_bone_cache["r_farm"], _bone_cache["r_hand"], _model_dir(Vector3(0.52, 0.26, 0.81)))
+		_aim_bone_child(_bone_cache["r_farm"], _bone_cache["r_hand"], _model_dir(Vector3(0.34, -0.14, 0.93)))
 
 	# Keep skirt flat and calm while lying
 	if _bone_cache.has("f_skirt"):
-		_rotate_bone_global(_bone_cache["f_skirt"], Basis(Vector3.RIGHT, deg_to_rad(-35.0 * w)))
+		_rotate_bone_global(_bone_cache["f_skirt"], Basis(Vector3.RIGHT, deg_to_rad(-14.0 * w)))
 
 	var _unused_y := orig_hip_y
 	_measure_active_pose_metrics()
@@ -893,8 +893,8 @@ func _measure_active_pose_metrics() -> void:
 		var spine1_p := skeleton.get_bone_global_pose(_bone_cache["spine1"]).origin if _bone_cache.has("spine1") else hip_p
 		var spine2_p := skeleton.get_bone_global_pose(_bone_cache["spine2"]).origin if _bone_cache.has("spine2") else spine1_p
 		var head_p := skeleton.get_bone_global_pose(_bone_cache["head"]).origin if _bone_cache.has("head") else spine2_p
-		# Approximate underside of torso/back bones (minus ~0.11 m body thickness)
-		_lie_back_y = minf(minf(hip_p.y, spine1_p.y), spine2_p.y) - 0.10
+		# Approximate underside of torso/back/head bones (minus ~0.08 m body thickness)
+		_lie_back_y = minf(minf(hip_p.y, spine1_p.y), head_p.y) - 0.08
 		_lie_head_z = head_p.z
 
 func _locate_blade_tip() -> void:

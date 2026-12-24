@@ -451,6 +451,8 @@ func set_inside_house(value: bool) -> void:
 			if child is Node3D:
 				var n3 := child as Node3D
 				_outdoor_hidden_state.append({"node": n3, "vis": n3.visible})
+				if child.name == "Grass":
+					child.set("suppressed", true)
 				n3.visible = false
 				_collect_and_disable_collision(n3, _outdoor_col_state)
 		house_interior.visible = true
@@ -462,6 +464,8 @@ func set_inside_house(value: bool) -> void:
 		for entry in _outdoor_hidden_state:
 			var n3: Node3D = entry.node
 			if is_instance_valid(n3):
+				if n3.name == "Grass":
+					n3.set("suppressed", false)
 				n3.visible = bool(entry.vis)
 		_outdoor_hidden_state.clear()
 		for entry in _outdoor_col_state:

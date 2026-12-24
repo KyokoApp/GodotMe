@@ -313,9 +313,15 @@ func _fetch_manifest() -> Dictionary:
 		if url.strip_edges() == "":
 			continue
 		Log.info("Mengambil manifest: %s" % url)
-		var res: Dictionary = await Http.fetch_text(url, Cfg.HTTP_CONNECT_TIMEOUT_S)
-		if _cancel:
-			return {"ok": false, "error": "Dibatalkan."}
+		var res: Dictionary = {}
+		for attempt in 2:
+			res = await Http.fetch_text(url, Cfg.HTTP_CONNECT_TIMEOUT_S)
+			if _cancel:
+				return {"ok": false, "error": "Dibatalkan."}
+			if res["ok"]:
+				break
+			if attempt == 0:
+				await get_tree().create_timer(0.4).timeout
 		if not res["ok"]:
 			last_error = String(res["error"])
 			Log.warn("Gagal: %s" % last_error)

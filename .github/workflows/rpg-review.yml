@@ -114,6 +114,7 @@ jobs:
           fi
 
       - name: Headless Station logic review
+        if: always()
         run: |
           set -euo pipefail
           timeout 240 godot --headless --path game --fixed-fps 60 --script res://tests/station_review.gd > /tmp/out/station_logic.log 2>&1 || true
@@ -126,6 +127,7 @@ jobs:
           fi
 
       - name: Headless Visual logic review
+        if: always()
         run: |
           set -euo pipefail
           timeout 240 godot --headless --path game --fixed-fps 60 --script res://tests/visual_review.gd > /tmp/out/visual_logic.log 2>&1 || true
@@ -138,6 +140,7 @@ jobs:
           fi
 
       - name: Headless Rail logic review
+        if: always()
         run: |
           set -euo pipefail
           timeout 240 godot --headless --path game --fixed-fps 60 --script res://tests/rail_review.gd > /tmp/out/rail_logic.log 2>&1 || true
@@ -150,6 +153,7 @@ jobs:
           fi
 
       - name: Capture rendered game screenshots (Loading, HUD, FullMap, House, Bed, Rail)
+        if: always()
         run: |
           set -euo pipefail
           xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -- --capture=/tmp/out/misc --capture-name=loading_screen --capture-loading > /tmp/out/misc_loading.log 2>&1 || true

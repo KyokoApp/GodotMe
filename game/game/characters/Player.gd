@@ -1402,18 +1402,21 @@ func lie_down_on_bed() -> void:
 	_let_go_controls()
 	_stand_down()
 	health = max_health
+	# Disable capsule collision while lying flat on the bed mattress.
+	collision_layer = 0
 	var bed_center: Vector3 = interior.get("BED_CENTER")
 	var mattress_y: float = float(interior.get("BED_MATTRESS_Y"))
 	_visual.rotation = Vector3.ZERO
+	_visual.position = Vector3.ZERO
 	if is_instance_valid(_zhao):
 		_zhao.set("exploring", true)
 		_zhao.call("set_pose_mode", "lie")
-		var back_y := clampf(float(_zhao.call("lie_back_offset")), -0.15, 0.30)
-		var head_z := clampf(float(_zhao.call("lie_head_z_offset")), -1.20, -0.20)
-		global_position = Vector3(bed_center.x, mattress_y - back_y, -2.28 - head_z)
+		var back_y := clampf(float(_zhao.call("lie_back_offset")), -0.20, 0.25)
+		var head_z := clampf(float(_zhao.call("lie_head_z_offset")), -1.20, 0.20)
+		global_position = Vector3(bed_center.x, mattress_y - back_y + 0.02, bed_center.z - 0.52 - head_z)
 		_zhao.set_sword_visible(false)
 	else:
-		global_position = Vector3(bed_center.x, mattress_y, bed_center.z)
+		global_position = Vector3(bed_center.x, mattress_y + 0.02, bed_center.z - 0.40)
 
 func wake_up_from_bed() -> void:
 	if not inside_house or not resting_on_bed:
@@ -1421,6 +1424,7 @@ func wake_up_from_bed() -> void:
 	resting_on_bed = false
 	_bed_lerp = 0.0
 	_bed_settled = false
+	collision_layer = _walk_layer
 	if is_instance_valid(_zhao):
 		_zhao.call("set_pose_mode", "none")
 		_zhao.call("release_action")
@@ -1531,7 +1535,6 @@ func _physics_process(world_delta: float) -> void:
 		return
 	if resting_on_bed:
 		velocity = Vector3.ZERO
-		move_and_slide()
 		if is_instance_valid(_zhao):
 			_zhao.call("advance_original", delta)
 			if not _bed_settled and float(_zhao.get("_pose_blend")) >= 0.99:
@@ -1541,9 +1544,9 @@ func _physics_process(world_delta: float) -> void:
 				if interior != null:
 					var bed_center: Vector3 = interior.get("BED_CENTER")
 					var mattress_y: float = float(interior.get("BED_MATTRESS_Y"))
-					var back_y := clampf(float(_zhao.call("lie_back_offset")), -0.15, 0.30)
-					var head_z := clampf(float(_zhao.call("lie_head_z_offset")), -1.20, -0.20)
-					global_position = Vector3(bed_center.x, mattress_y - back_y, -2.28 - head_z)
+					var back_y := clampf(float(_zhao.call("lie_back_offset")), -0.20, 0.25)
+					var head_z := clampf(float(_zhao.call("lie_head_z_offset")), -1.20, 0.20)
+					global_position = Vector3(bed_center.x, mattress_y - back_y + 0.02, bed_center.z - 0.52 - head_z)
 		_update_bed_camera(delta)
 		return
 	_bed_lerp = maxf(0.0, _bed_lerp - delta * 3.0)

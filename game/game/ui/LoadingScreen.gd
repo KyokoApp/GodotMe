@@ -45,7 +45,20 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	visible = false
+	_sync_size()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_sync_size):
+		vp.size_changed.connect(_sync_size)
 	_load_assets()
+
+
+func _sync_size() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		var sz := vp.get_visible_rect().size
+		if sz.x >= 10.0 and sz.y >= 10.0:
+			position = Vector2.ZERO
+			size = sz
 
 
 func _load_assets() -> void:
@@ -71,6 +84,7 @@ func _load_png(path: String) -> Texture2D:
 
 func begin(title_text: String, subtitle_text: String, icon_key: String = "island", min_duration: float = 0.55) -> void:
 	_load_assets()
+	_sync_size()
 	_title = title_text
 	_subtitle = subtitle_text
 	_icon_key = icon_key if _icons.has(icon_key) else "island"

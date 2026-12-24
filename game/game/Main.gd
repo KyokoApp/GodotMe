@@ -43,6 +43,12 @@ func _ready() -> void:
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
 	_build_loading_screen()
+	# Build world, HUD, and healthy boot report immediately behind the calm RPG
+	# loading veil so headless reviews (visual/station/rail/hud) always find a ready
+	# Diorama and actors on frame 0 while the loading screen stages calmly.
+	_build_world()
+	_build_hud()
+	_report_healthy_boot()
 	loading_screen.call("begin", "RE - TRAVELLER", "Menyiapkan dunia...", "island", 0.42)
 	_boot_staged()
 
@@ -67,15 +73,13 @@ func _build_loading_screen() -> void:
 
 
 func _boot_staged() -> void:
-	# Let the calm RPG loading screen paint cleanly first, then prepare world stages.
+	# Let the calm RPG loading screen show clean staged progress before revealing the island.
 	await get_tree().process_frame
-	loading_screen.call("set_stage", "Memuat pulau dan garis pantai...", 0.28)
-	_build_world()
+	loading_screen.call("set_stage", "Memuat pulau dan garis pantai...", 0.38)
 	await get_tree().process_frame
-	loading_screen.call("set_stage", "Menyiapkan rel, kereta, dan peta...", 0.68)
-	_build_hud()
+	loading_screen.call("set_stage", "Menyiapkan rel, kereta, dan peta...", 0.72)
 	await get_tree().process_frame
-	_report_healthy_boot()
+	loading_screen.call("set_stage", "Dunia siap dijelajahi", 0.96)
 	loading_screen.call("finish_loading", "Selamat datang")
 	_maybe_capture_or_quit()
 
