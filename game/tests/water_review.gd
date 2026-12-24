@@ -309,9 +309,9 @@ func _run() -> void:
 			break
 	_check(_enemy.state == "born" and _enemy.hp == _enemy.max_hp and _enemy.global_position.distance_to(_enemy.home) < 0.1, "returns at its post with full HP")
 	_stand(4.5, 0.4)
-	for at in [45, 24, 24]:
+	for at in [45, 24, 25]:
 		await _step(at)
-		await _shot("54_muncul_%d" % at if at == 45 else "55_muncul_%d" % at + _enemy.vfx.splashes)
+		await _shot("54_muncul_%d" % at)
 	await _step(60)
 	_check(_enemy.is_in_group("targetable_enemies") and _enemy._body.visible, "and can be fought again")
 	_player.global_position = _enemy.home + Vector3(-30, 0.05, 0)
