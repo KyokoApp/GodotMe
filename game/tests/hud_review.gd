@@ -118,6 +118,7 @@ func _run() -> void:
 		await _step(2)
 		var hp: float = enemy.hp
 		var started: bool = _player.request_sword_attack() if skill < 0 else _player.cast_skill(skill)
+		print("AIM started %s, target %s, timers %.2f %.2f %.2f, action %s, floor %s, enemy at %.2f m, hp %.0f dead %s in group %s" % [started, _player._sword_target, _player._shot_timer, _player._sword_time, _player._death_timer, _player._zhao.action_clip(), _player.is_on_floor(), _player._flat_offset(enemy).length(), enemy.hp, enemy.dead, enemy.is_in_group("targetable_enemies")])
 		_check(started and _player._is_target(_player._sword_target), "%s aims by itself" % ["ATK", "SKILL", "ULT"][skill + 1])
 		for i in 90:
 			_player.health = _player.max_health
