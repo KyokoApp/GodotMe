@@ -138,3 +138,9 @@ Converted from 48 kHz stereo 24-bit to 22.05 kHz mono 16-bit PCM for the game's 
 ### Suara tempur Zhao
 `game/audio/zhao/*.ogg`: 88 berkas dari `zhao-suara-tempur.zip` yang diberikan pemilik proyek, tidak diubah.
 Paket tidak memuat lisensi; lihat `game/game/audio/zhao/CREDITS.txt`.
+
+## Zhao, sounds added in 0.5.69
+
+yanagi_ayunan_rush, suara-ulti-zao-akhir-serangan, suara-ulti-zao-sayatan-sebelum-dentuman,
+parry_aid_heavy_sword_hit_1 and ../ambience/*.ogg: supplied by the project owner as
+suara-fight-lengkap.zip, unmodified. The same remark about the licence applies.
