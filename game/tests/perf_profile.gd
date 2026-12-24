@@ -82,11 +82,11 @@ func _zones(args: PackedStringArray) -> void:
 func _parts(_args: PackedStringArray) -> void:
 	var env: Environment = _world.get_node("DayEnvironment").environment
 	var sun: DirectionalLight3D = _world.get_node("Sunlight")
-	for label: String in ["1_rumah_ke_jalan", "5_dalam_hutan", "7_area_musuh"]:
+	for label: String in ["1_rumah_ke_jalan", "3_arena_tenggara", "7_area_musuh"]:
 		_go(label)
 		await _frames(16)
 		var line := "PARTS " + label
-		for part in ["semua", "Grass", "Nature", "House", "IslandGround", "Ocean", "Player", "ComplexCorrupted", "AreaSkeleton1", "AreaSkeleton2", "HUD", "langit", "poles", "bayangan", "msaa"]:
+		for part in ["semua", "Grass", "Nature", "House", "IslandGround", "Ocean", "Player", "ComplexCorrupted", "AreaSkeleton1", "AreaSkeleton2", "Dullahan", "HUD", "langit", "poles", "bayangan", "msaa"]:
 			var node: Node = _world.get_node_or_null(part) if part != "HUD" else _scene.get_node("HUD")
 			match part:
 				"semua": pass
@@ -94,7 +94,9 @@ func _parts(_args: PackedStringArray) -> void:
 				"poles": env.adjustment_enabled = false; env.glow_enabled = false
 				"bayangan": sun.shadow_enabled = false
 				"msaa": root.msaa_3d = Viewport.MSAA_DISABLED
-				_: node.set("visible", false)
+				_:
+					if node != null:
+						node.set("visible", false)
 			await _frames(2)
 			var ms := await _time(5)
 			line += " | %s %.0f ms %d dc %dk" % [part, ms, _calls(), _triangles() / 1000]
@@ -116,11 +118,13 @@ func _loop_ms() -> float:
 func _cpu(_args: PackedStringArray) -> void:
 	var map: Node = _scene.find_child("MiniMap", true, false)
 	var overlay: Node = _scene.find_child("TouchOverlay", true, false)
-	for label: String in ["1_rumah_ke_jalan", "7_area_musuh"]:
+	for label: String in ["1_rumah_ke_jalan", "7_area_musuh", "3_arena_tenggara"]:
 		_go(label)
 		await _loop_ms()
 		var line := "CPU %s semua %.3f ms" % [label, await _loop_ms()]
 		var parts := {"minimap": map, "tombol": overlay, "Player": _player, "Grass": _world.get_node("Grass"), "ComplexCorrupted": _world.get_node("ComplexCorrupted"), "AreaSkeleton1": _world.get_node("AreaSkeleton1"), "Diorama": _world, "HologramArtifact": _world.get_node("HologramArtifact")}
+		if _world.has_node("Dullahan"):
+			parts["Dullahan"] = _world.get_node("Dullahan")
 		for part: String in parts:
 			parts[part].process_mode = Node.PROCESS_MODE_DISABLED
 			line += " | -%s %.3f" % [part, await _loop_ms()]

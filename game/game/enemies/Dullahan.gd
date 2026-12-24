@@ -200,18 +200,19 @@ func _attack(offset: Vector3, distance: float, delta: float) -> void:
 		_strike_next(distance, 0.08)
 
 func _land(kind: String) -> void:
-	var tip := _bone_point("Weapon_03", TIP)
+	var offset := _to_player()
+	var hits := offset.length() < float(REACH[kind]) and (kind == "slam" and offset.length() < 1.8 or global_basis.z.dot(offset.normalized()) > 0.25)
 	var ground := global_position.y
-	var cut: Vector3 = vfx.trails[0].swing_velocity
 	match kind:
 		"sword":
-			vfx.call("blow", tip, cut, 0.35, ground, tip.y - ground < 0.9)
+			var tip := _bone_point("Weapon_03", TIP)
+			var at := player.global_position - offset.normalized() * 0.3 + Vector3.UP * 0.9 if hits else tip
+			vfx.call("blow", at, vfx.trails[0].swing_velocity, 0.35 if hits else 0.1, ground, tip.y - ground < 0.9)
 		"shield":
 			vfx.call("blow", global_position + global_basis.z * 1.3 + Vector3.UP * 0.8, global_basis.x, 0.6, ground, true)
 		_:
 			vfx.call("blow", global_position + global_basis.z * 1.5 + Vector3.UP * 0.3, global_basis.z, 1.0, ground, true)
-	var offset := _to_player()
-	if offset.length() < float(REACH[kind]) and (kind == "slam" and offset.length() < 1.8 or global_basis.z.dot(offset.normalized()) > 0.25):
+	if hits:
 		player.call("receive_enemy_damage", DAMAGE[kind])
 
 func receive_fireball_hit(amount: float, source: Object, point: Vector3, direction: Vector3) -> void:

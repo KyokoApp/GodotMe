@@ -22,10 +22,10 @@ jobs:
           echo /tmp/godot >> "$GITHUB_PATH"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-      - name: Profile 0.5.62 and this version
+      - name: Profile 0.5.63 and this version
         run: |
           mkdir -p /tmp/out/before /tmp/out/after
-          git worktree add /tmp/base 3c50333
+          git worktree add /tmp/base 1f087d2
           git worktree add /tmp/now HEAD
           cp game/tests/perf_profile.gd /tmp/base/game/tests/
           for place in /tmp/base /tmp/now; do
@@ -35,7 +35,7 @@ jobs:
           done
           look() { timeout 900 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path "$1/game" --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --resolution 1280x720 --script res://tests/perf_profile.gd -- $3 >> /tmp/out/$2.log 2>&1 || true; }
           cpu() { timeout 300 godot --headless --path "$1/game" --audio-driver Dummy --fixed-fps 60 --script res://tests/perf_profile.gd -- cpu >> /tmp/out/$2.log 2>&1 || true; }
-          same=$(git diff --quiet 3c50333 HEAD -- game/game && echo yes || echo no)
+          same=$(git diff --quiet 1f087d2 HEAD -- game/game && echo yes || echo no)
           for round in 1 2; do
             look /tmp/base before "zones $([ $round = 1 ] && echo /tmp/out/before)"
             [ $same = yes ] || look /tmp/now after "zones $([ $round = 1 ] && echo /tmp/out/after)"
