@@ -46,3 +46,4 @@ jobs:
           base='https://github.com/KyokoApp/GodotMe/releases'
           timeout 600 $godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --data-root=user://t_live --manifest=$base/latest/download/version.json --old-manifest=$base/download/demo-v0.5.64/version.json --max-bytes=2000000 | tee /tmp/live.log
           grep -E 'DOWNLOADED|UPDATE_BYTES|RESULT' /tmp/live.log | sed 's/^/::notice::LIVE /'
+# 0.5.65 published.
