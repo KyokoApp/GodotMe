@@ -60,7 +60,7 @@ func _ready() -> void:
 	_frost = ColorRect.new()
 	_frost.name = "Frost"
 	_frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frost.show_behind_parent = true # Under every number and button.
+	_frost.z_index = -1 # Under every number and button, and under the map.
 	var ice := ShaderMaterial.new()
 	ice.shader = load("res://game/characters/frost_edge.gdshader")
 	_frost.material = ice

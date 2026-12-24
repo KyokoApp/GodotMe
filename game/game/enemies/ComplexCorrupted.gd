@@ -146,8 +146,10 @@ func _attack(offset: Vector3, distance: float, delta: float) -> void:
 			return
 		var weapon: Array = WEAPONS[clip]
 		var tip := _bone_point(weapon[0], weapon[1])
-		vfx.call("blow", Vector3(tip.x, global_position.y + 0.25, tip.z), global_basis.z, 0.75, global_position.y, true)
-		if player.call("is_bracing", self) or distance < SLAM_REACH and global_basis.z.dot(offset.normalized()) > 0.2:
+		var braced: bool = player.call("is_bracing", self)
+		if not braced: # A parried blow shows her ice instead.
+			vfx.call("blow", Vector3(tip.x, global_position.y + 0.25, tip.z), global_basis.z, 0.75, global_position.y, true)
+		if braced or distance < SLAM_REACH and global_basis.z.dot(offset.normalized()) > 0.2:
 			player.call("receive_enemy_damage", DAMAGE, self)
 	if clock >= (3.1 if ranged else 2.1):
 		cooldown = 0.9
@@ -197,9 +199,15 @@ func _update_extras(delta: float) -> void:
 	if before < BOLT_TIME:
 		var miss := player.global_position + Vector3.UP * 0.5 - _bolt_to
 		miss.y = 0.0
+		if player.call("is_bracing", self): # Broken on her blade.
+			_bolt.visible = false
+			_halo.visible = false
+			_bolt_age = -1.0
+			player.call("receive_enemy_damage", DAMAGE, self)
+			return
 		vfx.call("blow", _bolt_to - Vector3.UP * 0.3, _bolt_to - _bolt_from, 0.35, _bolt_to.y - 0.5, true)
 		sounds.call("play", LAND, -3.0)
-		if player.call("is_bracing", self) or miss.length() < BOLT_RADIUS:
+		if miss.length() < BOLT_RADIUS:
 			player.call("receive_enemy_damage", DAMAGE, self)
 	# A short soft green flash marks where it landed.
 	var fade := (_bolt_age - BOLT_TIME) / 0.22

@@ -221,7 +221,10 @@ func blow_in() -> float:
 
 func _land(kind: String) -> void:
 	var offset := _to_player()
-	var hits: bool = player.call("is_bracing", self) or _reaches(kind, offset)
+	if player.call("is_bracing", self): # A parried blow shows her ice instead.
+		player.call("receive_enemy_damage", DAMAGE[kind], self)
+		return
+	var hits := _reaches(kind, offset)
 	var ground := global_position.y
 	match kind:
 		"sword":
