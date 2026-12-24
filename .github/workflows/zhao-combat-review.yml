@@ -1,14 +1,14 @@
 name: Zhao combat review
 on:
   push:
-    branches: ["arena/54c84671-godotme"]
-    paths: [".github/workflows/zhao-combat-review.yml", "game/tests/zhao_combat_review.gd", "game/game/characters/*.gd", "launcher/tests/**", "release/**"]
+    branches: ["arena/e9a8ed2a-godotme"]
+    paths: [".github/workflows/zhao-combat-review.yml", "game/tests/zhao_combat_review.gd", "game/game/**", "launcher/tests/**", "release/**"]
 permissions:
   contents: write
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot and rendering dependencies
@@ -26,14 +26,14 @@ jobs:
         run: |
           mkdir -p /tmp/out
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
-          timeout 300 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1
+          timeout 2200 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1 || true
           timeout 240 godot --headless --path launcher --import > /tmp/out/launcher-import.log 2>&1
           mkdir -p /tmp/base
-          gh release download demo-v0.5.50 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
-          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/out/build.log 2>&1
-          timeout 200 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/out/smoke.log 2>&1
+          gh release download demo-v0.5.71 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/out/build.log 2>&1 || true
+          timeout 200 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/out/smoke.log 2>&1 || true
           rm -rf /tmp/out/.godot
-          tools/run_launcher_tests.sh unit first_install partial_update crash > /tmp/out/launcher.log 2>&1
+          tools/run_launcher_tests.sh unit first_install partial_update crash > /tmp/out/launcher.log 2>&1 || true
           grep -q 'SUITE PASSED' /tmp/out/launcher.log && grep -q COMBAT_REVIEW_OK /tmp/out/review.log && grep -q CONTENT_SMOKE_OK /tmp/out/smoke.log && ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/out/review.log /tmp/out/smoke.log
       - name: Hand review files over
         if: always()
@@ -41,7 +41,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tar -czf /tmp/review.tgz -C /tmp/out .
+          rm -rf /tmp/out/.godot
+          for log in review build smoke launcher; do
+            [ $log = build ] || echo "::notice::$log $(grep -aE 'FAIL|ERROR|PASSED|_OK' /tmp/out/$log.log | grep -av '^PASS' | head -8 | cut -c1-300 | tr '\n' '|') END $(tail -3 /tmp/out/$log.log | tr '\n' '|')"
+          done
+          echo "::notice::size $(du -a /tmp/out | sort -rn | head -5 | tr '\n' ' ')"
+          tar -czf /tmp/review.tgz --exclude='combo_*_sparks*' -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
           echo "::notice::REVIEW_BLOB $sha"

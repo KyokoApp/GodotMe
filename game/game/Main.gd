@@ -10,8 +10,8 @@ extends Control
 ## The sample screen's honesty note stays: this is still engine work, not a world
 ## with people in it.
 
+const STYLE := preload("res://game/characters/HudStyle.gd")
 const DIORAMA := "res://game/world/Diorama.tscn"
-const WORLD_SCRIPT = preload("res://game/world/Diorama.gd")
 const TILT_SHIFT := "res://game/world/tiltshift.gdshader"
 
 const FONT_BODY := "res://game/assets/PixelifySans.woff2"
@@ -27,7 +27,6 @@ const CREAM := Color(0.98, 0.94, 0.86)
 var _font_body: Font
 var _font_title: Font
 var _hud: CanvasLayer
-var _hint: Label
 var _diorama: Node3D
 
 
@@ -36,6 +35,8 @@ func _ready() -> void:
 		printerr("[GAME] Penanda kerusakan ditemukan, sengaja gagal boot.")
 		OS.crash("Simulasi paket rusak (FAIL_BOOT)")
 
+	# Two samples are enough to keep the thin toon outline from shimmering.
+	get_viewport().msaa_3d = Viewport.MSAA_2X
 	_report_healthy_boot()
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
@@ -44,10 +45,6 @@ func _ready() -> void:
 	_fade_in()
 	_maybe_capture_or_quit()
 
-
-func _process(_delta: float) -> void:
-	if _hint != null and _diorama != null and is_instance_valid(_diorama.get("player")):
-		_hint.visible = not bool(_diorama.get("player").get("skill_menu_open"))
 
 # ------------------------------------------------------------------ world ----
 func _build_world() -> void:
@@ -76,15 +73,7 @@ func _build_hud() -> void:
 		if is_instance_valid(root):
 			root.size = get_viewport().get_visible_rect().size)
 
-	# North-up minimap replaces the old area title plaque.
-	if _diorama != null:
-		var minimap := Control.new()
-		minimap.set_script(load("res://game/world/MiniMap.gd"))
-		minimap.set("player", _diorama.get("player"))
-		minimap.set("world_radius", WORLD_SCRIPT.WORLD_RADIUS)
-		minimap.set("coastline", WORLD_SCRIPT.coast_outline())
-		root.add_child(minimap)
-	else:
+	if _diorama == null:
 		var error_label := Label.new()
 		error_label.text = "Dunia tidak termuat"
 		error_label.position = Vector2(24, 24)
@@ -97,55 +86,28 @@ func _build_hud() -> void:
 		overlay.set_script(overlay_script)
 		overlay.set("player", _diorama.get("player"))
 		root.add_child(overlay)
+		# The map lies on the panel the overlay draws.
+		var minimap := Control.new()
+		minimap.set_script(load("res://game/world/MiniMap.gd"))
+		minimap.set("player", _diorama.get("player"))
+		root.add_child(minimap)
 
 	# --- back to the launcher, top right
 	var back := Button.new()
 	back.text = "Peluncur"
-	var back_style := StyleBoxFlat.new()
-	back_style.bg_color = Color(0.04, 0.06, 0.08, 0.60)
-	back_style.border_color = Color(0.88, 0.93, 0.95, 0.50)
-	back_style.set_border_width_all(1)
-	back_style.set_corner_radius_all(22)
-	back.add_theme_stylebox_override("normal", back_style)
-	back.add_theme_stylebox_override("hover", back_style)
-	back.add_theme_stylebox_override("pressed", back_style)
-	back.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	back.add_theme_font_size_override("font_size", 16)
-	back.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
-	back.custom_minimum_size = Vector2(150, 46)
+	STYLE.dress(back, STYLE.font())
+	back.custom_minimum_size = Vector2(108, 40)
 	back.anchor_left = 1.0
 	back.anchor_right = 1.0
 	back.anchor_top = 0.0
 	back.anchor_bottom = 0.0
-	back.offset_left = -176.0
+	back.offset_left = -134.0
 	back.offset_right = -26.0
-	back.offset_top = 24.0
-	back.offset_bottom = 70.0
+	back.offset_top = 16.0
+	back.offset_bottom = 56.0
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
 
-	# --- one-time control hint near the bottom centre
-	_hint = Label.new()
-	_hint.text = "Gerak: hadapkan karakter · tahan serang · lepas untuk lempar"
-	_hint.add_theme_font_override("font", _font_body)
-	_hint.add_theme_font_size_override("font_size", 16)
-	_hint.add_theme_color_override("font_color", CREAM)
-	_hint.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.02, 0.9))
-	_hint.add_theme_constant_override("shadow_offset_y", 2)
-	_hint.add_theme_constant_override("shadow_outline_size", 4)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.anchor_left = 0.0
-	_hint.anchor_right = 1.0
-	_hint.anchor_top = 1.0
-	_hint.anchor_bottom = 1.0
-	_hint.offset_left = 180.0
-	_hint.offset_right = -180.0
-	_hint.offset_top = -116.0
-	_hint.offset_bottom = -88.0
-	root.add_child(_hint)
-	var tw := create_tween()
-	tw.tween_interval(5.0)
-	tw.tween_property(_hint, "modulate:a", 0.0, 1.2)
 	_add_wardrobe(root)
 
 # Character customization restored alongside the original mobile HUD.
@@ -256,20 +218,19 @@ func _maybe_capture_or_quit() -> void:
 			elif "--capture-coast" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")
-				var coast: float = _diorama.call("coast_radius", 0.0)
-				player.global_position = Vector3(coast * 0.90, 0.05, 0.0)
+				player.global_position = _diorama.call("place", "sand") + Vector3(8.0, 0.05, 0.0)
 				player.velocity = Vector3.ZERO
 				var coast_camera := Camera3D.new()
 				coast_camera.fov = 55.0
 				_diorama.add_child(coast_camera)
-				coast_camera.global_position = Vector3(coast * 0.90 - 18.0, 13.0, 18.0)
-				coast_camera.look_at(Vector3(coast + 5.0, 0.0, 0.0), Vector3.UP)
+				coast_camera.global_position = player.global_position + Vector3(-18.0, 13.0, 18.0)
+				coast_camera.look_at(player.global_position + Vector3(18.0, 0.0, 0.0), Vector3.UP)
 				coast_camera.current = true
 				await get_tree().create_timer(0.4).timeout
 			elif "--capture-artifact" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")
-				player.global_position = Vector3(0, 0.05, 3.0)
+				player.global_position = _diorama.call("place", "arena") + Vector3(0, 0.05, 3.0)
 				player.velocity = Vector3.ZERO
 				await get_tree().process_frame
 				var artifact = _diorama.get_node("HologramArtifact")
@@ -281,11 +242,6 @@ func _maybe_capture_or_quit() -> void:
 					await get_tree().create_timer(3.6).timeout
 				else:
 					await get_tree().create_timer(0.4).timeout
-			elif "--capture-skill-picker" in OS.get_cmdline_user_args() and _diorama != null:
-				await get_tree().create_timer(1.4).timeout
-				_diorama.get("player").set("skill_menu_open", true)
-				_hint.visible = false
-				await get_tree().process_frame
 			elif "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").request_shot()
@@ -337,12 +293,7 @@ func _capture_transition_sequence(dir: String) -> void:
 			# Strafe right while casting toward the unchanged camera aim.
 			player.set_move_input(Vector2(1, 0))
 		elif frame == 90:
-			if sword_capture:
-				player.begin_spear_charge()
-			else:
-				player.request_shot()
-		elif frame == (183 if wind_capture else 130) and sword_capture:
-			player.release_spear_charge()
+			player.request_shot()
 		elif frame == 170:
 			player.set_move_input(Vector2.ZERO)
 		await get_tree().process_frame

@@ -1,0 +1,65 @@
+name: Perf review
+on:
+  push:
+    branches: ["arena/e9a8ed2a-godotme"]
+    paths: [".github/workflows/perf-review.yml", "game/tests/perf_profile.gd", "game/game/**"]
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Godot and rendering dependencies
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Profile 0.5.63 and this version
+        run: |
+          mkdir -p /tmp/out/before /tmp/out/after
+          git worktree add /tmp/base d4c5f47
+          git worktree add /tmp/now HEAD
+          cp game/tests/perf_profile.gd /tmp/base/game/tests/
+          for place in /tmp/base /tmp/now; do
+            # Phone GPUs (Mali, Adreno, PowerVR) draw without a depth prepass and with the engine's mobile shadow settings; measure like them.
+            printf '\ndriver/depth_prepass/enable=false\nlights_and_shadows/directional_shadow/soft_shadow_filter_quality=0\nlights_and_shadows/directional_shadow/size=2048\n' >> $place/game/project.godot
+            timeout 240 godot --headless --path $place/game --import > /tmp/import.log 2>&1 || true
+          done
+          look() { timeout 900 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path "$1/game" --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --fixed-fps 60 --resolution 1280x720 --script res://tests/perf_profile.gd -- $3 >> /tmp/out/$2.log 2>&1 || true; }
+          cpu() { timeout 300 godot --headless --path "$1/game" --audio-driver Dummy --fixed-fps 60 --script res://tests/perf_profile.gd -- cpu >> /tmp/out/$2.log 2>&1 || true; }
+          same=$(git diff --quiet d4c5f47 HEAD -- game/game && echo yes || echo no)
+          for round in 1; do
+            look /tmp/base before "zones $([ $round = 1 ] && echo /tmp/out/before)"
+            [ $same = yes ] || look /tmp/now after "zones $([ $round = 1 ] && echo /tmp/out/after)"
+            cpu /tmp/base before
+            [ $same = yes ] || cpu /tmp/now after
+          done
+          look /tmp/base before parts
+          [ $same = yes ] || look /tmp/now after parts
+          # Each starts like a fresh install: no shader compiled by an earlier run.
+          export MESA_SHADER_CACHE_DISABLE=true
+          rm -rf ~/.local/share/godot; look /tmp/base before hitch
+          rm -rf ~/.local/share/godot; [ $same = yes ] || look /tmp/now after hitch
+          for side in before after; do for kind in ZONE PARTS CPU HITCH; do echo "::notice::$side $(grep -hE "^$kind" /tmp/out/$side.log | tr '\n' '|' | head -c 3900)"; done; done
+          bad=$(grep -hE -A4 'SCRIPT ERROR|Parse Error|SHADER ERROR|^ERROR:' /tmp/out/*.log | head -30 | tr '\n' '|' || true)
+          if [ -n "$bad" ]; then echo "::error::$bad"; fi
+          diff <(grep CAMERA /tmp/out/before.log | head -8) <(grep CAMERA /tmp/out/after.log | head -8) > /dev/null && echo "::notice::cameras identical" || true
+          test -z "$bad"
+      - name: Hand review files over
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/review.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::REVIEW_BLOB $sha"

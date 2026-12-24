@@ -37,6 +37,20 @@ Semua gambar diproses menjadi **bitmap PNG sungguhan** sebelum masuk game.
 Tidak ada sprite/UI yang digambar lewat kode saat runtime (`draw_rect`,
 polygon, gradient prosedural) — kode hanya memuat PNG dan menempatkannya.
 
+## Musuh Complex Corrupted
+
+`game/game/enemies/ComplexCorrupted.glb` dibuat oleh `tools/build_complex_corrupted.py` dari paket
+yang diberikan pemilik proyek. Paket itu tidak memuat berkas lisensi, jadi tidak ada lisensi
+terbuka yang diklaim. Rincian: `game/game/enemies/CREDITS.txt`.
+
+## Musuh air (WaterMonster)
+
+`game/game/enemies/WaterMonster.glb` dibuat oleh `tools/build_water_monster.py` dari
+`musuh-phantasm-ringan.zip` yang diberikan pemilik proyek, begitu juga dua suara
+`game/game/audio/monsters/necalevia/necalevia-*.ogg`. Paket itu tidak memuat berkas lisensi, jadi
+tidak ada lisensi terbuka yang diklaim. Suara `air_*.ogg` dibuat dari nol oleh
+`tools/build_water_sounds.py`; semua gerak dan efek airnya ditulis untuk proyek ini.
+
 ## Kode & tooling
 
 | Berkas | Lisensi |
@@ -58,6 +72,21 @@ Lisensi yang disertakan dalam arsip adalah **CC0 1.0**; salinannya disimpan di
 `game/game/world/models/LICENSE_Quaternius.txt`. Model glTF dikemas ulang
 menjadi GLB mandiri dan tekstur diturunkan maksimal 512×512 untuk mengurangi
 ukuran paket. Aset aslinya tidak otomatis mencakup lisensi aset lain.
+
+`game/game/world/models/nature.glb` (pohon, semak, bunga, batu, rumput) disusun
+ulang dari paket yang sama dengan batang lebih ringan dan tekstur kecil.
+`game/game/world/models/house.glb` dirakit dari potongan dinding, jendela, pintu,
+dan atap **Medieval Village MegaKit (Standard)** karya
+[Quaternius](https://quaternius.com), juga CC0 1.0 menurut arsipnya. Keduanya
+dibuat oleh `tools/build_world_art.py`.
+
+## Rumput
+
+`game/game/world/toon_grass.gdshader` mengikuti bentuk bilah, angin, warna, dan
+cahaya bertingkat dari **Toon Grass (Free)** karya Francisco Cidade
+(https://fcidade.itch.io/toon-grass-godot-shader-free), CC0 1.0. Penempatan
+bilahnya (`Grass.gd`) ditulis untuk proyek ini supaya ringan di HP. Versi Pro
+yang berbayar tidak dipakai.
 
 ## Karakter dan animasi
 
@@ -112,3 +141,41 @@ scene was adapted to the game's projectile, scaled, and limited to 16 sparks.
 [levyxdev/sfx](https://github.com/levyxdev/sfx/blob/main/sounds/whooshes/whoosh-fast-hard.wav),
 originally SFX Kit by Wyzowl, distributed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 Converted from 48 kHz stereo 24-bit to 22.05 kHz mono 16-bit PCM for the game's raw audio loader.
+- DejaVu Sans dan DejaVu Sans Bold (subset ASCII) untuk HUD: https://dejavu-fonts.github.io. Lisensi: `game/game/characters/ui/LICENSE-DejaVu.txt`.
+
+### Suara tempur Zhao
+`game/audio/zhao/*.ogg`: 88 berkas dari `zhao-suara-tempur.zip` yang diberikan pemilik proyek, tidak diubah.
+Paket tidak memuat lisensi; lihat `game/game/audio/zhao/CREDITS.txt`.
+
+## Zhao, sounds added in 0.5.69
+
+yanagi_ayunan_rush, suara-ulti-zao-akhir-serangan, suara-ulti-zao-sayatan-sebelum-dentuman,
+parry_aid_heavy_sword_hit_1 and ../ambience/*.ogg: supplied by the project owner as
+suara-fight-lengkap.zip, unmodified. The same remark about the licence applies.
+
+## Station on the north beach (0.5.71)
+
+`game/world/station/station.glb`, made by `tools/build_station.py` from the package
+`stasiun-anime-siap-kirim.zip` supplied by the project owner:
+- station: "anime train station platform" without its built-in track. The package
+  names no author and holds no licence.
+- track: `railroad-straight` by Kenney (www.kenney.nl), CC0 1.0, bent along the
+  line, colours toned to the island.
+- fence, steps, piles, buffer stop: made for this game.
+
+## Train and far island (0.5.72)
+
+- Mountain, `game/world/railway/mountain.glb`: "Twin Peaks" by vinish.dev
+  (https://vinish.dev/free-3d-models/), CC BY 4.0. Changed: rescaled, turned, base disc
+  removed, pictures made smaller, grass coloured to the island.
+- Train, `game/world/railway/train.glb`: locomotive, tender and passenger wagon by
+  Quaternius (https://quaternius.com), CC0 1.0; recoloured, with doors and an interior
+  made for this game. Track: `railroad-straight` by Kenney (www.kenney.nl), CC0 1.0.
+- Sounds, `game/world/railway/sound/`, all CC0 1.0, from public previews, trimmed by the
+  project owner: rails = "R17-32-Inside A Train" by craigsmith (Freesound #480815);
+  wind = "Ambiance_Wind_Trees_Strong_Loop_Stereo" by Nox_Sound (#544853);
+  brakes = "02_train_braking" by 15GPanskaHladikova_Danuse (#461091);
+  whistle = "steam-train-whistle" by gadzooks (via train-horn.com);
+  bell = "Level Crossing Warning" by Joseph Sardin, BigSoundBank (via train-horn.com);
+  door_open = "Slidingdoor open 3 times" (#234303) and door_close = "Pneumatic Train Door"
+  (#275443) by Sandermotions.

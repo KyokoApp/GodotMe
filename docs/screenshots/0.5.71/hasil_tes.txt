@@ -1,0 +1,20 @@
+CHECK ok the station and its line are there
+CHECK ok its door is 1.89 m, she is 1.65 m
+CHECK ok the path leads to the gate (4.3 s, height 0.05)
+CHECK ok through the gate and up the steps (0.6 s, height 0.62)
+CHECK ok she stands on the platform
+CHECK ok along the platform's front and back, past the bench (5.2 s, height 0.62)
+CHECK ok around the house (4.0 s, height 0.62)
+CHECK ok off the end and back up (1.4 s, height 0.62)
+CHECK ok down on the line (1.0 s, height 0.42)
+CHECK ok she stands on the sleepers
+CHECK ok and back up (1.8 s, height 0.62)
+CHECK ok on the platform again
+CHECK ok the line's far side holds her (-39.88)
+CHECK ok the line's far side holds her (-39.88)
+CHECK ok the line's far side holds her (-39.87)
+CHECK ok down the steps and out (0.8 s, height 0.02)
+CHECK ok the fence keeps its side at (31.000000, -35.000000)
+CHECK ok the fence keeps its side at (49.500000, -35.000000)
+CHECK ok the fence keeps its side at (38.000000, -29.500000)
+CHECK ok the sand covers the model's cut edge everywhere (lowest 0.01, cut at -0.40)

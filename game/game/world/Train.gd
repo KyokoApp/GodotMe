@@ -1,0 +1,469 @@
+extends Node3D
+## The train on the loop (Railway.gd): it waits at a platform with open doors,
+## takes her over the sea and stops exactly at the next one. She rides inside the
+## first wagon, seen through her own eyes, and may look around freely.
+## Nobody aboard and she is on the other island: it comes to fetch her.
+
+const SOUND_DIR := "res://game/world/railway/sound/"
+const RAIL := 0.435 # Top of the rails above the ground.
+const WHEELS_APART := {"Loco": 2.8, "Tender": 1.7, "Coach": 2.6} # Half the distance of the points held to the line.
+const AHEAD := {"Loco": 13.45, "Tender": 6.85, "Coach": 0.0, "Coach2": -8.45} # Middle of each from the first wagon's.
+const NOSE := 18.3 # The front of the engine from there,
+const TAIL := 47.0 # and the length of the water behind it that is stirred up.
+const DOOR_SHUT := 0.47 # Middle of a leaf from the middle of the doorway, shut
+const DOOR_WIDE := 1.33 # and slid open.
+const LEAF_X := 1.075
+# Metres a second, and seconds to reach that and to stop from it. The way home
+# around the island is longer and a little faster.
+const OUT := {"speed": 9.0, "start": 10.0, "stop": 9.0}
+const HOME := {"speed": 12.5, "start": 12.0, "stop": 10.0}
+const FETCH := 120.0 # Metres before the platform where an empty train appears.
+const UNSEEN := 105.0 # Metres from her at which it may leave one place for another.
+const SHUTTING := 3.3 # Doors, then the whistle or bell,
+const CALL := 1.9 # then the wheels.
+const OPENING := 2.5
+const REACH := 2.7 # Metres from the door at which she can board.
+const SEAT := Vector3(-0.16, 1.80, 2.02) # Her eyes, from the middle of the wagon's floor.
+const LOOK := Vector2(-1.18, -0.10) # Out of the window, a little ahead.
+
+enum {OPEN, SHUT, CALLING, RUNNING, ARRIVED}
+
+var state := OPEN
+var s := 0.0 # Metres along the line of the first wagon's middle.
+var speed := 0.0
+var rider: Node3D
+var at_far := false # The platform it stands at, or heads for while running.
+var eye: Camera3D
+var door := 1.0 # 1 is open.
+var ride_time := 0.0 # Seconds of the last run, for tests.
+var _world: Node3D
+var _line: RefCounted
+var _clock := 0.0
+var _run := {}
+var _cars := {}
+var _wheels: Array[Array] = [] # Node, radius, its place on the car.
+var _leaves: Array[Array] = [] # Node, side, direction it slides.
+var _look := LOOK
+var _curtain: ColorRect
+var _busy := false # The screen is dark for a moment.
+var _wake: MeshInstance3D
+var _ribbon := ImmediateMesh.new()
+var _smoke: CPUParticles3D
+var _sounds := {}
+
+func build(world: Node3D, line: RefCounted, model: Node3D) -> void:
+	name = "Train"
+	_world = world
+	_line = line
+	var looks := {}
+	for look: Array in [["TrainPaint", "train"], ["TrainInside", "train_inside"], ["TrainGlass", "train_glass"]]:
+		var paint := ShaderMaterial.new()
+		paint.shader = load("res://game/world/%s.gdshader" % look[1])
+		if look[1] == "train":
+			paint.set_shader_parameter("noise_tex", world.WorldArtwork.tex(world.TEX_DIR + "noise.png"))
+		looks[look[0]] = paint
+	for car: String in AHEAD:
+		var kind := car.trim_suffix("2")
+		var node := Node3D.new()
+		node.name = car
+		add_child(node)
+		_cars[car] = node
+		for part: MeshInstance3D in model.find_children(kind + "*", "MeshInstance3D", true, false):
+			_put(node, part, looks, part.transform)
+		if kind != "Coach":
+			continue
+		for side: float in [-1.0, 1.0]:
+			for way: float in [-1.0, 1.0]:
+				var leaf := Node3D.new()
+				leaf.name = "Leaf%d%d" % [int(side > 0.0), int(way > 0.0)]
+				node.add_child(leaf)
+				for part: String in ["Leaf", "LeafGlass"]:
+					_put(leaf, model.find_child(part, true, false) as MeshInstance3D, looks, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3.ZERO))
+				_leaves.append([leaf, side, way])
+	eye = Camera3D.new()
+	eye.name = "WindowSeat"
+	eye.near = 0.05
+	eye.far = 460.0
+	eye.fov = 62.0
+	eye.position = SEAT
+	(_cars.Coach as Node3D).add_child(eye)
+	_build_wake(world)
+	_build_smoke(world)
+	_build_curtain()
+	for file: String in ["rails", "wind", "brakes", "whistle", "bell", "door_open", "door_close"]:
+		var bytes := FileAccess.get_file_as_bytes(SOUND_DIR + file + ".ogg")
+		if bytes.is_empty():
+			push_error("Missing train sound: " + file)
+			continue
+		var player := AudioStreamPlayer.new()
+		player.name = "Sound_" + file
+		player.stream = AudioStreamOggVorbis.load_from_buffer(bytes)
+		(player.stream as AudioStreamOggVorbis).loop = file in ["rails", "wind"]
+		add_child(player)
+		_sounds[file] = player
+	_place()
+
+func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform3D) -> void:
+	var copy := MeshInstance3D.new()
+	copy.name = part.name
+	var body := String(part.name) in ["Loco", "Tender", "Coach"]
+	copy.mesh = _world.WorldArtwork.with_far_versions(part.mesh, [0.05, 0.12, 0.25]) if body else part.mesh
+	copy.transform = at
+	for i in copy.mesh.get_surface_count():
+		var paint := copy.mesh.surface_get_material(i)
+		if paint != null and looks.has(paint.resource_name):
+			copy.mesh.surface_set_material(i, looks[paint.resource_name])
+	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if body else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if "Inside" in String(part.name) or "Leaf" in String(part.name) or "Glass" in String(part.name) or "Wheels" in String(part.name):
+		copy.visibility_range_end = 60.0
+	parent.add_child(copy)
+	if "Wheels" in String(part.name):
+		_wheels.append([copy, maxf(0.1, part.mesh.get_aabb().size.y * 0.5), at.origin])
+
+# ------------------------------------------------------------------- the ride --
+## What she can do here now: [label, what to call], for the HUD.
+func offers() -> Array:
+	if state != OPEN or _busy or not is_instance_valid(_world.player):
+		return []
+	if rider != null:
+		return [["GET OFF", get_off], ["RIDE ON", ride_on]]
+	var player: Node3D = _world.player
+	if not player.call("can_ride") or player.global_position.y < 0.4 or player.global_position.distance_to(platform_spot()) > REACH:
+		return []
+	return [["BOARD TRAIN", board]]
+
+## Where she stands on the platform in front of the open door.
+func platform_spot() -> Vector3:
+	return _line.frame(stop_at(at_far), 0.0) * Vector3(_side() * 2.15, 0.66, 0.0)
+
+func stop_at(far: bool) -> float:
+	return _line.far_stop if far else 0.0
+
+func board() -> void:
+	if offers().is_empty() or rider != null:
+		return
+	var player: Node3D = _world.player
+	_behind_curtain(func() -> void:
+		if not is_instance_valid(player) or not player.call("can_ride") or state != OPEN:
+			return
+		rider = player
+		player.call("enter_train", self)
+		_look = LOOK
+		_aim()
+		eye.make_current()
+		_carry()
+		_shut_doors())
+
+func ride_on() -> void:
+	if rider != null and state == OPEN:
+		_shut_doors()
+
+func get_off() -> void:
+	if rider == null or state != OPEN:
+		return
+	_behind_curtain(func() -> void:
+		if rider != null:
+			let_go(platform_spot()))
+
+## She leaves the wagon, at this place; also when the small map takes her home.
+func let_go(at: Vector3) -> void:
+	var player := rider
+	rider = null
+	if is_instance_valid(player):
+		var out: Vector3 = _line.frame(s, 0.0).basis.x * _side()
+		player.call("leave_train", at, atan2(-out.x, -out.z))
+
+func look(moved: Vector2) -> void:
+	_look.x = wrapf(_look.x - moved.x * 0.004, -PI, PI)
+	_look.y = clampf(_look.y - moved.y * 0.003, -0.55, 0.40)
+	_aim()
+
+func _aim() -> void:
+	eye.rotation = Vector3(_look.y, _look.x, 0.0)
+
+# The platform is on the left at the first island and on the right at the far one.
+func _side() -> float:
+	return 1.0 if at_far else -1.0
+
+func _shut_doors() -> void:
+	state = SHUT
+	_clock = 0.0
+	_play("door_close", 7.0, 2.35) # Its thud comes as the leaves meet.
+
+func _start_run(from: float, to: float, plan: Dictionary, already := false) -> void:
+	var start: float = 0.0 if already else plan.start
+	var middle: float = to - from - plan.speed * (start + plan.stop) * 0.5
+	_run = {"from": from, "to": to, "speed": plan.speed, "start": start, "stop": plan.stop, "cruise": middle / plan.speed}
+	ride_time = start + plan.stop + middle / plan.speed
+	state = RUNNING
+	_clock = 0.0
+
+# Speed swells and fades along a smooth curve, so the place is known exactly at
+# every moment and the wagon's door stops at the platform's gate.
+func _follow_plan() -> void:
+	var v: float = _run.speed
+	var left := ride_time - _clock
+	if left <= 0.0:
+		s = _run.to
+		speed = 0.0
+	elif left < _run.stop:
+		var r: float = left / _run.stop
+		s = _run.to - v * _run.stop * (r * r * r - 0.5 * r * r * r * r)
+		speed = v * smoothstep(0.0, 1.0, r)
+	elif _clock < _run.start:
+		var u: float = _clock / _run.start
+		s = _run.from + v * _run.start * (u * u * u - 0.5 * u * u * u * u)
+		speed = v * smoothstep(0.0, 1.0, u)
+	else:
+		s = _run.from + v * (_run.start * 0.5 + _clock - _run.start)
+		speed = v
+
+func _process(delta: float) -> void:
+	if _line == null:
+		return
+	_clock += delta
+	match state:
+		SHUT:
+			door = 1.0 - smoothstep(0.35, 2.75, _clock)
+			if _clock >= SHUTTING:
+				state = CALLING
+				_clock = 0.0
+				if at_far: # One of the two, never both.
+					_play("bell", 1.0)
+				else:
+					_play("whistle", -7.0)
+		CALLING:
+			if _clock >= CALL:
+				if at_far:
+					_start_run(_line.far_stop, _line.length, HOME)
+				else:
+					_start_run(0.0, _line.far_stop, OUT)
+				at_far = not at_far
+		RUNNING:
+			var braking: bool = ride_time - _clock < float(_run.stop) - 0.8
+			_follow_plan()
+			if braking and not _run.has("braked"):
+				_run["braked"] = true
+				_play("brakes", -9.0)
+			if speed <= 0.0:
+				if not at_far:
+					s = 0.0
+				state = ARRIVED
+				_clock = 0.0
+				_play("door_open", 3.0, 0.35)
+		ARRIVED:
+			door = smoothstep(0.55, 2.1, _clock)
+			if _clock >= OPENING:
+				state = OPEN
+	_fetch()
+	_place()
+	_carry()
+	_sound(delta)
+
+# The empty train never strands her: out of her sight it changes places and rolls
+# in at the island she is on.
+func _fetch() -> void:
+	var player: Node3D = _world.player
+	if rider != null or _busy or not is_instance_valid(player):
+		return
+	var on_far: bool = _world.FarIsland.holds(Vector2(player.global_position.x, player.global_position.z))
+	var away: Vector2 = _line.at(s) - Vector2(player.global_position.x, player.global_position.z)
+	if on_far == at_far or away.length() < UNSEEN:
+		return
+	var plan := OUT if on_far else HOME
+	var goal: float = _line.far_stop if on_far else _line.length
+	at_far = on_far
+	door = 0.0
+	_start_run(goal - FETCH, goal, plan, true)
+
+func _place() -> void:
+	var beat: float = s * TAU / 6.8
+	var lively := clampf(speed / 9.0, 0.0, 1.0)
+	for car: String in _cars:
+		var middle: float = s + AHEAD[car]
+		var apart: float = WHEELS_APART[car.trim_suffix("2")]
+		var front: Vector2 = _line.at(middle + apart)
+		var back: Vector2 = _line.at(middle - apart)
+		var way := (front - back).normalized()
+		var sway: float = sin(beat * 0.5 + AHEAD[car]) * 0.0055 * lively
+		var node: Node3D = _cars[car]
+		node.transform = Transform3D(Basis.looking_at(Vector3(way.x, 0.0, way.y)) * Basis(Vector3.BACK, sway), Vector3((front.x + back.x) * 0.5, RAIL + absf(sin(beat * 0.5 + AHEAD[car])) * 0.006 * lively, (front.y + back.y) * 0.5))
+	for wheel in _wheels:
+		(wheel[0] as Node3D).rotation.x = -fmod(s / float(wheel[1]), TAU)
+	for leaf in _leaves:
+		var open := door if leaf[1] == _side() else 0.0
+		(leaf[0] as Node3D).position = Vector3(float(leaf[1]) * LEAF_X, 0.0, float(leaf[2]) * lerpf(DOOR_SHUT, DOOR_WIDE, open))
+	_smoke.emitting = speed > 0.5 or state == CALLING
+	_stir()
+
+# She sits in it: everything that asks where she is gets the wagon's place.
+func _carry() -> void:
+	if rider == null:
+		return
+	if not is_instance_valid(rider):
+		rider = null
+		return
+	rider.global_position = (_cars.Coach as Node3D).global_transform * Vector3(SEAT.x, 0.6, SEAT.z)
+	rider.set("velocity", Vector3.ZERO)
+
+# -------------------------------------------------------------- what surrounds it --
+func _build_wake(world: Node3D) -> void:
+	var foam := ShaderMaterial.new()
+	foam.shader = load("res://game/world/train_wake.gdshader")
+	foam.set_shader_parameter("noise_tex", world.WorldArtwork.tex(world.TEX_DIR + "noise.png"))
+	foam.render_priority = 1
+	_wake = MeshInstance3D.new()
+	_wake.name = "Wake"
+	_wake.mesh = _ribbon
+	_wake.material_override = foam
+	_wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wake.custom_aabb = AABB(Vector3(-60, -2, -60), Vector3(120, 4, 120))
+	add_child(_wake)
+
+# The ribbon of stirred water, laid along the line from the nose backwards.
+func _stir() -> void:
+	_ribbon.clear_surfaces()
+	var strength := smoothstep(0.6, 6.5, speed)
+	_wake.visible = strength > 0.0
+	if not _wake.visible:
+		return
+	var middle: Vector2 = _line.at(s)
+	_wake.position = Vector3(middle.x, _world.SEA_LEVEL + 0.035, middle.y)
+	_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var steps := 26
+	for i in steps + 1:
+		var behind := -1.5 + (TAIL + 1.5) * i / steps
+		var along: float = s + NOSE - behind
+		var p: Vector2 = _line.at(along)
+		var way: Vector2 = _line.ahead(along)
+		var across := Vector2(-way.y, way.x)
+		var open := smoothstep(0.5, 5.0, _world.shore_distance(p))
+		for side: float in [-10.0, 10.0]:
+			var q := p + across * side - middle
+			_ribbon.surface_set_color(Color(strength * open, 0, 0))
+			_ribbon.surface_set_normal(Vector3.UP)
+			_ribbon.surface_set_uv(Vector2(side, behind))
+			_ribbon.surface_add_vertex(Vector3(q.x, 0.0, q.y))
+	_ribbon.surface_end()
+
+func _build_smoke(world: Node3D) -> void:
+	var puff := QuadMesh.new()
+	puff.size = Vector2.ONE * 1.5
+	var steam := ShaderMaterial.new()
+	steam.shader = load("res://game/world/smoke.gdshader")
+	steam.set_shader_parameter("noise_tex", world.WorldArtwork.tex(world.TEX_DIR + "noise.png"))
+	puff.material = steam
+	_smoke = CPUParticles3D.new()
+	_smoke.name = "Smoke"
+	_smoke.mesh = puff
+	_smoke.amount = 14
+	_smoke.lifetime = 2.6
+	_smoke.local_coords = false
+	_smoke.emitting = false
+	_smoke.direction = Vector3.UP
+	_smoke.spread = 12.0
+	_smoke.gravity = Vector3(0.25, 0.35, 0.1)
+	_smoke.initial_velocity_min = 1.3
+	_smoke.initial_velocity_max = 2.0
+	_smoke.scale_amount_min = 0.7
+	_smoke.scale_amount_max = 1.2
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.35))
+	grow.add_point(Vector2(1.0, 1.0))
+	_smoke.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
+	_smoke.color_ramp = fade
+	_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_smoke.position = Vector3(0.0, 3.75, _chimney())
+	(_cars.Loco as Node3D).add_child(_smoke)
+
+# The top of the engine's chimney, found on its mesh.
+func _chimney() -> float:
+	var body := (_cars.Loco as Node3D).get_node_or_null("Loco") as MeshInstance3D
+	if body == null:
+		return -2.6
+	var top := -INF
+	var at := 0.0
+	var count := 0
+	for i in body.mesh.get_surface_count():
+		for p: Vector3 in body.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			if p.y > top + 0.05:
+				top = p.y
+				at = 0.0
+				count = 0
+			if p.y > top - 0.05:
+				at += p.z
+				count += 1
+	return at / maxi(count, 1)
+
+func _build_curtain() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 60
+	add_child(layer)
+	_curtain = ColorRect.new()
+	_curtain.name = "Curtain"
+	_curtain.color = Color(0.055, 0.055, 0.063, 0.0)
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_curtain.visible = false
+	layer.add_child(_curtain)
+
+func _behind_curtain(change: Callable) -> void:
+	if _busy:
+		return
+	_busy = true
+	_curtain.visible = true
+	var fade := create_tween()
+	fade.tween_property(_curtain, "color:a", 1.0, 0.22)
+	fade.tween_callback(change)
+	fade.tween_interval(0.10)
+	fade.tween_property(_curtain, "color:a", 0.0, 0.45)
+	fade.tween_callback(func() -> void:
+		_curtain.visible = false
+		_busy = false)
+
+# ------------------------------------------------------------------------ sound --
+# From outside it fades with distance; inside it is all around her.
+func _nearness() -> float:
+	var camera := get_viewport().get_camera_3d()
+	if rider != null or camera == null:
+		return 1.0
+	var away: float = camera.global_position.distance_to((_cars.Coach as Node3D).global_position)
+	return clampf(1.0 / (1.0 + pow(away / 16.0, 2.0)), 0.0, 1.0) * (1.0 - smoothstep(70.0, 110.0, away))
+
+func _play(sound: String, loud: float, from := 0.0) -> void:
+	var player: AudioStreamPlayer = _sounds.get(sound)
+	if player == null:
+		return
+	player.set_meta("loud", loud)
+	player.volume_db = loud + linear_to_db(maxf(_nearness(), 0.0001))
+	player.play(from)
+
+func _sound(_delta: float) -> void:
+	var near := _nearness()
+	var share := clampf(speed / OUT.speed, 0.0, 1.0)
+	var brakes: AudioStreamPlayer = _sounds.get("brakes")
+	for sound: String in _sounds:
+		var player: AudioStreamPlayer = _sounds[sound]
+		if sound == "rails" or sound == "wind":
+			var on := share > 0.015 and near > 0.001
+			if on and not player.playing:
+				player.play(randf() * 8.0)
+			elif not on and player.playing:
+				player.stop()
+			if sound == "rails":
+				# The rhythm quickens with the wheels; under the brakes it steps back.
+				player.pitch_scale = lerpf(0.58, 1.04, share) * lerpf(1.0, 1.06, clampf(speed / OUT.speed - 1.0, 0.0, 1.0))
+				var loud := 5.0 - (3.0 if brakes != null and brakes.playing else 0.0)
+				player.volume_db = loud + linear_to_db(maxf(pow(share, 0.7) * near, 0.0001))
+			else:
+				player.volume_db = -3.0 + linear_to_db(maxf(share * share * near, 0.0001))
+		elif player.playing:
+			var fade := 1.0
+			if sound == "brakes": # It ends with the wheels.
+				fade = smoothstep(0.0, 0.10, share) if state == RUNNING else 0.0
+			player.volume_db = float(player.get_meta("loud", 0.0)) + linear_to_db(maxf(fade * near, 0.0001))
+			if sound == "brakes" and fade <= 0.0:
+				player.stop()

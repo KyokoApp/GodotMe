@@ -1,0 +1,138 @@
+CHECK ok stands on its post in the arena
+CHECK ok the enemies of the other area are still there
+CHECK ok bone Weapon_03
+CHECK ok clip Attack_01_01 is long enough
+CHECK ok clip Attack_01_02 is long enough
+CHECK ok clip Attack_01_03 is long enough
+CHECK ok clip Attack_02 is long enough
+CHECK ok clip Attack_03 is long enough
+CHECK ok clip Attack_04_01 is long enough
+CHECK ok clip Attack_04_02 is long enough
+CHECK ok clip Attack_04_03 is long enough
+CHECK ok clip Attack_05 is long enough
+CHECK ok clip Attack_06_01 is long enough
+CHECK ok clip Attack_06_02 is long enough
+CHECK ok clip Skill_Charge is long enough
+CHECK ok clip Skill_Attack is long enough
+CHECK ok clip Skill_Counter is long enough
+CHECK ok clip Skill_Revenge is long enough
+CHECK ok guards while she stands at the edge
+CHECK ok chases and attacks (["chase", "attack"])
+CHECK ok its attacks hurt her (538 of 1248)
+CHECK ok ["Attack_01_01", "Attack_01_02", "Attack_01_03"] plays through
+CHECK ok Attack_01_01 from 2.6 m hurts her (280)
+CHECK ok Attack_01_01 has 4 hit effects and a ribbon
+CHECK ok Attack_01_01 keeps its distance (1.60 m, 0.06 m a tick)
+CHECK ok ["Attack_02"] plays through
+CHECK ok Attack_02 from 3.0 m hurts her (150)
+CHECK ok Attack_02 has 3 hit effects and a ribbon
+CHECK ok Attack_02 keeps its distance (1.82 m, 0.04 m a tick)
+CHECK ok ["Attack_04_01", "Attack_04_02", "Attack_04_03"] plays through
+CHECK ok Attack_04_01 from 2.8 m hurts her (460)
+CHECK ok Attack_04_01 has 5 hit effects and a ribbon
+CHECK ok Attack_04_01 keeps its distance (1.60 m, 0.03 m a tick)
+CHECK ok ["Skill_Charge", "Skill_Attack"] plays through
+CHECK ok Skill_Charge from 4.7 m hurts her (180)
+CHECK ok Skill_Charge has 1 hit effects and a ribbon
+CHECK ok Skill_Charge keeps its distance (1.60 m, 0.43 m a tick)
+CHECK ok ["Attack_03"] plays through
+CHECK ok Attack_03 from 6.8 m hurts her (180)
+CHECK ok Attack_03 has 1 hit effects and a ribbon
+CHECK ok Attack_03 keeps its distance (1.60 m, 0.47 m a tick)
+CHECK ok ["Attack_05"] plays through
+CHECK ok Attack_05 from 6.9 m hurts her (180)
+CHECK ok Attack_05 has 3 hit effects and a ribbon
+CHECK ok Attack_05 keeps its distance (1.60 m, 0.43 m a tick)
+CHECK ok ["Attack_06_01", "Attack_06_02"] plays through
+CHECK ok Attack_06_01 from 7.5 m hurts her (430)
+CHECK ok Attack_06_01 has 3 hit effects and a ribbon
+CHECK ok Attack_06_01 keeps its distance (1.60 m, 0.46 m a tick)
+CHECK ok combo 1 lowers its HP (8.0) and staggers it
+CHECK ok combo 2 lowers its HP (8.0) and staggers it
+CHECK ok combo 3 lowers its HP (8.0) and staggers it
+CHECK ok combo 4 lowers its HP (8.0) and staggers it
+CHECK ok combo 5 lowers its HP (8.0) and staggers it
+CHECK ok SKILL hits (14.0)
+CHECK ok ULT hits (28.0)
+CHECK ok a blow on the raised shield is countered
+CHECK ok the counter hurts her
+CHECK ok half HP starts its revenge
+CHECK ok falls (Death_Front)
+CHECK ok returns at its post with full HP
+CHECK ok and can be fought again
+CHECK ok falls (Death_Back)
+CHECK ok returns at its post with full HP
+CHECK ok and can be fought again
+CHECK ok goes back to its post when she leaves
+CHECK ok no effect is left running
+CHECK ok at most 4 of its sounds at once
+SOUND Dullahan / Attack_06_01 -> sfx_Attack_06_01 (0.73 s)
+SOUND Dullahan / Attack_06_02 -> sfx_Attack_06_02_1 (0.00 s)
+SOUND Dullahan / Attack_06_02 -> sfx_Attack_06_02_2 (1.13 s)
+SOUND Dullahan / Attack_01_01 -> sfx_Attack_01_01 (0.40 s)
+SOUND Dullahan / Attack_01_02 -> sfx_Attack_01_02 (0.00 s)
+SOUND Dullahan / Attack_01_03 -> sfx_Attack_01_03 (0.22 s)
+SOUND Dullahan / Attack_01_03 -> suara_Attack_01_03_Explode_Start_v1 (0.87 s)
+SOUND Dullahan / Attack_02 -> sfx_Attack_02_1 (0.85 s)
+SOUND Dullahan / Attack_02 -> sfx_Attack_02_2 (1.32 s)
+SOUND Dullahan / Attack_04_01 -> sfx_Attack_04_01_1 (0.58 s)
+SOUND Dullahan / Attack_04_01 -> sfx_Attack_04_01_2 (0.75 s)
+SOUND Dullahan / Attack_04_02 -> sfx_Attack_04_02_1 (0.30 s)
+SOUND Dullahan / Attack_04_02 -> sfx_Attack_04_02_2 (0.47 s)
+SOUND Dullahan / Attack_04_02 -> sfx_Attack_04_02_3 (0.73 s)
+SOUND Dullahan / Attack_04_03 -> sfx_Attack_04_03 (0.55 s)
+SOUND Dullahan / Skill_Attack -> sfx_Skill_01 (0.05 s)
+SOUND Dullahan / Attack_03 -> sfx_Attack_03 (1.18 s)
+SOUND Dullahan / Attack_05 -> sfx_Attack_05_1 (0.85 s)
+SOUND Dullahan / Attack_05 -> sfx_Attack_05_2 (1.07 s)
+SOUND Dullahan / Attack_05 -> sfx_Attack_05_3 (1.62 s)
+SOUND Dullahan / Idle -> suara_Attack_01_03_Explode_Start_v1 (0.17 s)
+SOUND Dullahan / Idle -> sfx_Hurt_L_End_v3 (0.60 s)
+SOUND Dullahan / Hit_Right -> sfx_Hurt_L_v3 (0.50 s)
+SOUND Dullahan / Hit_Right -> sfx_Hurt_L_v2 (0.23 s)
+SOUND Dullahan / Hit_Right -> sfx_Hurt_L_v4 (0.37 s)
+SOUND Dullahan / Hit_Right -> sfx_Hurt_L_v1 (0.32 s)
+SOUND Dullahan / Hit_Left -> sfx_Hurt_L_v1 (0.12 s)
+SOUND Dullahan / Hit_Left -> sfx_Hurt_L_v2 (0.40 s)
+SOUND Dullahan / Hit_Left -> sfx_Hurt_L_v3 (0.38 s)
+SOUND Dullahan / Hit_Left -> sfx_Hurt_L_v4 (0.17 s)
+SOUND Dullahan / Hit_Front -> sfx_Hurt_L_v4 (0.38 s)
+SOUND Dullahan / Skill_Charge -> sfx_Hurt_L_End_v4 (0.92 s)
+SOUND Dullahan / Skill_Counter -> sfx_Skill_01_Counter_1 (0.03 s)
+SOUND Dullahan / Skill_Counter -> sfx_Skill_01_Counter_2 (0.10 s)
+SOUND Dullahan / Skill_Revenge -> suara_Attack_01_03_Explode_Start_v2 (0.60 s)
+SOUND Dullahan / Skill_Revenge -> sfx_Skill_01_Revenge_1 (0.38 s)
+SOUND Dullahan / Skill_Revenge -> sfx_Skill_01_Revenge_2 (0.73 s)
+SOUND Dullahan / Death_Front -> suara_Die_v1 (0.05 s)
+SOUND Dullahan / Death_Front -> sfx_Death_Back_B (0.20 s)
+SOUND Dullahan / Born -> suara_Attack_01_03_Explode_Start_v2 (3.90 s)
+SOUND Dullahan / Born -> sfx_Skill_01_Revenge_2 (0.70 s)
+SOUND Dullahan / Born -> suara_Attack_01_03_Explode_Start_v1 (3.90 s)
+SOUND Dullahan / Death_Back -> suara_Die_v2 (0.05 s)
+SOUND Dullahan / Death_Back -> sfx_Death_Back_B (0.20 s)
+SOUND ComplexCorrupted / Attack_L -> sfx_Attack_02_A_v1 (0.48 s)
+SOUND ComplexCorrupted / Attack_R -> sfx_Attack_01_B_v4 (0.77 s)
+SOUND ComplexCorrupted / Range_Attack -> sfx_Attack_Turn_02_v1 (0.62 s)
+SOUND ComplexCorrupted / Range_Attack -> sfx_Attack_04_R_v1 (1.42 s)
+SOUND ComplexCorrupted / Range_Attack -> sfx_Attack_06_v1 (2.25 s)
+SOUND ComplexCorrupted / Range_Attack -> sfx_Attack_Turn_01_v1 (0.00 s)
+SOUND ComplexCorrupted / Hit -> suara_Common_v3 (0.18 s)
+SOUND ComplexCorrupted / Death -> suara_Common_v4 (0.37 s)
+SOUND ComplexCorrupted / Death -> sfx_ChangePhase_L (0.53 s)
+SOUND ComplexCorrupted / Born -> suara_ChangePhase (3.90 s)
+SOUND ComplexCorrupted / Born -> suara_Born_01_Weak (0.10 s)
+SOUND ComplexCorrupted / Born -> sfx_ChangePhase (0.42 s)
+SOUND ComplexCorrupted / Born -> sfx_ChangePhase_Attack (0.60 s)
+CHECK ok Dullahan / Attack_01_01 is heard
+CHECK ok Dullahan / Attack_03 is heard
+CHECK ok Dullahan / Skill_Counter is heard
+CHECK ok Dullahan / Skill_Revenge is heard
+CHECK ok Dullahan / Death_Front is heard
+CHECK ok Dullahan / Born is heard
+CHECK ok ComplexCorrupted / Attack_L is heard
+CHECK ok ComplexCorrupted / Attack_R is heard
+CHECK ok ComplexCorrupted / Range_Attack is heard
+CHECK ok ComplexCorrupted / Hit is heard
+CHECK ok ComplexCorrupted / Death is heard
+CHECK ok ComplexCorrupted / Born is heard
+DULLAHAN_REVIEW_OK

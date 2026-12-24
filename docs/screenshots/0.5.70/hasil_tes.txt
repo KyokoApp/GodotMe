@@ -1,0 +1,47 @@
+0.5.70, hasil tes CI (gl_compatibility, tanpa HP)
+CHECK ok water monster 1 stands on the skeleton's point (-9.2, 0.0, 13.0)
+CHECK ok water monster 2 stands on the skeleton's point (-8.6, 0.0, 24.4)
+CHECK ok no skeleton is left
+CHECK ok guards while she is 15 m away
+CHECK ok hovers up and down 0.15 m
+CHECK ok at rest no effect runs
+CHECK ok notices, chases and shoots (["chase", "Shot"])
+CHECK ok leans into its movement (0.30 rad)
+CHECK ok its bubbles hurt her (180) after a warning flash
+CHECK ok three bubbles, 2 in the air at once, 180 damage
+CHECK ok the wave throws her to 4.5 m
+CHECK ok enough blows make it furious
+CHECK ok rages, streams, throws the big ball (["Rage", "Stream", "Big"])
+CHECK ok glows, its vortex turns 15 rad/s, then calms down
+CHECK ok standing still costs her 410, with 2 flashes
+CHECK ok running sideways escapes the stream (80)
+CHECK ok and the big ball
+CHECK ok combo 1: 8 damage, it shakes and gives way
+CHECK ok combo 2: 8 damage, it shakes and gives way
+CHECK ok combo 3: 8 damage, it shakes and gives way
+CHECK ok combo 4: 8 damage, it shakes and gives way
+CHECK ok combo 5: 8 damage, it shakes and gives way
+CHECK ok SKILL hits (14)
+CHECK ok ULT hits (46)
+CHECK ok tahan_ATK hits (38)
+CHECK ok falls
+CHECK ok is gone
+CHECK ok returns at its post with full HP
+CHECK ok and can be fought again
+CHECK ok goes back to its post when she leaves
+CHECK ok no effect is left running
+CHECK ok at most 5 of its sounds at once
+CHECK ok the arena fight starts
+CHECK ok two water monsters rise in the arena
+CHECK ok defeated, they are gone and the fight is won
+CHECK ok necalevia-select is heard
+CHECK ok necalevia-die is heard
+CHECK ok air_semburan is heard
+CHECK ok air_bola_besar is heard
+CHECK ok air_ledakan is heard
+CHECK ok air_gelombang is heard
+CHECK ok air_marah is heard
+CHECK ok air_ancang is heard
+CHECK ok air_tembak is heard
+CHECK ok air_pecah is heard
+CHECK ok air_kena is heard

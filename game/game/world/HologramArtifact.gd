@@ -1,6 +1,6 @@
 extends Node3D
-## One reusable, player-initiated encounter: floating artifact -> scanner -> two skeletons.
-const ENEMY_SCRIPT := "res://game/enemies/SkeletonEnemy.gd"
+## One reusable, player-initiated encounter: floating artifact -> scanner -> two water monsters.
+const ENEMY_SCRIPT := "res://game/enemies/WaterMonster.gd"
 var player: CharacterBody3D
 var state := "idle"
 var elapsed := 0.0
@@ -11,6 +11,9 @@ var scanner: MeshInstance3D
 var crystal_material: ShaderMaterial
 var scanner_material: ShaderMaterial
 var enemies: Array[Node3D] = []
+# Combat clock for the HUD objectives; negative until the enemies appear.
+var combat_time := -1.0
+var cleared := false
 
 func configure(target: CharacterBody3D) -> void:
 	player = target
@@ -51,10 +54,22 @@ func start_fight() -> bool:
 	elapsed = 0.0
 	spawned = false
 	remaining = 0
+	combat_time = -1.0
+	cleared = false
 	return true
+
+## Live goals for the HUD: pending, done or failed.
+func objectives() -> Array[Dictionary]:
+	var goals: Array[Dictionary] = [{"text": "Complete Combat Simulation", "state": "done" if cleared else "pending"}]
+	for minutes: int in [4, 2]:
+		var late := combat_time > minutes * 60.0
+		goals.append({"text": "Finish combat within %dm" % minutes, "state": "failed" if late else ("done" if cleared else "pending")})
+	return goals
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if remaining > 0:
+		combat_time += delta
 	if state == "idle":
 		crystal.position.y = 1.65 + 0.16 * sin(elapsed * 1.35)
 		crystal.rotation.y += delta * 0.65
@@ -85,11 +100,14 @@ func _process(delta: float) -> void:
 
 func _spawn_enemies() -> void:
 	remaining = 2
+	combat_time = 0.0
 	for spawn_pos in [Vector3(-3.5, 0, -2.5), Vector3(3.5, 0, -2.5)]:
 		var enemy := CharacterBody3D.new()
-		enemy.name = "SkeletonEnemy"
+		enemy.name = "WaterMonster"
 		enemy.set_script(load(ENEMY_SCRIPT))
 		get_parent().add_child(enemy)
+		if get_parent().has_method("ground_contact"):
+			get_parent().call("ground_contact", enemy)
 		enemy.global_position = global_position + spawn_pos
 		enemy.call("configure", player)
 		enemy.connect("defeated", _enemy_defeated)
@@ -98,6 +116,7 @@ func _spawn_enemies() -> void:
 func _enemy_defeated(_enemy: Node3D) -> void:
 	remaining = maxi(0, remaining - 1)
 	if remaining == 0:
+		cleared = true
 		state = "cooldown"
 		elapsed = 0.0
 
@@ -107,6 +126,8 @@ func cancel_encounter() -> void:
 			enemy.remove_from_group("targetable_enemies")
 			enemy.queue_free()
 	enemies.clear()
+	combat_time = -1.0
+	cleared = false
 	remaining = 0
 	_reset_artifact()
 

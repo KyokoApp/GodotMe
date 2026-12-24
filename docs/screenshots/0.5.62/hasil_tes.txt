@@ -1,0 +1,137 @@
+== waktu gambar sebelum (0.5.61)
+CAMERA 1_rumah_ke_jalan (-54.367096, 2.004696, 32.268726) (-0.200000, -0.873000, -0.000000)
+TIME 1_rumah_ke_jalan 895.8 ms, 278 calls, 466153 triangles
+CAMERA 2_hutan_danau (-19.000000, 1.999991, 1.196453) (-0.200000, 0.000000, -0.000000)
+TIME 2_hutan_danau 451.6 ms, 211 calls, 345745 triangles
+CAMERA 3_arena_tenggara (41.253716, 1.998456, 10.236553) (-0.200000, -2.360000, 0.000000)
+TIME 3_arena_tenggara 173.7 ms, 191 calls, 259414 triangles
+CAMERA 4_teleport (-35.834503, 1.998331, 21.216496) (-0.200000, 0.550000, -0.000000)
+TIME 4_teleport 877.8 ms, 235 calls, 369392 triangles
+CAMERA 5_dalam_hutan (-40.935650, 2.000308, -0.495386) (-0.200000, 0.400000, -0.000000)
+TIME 5_dalam_hutan 728.7 ms, 212 calls, 337268 triangles
+CAMERA 6_pantai (64.093658, 1.998112, 30.448082) (-0.200000, -2.500000, -0.000000)
+TIME 6_pantai 174.6 ms, 162 calls, 188303 triangles
+CAMERA 7_area_musuh (-5.000000, 2.162444, 35.496006) (-0.200000, 0.000000, -0.000000)
+TIME 7_area_musuh 665.0 ms, 258 calls, 502442 triangles
+CAMERA 1_rumah_ke_jalan (-54.367096, 2.004696, 32.268726) (-0.200000, -0.873000, -0.000000)
+TIME 1_rumah_ke_jalan 894.1 ms, 278 calls, 466153 triangles
+CAMERA 2_hutan_danau (-19.000000, 1.999991, 1.196453) (-0.200000, 0.000000, -0.000000)
+TIME 2_hutan_danau 455.5 ms, 211 calls, 345745 triangles
+CAMERA 3_arena_tenggara (41.253716, 1.998456, 10.236553) (-0.200000, -2.360000, 0.000000)
+TIME 3_arena_tenggara 174.8 ms, 191 calls, 259414 triangles
+CAMERA 4_teleport (-35.834503, 1.998331, 21.216496) (-0.200000, 0.550000, -0.000000)
+TIME 4_teleport 881.3 ms, 235 calls, 369392 triangles
+CAMERA 5_dalam_hutan (-40.935650, 2.000308, -0.495386) (-0.200000, 0.400000, -0.000000)
+TIME 5_dalam_hutan 729.1 ms, 212 calls, 337268 triangles
+CAMERA 6_pantai (64.093658, 1.998112, 30.448082) (-0.200000, -2.500000, -0.000000)
+TIME 6_pantai 175.9 ms, 162 calls, 188303 triangles
+CAMERA 7_area_musuh (-5.000000, 2.162444, 35.496006) (-0.200000, 0.000000, -0.000000)
+TIME 7_area_musuh 663.8 ms, 258 calls, 502442 triangles
+PARTS 1_rumah_ke_jalan | all 905 | Grass 846 | Nature 468 | House 838 | IslandGround 835 | Ocean 890 | sky 906 | adjust 898 | glow 923 | Player 817
+PARTS 7_area_musuh | all 667 | Grass 642 | Nature 358 | House 668 | IslandGround 627 | Ocean 662 | sky 668 | adjust 667 | glow 671 | Player 615
+== sesudah (0.5.62)
+CAMERA 1_rumah_ke_jalan (-54.367096, 2.004696, 32.268726) (-0.200000, -0.873000, -0.000000)
+TIME 1_rumah_ke_jalan 974.6 ms, 283 calls, 478027 triangles
+CAMERA 2_hutan_danau (-19.000000, 1.999991, 1.196453) (-0.200000, 0.000000, -0.000000)
+TIME 2_hutan_danau 483.5 ms, 214 calls, 348797 triangles
+CAMERA 3_arena_tenggara (41.253716, 1.998456, 10.236553) (-0.200000, -2.360000, 0.000000)
+TIME 3_arena_tenggara 187.9 ms, 192 calls, 260026 triangles
+CAMERA 4_teleport (-35.834503, 1.998331, 21.216496) (-0.200000, 0.550000, -0.000000)
+TIME 4_teleport 914.8 ms, 237 calls, 375465 triangles
+CAMERA 5_dalam_hutan (-40.935650, 2.000308, -0.495386) (-0.200000, 0.400000, -0.000000)
+TIME 5_dalam_hutan 762.7 ms, 213 calls, 338490 triangles
+CAMERA 6_pantai (64.093658, 1.998112, 30.448082) (-0.200000, -2.500000, -0.000000)
+TIME 6_pantai 181.7 ms, 163 calls, 188305 triangles
+CAMERA 7_area_musuh (-5.000000, 2.162444, 35.496006) (-0.200000, 0.000000, -0.000000)
+TIME 7_area_musuh 712.5 ms, 262 calls, 511600 triangles
+ADJUSTMENT changes a pixel by 0.0313 on average
+CAMERA 1_rumah_ke_jalan (-54.367096, 2.004696, 32.268726) (-0.200000, -0.873000, -0.000000)
+TIME 1_rumah_ke_jalan 970.0 ms, 283 calls, 478027 triangles
+CAMERA 2_hutan_danau (-19.000000, 1.999991, 1.196453) (-0.200000, 0.000000, -0.000000)
+TIME 2_hutan_danau 472.8 ms, 214 calls, 348797 triangles
+CAMERA 3_arena_tenggara (41.253716, 1.998456, 10.236553) (-0.200000, -2.360000, 0.000000)
+TIME 3_arena_tenggara 184.6 ms, 192 calls, 260026 triangles
+CAMERA 4_teleport (-35.834503, 1.998331, 21.216496) (-0.200000, 0.550000, -0.000000)
+TIME 4_teleport 906.0 ms, 237 calls, 375465 triangles
+CAMERA 5_dalam_hutan (-40.935650, 2.000308, -0.495386) (-0.200000, 0.400000, -0.000000)
+TIME 5_dalam_hutan 754.6 ms, 213 calls, 338490 triangles
+CAMERA 6_pantai (64.093658, 1.998112, 30.448082) (-0.200000, -2.500000, -0.000000)
+TIME 6_pantai 180.8 ms, 163 calls, 188305 triangles
+CAMERA 7_area_musuh (-5.000000, 2.162444, 35.496006) (-0.200000, 0.000000, -0.000000)
+TIME 7_area_musuh 704.4 ms, 262 calls, 511600 triangles
+PARTS 1_rumah_ke_jalan | all 987 | Grass 910 | Nature 478 | House 929 | IslandGround 892 | Ocean 970 | sky 983 | adjust 980 | glow 966 | Player 874
+PARTS 7_area_musuh | all 725 | Grass 698 | Nature 372 | House 726 | IslandGround 670 | Ocean 710 | sky 724 | adjust 724 | glow 709 | Player 680
+ADJUSTMENT changes a pixel by 0.0145 on average
+== isl
+PASS she starts beside the diamond
+PASS border 0: stops 0.70 m from the waterline at height -0.61
+PASS border 1: stops 0.70 m from the waterline at height -0.62
+PASS border 2: stops 0.70 m from the waterline at height -0.62
+PASS border 3: stops 0.70 m from the waterline at height -0.62
+PASS border 4: stops 0.70 m from the waterline at height -0.62
+PASS border 5: stops 0.70 m from the waterline at height -0.62
+PASS border 6: stops 0.70 m from the waterline at height -0.62
+PASS border 7: stops 0.70 m from the waterline at height -0.62
+PASS border 8: stops 0.70 m from the waterline at height -0.62
+PASS border 9: stops 0.70 m from the waterline at height -0.62
+PASS border 10: stops 0.70 m from the waterline at height -0.61
+PASS border 11: stops 0.70 m from the waterline at height -0.62
+PASS border 12: stops 0.70 m from the waterline at height -0.61
+PASS border 13: stops 0.70 m from the waterline at height -0.62
+PASS border 14: stops 0.70 m from the waterline at height -0.62
+PASS border 15: stops 0.70 m from the waterline at height -0.62
+PASS border 16: stops 0.70 m from the waterline at height -0.62
+PASS border 17: stops 0.70 m from the waterline at height -0.62
+PASS border 18: stops 0.70 m from the waterline at height -0.62
+PASS border 19: stops 0.70 m from the waterline at height -0.62
+PASS border 20: stops 0.70 m from the waterline at height -0.62
+PASS border 21: stops 0.70 m from the waterline at height -0.62
+PASS border 22: stops 0.70 m from the waterline at height -0.61
+PASS border 23: stops 0.70 m from the waterline at height -0.62
+PASS every border was tried
+PASS dash and slash stay on the island
+PASS the lake stops her (-0.60 m)
+PASS the lake stops her (-0.60 m)
+PASS the lake stops her (-0.60 m)
+PASS the lake stops her (-0.60 m)
+PASS the house is solid
+PASS a tree is solid
+PASS the path leads from the house to the sand (27 s on foot)
+PASS a tap on the map brings her home
+PASS and moves neither stick nor camera
+PASS a tap elsewhere does not
+PASS defeated, she revives beside the diamond
+PASS resident 0 stands on its point of the plan
+PASS resident 1 stands on its point of the plan
+PASS resident 2 stands on its point of the plan
+PASS nobody chases her from afar
+PASS resident 0 comes for her nearby
+PASS resident 0 walks back
+PASS resident 1 comes for her nearby
+PASS resident 1 walks back
+PASS resident 2 comes for her nearby
+PASS resident 2 walks back
+PASS a skeleton of the area can be defeated
+PASS and returns later
+PASS the arena fight starts at its artifact
+PASS its enemies appear
+PASS leaving by the map ends that fight
+ISLAND_REVIEW_OK
+GRASS_TIMING_OK
+GRASS_TIMING_OK
+ISLAND_REVIEW_OK
+== hit
+HIT_REVIEW_OK
+HIT_REVIEW_OK
+== dmg
+DAMAGE_REVIEW_OK
+DAMAGE_REVIEW_OK
+== atk
+ATTACK_REVIEW_OK
+ATTACK_REVIEW_OK
+== fx
+FX_REVIEW_OK
+FX_REVIEW_OK
+== en
+ENEMY_REVIEW_OK
+ENEMY_REVIEW_OK

@@ -122,3 +122,29 @@
 # 0.5.50: ice sword trail, one-press-one-step combo, instant recovery and dash-to-run fix
 
 # 0.5.51: steady attack camera, scripts in a small pack of their own
+
+# 0.5.52: toon-shaded Zhao, mockup HUD and layered ice sword effects
+
+# 0.5.53: buttons tight in the corner, ice cracks and scratches on the ground
+
+# 0.5.54: action buttons on an arc around ATK with clear gaps
+
+# 0.5.55: Complex Corrupted enemy; SKILL and ULT blades hit what they pass (second run: import aborted in the first)
+
+# 0.5.56: floating damage numbers, big ones for heavy hits
+0.5.57: Zhao's original combat sounds in sync, crescent trails, frost bursts, shattering ULT crystals
+# 0.5.58: a swing plays to its end, two presses wait at most, attacks turn to the enemy in front
+# 0.5.59: every combo step speaks; every slash that touches deals damage, the slam that ends ULT included
+# 0.5.60: fast combo tempo again; an open island after the owner's plan with house, teleport, forest, lake, enemy area and arena
+# 0.5.61: stylized blades of grass; all of Zhao's movement clips: start, run, sprint, stop left/right, about-face, standing turns, walk
+# 0.5.62: visual polish of the island: one palette and grading, textured ground, path, beach and water, two-tone trees, contact shade, clouds, glowing teleport and arena markers
+# 0.5.63: lighter frames: resting HUD kept as pictures, mesh detail levels, clips and effects prepared ahead; same look
+# 0.5.64: Dullahan guards the south-east arena; sounds and lime effects for Dullahan and Complex Corrupted
+# 0.5.65: one HUD frame with a round map that follows her, portrait and bars; picture buttons further left; spear and auto aim switch removed
+# 0.5.66: waves run up the beach unevenly, each stretch in its own time; wet sand behind them
+# 0.5.67: parry (ATK just before a blow), counter, perfect dodge with slow motion; new clips and sounds in a pack of their own
+# 0.5.68: black and white HUD: one slanted panel, line icons, smaller map and controls
+# 0.5.69: Zhao's own ULT fed by energy, charge attack on held ATK, impact frame, ice rows, blow warnings, slash, parry and ambient sounds
+# 0.5.69 third run: old sound pack left as it was, so it is not sent again
+# 0.5.70: a floating water monster in place of the skeletons: bubbles, wave, rage with stream and big ball; its model and sounds in a pack of their own
+# 0.5.71: a little station on the north beach with its line out over the sea, in a pack of its own; calm late afternoon light over the whole island

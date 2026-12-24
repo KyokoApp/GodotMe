@@ -1,0 +1,48 @@
+# Every clip of her movement; also run it before a release.
+name: Locomotion review
+on:
+  push:
+    branches: ["arena/e9a8ed2a-godotme"]
+    paths: [".github/workflows/locomotion-review.yml", "game/tests/locomotion_review.gd", "game/game/characters/**", "game/game/world/**"]
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Godot and rendering dependencies
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Run probes and capture screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/out
+          timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
+          timeout 120 godot --headless --path game --quit-after 20 res://game/Main.tscn > /tmp/out/visual.log 2>&1 || true
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/out/visual.log; then exit 1; fi
+          timeout 700 godot --headless --path game --fixed-fps 60 --script res://tests/locomotion_review.gd > /tmp/out/logic.log 2>&1 || true
+          echo "::notice::$(grep -E 'FAIL|CLIPS|SCRIPT ERROR|Parse Error|REVIEW' /tmp/out/logic.log | tr '\n' '|' | head -c 3800)"
+          grep -q LOCOMOTION_REVIEW_OK /tmp/out/logic.log
+          timeout 1500 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 --script res://tests/locomotion_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1
+          grep -q LOCOMOTION_REVIEW_OK /tmp/out/visual.log && ! grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|ERROR:' /tmp/out/visual.log
+      - name: Hand review files over
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/review.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::REVIEW_BLOB $sha"

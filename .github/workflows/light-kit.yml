@@ -1,0 +1,43 @@
+# The Medieval Village MegaKit in the owner's Drive is 161 MB: this makes a light
+# copy (glTF models, textures at 512 px) that small build machines can fetch.
+name: Light village kit
+on:
+  push:
+    branches: ["arena/e9a8ed2a-godotme"]
+    paths: [".github/workflows/light-kit.yml"]
+permissions:
+  contents: write
+jobs:
+  light:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download, shrink and hand over
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1RIiir6STp8-YOF-qum7ascXi8_eIiOwN&export=download&confirm=t' -o /tmp/kit.zip
+          test "$(stat -c %s /tmp/kit.zip)" = 161003471
+          python3 -m pip install -q pillow
+          python3 - <<'PY'
+          import io, os, zipfile
+          from PIL import Image
+          z = zipfile.ZipFile('/tmp/kit.zip'); os.makedirs('/tmp/review/kit', exist_ok=True)
+          listing = open('/tmp/review/listing.txt', 'w')
+          for i in z.infolist():
+              if i.is_dir(): continue
+              listing.write('%d %s\n' % (i.file_size, i.filename))
+              name = i.filename.rsplit('/', 1)[-1]; low = i.filename.lower()
+              if name.startswith('License') or name.startswith('Preview'):
+                  open('/tmp/review/kit/' + name, 'wb').write(z.read(i))
+              elif 'gltf' in low and low.endswith(('.gltf', '.bin', '.glb')):
+                  open('/tmp/review/kit/' + name, 'wb').write(z.read(i))
+              elif 'gltf' in low and low.endswith('.png'):
+                  im = Image.open(io.BytesIO(z.read(i))); im.thumbnail((512, 512)); im.save('/tmp/review/kit/' + name, optimize=True)
+          PY
+          tar -C /tmp/review -czf /tmp/review.tgz .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::REVIEW_BLOB $sha"
+          ls -la /tmp/review.tgz

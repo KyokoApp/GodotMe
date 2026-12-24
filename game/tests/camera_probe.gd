@@ -24,13 +24,12 @@ func _press(keycode: Key) -> void:
 func _reset(pitch: float, facing: float) -> void:
 	_player._cancel_sword()
 	_player._shot_timer = 0.0
-	_player._charging = false
 	_player._evade_timer = 0.0
 	_player._evade_cooldown = 0.0
 	_player._zhao.release_action()
 	_player.set_move_input(Vector2.ZERO)
 	_player.velocity = Vector3.ZERO
-	_player.position = Vector3(4.0, 0.05, 8.0)
+	_player.position = Vector3(4.0, 0.05, 12.0) # Flat for 20 m north and south.
 	_player._pitch = pitch
 	_player._yaw = 0.0
 	_player._update_camera()
@@ -84,6 +83,9 @@ func _measure(label: String, ticks: int, on_tick: Callable) -> void:
 func _run() -> void:
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	preload("res://tests/stage.gd").open_ground(scene)
+	# These checks are about her alone; enemy_review.gd covers this enemy.
+	scene.find_child("ComplexCorrupted", true, false).free()
 	for i in 60:
 		await physics_frame
 	_player = scene.find_child("Player", true, false)
@@ -96,8 +98,8 @@ func _run() -> void:
 	await _reset(-0.2, PI)
 	var last_place: Vector3 = _player.position
 	var path := []
-	for i in 330:
-		if i % 6 == 0 and i < 30:
+	for i in 420:
+		if i % 6 == 0 and _player._combo_index < 5:
 			_press(KEY_Q)
 		await physics_frame
 		path.append("%s@%.3f:%.3f,%.3f" % [_player._zhao.action_clip().trim_prefix("Attack_Normal_"), _player._zhao.action_position(), _player.position.x - last_place.x, _player.position.z - last_place.z])
@@ -106,13 +108,13 @@ func _run() -> void:
 	_player.max_health = 1.0e9
 	_player.health = 1.0e9
 	var combo := func(i: int) -> void:
-		if i % 6 == 0 and i < 30:
+		if i % 6 == 0 and (i < 30 or _player._combo_index < 5):
 			_press(KEY_Q)
 	for crowded in [false, true]:
 		if crowded:
 			for i in 5:
 				var enemy := CharacterBody3D.new()
-				enemy.set_script(load("res://game/enemies/SkeletonEnemy.gd"))
+				enemy.set_script(load("res://game/enemies/WaterMonster.gd"))
 				_player.get_parent().add_child(enemy)
 				enemy.global_position = _player.global_position + Vector3(cos(i * TAU / 5.0), 0.0, sin(i * TAU / 5.0)) * 1.6
 				enemy.configure(_player)
@@ -120,7 +122,7 @@ func _run() -> void:
 		for pitch in PITCHES:
 			for facing in FACINGS:
 				await _reset(pitch, FACINGS[facing])
-				await _measure("combo %s %s %.2f" % ["crowd" if crowded else "alone", facing, pitch], 330, combo)
+				await _measure("combo %s %s %.2f" % ["crowd" if crowded else "alone", facing, pitch], 420, combo)
 	for pitch in [-0.9, -0.2, 0.25]:
 		for facing in FACINGS:
 			await _reset(pitch, FACINGS[facing])
@@ -132,7 +134,8 @@ func _run() -> void:
 			for skill in 2:
 				await _reset(pitch, FACINGS[facing])
 				_player.select_skill(skill)
-				await _measure("skill%d %s %.2f" % [skill, facing, pitch], 200, func(i: int) -> void:
+				_player.energy = 1.0
+				await _measure("skill%d %s %.2f" % [skill, facing, pitch], 200 if skill == 0 else 300, func(i: int) -> void:
 					if i == 0:
 						_player.request_shot())
 	print("CAMERA_WORST near=%.2f body=%.2f zoom/tick=%.3f slip/tick=%.3f move/tick=%.3f bad_cases=%d" % [_worst.near, _worst.body, _worst.zoom, _worst.slip, _worst.follow, _failures])

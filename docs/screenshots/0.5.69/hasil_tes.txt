@@ -1,0 +1,54 @@
+0.5.69, hasil tes CI (gl_compatibility, tanpa HP)
+CHECK ok 108 sounds load from raw files
+CHECK ok 39 frames of black and white
+CHECK ok ATK held for 0.38 s charges once
+CHECK ok SKILL has voice and hit sound
+CHECK ok Skill_Attack_AssaultAid_1 peaks at 0.247 s of Attack_Special_01, 3 ms from a strike
+CHECK ok Skill_Attack_AssaultAid_3 peaks at 0.433 s of Attack_Special_01, 3 ms from a strike
+CHECK ok Skill_Attack_Rush_1 peaks at 0.180 s of Attack_Rush, 10 ms from a strike
+CHECK ok Skill_Attack_Rush_2 peaks at 0.303 s of Attack_Rush, 3 ms from a strike
+CHECK ok Skill_Attack_Rush_3 peaks at 0.313 s of Attack_Rush, 13 ms from a strike
+CHECK ok Skill_SwitchIn_Attack_Ex_1 peaks at 0.110 s of SwitchIn_Attack_Ex, 10 ms from a strike
+CHECK ok Skill_SwitchIn_Attack_Ex_2 peaks at 0.207 s of SwitchIn_Attack_Ex, 7 ms from a strike
+CHECK ok Skill_SwitchIn_Attack_Ex_3 peaks at 0.353 s of SwitchIn_Attack_Ex, 3 ms from a strike
+CHECK ok Skill_SwitchIn_Attack_Ex_4 peaks at 1.257 s of SwitchIn_Attack_Ex, 7 ms from a strike
+CHECK ok Skill_SwitchIn_Attack_Ex_5 peaks at 1.530 s of SwitchIn_Attack_Ex, 0 ms from a strike
+CHECK ok ULT has its opening and five swings
+CHECK ok ULT has its slashes and its boom
+CHECK ok ULT has one line
+CHECK ok ULT lands with its big ice sound
+CHECK ok a dash cuts the long ULT sound
+CHECK ok a missed slash plays no hit sound
+CHECK ok being hit has a quiet sound and no voice
+CHECK ok death has one voice
+CHECK ok it deals 38 and gives 0.38 energy
+CHECK ok never more than 11 players
+CHECK ok one idle line after 25 calm seconds
+CHECK ok setting off cuts it
+CHECK ok skill hurts with every slash (14.0)
+CHECK ok skill shows all its slashes
+CHECK ok step 1 hit sound 3 ms from its strike
+CHECK ok step 1: 1 hits, 1 hit sounds
+CHECK ok step 2 hit sound 3 ms from its strike
+CHECK ok step 2: 1 hits, 1 hit sounds
+CHECK ok step 3 hit sound 0 ms from its strike
+CHECK ok step 3 hit sound 13 ms from its strike
+CHECK ok step 3 hit sound 3 ms from its strike
+CHECK ok step 3: 3 hits, 3 hit sounds
+CHECK ok step 4 hit sound 3 ms from its strike
+CHECK ok step 4 hit sound 7 ms from its strike
+CHECK ok step 4: 2 hits, 2 hit sounds
+CHECK ok step 5 hit sound 13 ms from its strike
+CHECK ok step 5 hit sound 17 ms from its strike
+CHECK ok step 5 hit sound 3 ms from its strike
+CHECK ok step 5: 4 hits, 4 hit sounds
+CHECK ok the charge attack takes 3.03 s
+CHECK ok the closing step has her shout
+CHECK ok the crystals have their sound
+CHECK ok the crystals shatter aloud
+CHECK ok the dash attack speaks once and has its three swings
+CHECK ok the dash has its quiet sound
+CHECK ok the floor freezes, the blade cools down, 9 swings heard
+CHECK ok the rows melt away
+CHECK ok ult hurts with every slash (46.0)
+CHECK ok ult shows all its slashes

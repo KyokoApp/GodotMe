@@ -1,13 +1,7 @@
 extends SceneTree
 ## Offline conversion of extracted Unity samples to native Godot Animation files.
+## Input comes from tools/prepare_locomotion.py; every clip in the folder is converted.
 ## Run after importing the project: --script res://tests/convert_zhao_animations.gd -- <input> <output>
-const CLIPS := [
-	"Attack_Rush",
-	"Attack_Normal_01_End", "Attack_Normal_02_End", "Attack_Normal_03_End",
-	"Attack_Normal_04_End", "Attack_Normal_05_End", "Attack_Special_01_End",
-	"Attack_ExSpecial_01_End", "Attack_Rush_End",
-]
-const LOOPS := ["Idle_Loop", "Walk_Loop", "Run_Loop"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -31,7 +25,10 @@ func _run() -> void:
 	var rig := rigs[0] as Skeleton3D
 	DirAccess.make_dir_recursive_absolute(args[1])
 	var path_map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0].path_join("paths.json")))
-	for clip_name in CLIPS:
+	for file in DirAccess.get_files_at(args[0]):
+		if not file.ends_with(".json.gz"):
+			continue
+		var clip_name := file.trim_suffix(".json.gz")
 		var bytes := FileAccess.get_file_as_bytes(args[0].path_join(clip_name + ".json.gz"))
 		var data := bytes.decompress_dynamic(128 * 1024 * 1024, FileAccess.COMPRESSION_GZIP)
 		if data.is_empty():
@@ -43,7 +40,7 @@ func _run() -> void:
 			return
 		var anim := Animation.new()
 		anim.resource_name = clip_name
-		anim.loop_mode = Animation.LOOP_LINEAR if clip_name in LOOPS else Animation.LOOP_NONE
+		anim.loop_mode = Animation.LOOP_LINEAR if clip_name.ends_with("_Loop") else Animation.LOOP_NONE
 		var length := 0.0
 		var unknown := 0
 		for kind in ["rotation", "position", "scale"]:
@@ -73,8 +70,11 @@ func _run() -> void:
 		if anim.get_track_count() < 30:
 			_fail("too few mapped tracks in " + clip_name + ": " + str(anim.get_track_count()))
 			return
+		if parsed.has("turn"):
+			# 0..1 at 60 per second; Player turns the body by it.
+			anim.set_meta("turn", PackedFloat32Array(parsed.turn))
 		var output: String = args[1].path_join(clip_name + ".res")
-		var save_error := ResourceSaver.save(anim, output)
+		var save_error := ResourceSaver.save(anim, output, ResourceSaver.FLAG_COMPRESS)
 		if save_error != OK:
 			_fail("saving " + output + ": " + str(save_error))
 			return

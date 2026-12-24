@@ -6,6 +6,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	preload("res://tests/stage.gd").open_ground(scene)
+	# These checks are about her alone; enemy_review.gd covers this enemy.
+	scene.find_child("ComplexCorrupted", true, false).free()
 	await create_timer(1.0).timeout
 	var player = scene.find_child("Player", true, false)
 	if player == null or player._zhao == null:

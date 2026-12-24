@@ -1,0 +1,30 @@
+name: Release changelog
+# Copies the changelog in release-demo.yml into the published manifest. No pack changes.
+on:
+  push:
+    branches: ["arena/e9a8ed2a-godotme"]
+    paths: [".github/workflows/release-changelog.yml"]
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: demo-v0.5.71
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --pattern version.json --dir /tmp
+          python3 - <<'PY'
+          import ast, json, re
+          line = re.search(r"manifest\['changelog'\] = (\[.*\])", open('.github/workflows/release-demo.yml').read())
+          data = json.load(open('/tmp/version.json'))
+          data['changelog'] = ast.literal_eval(line.group(1))
+          assert data['version'] == '0.5.71' and len(data['packages']) ==19
+          json.dump(data, open('/tmp/version.json', 'w'), indent=2, ensure_ascii=False)
+          PY
+          gh release upload "$TAG" /tmp/version.json --clobber
+# 0.5.71 published.

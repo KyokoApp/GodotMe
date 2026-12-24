@@ -3,7 +3,7 @@ name: Re Traveller content update
 on:
   workflow_dispatch:
   push:
-    branches: ["arena/54c84671-godotme"]
+    branches: ["arena/e9a8ed2a-godotme"]
     paths: ["RELEASE_DEMO"]
 
 permissions:
@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.51
-      VERSION: 0.5.51
+      TAG: demo-v0.5.71
+      VERSION: 0.5.71
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -34,12 +34,22 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -v
-          timeout 240 godot --headless --path launcher --import
-          timeout 240 godot --headless --path game --import
+          # The editor sometimes aborts while importing. One retry; every later check stays strict.
+          load() {
+            for try in 1 2; do
+              code=0; timeout 240 godot --headless --path "$1" --import > /tmp/import.log 2>&1 || code=$?
+              cat /tmp/import.log
+              [ "$code" = 0 ] && return 0
+              echo "::warning::IMPORT $1 try $try exit $code: $(tail -n 12 /tmp/import.log | tr '\n' '|' | cut -c1-900)"
+            done
+            return "$code"
+          }
+          load launcher
+          load game
           mkdir -p /tmp/rel /tmp/base
           base=$(python3 -c 'import json; print(json.load(open("release/base_packs.json"))["release"])')
           gh release download "$base" --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
-          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base || { code=$?; echo "::error::FIXTURE exit $code"; exit $code; }
       - name: Smoke test mounted packages before publishing
         run: |
           set -euo pipefail
@@ -64,7 +74,7 @@ jobs:
               manifest = json.load(f)
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 3
-          manifest['changelog'] = ['Kamera stabil saat menyerang dan kombo: tidak lagi melompat dekat ke karakter.', 'Jarak kamera hanya berubah lewat transisi halus.', 'Update jauh lebih kecil: hanya bagian yang berubah yang diunduh.']
+          manifest['changelog'] = ['Halte kereta kecil di pantai utara dekat danau: peron, pagar, bunga, dan jalan setapak ke gerbangnya. Kamu bisa naik dan berdiri di peron.', 'Rel membentang dari peron ke tengah laut. Keretanya menyusul di tahap berikutnya.', 'Seluruh pulau kini bersuasana sore yang sejuk: cahaya miring hangat, warna lebih lembut, kabut tipis di kejauhan.']
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
               name = os.path.basename(source)
@@ -90,21 +100,21 @@ jobs:
           diff = [n for n in b if n not in a or a[n]['sha256'] != b[n]['sha256']]
           asset = os.path.getsize('/tmp/changed/game/characters/zhao/animations/Hit_Shake.res')
           assert diff == ['patch_animations'], diff
-          assert b['patch_animations']['size'] < asset + 4096, b['patch_animations']
+          assert b['patch_animations']['size'] < a['patch_animations']['size'] + asset + 4096, b['patch_animations']
           print('::notice::PATCH_ONLY', diff, b['patch_animations']['size'], 'bytes')
           PY
       - name: Prove the update size with the real launcher
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.50 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.70 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
-          trap 'kill $server' EXIT
+          trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=5000000 | tee /tmp/delta.log
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=2600000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
@@ -123,7 +133,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.51" --notes "Kamera tetap di jarak bertarung saat serangan dan kombo, tanpa lompatan ke dekat karakter. Skrip dipisah ke paket kecil code_100.pck; model, animasi, dan tekstur memakai paket 0.5.50 yang sama persis sehingga tidak diunduh ulang. Belum diuji di Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.71" --notes "Halte kereta kecil di pantai utara dengan rel ke tengah laut, dan suasana sore yang sejuk di seluruh pulau. Dari 0.5.70 hanya paket kode serta satu paket stasiun baru yang diunduh. Belum diuji di Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |

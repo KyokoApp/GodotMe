@@ -7,6 +7,9 @@ const TEXTURES := "res://game/characters/zhao/Textures/"
 const TARGET_MAP := preload("res://game/characters/ZhaoBoneMap.gd")
 const SOURCE_MAP := preload("res://game/characters/BowBoneMap.gd")
 const DIFFUSE := ["XiaoZhao_Body_Map1_D.png", "XiaoZhao_Body_Map2_D.png", "XiaoZhao_Face_D.png", "XiaoZhao_Weapon_D.png", "XiaoZhao_WeaponFX_A.png"]
+const TOON := preload("res://game/characters/zhao_toon.gdshader")
+const WORLD_ART := preload("res://game/world/WorldArt.gd")
+const OUTLINE := preload("res://game/characters/zhao_outline.gdshader")
 const SECONDARY := ["Ctr_B_HairA_01", "Ctr_B_HairB_01", "Ctr_F_Skirt_01", "Ctr_B_Skirt_02"]
 var skeleton: Skeleton3D
 var weapon: Node3D
@@ -41,9 +44,51 @@ const ATTACK_ENDS := {
 	"Attack_Normal_04": "Attack_Normal_04_End",
 	"Attack_Normal_05": "Attack_Normal_05_End",
 	"Attack_Special_01": "Attack_Special_01_End",
-	"Attack_ExSpecial_01": "Attack_ExSpecial_01_End",
+	"SwitchIn_Attack_Ex": "SwitchIn_Attack_Ex_End",
 	"Attack_Rush": "Attack_Rush_End",
+	"Attack_Counter_01": "Attack_Counter_01_End",
+	"ParryAid_H": "ParryAid_H_End",
 }
+# Without enemies around she moves with the unarmed exploration clips; the sword
+# clips belong to fights. Both sets answer the same states.
+const CITY := "MainCity_"
+# The counter leaps 5 m high, out of the picture. Above this height only a part of
+# it is kept.
+const LEAP_FROM := 1.4
+const LEAP_SHARE := {"Attack_Counter_01": 0.16, "SwitchIn_Attack_Ex_Start": 0.42, "SwitchIn_Attack_Ex": 0.42}
+# Goes straight on into the next clip, still as one action.
+const NEXT := {"SwitchIn_Attack_Ex_Start": "SwitchIn_Attack_Ex"}
+const PRELOAD := [
+	"MainCity_Idle_Loop", "MainCity_Run_Start", "MainCity_Run_Loop", "MainCity_Sprint_Loop",
+	"Evade_Front", "Evade_Back", "Attack_Normal_01", "Attack_Normal_02", "Attack_Normal_03", "Attack_Normal_04",
+	"Attack_Normal_05", "Attack_Rush", "Attack_Special_01", "SwitchIn_Attack_Ex_Start", "SwitchIn_Attack_Ex", "Hit_Shake",
+	"MainCity_Run_End_L", "MainCity_Run_End_R", "MainCity_Run_TurnBack", "MainCity_Walk_Start",
+	"MainCity_Walk_Loop", "MainCity_Walk_End_L", "MainCity_Walk_End_R", "MainCity_RunToWalk",
+	"MainCity_TurnAround_L", "MainCity_TurnAround_R", "Run_Start", "Run_Loop", "Run_End",
+	"TurnBack", "Walk_Start", "Walk_Loop", "Walk_End", "MainCity_Stand_Idle01_Loop",
+	"Attack_Normal_01_End", "Attack_Normal_02_End", "Attack_Normal_03_End", "Attack_Normal_04_End",
+	"Attack_Normal_05_End", "Attack_Rush_End", "Attack_Special_01_End", "SwitchIn_Attack_Ex_End",
+	"Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branch_02",
+	"ParryAid_Start", "ParryAid_H", "Attack_Counter_01", "Evade_Front_01", "ParryAid_H_End", "Attack_Counter_01_End",
+]
+# Where in a loop the left foot is farthest forward: lets one gait take over
+# from another on the same foot.
+const LEFT_FORWARD := {"Walk_Loop": 0.887, "Run_Loop": 0.898, "MainCity_Walk_Loop": 0.531, "MainCity_Run_Loop": 0.373, "MainCity_Sprint_Loop": 0.919}
+# Ground speed of a clip at normal pace, and the paces it may be played at, so
+# the feet keep up with the ground.
+const PACE := {
+	"MainCity_Run_Start": [2.6, 1.2, 1.9], "MainCity_Run_Loop": [2.43, 0.9, 2.1], "MainCity_Sprint_Loop": [3.67, 0.9, 1.8],
+	"MainCity_Walk_Start": [0.78, 1.0, 2.2], "MainCity_Walk_Loop": [0.78, 0.9, 2.4], "MainCity_RunToWalk": [0.95, 1.2, 2.0],
+}
+const FIXED_PACE := {"MainCity_Run_TurnBack": 1.7, "TurnBack": 1.25, "MainCity_TurnAround_L": 1.7, "MainCity_TurnAround_R": 1.7, "Walk_Start": 1.2, "SwitchIn_Attack_Ex_Start": 1.25}
+const TURN_SIDE := {"MainCity_Run_TurnBack": -1.0, "TurnBack": -1.0, "MainCity_TurnAround_L": 1.0, "MainCity_TurnAround_R": -1.0}
+const SPRINT_AFTER := 1.1 # Seconds of full stick.
+var exploring := false
+var _state_time := 0.0
+var _released := 0.0
+var _turned := 1.0 # Share of the running turn clip's turn that is done.
+var _to_load: Array = PRELOAD.duplicate()
+var _loading := "" # The clip a background thread is reading.
 
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
@@ -69,6 +114,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 			# small on-screen character, before any mobile texture overhead.
 			if image.get_width() > 1024 or image.get_height() > 1024:
 				image.resize(1024, 1024, Image.INTERPOLATE_LANCZOS)
+			image.generate_mipmaps()
 		else:
 			image = Image.create(1, 1, false, Image.FORMAT_RGBA8)
 			image.fill(Color.WHITE)
@@ -94,27 +140,18 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	skeleton = rigs[0] as Skeleton3D
 	weapon = model.find_child("XiaoZhao_Weapon", true, false) as Node3D
 	weapon02 = model.find_child("XiaoZhao_Weapon02", true, false) as Node3D
-	# FBX metadata treats packed Unity shader alpha as opacity and marks the
-	# entire weapon emissive white. Those channels are not opacity/emission in
-	# the supplied UI materials: their source settings are opaque.
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.name == "XiaoZhao_HairShadow":
 			# This untextured auxiliary mesh requires the original Unity shadow shader.
 			mesh_instance.visible = false
 			continue
+		var outlined := _store_smooth_normals(mesh_instance)
 		for surface in mesh_instance.mesh.get_surface_count():
 			var original := mesh_instance.mesh.surface_get_material(surface) as BaseMaterial3D
 			if original == null:
 				continue
-			var material := original.duplicate() as BaseMaterial3D
-			material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-			material.emission_enabled = false
-			# The supplied vertex colours are Unity shader masks, not albedo.
-			# Multiplying them into the diffuse map turned Zhao green and blue.
-			material.vertex_color_use_as_albedo = false
-			material.cull_mode = BaseMaterial3D.CULL_DISABLED
-			mesh_instance.set_surface_override_material(surface, material)
+			mesh_instance.set_surface_override_material(surface, _toon_material(original, outlined))
 	if weapon == null or skeleton.find_bone("Bip001 Prop1") < 0:
 		push_error("Zhao sword or Prop1 bone is missing")
 		return false
@@ -164,29 +201,132 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	set_sword_visible(true)
 	return true
 
-func play_original(clip: String, action: bool = true, blend_time: float = -1.0) -> float:
-	if native_animator == null:
-		return 0.0
+# The supplied vertex colours and alpha are Unity shader masks, not albedo or
+# opacity, so only the diffuse map reaches the toon shader.
+func _toon_material(original: BaseMaterial3D, outlined: bool) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = TOON
+	material.set_shader_parameter("albedo_tint", original.albedo_color)
+	material.set_shader_parameter("rim_light", 0.24)
+	var texture := original.albedo_texture
+	if texture != null:
+		material.set_shader_parameter("albedo_tex", texture)
+		if "Face" in texture.resource_path:
+			# Keep small facial features clean: fewer light steps across the cheeks.
+			material.set_shader_parameter("lit_edge", 0.10)
+			material.set_shader_parameter("mid_edge", -0.35)
+			material.set_shader_parameter("rim_gain", 0.0)
+			material.set_shader_parameter("rim_light", 0.0)
+	if outlined:
+		var line := ShaderMaterial.new()
+		line.shader = OUTLINE
+		material.next_pass = line
+	return material
+
+# Average the normals of vertices that share a place and keep them in TANGENT
+# (unused here, and skinned with the bones), which closes the outline at seams.
+func _store_smooth_normals(instance: MeshInstance3D) -> bool:
+	var source := instance.mesh as ArrayMesh
+	if source == null or source.get_blend_shape_count() > 0:
+		return false
+	var sums := {}
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		if normals.size() != vertices.size():
+			return false
+		for v in vertices.size():
+			var key := vertices[v].snappedf(0.0001)
+			sums[key] = sums.get(key, Vector3.ZERO) + normals[v]
+	var rebuilt := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var tangents := PackedFloat32Array()
+		tangents.resize(vertices.size() * 4)
+		for v in vertices.size():
+			var sum: Vector3 = sums[vertices[v].snappedf(0.0001)]
+			var smooth_normal := sum.normalized() if sum.length_squared() > 0.0001 else normals[v]
+			tangents[v * 4] = smooth_normal.x
+			tangents[v * 4 + 1] = smooth_normal.y
+			tangents[v * 4 + 2] = smooth_normal.z
+			tangents[v * 4 + 3] = 1.0
+		arrays[Mesh.ARRAY_TANGENT] = tangents
+		# Unity-only channels; nothing here reads them.
+		for channel in range(Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM3 + 1):
+			arrays[channel] = null
+		var flags := source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		rebuilt.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays, [], {}, flags)
+		rebuilt.surface_set_material(surface, source.surface_get_material(surface))
+	# Twice as strict as elsewhere: she is always looked at from close by.
+	instance.mesh = WORLD_ART.with_lods(rebuilt)
+	instance.lod_bias = 2.0
+	return rebuilt.get_surface_count() > 0
+
+# Clips are up to 4 MB. They are read one after another on a background thread
+# after the start, so neither the first run nor the first combo hitches.
+func _process(_delta: float) -> void:
+	if native_animator == null or Engine.get_process_frames() % 4 > 0:
+		return
+	if not _loading.is_empty():
+		if ResourceLoader.load_threaded_get_status(NATIVE_CLIPS + _loading + ".res") != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_prepare(_loading)
+	elif _to_load.is_empty():
+		set_process(false)
+	else:
+		var clip: String = _to_load.pop_front()
+		if _native_library.has_animation(clip):
+			return
+		if OS.has_feature("web"): # No threads there.
+			_prepare(clip)
+		elif ResourceLoader.load_threaded_request(NATIVE_CLIPS + clip + ".res", "Animation", false, ResourceLoader.CACHE_MODE_IGNORE) == OK:
+			_loading = clip
+
+# Her own copy of a clip, which may be edited; waits if it is being read.
+func _read(clip: String) -> Animation:
+	var path := NATIVE_CLIPS + clip + ".res"
+	if clip == _loading:
+		_loading = ""
+		return ResourceLoader.load_threaded_get(path) as Animation
+	return ResourceLoader.load(path, "Animation", ResourceLoader.CACHE_MODE_IGNORE) as Animation
+
+func _exit_tree() -> void:
+	if not _loading.is_empty():
+		_read(_loading)
+
+func _prepare(clip: String) -> bool:
 	if not _native_library.has_animation(clip):
-		var animation := load(NATIVE_CLIPS + clip + ".res") as Animation
+		var animation := _read(clip)
 		if animation == null:
 			push_error("Missing Zhao animation: " + clip)
-			return 0.0
+			return false
 		# Keep exported samples intact, but remove horizontal root displacement
 		# at runtime: CharacterBody3D owns world movement and collision. Several
 		# original evade clips otherwise pull the skin metres away from its body.
-		var original := animation
-		animation = animation.duplicate(true) as Animation
 		for track in animation.get_track_count():
 			if animation.track_get_type(track) != Animation.TYPE_POSITION_3D or str(animation.track_get_path(track)) != ".:Bip001" or animation.track_get_key_count(track) == 0:
 				continue
-			_original_root_tracks[clip] = {"animation": original, "track": track}
+			# Only this track is needed twice, not the whole clip.
+			var original := Animation.new()
+			original.length = animation.length
+			original.loop_mode = animation.loop_mode
+			animation.copy_track(track, original)
+			_original_root_tracks[clip] = {"animation": original, "track": 0}
 			for key in animation.track_get_key_count(track):
 				var point: Vector3 = animation.track_get_key_value(track, key)
 				point.x = 0.0
 				point.z = 0.0
+				if LEAP_SHARE.has(clip) and point.y > LEAP_FROM:
+					point.y = LEAP_FROM + (point.y - LEAP_FROM) * float(LEAP_SHARE[clip])
 				animation.track_set_key_value(track, key, point)
 		_native_library.add_animation(clip, animation)
+	return true
+
+func play_original(clip: String, action: bool = true, blend_time: float = -1.0) -> float:
+	if native_animator == null or not _prepare(clip):
+		return 0.0
 	_native_action = action
 	if action:
 		# Forget the previous walk/run. Without this, a run that was cut by a dash
@@ -198,6 +338,8 @@ func play_original(clip: String, action: bool = true, blend_time: float = -1.0) 
 	# across action starts, recovery clips, locomotion and the return to idle.
 	var blend := blend_time if blend_time >= 0.0 else 0.12
 	native_animator.play(clip, blend)
+	native_animator.speed_scale = FIXED_PACE.get(clip, 1.0)
+	set_sword_visible(not clip.begins_with(CITY))
 	return _native_library.get_animation(clip).length
 
 # Advance exactly once per physics tick; attack horizontal displacement comes
@@ -207,12 +349,13 @@ func advance_original(delta: float, freeze: bool = false) -> Vector3:
 		return Vector3.ZERO
 	var clip := str(native_animator.current_animation)
 	var root_delta := Vector3.ZERO
-	if clip.begins_with("Attack_") and _original_root_tracks.has(clip):
+	var coasts := clip.begins_with("MainCity_Run_End") or clip.begins_with("MainCity_Walk_End")
+	if (coasts or clip.begins_with("Attack_") or clip.begins_with("SwitchIn_") or clip.begins_with("ParryAid")) and _original_root_tracks.has(clip):
 		var source: Dictionary = _original_root_tracks[clip]
 		var anim: Animation = source.animation
 		var track: int = source.track
 		var start := native_animator.current_animation_position
-		var finish := minf(start + delta, anim.length)
+		var finish := minf(start + delta * native_animator.speed_scale, anim.length)
 		var a := anim.position_track_interpolate(track, start)
 		var b := anim.position_track_interpolate(track, finish)
 		root_delta = b - a
@@ -224,55 +367,222 @@ func advance_original(delta: float, freeze: bool = false) -> Vector3:
 
 func _on_original_finished(clip: StringName) -> void:
 	var name := str(clip)
-	if ATTACK_ENDS.has(name):
+	if NEXT.has(name) and _native_action:
+		play_original(NEXT[name], true, 0.04)
+	elif ATTACK_ENDS.has(name):
 		# The strike is over, so control returns at once. The authored recovery is
 		# only decoration while standing still; any input replaces it.
 		_locomotion_state = "attack_end"
 		play_original(ATTACK_ENDS[name], false, 0.14)
-	elif name == "Run_Start":
-		_locomotion_state = "run"
-		play_original("Run_Loop", false, 0.12)
-	elif name.ends_with("_End"):
-		_locomotion_state = "idle"
-		play_original("Idle_Loop", false, 0.14)
-	else:
+	elif _native_action:
 		release_action()
+	elif _locomotion_state in ["run_start", "turn_back"]:
+		_enter("run", _of_set("Run_Loop"), 0.12)
+	elif _locomotion_state in ["walk_start", "run_to_walk"]:
+		# The unarmed starts end on the other foot.
+		_enter("walk", _of_set("Walk_Loop"), 0.12, 0.5 if exploring else 0.0)
+	else:
+		_enter("idle", _of_set("Idle_Loop"), 0.16)
 
 ## Hand the body back to locomotion; update_pose() picks the clip this same tick.
 func release_action() -> void:
 	_native_action = false
 	_locomotion_state = "free"
 
+## The strike is over but its clip runs on as decoration; any input replaces it.
+func settle() -> void:
+	_native_action = false
+	_locomotion_state = "attack_end"
+
+## 0..1: the blade and its outline burn orange.
+func heat_blade(amount: float) -> void:
+	for blade in [weapon, weapon02]:
+		var mesh_node := blade as MeshInstance3D
+		if mesh_node == null:
+			continue
+		for surface in mesh_node.mesh.get_surface_count():
+			var material := mesh_node.get_surface_override_material(surface) as ShaderMaterial
+			if material == null:
+				continue
+			material.set_shader_parameter("glow", Vector3(1.0, 0.36, 0.04) * amount)
+			var line := material.next_pass as ShaderMaterial
+			if line != null:
+				line.set_shader_parameter("line_color", Color(0.045, 0.055, 0.11).lerp(Color(1.0, 0.42, 0.06), amount))
+				line.set_shader_parameter("line_pixels", lerpf(1.7, 4.6, amount))
+
 func action_clip() -> String:
 	return str(native_animator.current_animation) if native_animator != null and _native_action else ""
+
+func skip_to(at: float) -> void:
+	native_animator.seek(at, false)
+
+## Any authored clip on the body, including the recovery clips after an attack.
+func playing_clip() -> String:
+	return str(native_animator.current_animation) if native_animator != null else ""
 
 func action_position() -> float:
 	return native_animator.current_animation_position if native_animator != null and native_animator.is_playing() else 0.0
 
+func _of_set(clip: String) -> String:
+	return CITY + clip if exploring else clip
+
+func _enter(state: String, clip: String, blend: float, phase := 0.0) -> void:
+	_locomotion_state = state
+	_state_time = 0.0
+	play_original(clip, false, blend)
+	if phase > 0.0:
+		native_animator.seek(phase * native_animator.current_animation_length, false)
+	if TURN_SIDE.has(clip):
+		_turned = 0.0
+
+## Change gait on the same foot.
+func _shift(state: String, clip: String, blend := 0.18) -> void:
+	var old := playing_clip()
+	var phase := 0.0
+	if LEFT_FORWARD.has(old) and LEFT_FORWARD.has(clip):
+		phase = fposmod(action_position() / native_animator.current_animation_length - float(LEFT_FORWARD[old]) + float(LEFT_FORWARD[clip]), 1.0)
+	_enter(state, clip, blend, phase)
+
+func _left_leads() -> bool:
+	return skeleton.get_bone_global_pose(_feet[0]).origin.z > skeleton.get_bone_global_pose(_feet[1]).origin.z
+
+## Standing in a calm pose (for the idle voice lines).
+func resting() -> bool:
+	return not _native_action and _locomotion_state == "idle"
+
+func sprinting() -> bool:
+	return not _native_action and _locomotion_state == "sprint"
+
+func turning() -> bool:
+	return not _native_action and _turned < 0.999 and _locomotion_state in ["turn", "turn_back"]
+
+## The standing turn keeps her feet in place until she faces the new way.
+func holds_feet() -> bool:
+	return _locomotion_state == "turn" and turning()
+
+## The heading of this tick while a turn clip plays: it follows the authored
+## turn and always ends on `target`, also when that moves meanwhile.
+func turn_toward(yaw: float, target: float) -> float:
+	var clip := playing_clip()
+	var curve: PackedFloat32Array = native_animator.get_animation(clip).get_meta("turn", PackedFloat32Array([0.0, 1.0]))
+	var at := clampf(action_position() * 60.0, 0.0, curve.size() - 1.0)
+	var done := lerpf(curve[int(at)], curve[mini(int(at) + 1, curve.size() - 1)], fmod(at, 1.0))
+	var part := clampf((done - _turned) / maxf(1.0 - _turned, 0.001), 0.0, 1.0)
+	_turned = maxf(_turned, done)
+	var rest := angle_difference(yaw, target)
+	if rest * float(TURN_SIDE[clip]) < -0.9:
+		rest += TAU * float(TURN_SIDE[clip])
+	return yaw + rest * part
+
 ## Locomotion follows the stick (0..1) first, so a held stick can never leave the
-## body gliding in idle. Speed only decides when a released run has stopped.
-func update_pose(speed: float, input_strength: float) -> void:
+## body gliding in idle. `turn` is the angle from her heading to the stick;
+## `explore` is false while enemies are near.
+func update_pose(speed: float, input_strength: float, delta := 1.0 / 60.0, turn := 0.0, explore := false) -> void:
 	if native_animator == null or _native_action:
+		exploring = explore
 		return
+	_state_time += delta
+	if explore != exploring:
+		exploring = explore
+		_change_set()
 	if input_strength > 0.1:
-		var running := _locomotion_state in ["run", "run_start"]
-		if input_strength >= (0.45 if running else 0.55):
-			if not running:
-				# Launch from a standstill, but resume at full stride after an action.
-				var standing := _locomotion_state in ["idle", "run_end"] and speed < 2.0
-				_locomotion_state = "run_start" if standing else "run"
-				play_original("Run_Start" if standing else "Run_Loop", false)
-		elif _locomotion_state != "walk":
-			_locomotion_state = "walk"
-			play_original("Walk_Loop", false)
-	elif speed > 0.3 and _locomotion_state in ["run", "run_start", "walk"]:
+		_released = 0.0
+		_move(speed, input_strength, turn)
+	else:
+		_released += delta
+		_settle(speed)
+	var clip := playing_clip()
+	if PACE.has(clip):
+		native_animator.speed_scale = clampf(speed / float(PACE[clip][0]), PACE[clip][1], PACE[clip][2])
+
+# An enemy came near or the fight is over: same gait, other set of clips.
+func _change_set() -> void:
+	match _locomotion_state:
+		"idle":
+			_enter("idle", _of_set("Idle_Loop"), 0.28)
+		"run", "sprint":
+			_shift("run", _of_set("Run_Loop"))
+		"walk", "run_to_walk":
+			_shift("walk", _of_set("Walk_Loop"))
+
+func _move(speed: float, stick: float, turn: float) -> void:
+	var running := _locomotion_state in ["run", "run_start", "sprint", "turn_back"]
+	var run := stick >= (0.45 if running else 0.55)
+	if _locomotion_state == "turn_back" and turning():
 		return
-	elif _locomotion_state in ["run", "run_start"]:
-		_locomotion_state = "run_end"
-		play_original("Run_End", false)
-	elif _locomotion_state not in ["idle", "run_end", "attack_end"]:
-		_locomotion_state = "idle"
-		play_original("Idle_Loop", false, 0.16)
+	# About-face at speed. The clip cannot blend with itself, so a second one
+	# right behind the first is an ordinary quick turn.
+	var back := _of_set("Run_TurnBack") if exploring else "TurnBack"
+	if run and speed > 2.0 and absf(turn) > deg_to_rad(125.0) and (running or _locomotion_state == "run_end") and playing_clip() != back:
+		_enter("turn_back", back, 0.10)
+		return
+	if run:
+		if running:
+			if exploring and _locomotion_state == "run" and stick >= 0.9 and _state_time > SPRINT_AFTER:
+				_shift("sprint", "MainCity_Sprint_Loop")
+			elif _locomotion_state == "sprint" and stick < 0.8:
+				_shift("run", _of_set("Run_Loop"))
+			return
+		# Launch from a standstill, but resume at full stride after an action.
+		var standing := _locomotion_state in ["idle", "run_end", "walk_end", "turn"] and speed < 2.0
+		standing = standing or (_locomotion_state == "walk_start" and _state_time < 0.35 and speed < 3.0)
+		if standing:
+			_enter("run_start", _of_set("Run_Start"), 0.12)
+		else:
+			_shift("run", _of_set("Run_Loop"), 0.14)
+		return
+	match _locomotion_state:
+		"walk", "walk_start", "run_to_walk":
+			pass
+		"turn":
+			if not turning():
+				_enter("walk_start", _of_set("Walk_Start"), 0.16)
+		"run", "sprint", "run_start", "turn_back":
+			if exploring and (_locomotion_state != "run_start" or _state_time > 0.4):
+				_enter("run_to_walk", "MainCity_RunToWalk", 0.18)
+			else:
+				_shift("walk", _of_set("Walk_Loop"))
+		"idle", "run_end", "walk_end":
+			if exploring and absf(turn) > deg_to_rad(60.0) and speed < 1.0:
+				_enter("turn", "MainCity_TurnAround_L" if turn > 0.0 else "MainCity_TurnAround_R", 0.12)
+			else:
+				_enter("walk_start", _of_set("Walk_Start"), 0.14)
+		_:
+			_shift("walk", _of_set("Walk_Loop"), 0.14)
+
+func _settle(speed: float) -> void:
+	match _locomotion_state:
+		"run", "run_start", "sprint", "turn_back":
+			if _locomotion_state == "turn_back" and _turned < 0.6:
+				return
+			if exploring:
+				# A thumb crossing the middle of the stick is no stop yet.
+				if _released < 0.07:
+					return
+				if _locomotion_state == "run_start" and _state_time < 0.3:
+					_enter("idle", "MainCity_Idle_Loop", 0.22)
+				else:
+					_enter("run_end", "MainCity_Run_End_L" if _left_leads() else "MainCity_Run_End_R", 0.14)
+			elif speed <= 0.3:
+				_enter("run_end", "Run_End", 0.12)
+		"walk", "walk_start", "run_to_walk":
+			if _locomotion_state == "walk_start" and _state_time < 0.3:
+				_enter("idle", _of_set("Idle_Loop"), 0.22)
+			elif exploring:
+				if _released >= 0.07:
+					_enter("walk_end", "MainCity_Walk_End_L" if _left_leads() else "MainCity_Walk_End_R", 0.16)
+			elif speed <= 0.3:
+				_enter("walk_end", "Walk_End", 0.16)
+		"idle":
+			# Now and then she shifts to another calm pose.
+			if exploring and playing_clip() == "MainCity_Idle_Loop" and _state_time > 14.0:
+				_enter("idle", "MainCity_Stand_Idle01_Loop", 0.5)
+			elif playing_clip() == "MainCity_Stand_Idle01_Loop" and _state_time > 6.4:
+				_enter("idle", "MainCity_Idle_Loop", 0.5)
+		"run_end", "walk_end", "attack_end", "turn":
+			pass
+		_:
+			_enter("idle", _of_set("Idle_Loop"), 0.16)
 
 func set_sword_visible(value: bool) -> void:
 	if is_instance_valid(weapon):

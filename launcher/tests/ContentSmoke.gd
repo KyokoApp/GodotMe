@@ -50,51 +50,96 @@ func _run() -> void:
 	if player == null or player.find_child("TravellerModel", true, false) == null or player.get_node_or_null("CubePet") != null:
 		_fail("3D character missing or cube remains")
 		return
-	# Real collision follows the visible irregular shore, with open water outside.
-	var world = player.get_parent()
-	if world.get_node_or_null("IslandGround") == null or world.get_node_or_null("Ocean") == null or world.get_node_or_null("WindingPath") != null or world.get_node_or_null("Nature3D") != null:
-		_fail("Island, open sea or empty building area is missing")
+	# The resident enemy comes out of the packages with its model and clips.
+	var guard = player.get_parent().get_node_or_null("ComplexCorrupted")
+	if guard == null or guard.animator == null or not guard.is_in_group("targetable_enemies"):
+		_fail("Complex Corrupted is missing from the arena")
 		return
-	if world.ISLAND_RADIUS < 125.0 or world.coast_outline().size() < 32:
-		_fail("Island is too small or lacks an outlined coastline")
+	for clip_name in ["Idle", "Walk", "Attack_L", "Attack_R", "Range_Attack", "Hit", "Death", "Born"]:
+		if not guard.animator.has_animation(clip_name):
+			_fail("Complex Corrupted clip missing: " + clip_name)
+			return
+	guard.receive_fireball_hit(10.0, player, guard.global_position, Vector3.FORWARD)
+	if guard.hp != guard.max_hp - 10.0 or guard.clip != "Hit":
+		_fail("Complex Corrupted did not react to a hit")
+		return
+	# So does the arena's guard, and both with their sounds.
+	var knight = player.get_parent().get_node_or_null("Dullahan")
+	if knight == null or knight.animator == null or not knight.is_in_group("targetable_enemies"):
+		_fail("Dullahan is missing from the arena")
+		return
+	for clip_name in knight.MOTION.keys() + ["Idle", "Walk", "Run", "Hit_Front", "Hit_Back", "Death_Front", "Death_Back", "Born"]:
+		if not knight.animator.has_animation(clip_name):
+			_fail("Dullahan clip missing: " + clip_name)
+			return
+	knight.receive_fireball_hit(10.0, player, knight.global_position, Vector3.FORWARD)
+	if knight.hp != knight.max_hp - 10.0 or not knight.clip.begins_with("Hit"):
+		_fail("Dullahan did not react to a hit")
+		return
+	for monster in [guard, knight]:
+		for sound: String in monster.sounds.PEAKS:
+			if sound.begins_with(monster.sounds._folder) and monster.sounds._stream(sound.get_file()) == null:
+				_fail("Monster sound missing: " + sound)
+				return
+	# Everything below counts and times the arena's enemies only.
+	guard.free()
+	knight.free()
+	var world = player.get_parent()
+	var residents: Array = world.get_children().filter(func(child): return child.name.begins_with("WaterMonster"))
+	if residents.size() != 2 or world.enemy_points().size() != 3:
+		_fail("The enemy area does not hold its three residents")
+		return
+	for resident in residents:
+		if resident.skeleton == null or resident._material.get_shader_parameter("albedo_tex") == null or resident._material.get_shader_parameter("water_map") == null:
+			_fail("The water monster is incomplete")
+			return
+		for bone in ["Body", "Head", "ArmL", "HandR", "Gun", "Halo", "Drop"]:
+			if resident.skeleton.find_bone(bone) < 0:
+				_fail("The water monster lacks the bone " + bone)
+				return
+		for sound: String in resident.sounds.PEAKS:
+			if sound.begins_with("necalevia/") and resident.sounds._stream(sound.get_file()) == null:
+				_fail("Monster sound missing: " + sound)
+				return
+		resident.free()
+	for zone in ["House", "HomePoint", "Nature", "Solids", "HologramArtifact"]:
+		if world.get_node_or_null(zone) == null:
+			_fail("Missing from the island: " + zone)
+			return
+	if world.get_node("Nature").get_child_count() < 40:
+		_fail("The plants did not load")
+		return
+	# Real collision follows the visible shore and the lake.
+	if world.get_node_or_null("IslandGround") == null or world.get_node_or_null("Ocean") == null:
+		_fail("Island or open sea is missing")
 		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	for angle in [0.0, 0.8, 1.7, 2.8, 4.0, 5.2]:
-		var shore: float = world.coast_radius(angle)
-		var dir := Vector2(cos(angle), sin(angle))
-		for fraction in [0.55, 0.97, 1.05]:
-			var p: Vector2 = dir * shore * fraction
-			var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 8, p.y), Vector3(p.x, -4, p.y))
-			query.collision_mask = 1
-			var hit: Dictionary = space.intersect_ray(query)
-			if (fraction < 1.0) != (not hit.is_empty()):
-				_fail("Terrain collision does not match coast at %s %s" % [angle, fraction])
-				return
-			if fraction == 0.55 and absf(hit.position.y) > 0.01:
-				_fail("Island interior must remain flat")
-				return
-		if world.playable_radius(angle) >= shore or world.playable_radius(angle) < shore - 4.0:
-			_fail("Playable beach boundary does not follow shore")
-			return
-		if world.island_height(world.playable_radius(angle) / shore) < world.SEA_LEVEL:
-			_fail("Playable beach is submerged before swimming exists")
+	for spot in [[Vector2(-30, 22), true], [Vector2(20, -2), true], [Vector2(0, 38), false], [Vector2(3.4, -21.6), false]]:
+		var p: Vector2 = spot[0]
+		var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 8, p.y), Vector3(p.x, -4, p.y), 1)
+		var hit: Dictionary = space.intersect_ray(query)
+		if hit.is_empty() or absf(hit.position.y - world.ground_at(p)) > 0.08 or (absf(hit.position.y) < 0.01) != spot[1]:
+			_fail("Ground is wrong at %s" % p)
 			return
 	var original_position: Vector3 = player.global_position
-	var edge_angle := 0.8
-	var edge: float = world.coast_radius(edge_angle) + 10.0
-	player.global_position = Vector3(cos(edge_angle) * edge, 1.0, sin(edge_angle) * edge)
-	await physics_frame
-	await physics_frame
-	var actual_radius := Vector2(player.position.x, player.position.z).length()
-	if actual_radius > world.playable_radius(edge_angle) + 0.1:
-		_fail("Player escaped the shoreline boundary")
-		return
+	for out in [Vector2(95, 10), Vector2(-90, -50), Vector2(10, 60), Vector2(4, -21)]:
+		player.global_position = Vector3(out.x, 1.0, out.y)
+		await physics_frame
+		await physics_frame
+		var now := Vector2(player.position.x, player.position.z)
+		if now.distance_to(world.keep_inside(now)) > 0.1 or world.shore_distance(now) > 0.8 or world.lake_distance(now) < -0.8:
+			_fail("Player escaped the shoreline at %s" % now)
+			return
 	player.global_position = original_position
 	player.velocity = Vector3.ZERO
 	for i in range(12):
 		await physics_frame
-	if player._held_spear.find_child("TealJewel", true, false) != null or player._held_spear.find_child("CrimsonRibbon", true, false) != null or player._held_spear.find_child("QuaterniusSpear", true, false) == null:
-		_fail("Unwanted colored box decorations remain on held spear")
+	var hud := root.find_child("TouchOverlay", true, false)
+	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 4:
+		_fail("HUD portrait, typeface or icons missing")
+		return
+	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("AutoAimButton", true, false) != null:
+		_fail("Round map missing, or the auto aim switch is back")
 		return
 	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
 		_fail("Throw clip or right hand rig missing")
@@ -110,17 +155,17 @@ func _run() -> void:
 		_fail("Removed appearance unexpectedly loaded")
 		return
 	var sword_mesh := player._zhao.weapon as MeshInstance3D
-	var sword_material := sword_mesh.get_surface_override_material(0) as BaseMaterial3D
-	if sword_material == null or sword_material.emission_enabled or sword_material.vertex_color_use_as_albedo or sword_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-		_fail("Zhao sword material is incorrectly emissive or transparent")
+	var sword_material := sword_mesh.get_surface_override_material(0) as ShaderMaterial
+	if sword_material == null or sword_material.shader != player._zhao.TOON or sword_material.get_shader_parameter("albedo_tex") == null or sword_material.next_pass == null:
+		_fail("Zhao sword is missing its texture, toon shading or outline")
 		return
 	for part in player._zhao.find_children("*", "MeshInstance3D", true, false):
 		if part.name == "XiaoZhao_HairShadow":
 			continue
 		for surface in part.mesh.get_surface_count():
-			var visual_material := part.get_surface_override_material(surface) as BaseMaterial3D
-			if visual_material == null or visual_material.vertex_color_use_as_albedo:
-				_fail("Zhao shader masks must not tint the diffuse textures")
+			var visual_material := part.get_surface_override_material(surface) as ShaderMaterial
+			if visual_material == null or visual_material.shader != player._zhao.TOON or visual_material.get_shader_parameter("albedo_tex") == null:
+				_fail("Zhao surface is missing its texture or toon shading: " + part.name)
 				return
 	var zrig: Skeleton3D = player._zhao.skeleton
 	var right_hand := zrig.find_bone("Bip001 R Hand")
@@ -156,8 +201,9 @@ func _run() -> void:
 	if player._active_animation != "Jog_Fwd_Loop":
 		_fail("Run did not animate Zhao")
 		return
-	if not player._zhao.weapon.visible:
-		_fail("Sword must remain visible during locomotion")
+	# Armed near enemies, empty hands on a walk: the clips differ, and so does the sword.
+	if player._zhao.weapon.visible == player._zhao.exploring:
+		_fail("Sword does not fit the way she runs")
 		return
 	player.set_move_input(Vector2.ZERO)
 	for i in range(40):
@@ -254,9 +300,16 @@ func _run() -> void:
 		if player._zhao._native_action or player._sword_time > 0.0:
 			_fail("Previous action did not complete before skill cast")
 			return
+		_face_open(player)
 		player.select_skill(skill)
+		if skill == 1:
+			player.energy = 0.5
+			if player.request_shot():
+				_fail("ULT started without full energy")
+				return
+			player.energy = 1.0
 		player.request_shot()
-		var expected_clip := "Attack_Special_01" if skill == 0 else "Attack_ExSpecial_01"
+		var expected_clip := "Attack_Special_01" if skill == 0 else "SwitchIn_Attack_Ex_Start"
 		if player._zhao.native_animator.current_animation != expected_clip:
 			_fail("Wrong original skill animation: " + expected_clip)
 			return
@@ -266,25 +319,23 @@ func _run() -> void:
 			_fail("Overhand throw did not start for skill %d (timer=%s anim=%s ground=%s moving=%s)" % [skill, player._shot_timer, player._active_animation, player.is_on_floor(), player._moving_throw])
 			return
 		await process_frame
-		var spear_hand_error: float = player._held_spear.global_position.distance_to(player._fireball_hand_position())
-		if not player._held_spear.visible or spear_hand_error > 0.15:
-			_fail("Spear is not held at the animated hand (error=%.3f, visible=%s)" % [spear_hand_error, str(player._held_spear.visible)])
-			return
 		for i in range(26):
 			await physics_frame
 		var shots := root.find_children("MagicProjectile", "Node3D", true, false)
-		if shots.size() != 1 or not player._spell_fired:
-			_fail("Skill %d did not launch exactly one projectile" % skill)
+		if shots.size() != 1 - skill or not player._spell_fired: # ULT is all sword.
+			_fail("Skill %d did not launch exactly one projectile (%d, fired %s, at %s)" % [skill, shots.size(), player._spell_fired, player.global_position])
 			return
-		if player._held_spear.visible or not shots[0].get("spear_mode") or shots[0].find_child("FlightSpear", true, false) == null:
-			_fail("Spear did not transfer from hand to projectile")
+		if skill == 0 and shots[0].find_child("FlightSpear", true, false) != null or player.find_child("HeldSpear", true, false) != null:
+			_fail("The spear is back")
 			return
-		var flying_spear := shots[0].find_child("FlightSpear", true, false)
-		if flying_spear.find_child("TealJewel", true, false) != null or flying_spear.find_child("CrimsonRibbon", true, false) != null:
-			_fail("Unwanted colored boxes remain on flying spear")
+		if skill == 0 and (shots[0].get_node_or_null("FirePlume") == null or not shots[0].fire_impact):
+			_fail("Flight plume or frost burst missing for skill %d" % skill)
 			return
-		if skill == 1 and root.find_children(player.skill_name(skill) + "Emitter", "EffekseerEmitter3D", true, false).is_empty():
-			_fail("Effekseer visual missing for skill %d" % skill)
+		var unheard := 0
+		for sound in player._sounds.TRIM:
+			unheard += 1 if player._sounds._stream(sound) == null else 0
+		if unheard > 0:
+			_fail("%d Zhao sounds are missing from the packs" % unheard)
 			return
 		for shot in shots:
 			shot.queue_free()
@@ -315,103 +366,32 @@ func _run() -> void:
 			break
 		await physics_frame
 	player.select_skill(0)
-	# A normal touch starts charge but does not launch until that finger releases,
-	# including release away from the button. Emulated mouse must not double-fire.
-	player._visual.rotation.y = PI
-	player._yaw = 0.0
+	# One touch is one cast, at once and without waiting for the release.
+	_face_open(player)
 	var viewport_size := root.get_visible_rect().size
 	var touch := InputEventScreenTouch.new()
 	touch.index = 31
-	touch.position = player.attack_button_center(viewport_size)
+	touch.position = player.skill_button_center(viewport_size)
 	touch.pressed = true
 	root.push_input(touch, true)
-	for i in range(6):
+	if player._shot_timer <= 0.0 or player._zhao.action_clip() != "Attack_Special_01":
+		_fail("Touch did not cast SKILL at once")
+		return
+	var start: Vector3 = player._fireball_hand_position()
+	for i in range(80):
 		await physics_frame
-	if not player._charging or player._attack_touch != 31 or not root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
-		_fail("Touch press did not hold the spear without firing")
+	var bolts := root.find_children("MagicProjectile", "Node3D", true, false)
+	if bolts.size() != 1 or player._whoosh_audio.stream == null:
+		_fail("A held touch did not throw exactly one ice bolt")
 		return
-	var short_start: Vector3 = player._fireball_hand_position()
-	touch.pressed = false
-	touch.position = Vector2(5, 5)
-	root.push_input(touch, true)
-	if player._charging or player._throw_power > 0.15:
-		_fail("Short touch did not release a short throw")
-		return
-	var short_wait := 0
-	while root.find_child("MagicProjectile", true, false) == null and short_wait < 60:
-		await physics_frame
-		short_wait += 1
-	var short_projectile = root.find_child("MagicProjectile", true, false)
-	var short_wind = short_projectile.get_node_or_null("SpearWind") if short_projectile != null else null
-	if short_wind == null or short_wind.power > 0.15 or short_wind.streaks.size() != 3 or player._whoosh_audio.stream == null or player._whoosh_audio.volume_db > -16.0:
-		_fail("Short throw missing soft wind and whoosh")
-		return
-	var short_lifetime: float = short_wind.lifetime
-	var short_volume: float = player._whoosh_audio.volume_db
-	for i in range(95 - short_wait):
-		await physics_frame
-	if is_instance_valid(short_wind):
-		_fail("Short throw wind did not fade and clean up")
-		return
-	var short_shots := root.find_children("MagicProjectile", "Node3D", true, false)
-	if short_shots.size() != 1:
-		_fail("Short tap did not produce exactly one spear")
-		return
-	var short_distance: float = Vector2(short_shots[0].global_position.x - short_start.x, short_shots[0].global_position.z - short_start.z).length()
-	if short_distance > 20.0 or short_distance < 3.0:
-		_fail("Short tap range is not short: %s" % short_distance)
-		return
-	for shot in short_shots:
-		shot.queue_free()
-	for i in range(900):
-		if not player._zhao._native_action and player._shot_timer <= 0.0:
-			break
-		await physics_frame
-	# Long charge freezes in the wind-up, then travels substantially farther.
-	player._visual.rotation.y = PI
-	touch.pressed = true
-	touch.position = player.attack_button_center(viewport_size)
-	root.push_input(touch, true)
-	for i in range(110):
-		await physics_frame
-	if not player._charging or player._charge_time < player.CHARGE_MAX_TIME - 0.1 or not player._held_spear.visible or not root.find_children("MagicProjectile", "Node3D", true, false).is_empty():
-		_fail("Long touch did not remain held at maximum charge")
-		return
-	if absf(player._animation.speed_scale) > 0.01:
-		_fail("Stationary wind-up pose did not pause during hold")
-		return
-	var long_start: Vector3 = player._fireball_hand_position()
 	touch.pressed = false
 	root.push_input(touch, true)
-	var long_wait := 0
-	while root.find_child("MagicProjectile", true, false) == null and long_wait < 60:
-		await physics_frame
-		long_wait += 1
-	var long_projectile = root.find_child("MagicProjectile", true, false)
-	var long_wind = long_projectile.get_node_or_null("SpearWind") if long_projectile != null else null
-	if long_wind == null or long_wind.power < 0.99 or long_wind.streaks.size() != 7 or long_wind.lifetime <= short_lifetime or player._whoosh_audio.volume_db <= short_volume:
-		_fail("Full charge did not create stronger wind and whoosh")
+	var flown: float = Vector2(bolts[0].global_position.x - start.x, bolts[0].global_position.z - start.z).length()
+	if flown > 20.0 or flown < 3.0:
+		_fail("Ice bolt range is wrong: %s" % flown)
 		return
-	if (-long_wind.global_basis.z).dot(long_projectile.velocity.normalized()) < 0.99:
-		_fail("Wind does not point along spear flight")
-		return
-	for i in range(95 - long_wait):
-		await physics_frame
-	if is_instance_valid(long_wind):
-		_fail("Charged wind did not fade and clean up")
-		return
-	var long_shots := root.find_children("MagicProjectile", "Node3D", true, false)
-	if long_shots.size() != 1:
-		_fail("Charged release did not produce exactly one spear")
-		return
-	var long_distance: float = Vector2(long_shots[0].global_position.x - long_start.x, long_shots[0].global_position.z - long_start.z).length()
-	if long_distance < 30.0 or long_distance < short_distance * 2.0:
-		_fail("Charged spear was not substantially farther: %s vs %s" % [long_distance, short_distance])
-		return
-	for shot in long_shots:
+	for shot in bolts:
 		shot.queue_free()
-	for i in range(30):
-		await physics_frame
 	# Camera stays fixed while the avatar faces each direction; throw follows body.
 	for yaw in [0.0, PI * 0.5, PI, -PI * 0.5]:
 		player._visual.rotation.y = yaw
@@ -424,8 +404,11 @@ func _run() -> void:
 			_fail("Previous skill animation did not complete before the next cast")
 			return
 		player.request_shot()
-		for i in range(27):
+		# Looked at as it leaves the hand: a tree may stand in its way.
+		for i in range(40):
 			await physics_frame
+			if player._spell_fired:
+				break
 		var shots := root.find_children("MagicProjectile", "Node3D", true, false)
 		if shots.size() != 1:
 			_fail("Facing test did not spawn projectile")
@@ -438,15 +421,12 @@ func _run() -> void:
 		shots[0].queue_free()
 		for i in range(65):
 			await physics_frame
-	# Fully charged shot is still swept against a real distant collider.
+	# The bolt is swept against a real collider.
 	var prior_cast_wait := 0
 	while (player._zhao._native_action or player._shot_timer > 0.0) and prior_cast_wait < 1200:
 		await physics_frame
 		prior_cast_wait += 1
-	if player._zhao._native_action or player._shot_timer > 0.0:
-		_fail("Facing casts did not finish before charged collision test")
-		return
-	player._visual.rotation.y = PI
+	var ahead := _face_open(player)
 	var target := Target.new()
 	var shape_node := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -454,17 +434,15 @@ func _run() -> void:
 	shape_node.shape = shape
 	target.add_child(shape_node)
 	player.get_parent().add_child(target)
-	target.global_position = player.global_position + Vector3(0, 1.3, -30)
-	if not player.begin_spear_charge():
-		_fail("Charged shot did not start after the previous authored cast")
+	target.global_position = player.global_position + ahead * 9.0 + Vector3.UP * 1.3
+	target.global_rotation.y = atan2(ahead.x, ahead.z)
+	if not player.request_shot():
+		_fail("Shot did not start after the previous authored cast")
 		return
-	for i in range(100):
-		await physics_frame
-	player.release_spear_charge()
-	for i in range(110):
+	for i in range(120):
 		await physics_frame
 	if target.hits != 1:
-		_fail("Spear sweep did not hit distant target exactly once")
+		_fail("Bolt sweep did not hit its target exactly once")
 		return
 	target.queue_free()
 	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
@@ -476,75 +454,43 @@ func _run() -> void:
 		await physics_frame
 		focus_test_wait += 1
 	if player._zhao._native_action:
-		_fail("Charged skill animation did not complete before input tests")
+		_fail("Skill animation did not complete before input tests")
 		return
-	# F key and mouse both use press/hold/release, including mouse-up outside.
+	# F key and mouse cast on the press as well.
 	var key := InputEventKey.new()
 	key.keycode = KEY_F
-	key.pressed = true
-	root.push_input(key, true)
-	for i in range(15):
-		await physics_frame
-	if not player._charging:
-		_fail("F key did not begin charge")
-		return
-	key.pressed = false
-	root.push_input(key, true)
-	if player._charging or player._throw_power <= 0.0:
-		_fail("F key release did not launch")
-		return
-	for i in range(95):
-		await physics_frame
-	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
-		shot.queue_free()
-	var key_action_wait := 0
-	while player._zhao._native_action and key_action_wait < 900:
-		await physics_frame
-		key_action_wait += 1
-	if player._zhao._native_action:
-		_fail("F-key skill did not finish before mouse regression")
-		return
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = player.attack_button_center(viewport_size)
-	click.pressed = true
-	root.push_input(click, true)
-	for i in range(8):
-		await physics_frame
-	if not player._mouse_charging or not player._charging:
-		_fail("Mouse press did not begin charge")
-		return
-	click.position = Vector2(5, 5)
-	click.pressed = false
-	root.push_input(click, true)
-	if player._mouse_charging or player._charging:
-		_fail("Mouse release outside left charge stuck")
-		return
-	for i in range(95):
-		await physics_frame
-	for shot in root.find_children("MagicProjectile", "Node3D", true, false):
-		shot.queue_free()
-	player.begin_spear_charge()
-	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	if player._charging or player._shot_timer != 0.0:
-		_fail("Focus loss did not cancel the held throw")
-		return
+	click.position = player.skill_button_center(viewport_size)
+	for event in [key, click]:
+		event.pressed = true
+		root.push_input(event, true)
+		if player._shot_timer <= 0.0:
+			_fail("Key or mouse did not cast")
+			return
+		event.pressed = false
+		root.push_input(event, true)
+		var cast_wait := 0
+		while (player._zhao._native_action or player._shot_timer > 0.0 or cast_wait < 95) and cast_wait < 900:
+			await physics_frame
+			cast_wait += 1
+		for shot in root.find_children("MagicProjectile", "Node3D", true, false):
+			shot.queue_free()
 	# Artifact is centered, prompt gated by distance, actual button starts the
-	# animated scan; two UAL-zombie skeletons appear and can be targeted/hit.
+	# animated scan; two water monsters appear and can be targeted/hit.
 	var artifact = player.get_parent().get_node_or_null("HologramArtifact")
 	var overlay = root.find_child("TouchOverlay", true, false)
 	var fight := overlay.get_node_or_null("FightButton") as Button
-	var auto := overlay.get_node_or_null("AutoAimButton") as Button
-	if artifact == null or artifact.global_position.distance_to(Vector3.ZERO) > 0.01 or fight == null or auto == null:
+	if artifact == null or artifact.global_position.distance_to(world.place("arena")) > 0.01 or fight == null:
 		_fail("Artifact or encounter controls missing")
 		return
-	player.global_position = Vector3(0, 0.05, 10)
+	player.global_position = artifact.global_position + Vector3(0, 0.05, 10)
 	await process_frame
 	await process_frame
 	if fight.visible or artifact.call("start_fight"):
 		_fail("Artifact fight can start from too far away")
 		return
-	player.global_position = Vector3(0, 0.05, 3)
+	player.global_position = artifact.global_position + Vector3(0, 0.05, 3)
 	await process_frame
 	await process_frame
 	if not fight.visible:
@@ -566,53 +512,41 @@ func _run() -> void:
 		return
 	for i in range(110):
 		await physics_frame
-	var skeletons := get_nodes_in_group("targetable_enemies")
-	if skeletons.size() != 2:
-		_fail("Scanner did not spawn exactly two skeletons")
+	var foes := get_nodes_in_group("targetable_enemies")
+	if foes.size() != 2:
+		_fail("Scanner did not spawn exactly two enemies")
 		return
-	for enemy in skeletons:
-		if enemy.animator == null or not enemy.animator.has_animation("Zombie_Walk_Loop") or not enemy.animator.is_playing():
-			_fail("UAL zombie walking animation missing on skeleton")
+	for enemy in foes:
+		if not enemy.name.contains("WaterMonster") and enemy.get("fury") == null or enemy.skeleton == null:
+			_fail("The arena's enemies are not water monsters")
 			return
-	click.position = auto.global_position + auto.size * 0.5
-	click.pressed = true
-	root.push_input(click, true)
-	click.pressed = false
-	root.push_input(click, true)
-	await process_frame
-	if not player.auto_aim_enabled:
-		_fail("Auto aim button did not turn on")
-		return
+	# Without any switch she still turns to the enemy near her and hits it.
 	var nearest: Node3D
-	var distance := INF
-	for enemy in skeletons:
-		var d: float = player.global_position.distance_to(enemy.global_position)
-		if d < distance:
-			distance = d
-			nearest = enemy
-	var aim: Vector3 = nearest.global_position - player.global_position
-	aim.y = 0.0
-	var aim_action_wait := 0
-	while (player._zhao._native_action or player._shot_timer > 0.0) and aim_action_wait < 1200:
+	var aim_wait := 0
+	while nearest == null and aim_wait < 900:
+		player.health = player.max_health
+		for enemy in foes:
+			if player._flat_offset(enemy).length() < 4.5 and not player._zhao._native_action:
+				nearest = enemy
 		await physics_frame
-		aim_action_wait += 1
-	player.request_shot()
-	if player._shot_direction.dot(aim.normalized()) < 0.99 or player._visual.global_basis.z.normalized().dot(aim.normalized()) < 0.98:
-		_fail("Auto aim did not turn character toward nearest skeleton")
+		aim_wait += 1
+	if nearest != null:
+		var side: Vector3 = player._flat_offset(nearest)
+		player._visual.rotation.y = atan2(side.x, side.z) + 1.0 # Looks past it.
+	if nearest == null or not player.request_shot():
+		_fail("No enemy came near, or the skill did not start")
 		return
-	for i in range(28):
-		await physics_frame
-	var actual_projectile := root.find_child("MagicProjectile", true, false)
-	if actual_projectile == null:
-		_fail("Auto-aim shot did not launch")
+	if not player._sword_target in foes or player._visual.global_basis.z.normalized().dot(player._flat_offset(player._sword_target).normalized()) < 0.98:
+		_fail("The skill did not turn her toward an enemy (target %s, %s, looks %s)" % [player._sword_target, player._flat_offset(nearest), player._visual.global_basis.z])
 		return
-	for i in range(60):
+	nearest = player._sword_target
+	for i in range(88):
 		await physics_frame
-	if not is_instance_valid(nearest) or nearest.hp >= 20.0:
-		_fail("Auto-aim projectile did not hit the skeleton")
+	if is_instance_valid(nearest) and nearest.hp >= nearest.max_hp:
+		_fail("The skill did not hit the enemy")
 		return
 	# Verify damage/defeat and encounter resets without unbounded spawns.
-	for enemy in skeletons:
+	for enemy in foes:
 		if is_instance_valid(enemy):
 			enemy.receive_fireball_hit(1000.0, player, enemy.global_position, Vector3.FORWARD)
 	for i in range(100):
@@ -620,21 +554,15 @@ func _run() -> void:
 	if artifact.state != "idle" or get_nodes_in_group("targetable_enemies").size() != 0:
 		_fail("Encounter did not cleanly reset")
 		return
-	click.position = auto.global_position + auto.size * 0.5
-	click.pressed = true
-	root.push_input(click, true)
-	click.pressed = false
-	root.push_input(click, true)
-	if player.auto_aim_enabled:
-		_fail("Auto aim button did not turn off")
-		return
+	while player._zhao._native_action or player._shot_timer > 0.0:
+		await physics_frame
 	player._damage_invulnerability = 0.0
 	player.receive_enemy_damage(1.0)
 	if player._zhao.native_animator.current_animation != "Hit_Shake":
 		_fail("Hit animation did not start")
 		return
 	player._damage_invulnerability = 0.0
-	player.receive_enemy_damage(1000.0)
+	player.receive_enemy_damage(player.max_health * 2.0)
 	if player._zhao.native_animator.current_animation != "Death" or player.health > 0.0:
 		_fail("Death animation did not start")
 		return
@@ -643,7 +571,7 @@ func _run() -> void:
 	if player.health != player.max_health:
 		_fail("Player did not respawn after death animation")
 		return
-	print("CONTENT_SMOKE_OK character=true spear=true skills=true charge=true artifact=true skeletons=true autoaim=true")
+	print("CONTENT_SMOKE_OK character=true hud=true skills=true artifact=true water=true assist=true")
 	game.queue_free()
 	await process_frame
 	quit(0)
@@ -718,6 +646,27 @@ func _combat_checks(player) -> String:
 				return "Released dash slid at speed %.2f in %s" % [speed, animator.current_animation]
 			await physics_frame
 	return ""
+
+# Turns her toward the longest free line, so a bolt meets no tree on its way.
+func _face_open(player) -> Vector3:
+	var best := Vector3.BACK
+	var longest := 0.0
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	for i in 32:
+		var ahead := Vector3(sin(TAU * i / 32.0), 0.0, cos(TAU * i / 32.0))
+		var free := 20.0
+		for shift in [-0.6, 0.0, 0.6]:
+			var from: Vector3 = player.global_position + Vector3.UP * 1.1 + ahead.cross(Vector3.UP) * shift
+			var query := PhysicsRayQueryParameters3D.create(from, from + ahead * 20.0)
+			query.exclude = [player.get_rid()]
+			var met := space.intersect_ray(query)
+			if not met.is_empty():
+				free = minf(free, from.distance_to(met.position))
+		if free > longest:
+			longest = free
+			best = ahead
+	player._visual.rotation.y = atan2(best.x, best.z)
+	return best
 
 func _settle(player) -> void:
 	player.set_move_input(Vector2.ZERO)

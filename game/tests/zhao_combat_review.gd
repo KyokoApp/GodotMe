@@ -37,6 +37,9 @@ func _run() -> void:
 		_out = args[0]
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	preload("res://tests/stage.gd").open_ground(scene)
+	# These checks are about her alone; enemy_review.gd covers this enemy.
+	scene.find_child("ComplexCorrupted", true, false).free()
 	for i in 60:
 		await process_frame
 	_player = scene.find_child("Player", true, false)
@@ -49,7 +52,9 @@ func _run() -> void:
 		await _step(6)
 	var shown := {}
 	var due := {}
-	for i in 420:
+	for i in 460:
+		if i % 6 == 0 and _player._combo_index < 5:
+			_press(KEY_Q)
 		var index: int = _player._combo_index
 		if _player._sword_time > 0.0:
 			var key := "%d_%d" % [index, _player._sword_strikes]
@@ -96,8 +101,9 @@ func _run() -> void:
 	for skill in 2:
 		await _step(120)
 		_player.select_skill(skill)
+		_player.energy = 1.0
 		_player.request_shot()
-		for i in 6:
+		for i in 6 if skill == 0 else 26:
 			await _step(9)
 			await _shot("skill_%d_%d" % [skill, i])
 		await _step(180)

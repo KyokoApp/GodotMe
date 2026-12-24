@@ -1,30 +1,67 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley;
-varying vec2 world_pos;
-void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://game/world/ground_color.gdshaderinc"
+#include "res://game/world/shore.gdshaderinc"
+// The same outline as Diorama.lake_distance().
+uniform vec4 lake = vec4(3.4, -21.6, 16.4, 9.2);
+// The far island, everything north of the middle of the sea.
+uniform vec2 far_at = vec2(62.65, -190.0);
+uniform vec2 far_half = vec2(90.0, 54.0);
+uniform float far_corner = 42.0;
+uniform vec3 horizon : source_color = vec3(0.8, 0.9, 0.95);
+uniform vec3 to_sun = vec3(0.367, 0.755, 0.544);
+varying vec3 at;
+
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
 void fragment() {
-	// Coast outline matches Diorama.coast_radius. This is shading only: the
-	// water and ground geometry, collision and walkable boundary are unchanged.
-	float angle = atan(world_pos.y, world_pos.x);
-	float coast = 135.0 * (1.0 + 0.085 * sin(angle * 3.0 + 0.6) + 0.045 * sin(angle * 5.0 - 1.2) + 0.025 * sin(angle * 8.0 + 1.4));
-	float distance_from_coast = length(world_pos) - coast;
-	float shallow = 1.0 - smoothstep(0.0, 18.0, max(distance_from_coast, 0.0));
-	// Overlapping travelling ripples instead of the old large stationary grid.
-	float wave_a = sin(dot(world_pos, vec2(0.17, 0.065)) - TIME * 0.58);
-	float wave_b = sin(dot(world_pos, vec2(-0.08, 0.21)) - TIME * 0.42);
-	float wave_c = sin(dot(world_pos, vec2(0.31, -0.16)) - TIME * 0.72);
-	float ripples = wave_a * 0.48 + wave_b * 0.32 + wave_c * 0.20;
-	vec3 deep = vec3(0.035, 0.14, 0.24);
-	vec3 lagoon = vec3(0.08, 0.33, 0.36);
-	vec3 color = mix(deep, lagoon, shallow * 0.75);
-	color *= 0.91 + 0.13 * (ripples * 0.5 + 0.5);
-	float glint = smoothstep(0.78, 0.98, ripples) * 0.10;
-	color += vec3(0.26, 0.40, 0.43) * glint;
-	// Very narrow, softly animated foam right at the shoreline.
-	float foam_width = 0.55 + 0.25 * sin(TIME * 0.8 + angle * 7.0);
-	float foam = 1.0 - smoothstep(foam_width, foam_width + 1.0, abs(distance_from_coast + 0.7 + wave_a * 0.18));
-	color = mix(color, vec3(0.64, 0.79, 0.73), foam * 0.46);
-	ALBEDO = color;
-	ROUGHNESS = mix(0.38, 0.58, shallow);
-	METALLIC = 0.04;
+	vec2 p = at.xz;
+	vec2 bank;
+	bool north = p.y < -88.0;
+	float sea = outline(north ? p - far_at : p, north ? far_half : beach_half, north ? far_corner : beach_corner, bank);
+	vec2 l = (p - lake.xy) / lake.zw;
+	float k = length(l);
+	float pond = -(k - 1.0) * k / max(length(l / lake.zw), 0.0001);
+	float off_shore = max(sea, pond); // Metres from the nearest waterline.
+	float away = distance(at, CAMERA_POSITION_WORLD);
+	float swell = water_swell(p);
+	vec2 chop = water_chop(p);
+	float a = chop.x;
+	float b = chop.y;
+
+	vec3 view = (CAMERA_POSITION_WORLD - at) / away;
+	vec3 color = water_color(off_shore, swell, chop, view.y);
+	// The sun breaks up on the ripples.
+	vec3 ripple = normalize(vec3((a - 0.5) * 0.75, 1.0, (b - 0.5) * 0.75));
+	float shine = max(dot(reflect(-view, ripple), normalize(vec3(to_sun.x, 0.24, to_sun.z))), 0.0);
+	float glint = smoothstep(0.965, 0.990, shine) * (1.0 - 0.5 * smoothstep(60.0, 150.0, away));
+
+	float foam = 0.0;
+	if (sea < pond) {
+		// The lake only laps at its bank.
+		float edge = 0.50 + 0.28 * sin(TIME * 0.8 + swell * 3.0 + p.x * 0.2) + (a - 0.5) * 0.7;
+		foam = 1.0 - smoothstep(edge, edge + 0.22, abs(off_shore - 0.2));
+		foam = max(foam, 0.55 * (1.0 - smoothstep(0.06, 0.24, abs(off_shore - 2.0 - swell * 0.7 - (b - 0.5) * 1.2))));
+	} else if (sea < 6.0) {
+		// The sea's waves; the sand shows the part that runs up on it.
+		vec4 run = surf(bank);
+		float torn = noise2(p * 3.1 + TIME * 0.12);
+		foam = surf_foam(sea + run.x, torn, away);
+		float crest = sea - run.z + (b - 0.5) * 0.7;
+		float wide = 0.10 + 0.22 * run.w;
+		foam = max(foam, run.w * smoothstep(0.0, 0.7, sea) * smoothstep(0.30, 0.60, a * 0.5 + torn * 0.5) * (1.0 - smoothstep(wide * 0.4, wide + away * 0.003, abs(crest))));
+	}
+	color = mix(color, vec3(0.86, 0.85, 0.82), foam * 0.8);
+
+	// It dissolves into the sky's haze before the view ends, so no hard edge is left.
+	float haze = sea_haze(away);
+	ALBEDO = color * (1.0 - haze);
+	EMISSION = vec3(1.0, 0.84, 0.60) * glint * 0.62 * (1.0 - haze) + horizon * haze;
+	ROUGHNESS = 1.0;
+}
+
+// Shade on open water stays a soft tone; as on land it would lie there as a black slab.
+void light() {
+	float lit = LIGHT_IS_DIRECTIONAL ? mix(0.62, 1.0, ATTENUATION) : ATTENUATION;
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * lit * LIGHT_COLOR / PI;
 }

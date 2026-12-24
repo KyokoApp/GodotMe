@@ -1,8 +1,8 @@
 name: Convert Zhao curves to Godot resources
 on:
   push:
-    branches: ["arena/c0e176b1-godotme"]
-    paths: [".github/workflows/zhao-godot-convert.yml", "game/tests/convert_zhao_animations.gd", "tools/convert_unity_curves.py"]
+    branches: ["arena/e9a8ed2a-godotme"]
+    paths: [".github/workflows/zhao-godot-convert.yml", "game/tests/convert_zhao_animations.gd", "tools/prepare_locomotion.py"]
 permissions:
   contents: write
 jobs:
@@ -20,42 +20,26 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
           echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
       - name: Convert animations
-        run: |
-          set +e
-          mkdir -p /tmp/curves "$PWD/game/game/characters/zhao/animations"
-          for clip in Idle_Loop Walk_Loop Run_Start Run_Loop Run_End Attack_Normal_01 Attack_Normal_02 Attack_Normal_03 Attack_Normal_04 Attack_Normal_05 Attack_Special_01 Attack_ExSpecial_01 Evade_Front Evade_Back Hit_Shake Death Attack_Rush; do
-            git show 839fdaf:.animation-converted/$clip.json.gz > /tmp/curves/$clip.json.gz || exit 1
-          done
-          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/zhao-original.zip
-          python3 tools/convert_unity_curves.py /tmp/zhao-original.zip /tmp/end-curves --clip Attack_Normal_01_End --clip Attack_Normal_02_End --clip Attack_Normal_03_End --clip Attack_Normal_04_End --clip Attack_Normal_05_End --clip Attack_Special_01_End --clip Attack_ExSpecial_01_End --clip Attack_Rush_End
-          cp /tmp/end-curves/*.json.gz /tmp/curves/
-          python3 - <<'PY'
-          import gzip, json, pathlib, zlib
-          directory=pathlib.Path('/tmp/curves'); paths={}
-          for f in directory.glob('*.json.gz'):
-              with gzip.open(f,'rt') as src: data=json.load(src)
-              for name in data['rotation']:
-                  if not name.startswith('path_'):
-                      key='path_'+str(zlib.crc32(name.encode()))
-                      if key in paths and paths[key] != name: raise ValueError('CRC collision '+key)
-                      paths[key]=name
-          (directory/'paths.json').write_text(json.dumps(paths))
-          print('resolved hash paths:',len(paths))
-          PY
-          godot --headless --path game --import >/tmp/import-zhao.log 2>&1 && godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves "$PWD/game/game/characters/zhao/animations" > /tmp/convert.log 2>&1
-          code=$?
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('/tmp/convert.log').read_text(errors='replace') if Path('/tmp/convert.log').exists() else Path('/tmp/import-zhao.log').read_text(errors='replace')
-          print('::warning::CONVERSION '+s[-3500:].replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
-          PY
-          test "$code" -eq 0 && grep -q ZHAO_CONVERT_OK /tmp/convert.log && ! grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/convert.log
-      - name: Stage converted resources
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add game/game/characters/zhao/animations/*.res
-          git commit -m 'Add sampled Zhao Godot animation resources'
-          git push origin HEAD:arena/c0e176b1-godotme
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1zt9k079V7Z5AjbUuAIa-f09JpB1igQsU&export=download&confirm=t' -o /tmp/pack.zip
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/main.zip
+          echo "::notice::MAIN $(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//;s/\.anim//' | sort | tr '\n' ' ')"
+          python3 tools/prepare_locomotion.py /tmp/pack.zip /tmp/curves --clips Walk_Start $(unzip -Z1 /tmp/pack.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//;s/\.anim//' | grep SwitchIn_Attack)
+          python3 tools/prepare_locomotion.py /tmp/main.zip /tmp/more --names /tmp/curves/paths.json --clips $(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//;s/\.anim//' | grep Branch) Attack_ExSpecial_01
+          cp /tmp/more/*.json.gz /tmp/curves/
+          godot --headless --path game --import > /tmp/import.log 2>&1
+          mkdir -p /tmp/out
+          godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves /tmp/out > /tmp/convert.log 2>&1 || true
+          echo "::notice::$(grep -E 'CONVERT|ERROR|Error' /tmp/convert.log | head -c 3500 | tr '\n' '|')"
+          grep -q ZHAO_CONVERT_OK /tmp/convert.log
+          cp -r /tmp/curves /tmp/out/curves
+          timeout 900 xvfb-run -a -s '-screen 0 1280x1024x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --resolution 320x320 --script res://tests/clip_sheet.gd -- /tmp/out /tmp/out > /tmp/out/sheets.log 2>&1 || true
+          tar -czf /tmp/review.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
+          echo "::notice::REVIEW_BLOB $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)"
