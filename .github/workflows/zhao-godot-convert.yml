@@ -20,6 +20,8 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
           echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
       - name: Convert animations
         env:
           GH_TOKEN: ${{ github.token }}
@@ -27,14 +29,17 @@ jobs:
           set -euo pipefail
           curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1zt9k079V7Z5AjbUuAIa-f09JpB1igQsU&export=download&confirm=t' -o /tmp/pack.zip
           curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/main.zip
-          python3 tools/prepare_locomotion.py /tmp/pack.zip /tmp/curves --clips ParryAid_Start:0.75 ParryAid_H ParryAid_H_End:2.6 Evade_Front_01:0.8 Walk_Start
-          python3 tools/prepare_locomotion.py /tmp/main.zip /tmp/more --names /tmp/curves/paths.json --clips Attack_Counter_01 Attack_Counter_01_End:3.4
+          echo "::notice::MAIN $(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//;s/\.anim//' | sort | tr '\n' ' ')"
+          python3 tools/prepare_locomotion.py /tmp/pack.zip /tmp/curves --clips Walk_Start $(unzip -Z1 /tmp/pack.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//;s/\.anim//' | grep SwitchIn_Attack)
+          python3 tools/prepare_locomotion.py /tmp/main.zip /tmp/more --names /tmp/curves/paths.json --clips $(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//;s/\.anim//' | grep Branch) Attack_ExSpecial_01
           cp /tmp/more/*.json.gz /tmp/curves/
           godot --headless --path game --import > /tmp/import.log 2>&1
           mkdir -p /tmp/out
           godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves /tmp/out > /tmp/convert.log 2>&1 || true
           echo "::notice::$(grep -E 'CONVERT|ERROR|Error' /tmp/convert.log | head -c 3500 | tr '\n' '|')"
           grep -q ZHAO_CONVERT_OK /tmp/convert.log
+          cp -r /tmp/curves /tmp/out/curves
+          timeout 900 xvfb-run -a -s '-screen 0 1280x1024x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --resolution 320x320 --script res://tests/clip_sheet.gd -- /tmp/out /tmp/out > /tmp/out/sheets.log 2>&1 || true
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           echo "::notice::REVIEW_BLOB $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)"
