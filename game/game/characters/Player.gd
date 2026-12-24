@@ -1336,7 +1336,7 @@ func apply_enter_house() -> void:
 		spawn = world.house_interior.get("DOOR_SPAWN") + Vector3(0.0, 0.02, 0.0)
 	global_position = spawn
 	velocity = Vector3.ZERO
-	_yaw = 0.55
+	_yaw = 0.0
 	_pitch = -0.24
 	_visual.position = Vector3.ZERO
 	_visual.rotation = Vector3(0.0, PI * 0.85, 0.0)
@@ -1374,10 +1374,10 @@ func apply_exit_house() -> void:
 		door_out = world.call("house_door_pos") + Vector3(0.0, 0.08, 0.45)
 	global_position = door_out
 	velocity = Vector3.ZERO
-	_yaw = PI * 0.15
+	_yaw = 0.0
 	_pitch = -0.22
 	_visual.position = Vector3.ZERO
-	_visual.rotation = Vector3(0.0, 0.0, 0.0)
+	_visual.rotation = Vector3(0.0, PI, 0.0)
 	_turn_target = _visual.rotation.y
 	_pivot.visible = true
 	_update_camera()

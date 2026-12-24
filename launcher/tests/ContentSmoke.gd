@@ -177,6 +177,9 @@ func _run() -> void:
 		return
 	player.global_position = original_position
 	player.velocity = Vector3.ZERO
+	player._yaw = 0.0
+	player._visual.rotation = Vector3(0.0, PI, 0.0)
+	player._turn_target = PI
 	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
 		_fail("Throw clip or right hand rig missing")
 		return
