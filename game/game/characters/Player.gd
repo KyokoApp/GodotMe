@@ -384,6 +384,8 @@ func _stick_direction() -> Vector3:
 func request_evade() -> void:
 	if wardrobe_open or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
 		return
+	if _in_ult():
+		_damage_invulnerability = 0.0 # Only as long as she stays in it.
 	var threat := _threat(DODGE_WINDOW) if _slow_left <= 0.0 else null
 	var saved := threat != null and _damage_invulnerability <= float(threat.call("blow_in"))
 	var stick := _stick_direction()
