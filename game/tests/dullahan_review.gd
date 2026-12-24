@@ -85,7 +85,7 @@ func _run() -> void:
 	var world: Node = _enemy.get_parent()
 	var arena: Vector3 = world.place("arena")
 	_check(_enemy.animator != null and _enemy.global_position.distance_to(arena + world.ARENA_GUARD) < 0.1, "stands on its post in the arena")
-	_check(world.get_node("AreaSkeleton1") != null and world.get_node("ComplexCorrupted") != null, "the enemies of the other area are still there")
+	_check(world.get_node("WaterMonster1") != null and world.get_node("ComplexCorrupted") != null, "the enemies of the other area are still there")
 	_listen(_enemy)
 	for bone in ["Weapon_03"]:
 		_check(_enemy.skeleton.find_bone(bone) >= 0, "bone " + bone)

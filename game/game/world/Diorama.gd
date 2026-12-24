@@ -475,7 +475,7 @@ func ground_contact(fighter: Node3D) -> void:
 	var spot := MeshInstance3D.new()
 	spot.name = "ContactShade"
 	var card := PlaneMesh.new()
-	card.size = Vector2.ONE * float({"ComplexCorrupted": 4.6, "Dullahan": 2.3}.get(String(fighter.name), 1.5))
+	card.size = Vector2.ONE * float({"ComplexCorrupted": 4.6, "Dullahan": 2.3, "WaterMonster1": 2.0, "WaterMonster2": 2.0}.get(String(fighter.name), 1.5))
 	spot.mesh = card
 	spot.material_override = _contact
 	spot.position.y = 0.03
@@ -506,8 +506,8 @@ func _build_fights() -> void:
 	var points := enemy_points()
 	for i in points.size():
 		var guard := CharacterBody3D.new()
-		guard.name = "ComplexCorrupted" if i == 0 else "AreaSkeleton%d" % i
-		guard.set_script(load("res://game/enemies/ComplexCorrupted.gd" if i == 0 else "res://game/enemies/SkeletonEnemy.gd"))
+		guard.name = "ComplexCorrupted" if i == 0 else "WaterMonster%d" % i
+		guard.set_script(load("res://game/enemies/ComplexCorrupted.gd" if i == 0 else "res://game/enemies/WaterMonster.gd"))
 		if i > 0:
 			guard.set("resident", true)
 		add_child(guard)

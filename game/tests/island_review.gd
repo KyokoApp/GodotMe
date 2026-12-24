@@ -148,7 +148,7 @@ func _logic(scene: Node) -> void:
 	_check(_flat(_player).distance_to(home) < 0.3 and _player.health == _player.max_health, "defeated, she revives beside the diamond")
 	# Residents: asleep from afar, awake nearby, home again when she leaves.
 	var points: Array[Vector3] = _world.enemy_points()
-	var residents: Array = [_world.get_node("ComplexCorrupted"), _world.get_node("AreaSkeleton1"), _world.get_node("AreaSkeleton2"), _world.get_node("Dullahan")]
+	var residents: Array = [_world.get_node("ComplexCorrupted"), _world.get_node("WaterMonster1"), _world.get_node("WaterMonster2"), _world.get_node("Dullahan")]
 	points.append(_world.place("arena") + _world.ARENA_GUARD)
 	for i in 4:
 		residents[i].set_physics_process(true)
@@ -165,8 +165,8 @@ func _logic(scene: Node) -> void:
 		await _step(900)
 		_check(residents[i].global_position.distance_to(points[i]) < 0.6, "resident %d walks back" % i)
 	var small: Node = residents[1]
-	small.receive_fireball_hit(50.0, _player, small.global_position, Vector3.FORWARD)
-	_check(small.dead and not small.is_in_group("targetable_enemies"), "a skeleton of the area can be defeated")
+	small.receive_fireball_hit(500.0, _player, small.global_position, Vector3.FORWARD)
+	_check(small.dead and not small.is_in_group("targetable_enemies"), "a water monster of the area can be defeated")
 	await _step(700)
 	_check(not small.dead and small.visible and small.hp == small.max_hp and small.is_in_group("targetable_enemies"), "and returns later")
 	# Arena.

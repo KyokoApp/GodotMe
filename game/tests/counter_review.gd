@@ -60,14 +60,10 @@ func _reset(distance: float, turn := 0.55) -> void:
 	_enemy.hp = _enemy.max_hp
 	_enemy.global_position = _enemy.home
 	_enemy.cooldown = 1000.0
-	if _enemy.get("state") != null:
-		_enemy._armour = 0.0
-		_enemy._staggers = 0
-		_enemy.set("lash_cooldown", 1000.0)
-		_enemy._enter("idle")
-	else:
-		_enemy.attack_time = 0.0
-		_enemy._daze = 0.0
+	_enemy._armour = 0.0
+	_enemy._staggers = 0
+	_enemy.set("lash_cooldown", 1000.0)
+	_enemy._enter("idle")
 	var away := Vector3(sin(_enemy.rotation.y), 0.0, cos(_enemy.rotation.y))
 	_player.global_position = _enemy.global_position + away * distance + Vector3.UP * 0.05
 	_player.velocity = Vector3.ZERO
@@ -94,10 +90,11 @@ func _strike(kind: String, distance: float) -> void:
 		"leap":
 			_enemy._queue = ["Attack_03"]
 			_enemy._strike_next(distance, 0.1)
-		"scratch":
-			_enemy.attack_time = 1.0
-			_enemy.attack_done = false
-			_enemy._play("Zombie_Scratch", false)
+		"wave":
+			_enemy._start("Wave")
+		"bubble":
+			_enemy._volley = 1
+			_enemy._start("Shot")
 
 # Runs until the blow is `left` seconds away.
 func _wait_blow(left: float) -> bool:
@@ -137,8 +134,8 @@ func _parry_and_counter(who: String, kind: String, distance: float) -> void:
 	_check(_player._sword_vfx._large.flash.visible, "%s: ice flash" % label)
 	await _step(14)
 	var pushed := from.distance_to(_enemy.global_position)
-	var open: bool = _enemy.state == "hit" if _enemy.get("state") != null else _enemy._daze > 1.0
-	_check(open and (pushed > 0.35 or kind == "tail"), "%s: it reels, open, pushed %.2f m" % [label, pushed])
+	var open: bool = _enemy.state == "hit"
+	_check(open and (pushed > 0.35 or kind in ["tail", "bubble"]), "%s: it reels, open, pushed %.2f m" % [label, pushed])
 	_check(_player.counter_share() > 0.0 and _hud._had_marks, "%s: the hint is on" % label)
 	await _step(6)
 	await _shot("%s_%s_2_isyarat" % [who, kind])
@@ -182,14 +179,14 @@ func _dodge(who: String, kind: String, distance: float, stick: Vector2) -> void:
 	_evade()
 	_check(_player.slowmos == count + 1 and Engine.time_scale < 0.3, "%s: a dodge in time slows the world" % label)
 	_check(_heard("Skill_SwitchIn_Attack_5") and _heard("Guard"), "%s: its own sound" % label)
-	var clock: float = _enemy.clock if _enemy.get("clock") != null else -_enemy.attack_time
+	var clock: float = _enemy.clock
 	var place: Vector3 = _player.global_position
 	await _step(4)
 	await _shot("%s_%s_5_hindar_a" % [who, kind])
 	await _step(14)
 	_player.set_move_input(Vector2.ZERO)
 	await _shot("%s_%s_5_hindar_b" % [who, kind])
-	var passed: float = (_enemy.clock if _enemy.get("clock") != null else -_enemy.attack_time) - clock
+	var passed: float = _enemy.clock - clock
 	_check(passed < 0.1 and place.distance_to(_player.global_position) > 1.0, "%s: 0.3 s of hers are %.2f s for it, she moved %.1f m" % [label, passed, place.distance_to(_player.global_position)])
 	_check(_hud._frost.visible, "%s: ice on the edges of the screen" % label)
 	var before: float = _enemy.hp
@@ -227,15 +224,15 @@ func _run() -> void:
 	_player._sounds.played.connect(func(sound: String, _clip: String, _at: float) -> void: _sounds.append(sound))
 	var world: Node = scene.find_child("Dullahan", true, false).get_parent()
 	for other in world.get_children():
-		if other.name.begins_with("AreaSkeleton") and other.name != "AreaSkeleton1":
+		if other.name.begins_with("WaterMonster") and other.name != "WaterMonster1":
 			other.free()
 	var machine: Node3D = world.get_node("ComplexCorrupted")
-	var skeleton: Node3D = world.get_node("AreaSkeleton1")
+	var water: Node3D = world.get_node("WaterMonster1")
 	var knight: Node3D = world.get_node("Dullahan")
 
 	# The machine: slam and tail.
-	skeleton.set_physics_process(false)
-	skeleton.remove_from_group("targetable_enemies")
+	water.set_physics_process(false)
+	water.remove_from_group("targetable_enemies")
 	_enemy = machine
 	await _parry_and_counter("mesin", "slam", 2.0)
 	await _parry_and_counter("mesin", "tail", 6.0)
@@ -336,14 +333,16 @@ func _run() -> void:
 	await _parry_and_counter("dullahan", "leap", 6.0)
 	await _dodge("dullahan", "blade", 2.6, Vector2(-1.0, 0.0))
 
-	# A skeleton. It has no clip for being hit, so it leans back.
-	_enemy = skeleton
-	skeleton.set_physics_process(true)
-	skeleton.add_to_group("targetable_enemies")
+	# The water monster: its wave and its bubbles.
+	_enemy = water
+	water.set_physics_process(true)
+	water.add_to_group("targetable_enemies")
 	machine.set_physics_process(false)
 	machine.remove_from_group("targetable_enemies")
-	await _parry_and_counter("tengkorak", "scratch", 1.3)
-	await _dodge("tengkorak", "scratch", 1.3, Vector2.ZERO)
+	await _parry_and_counter("air", "wave", 1.7)
+	await _parry_and_counter("air", "bubble", 6.0)
+	await _dodge("air", "wave", 1.7, Vector2.ZERO)
+	await _dodge("air", "bubble", 5.5, Vector2(1.0, 0.0))
 
 	print("COUNTER_REVIEW_%s" % ("FAILED" if _failed else "OK"))
 	quit(1 if _failed else 0)

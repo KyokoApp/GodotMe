@@ -114,7 +114,7 @@ func _run() -> void:
 		if crowded:
 			for i in 5:
 				var enemy := CharacterBody3D.new()
-				enemy.set_script(load("res://game/enemies/SkeletonEnemy.gd"))
+				enemy.set_script(load("res://game/enemies/WaterMonster.gd"))
 				_player.get_parent().add_child(enemy)
 				enemy.global_position = _player.global_position + Vector3(cos(i * TAU / 5.0), 0.0, sin(i * TAU / 5.0)) * 1.6
 				enemy.configure(_player)

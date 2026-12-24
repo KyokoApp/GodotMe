@@ -125,7 +125,7 @@ func _run() -> void:
 	# Without the switch her attacks still turn to an enemy beside her.
 	# (Checked without drawing: the drawn run is slow.)
 	for skill in ([-1, 0, 1] if _out.is_empty() else []):
-		var enemy: Node3D = _world.get_node("AreaSkeleton1")
+		var enemy: Node3D = _world.get_node("WaterMonster1")
 		_teleport(Vector2(enemy.global_position.x - 2.4, enemy.global_position.z))
 		_player.health = _player.max_health
 		_player._visual.rotation.y = PI * 0.25

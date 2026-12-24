@@ -86,7 +86,7 @@ func _parts(_args: PackedStringArray) -> void:
 		_go(label)
 		await _frames(16)
 		var line := "PARTS " + label
-		for part in ["semua", "Grass", "Nature", "House", "IslandGround", "Ocean", "Player", "ComplexCorrupted", "AreaSkeleton1", "AreaSkeleton2", "Dullahan", "HUD", "langit", "poles", "bayangan", "msaa"]:
+		for part in ["semua", "Grass", "Nature", "House", "IslandGround", "Ocean", "Player", "ComplexCorrupted", "WaterMonster1", "WaterMonster2", "Dullahan", "HUD", "langit", "poles", "bayangan", "msaa"]:
 			var node: Node = _world.get_node_or_null(part) if part != "HUD" else _scene.get_node("HUD")
 			match part:
 				"semua": pass
@@ -122,7 +122,7 @@ func _cpu(_args: PackedStringArray) -> void:
 		_go(label)
 		await _loop_ms()
 		var line := "CPU %s semua %.3f ms" % [label, await _loop_ms()]
-		var parts := {"minimap": map, "tombol": overlay, "Player": _player, "Grass": _world.get_node("Grass"), "ComplexCorrupted": _world.get_node("ComplexCorrupted"), "AreaSkeleton1": _world.get_node("AreaSkeleton1"), "Diorama": _world, "HologramArtifact": _world.get_node("HologramArtifact")}
+		var parts := {"minimap": map, "tombol": overlay, "Player": _player, "Grass": _world.get_node("Grass"), "ComplexCorrupted": _world.get_node("ComplexCorrupted"), "WaterMonster1": _world.get_node("WaterMonster1"), "Diorama": _world, "HologramArtifact": _world.get_node("HologramArtifact")}
 		if _world.has_node("Dullahan"):
 			parts["Dullahan"] = _world.get_node("Dullahan")
 		for part: String in parts:

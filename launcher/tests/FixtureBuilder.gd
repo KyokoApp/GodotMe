@@ -165,11 +165,14 @@ const PACK_FILES := {
 	},
 	"enemies": {
 		"order": 30,
-		"files": ["game/assets/divider.png", "game/enemies/SkeletonEnemy.gd", "game/enemies/SkeletonZombie.glb", "game/enemies/CREDITS.txt", "game/enemies/ComplexCorrupted.gd", "game/enemies/ComplexCorrupted.glb",
+		"files": ["game/assets/divider.png", "game/enemies/CREDITS.txt", "game/enemies/ComplexCorrupted.gd", "game/enemies/ComplexCorrupted.glb",
 			"game/enemies/Monster.gd", "game/enemies/MonsterVfx.gd", "game/enemies/MonsterSounds.gd",
 			"game/enemies/monster_trail.gdshader", "game/enemies/monster_flash.gdshader",
 			"game/enemies/monster_ground.gdshader", "game/enemies/monster_column.gdshader",
-			"game/enemies/Dullahan.gd", "game/enemies/Dullahan.glb", "game/enemies/CREDITS-Dullahan.txt"],
+			"game/enemies/Dullahan.gd", "game/enemies/Dullahan.glb", "game/enemies/CREDITS-Dullahan.txt",
+			"game/enemies/WaterMonster.gd", "game/enemies/WaterVfx.gd", "game/enemies/WaterMonster.glb",
+			"game/enemies/water_body.gdshader", "game/enemies/water_ball.gdshader", "game/enemies/water_splash.gdshader",
+			"game/enemies/water_ground.gdshader", "game/enemies/water_jet.gdshader"],
 	},
 	"world": {
 		"order": 40,
@@ -419,6 +422,22 @@ const PACK_FILES := {
 			"game/audio/monsters/dullahan/sfx_Skill_01_Counter_2.ogg",
 			"game/audio/monsters/dullahan/sfx_Skill_01_Revenge_1.ogg",
 			"game/audio/monsters/dullahan/sfx_Skill_01_Revenge_2.ogg",
+			"game/audio/monsters/necalevia/air_ancang.ogg",
+			"game/audio/monsters/necalevia/air_bola_besar.ogg",
+			"game/audio/monsters/necalevia/air_gelombang.ogg",
+			"game/audio/monsters/necalevia/air_kena_v1.ogg",
+			"game/audio/monsters/necalevia/air_kena_v2.ogg",
+			"game/audio/monsters/necalevia/air_kena_v3.ogg",
+			"game/audio/monsters/necalevia/air_ledakan.ogg",
+			"game/audio/monsters/necalevia/air_marah.ogg",
+			"game/audio/monsters/necalevia/air_pecah_v1.ogg",
+			"game/audio/monsters/necalevia/air_pecah_v2.ogg",
+			"game/audio/monsters/necalevia/air_semburan.ogg",
+			"game/audio/monsters/necalevia/air_tembak_v1.ogg",
+			"game/audio/monsters/necalevia/air_tembak_v2.ogg",
+			"game/audio/monsters/necalevia/air_tembak_v3.ogg",
+			"game/audio/monsters/necalevia/necalevia-die.ogg",
+			"game/audio/monsters/necalevia/necalevia-select.ogg",
 			"game/audio/monsters/dullahan/suara_Attack_01_03_Explode_Start_v1.ogg",
 			"game/audio/monsters/dullahan/suara_Attack_01_03_Explode_Start_v2.ogg",
 			"game/audio/monsters/dullahan/suara_Die_v1.ogg",
@@ -433,7 +452,7 @@ const PATCH_ORDER := {
 	"animations": 110, "character_art": 120, "enemy_art": 130,
 	"world_art": 140, "ui_art": 150, "sounds": 160,
 	"dullahan": 170, "monster_sounds": 180, "hud_art": 190,
-	"counter": 200, "ultimate": 210,
+	"counter": 200, "ultimate": 210, "water_monster": 220,
 }
 const ULTIMATE_FILES := [
 	"SwitchIn_Attack_Ex_Start", "SwitchIn_Attack_Ex", "SwitchIn_Attack_Ex_End", "Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branch_02",
@@ -503,6 +522,8 @@ static func part_of(rel: String) -> String:
 	# Later additions have their own parts, so older ones are not sent again.
 	if rel.begins_with("game/hud/"):
 		return "hud_art"
+	if rel.contains("/necalevia/") or rel.ends_with("/WaterMonster.glb"):
+		return "water_monster"
 	if rel.begins_with("game/audio/monsters/"):
 		return "monster_sounds"
 	if rel.begins_with("game/enemies/") and rel.contains("Dullahan"):

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Floating damage numbers in the real scene, through the real buttons:
-## size of normal and heavy hits, rise, fade, misses, skeletons and draw cost.
+## size of normal and heavy hits, rise, fade, misses, water monsters and draw cost.
 ## godot --path game --fixed-fps 60 --resolution 1280x720 --script res://tests/damage_review.gd -- OUTDIR
 var _out := "/tmp/out"
 var _player
@@ -211,7 +211,7 @@ func _run() -> void:
 	print("COST none %.2f ms %d draw calls, %d numbers %.2f ms %d draw calls" % [none[0], none[1], _hud.DAMAGE_MAX, full[0], full[1]])
 	_check(full[1] - none[1] <= 30, "numbers add few draw calls (%d)" % (full[1] - none[1]))
 
-	# The small skeletons use the same numbers.
+	# The water monsters use the same numbers.
 	var artifact = scene.find_child("HologramArtifact", true, false)
 	_enemy.global_position += Vector3(0, 0, -30)
 	_player.global_position = artifact.global_position + Vector3(0, 0.05, 2.5)
@@ -231,8 +231,8 @@ func _run() -> void:
 		await _step()
 		if _enemy.hp < hp:
 			break
-	_check(_enemy.hp < hp and not _newest(false).is_empty(), "a skeleton shows its number")
+	_check(_enemy.hp < hp and not _newest(false).is_empty(), "a water monster shows its number")
 	await _step(8)
-	await _shot("4_skeleton")
+	await _shot("4_monster_air")
 	print("DAMAGE_REVIEW_FAILED" if _failed else "DAMAGE_REVIEW_OK")
 	quit(1 if _failed else 0)

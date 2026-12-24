@@ -6,7 +6,7 @@ extends RefCounted
 static func open_ground(scene: Node) -> void:
 	var world := scene.find_child("Diorama", true, false)
 	for enemy in world.get_children():
-		if enemy.name.begins_with("AreaSkeleton"):
+		if enemy.name.begins_with("WaterMonster"):
 			enemy.free()
 	world.get_node("Dullahan").free()
 	world.get_node("Solids").free()

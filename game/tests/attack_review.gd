@@ -177,7 +177,7 @@ func _run() -> void:
 	_player._update_camera()
 	for at in [Vector3(-2.6, 0, -2.6), Vector3(1.3, 0, -1.6)]:
 		var small := CharacterBody3D.new()
-		small.set_script(load("res://game/enemies/SkeletonEnemy.gd"))
+		small.set_script(load("res://game/enemies/WaterMonster.gd"))
 		_player.get_parent().add_child(small)
 		small.global_position = _player.global_position + at
 		small.configure(_player)

@@ -179,6 +179,7 @@ var _skill_victims: Array[Object] = [] # Enemies this SKILL or ULT already hit.
 var _beat_hits := {} # Enemy -> last strike of this attack that hurt it.
 var _beat_touches := {} # Enemy -> last strike whose drawn blade touched it.
 var _evade_timer := 0.0
+var _push := Vector3.ZERO # Speed at which a wave carries her off.
 var _evade_direction := Vector3.ZERO
 var _evade_cooldown := 0.0
 # One entry per buffered press: the stick's world direction at that moment.
@@ -1335,8 +1336,11 @@ func _physics_process(world_delta: float) -> void:
 	# move_and_slide() counts in world time.
 	var haste := delta / maxf(get_physics_process_delta_time(), 0.0001)
 	velocity *= haste
+	velocity += _push * haste
 	move_and_slide()
+	velocity -= _push * haste
 	velocity /= haste
+	_push = _push.move_toward(Vector3.ZERO, delta * 34.0)
 	if is_instance_valid(_zhao):
 		var turn := angle_difference(_visual.rotation.y, atan2(direction.x, direction.z)) if direction.length_squared() > 0.01 else 0.0
 		_zhao.update_pose(Vector2(velocity.x, velocity.z).length(), input.length(), delta, turn, _combat_hold <= 0.0)
@@ -1539,6 +1543,11 @@ func on_skill_impact(point: Vector3, normal: Vector3) -> void:
 
 # A short, decaying lens shift. It never touches the rig, so the fight distance
 # and the smooth follow stay exactly as they are.
+## A wave of water shoves her back; the stick keeps working meanwhile.
+func push_away(speed: Vector3) -> void:
+	if _death_timer <= 0.0:
+		_push = Vector3(speed.x, 0.0, speed.z)
+
 func shake_camera(strength: float) -> void:
 	if wardrobe_open or _pivot == null:
 		return

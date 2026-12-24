@@ -43,6 +43,14 @@ polygon, gradient prosedural) — kode hanya memuat PNG dan menempatkannya.
 yang diberikan pemilik proyek. Paket itu tidak memuat berkas lisensi, jadi tidak ada lisensi
 terbuka yang diklaim. Rincian: `game/game/enemies/CREDITS.txt`.
 
+## Musuh air (WaterMonster)
+
+`game/game/enemies/WaterMonster.glb` dibuat oleh `tools/build_water_monster.py` dari
+`musuh-phantasm-ringan.zip` yang diberikan pemilik proyek, begitu juga dua suara
+`game/game/audio/monsters/necalevia/necalevia-*.ogg`. Paket itu tidak memuat berkas lisensi, jadi
+tidak ada lisensi terbuka yang diklaim. Suara `air_*.ogg` dibuat dari nol oleh
+`tools/build_water_sounds.py`; semua gerak dan efek airnya ditulis untuk proyek ini.
+
 ## Kode & tooling
 
 | Berkas | Lisensi |

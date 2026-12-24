@@ -81,15 +81,26 @@ func _run() -> void:
 			if sound.begins_with(monster.sounds._folder) and monster.sounds._stream(sound.get_file()) == null:
 				_fail("Monster sound missing: " + sound)
 				return
-	# Everything below counts and times the skeletons only.
+	# Everything below counts and times the arena's enemies only.
 	guard.free()
 	knight.free()
 	var world = player.get_parent()
-	var residents: Array = world.get_children().filter(func(child): return child.name.begins_with("AreaSkeleton"))
+	var residents: Array = world.get_children().filter(func(child): return child.name.begins_with("WaterMonster"))
 	if residents.size() != 2 or world.enemy_points().size() != 3:
 		_fail("The enemy area does not hold its three residents")
 		return
 	for resident in residents:
+		if resident.skeleton == null or resident._material.get_shader_parameter("albedo_tex") == null or resident._material.get_shader_parameter("water_map") == null:
+			_fail("The water monster is incomplete")
+			return
+		for bone in ["Body", "Head", "ArmL", "HandR", "Gun", "Halo", "Drop"]:
+			if resident.skeleton.find_bone(bone) < 0:
+				_fail("The water monster lacks the bone " + bone)
+				return
+		for sound: String in resident.sounds.PEAKS:
+			if sound.begins_with("necalevia/") and resident.sounds._stream(sound.get_file()) == null:
+				_fail("Monster sound missing: " + sound)
+				return
 		resident.free()
 	for zone in ["House", "HomePoint", "Nature", "Solids", "HologramArtifact"]:
 		if world.get_node_or_null(zone) == null:
@@ -466,7 +477,7 @@ func _run() -> void:
 		for shot in root.find_children("MagicProjectile", "Node3D", true, false):
 			shot.queue_free()
 	# Artifact is centered, prompt gated by distance, actual button starts the
-	# animated scan; two UAL-zombie skeletons appear and can be targeted/hit.
+	# animated scan; two water monsters appear and can be targeted/hit.
 	var artifact = player.get_parent().get_node_or_null("HologramArtifact")
 	var overlay = root.find_child("TouchOverlay", true, false)
 	var fight := overlay.get_node_or_null("FightButton") as Button
@@ -501,20 +512,20 @@ func _run() -> void:
 		return
 	for i in range(110):
 		await physics_frame
-	var skeletons := get_nodes_in_group("targetable_enemies")
-	if skeletons.size() != 2:
-		_fail("Scanner did not spawn exactly two skeletons")
+	var foes := get_nodes_in_group("targetable_enemies")
+	if foes.size() != 2:
+		_fail("Scanner did not spawn exactly two enemies")
 		return
-	for enemy in skeletons:
-		if enemy.animator == null or not enemy.animator.has_animation("Zombie_Walk_Loop") or not enemy.animator.is_playing():
-			_fail("UAL zombie walking animation missing on skeleton")
+	for enemy in foes:
+		if not enemy.name.contains("WaterMonster") and enemy.get("fury") == null or enemy.skeleton == null:
+			_fail("The arena's enemies are not water monsters")
 			return
 	# Without any switch she still turns to the enemy near her and hits it.
 	var nearest: Node3D
 	var aim_wait := 0
 	while nearest == null and aim_wait < 900:
 		player.health = player.max_health
-		for enemy in skeletons:
+		for enemy in foes:
 			if player._flat_offset(enemy).length() < 4.5 and not player._zhao._native_action:
 				nearest = enemy
 		await physics_frame
@@ -523,19 +534,19 @@ func _run() -> void:
 		var side: Vector3 = player._flat_offset(nearest)
 		player._visual.rotation.y = atan2(side.x, side.z) + 1.0 # Looks past it.
 	if nearest == null or not player.request_shot():
-		_fail("No skeleton came near, or the skill did not start")
+		_fail("No enemy came near, or the skill did not start")
 		return
-	if not player._sword_target in skeletons or player._visual.global_basis.z.normalized().dot(player._flat_offset(player._sword_target).normalized()) < 0.98:
-		_fail("The skill did not turn her toward a skeleton (target %s, %s, looks %s)" % [player._sword_target, player._flat_offset(nearest), player._visual.global_basis.z])
+	if not player._sword_target in foes or player._visual.global_basis.z.normalized().dot(player._flat_offset(player._sword_target).normalized()) < 0.98:
+		_fail("The skill did not turn her toward an enemy (target %s, %s, looks %s)" % [player._sword_target, player._flat_offset(nearest), player._visual.global_basis.z])
 		return
 	nearest = player._sword_target
 	for i in range(88):
 		await physics_frame
-	if is_instance_valid(nearest) and nearest.hp >= 20.0:
-		_fail("The skill did not hit the skeleton")
+	if is_instance_valid(nearest) and nearest.hp >= nearest.max_hp:
+		_fail("The skill did not hit the enemy")
 		return
 	# Verify damage/defeat and encounter resets without unbounded spawns.
-	for enemy in skeletons:
+	for enemy in foes:
 		if is_instance_valid(enemy):
 			enemy.receive_fireball_hit(1000.0, player, enemy.global_position, Vector3.FORWARD)
 	for i in range(100):
@@ -560,7 +571,7 @@ func _run() -> void:
 	if player.health != player.max_health:
 		_fail("Player did not respawn after death animation")
 		return
-	print("CONTENT_SMOKE_OK character=true hud=true skills=true artifact=true skeletons=true assist=true")
+	print("CONTENT_SMOKE_OK character=true hud=true skills=true artifact=true water=true assist=true")
 	game.queue_free()
 	await process_frame
 	quit(0)

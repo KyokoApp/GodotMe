@@ -1,8 +1,8 @@
 extends CharacterBody3D
 ## What the large monsters share: the model and its shaders, guarding one spot,
 ## chasing on sight, staggering, falling, sinking away and returning a few seconds
-## later with full HP. ComplexCorrupted.gd and Dullahan.gd add their own attacks,
-## effects and sounds. Same damage interface as SkeletonEnemy.
+## later with full HP. ComplexCorrupted.gd, Dullahan.gd and WaterMonster.gd add
+## their own attacks, effects and sounds.
 signal defeated(enemy: Node3D)
 const WORLD_ART := preload("res://game/world/WorldArt.gd")
 const TOON := preload("res://game/characters/zhao_toon.gdshader")
@@ -28,6 +28,7 @@ var down_time := 4.6 # From the last blow until it sinks.
 var sink_depth := 2.6
 var born_time := 2.6
 var born_speed := 1.2
+var solid_at := 0.3 # Of its return: from then on it can be hurt.
 var gate_size := 1.9
 var growl_gap := 9.0
 
@@ -35,7 +36,7 @@ var player: CharacterBody3D
 var max_hp := 120.0
 var hp := max_hp
 var dead := false
-# Read by the HUD and by the sword: this body is larger than a skeleton.
+# Read by the HUD and by the sword: these bodies are wide and tall.
 var bar_height := 3.05
 var hit_radius := 0.95
 var home := Vector3.ZERO
@@ -71,7 +72,7 @@ func configure(target: CharacterBody3D) -> void:
 	collider.position.y = body_height * 0.5
 	add_child(collider)
 	_load_model()
-	vfx = VFX.new()
+	vfx = _make_vfx()
 	add_child(vfx)
 	sounds = SOUNDS.new()
 	add_child(sounds)
@@ -79,6 +80,9 @@ func configure(target: CharacterBody3D) -> void:
 	_face_player(1.0)
 	_become_solid(true)
 	_enter("idle")
+
+func _make_vfx() -> Node3D:
+	return VFX.new()
 
 # Prepares the effects and sounds of this monster.
 func _equip() -> void:
@@ -260,7 +264,7 @@ func _physics_process(delta: float) -> void:
 				_respawn()
 		"born":
 			# Visible again, so it can be hurt again; rising takes a while.
-			if collision_layer == 0 and clock >= 0.3:
+			if collision_layer == 0 and clock >= solid_at:
 				_become_solid(true)
 			if clock >= born_time:
 				_enter("idle")

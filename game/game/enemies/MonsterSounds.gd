@@ -14,7 +14,8 @@ const VOICE_DB := -15.0
 const FULL_UNTIL := 7.0 # Metres from the camera, then it falls off.
 const SILENT_AT := 32.0
 
-## Seconds to the loudest moment of each file, printed by tools/build_monster_sounds.py.
+## Seconds to the loudest moment of each file, printed by tools/build_monster_sounds.py
+## and tools/build_water_sounds.py.
 const PEAKS := {
 	"complex-corrupted/sfx_ChangePhase": 0.10,
 	"complex-corrupted/sfx_ChangePhase_Attack": 1.00,
@@ -88,6 +89,22 @@ const PEAKS := {
 	"dullahan/sfx_Skill_01_Counter_2": 0.36,
 	"dullahan/sfx_Skill_01_Revenge_1": 0.16,
 	"dullahan/sfx_Skill_01_Revenge_2": 0.21,
+	"necalevia/air_ancang": 0.63,
+	"necalevia/air_bola_besar": 0.01,
+	"necalevia/air_gelombang": 0.03,
+	"necalevia/air_kena_v1": 0.01,
+	"necalevia/air_kena_v2": 0.01,
+	"necalevia/air_kena_v3": 0.01,
+	"necalevia/air_ledakan": 0.01,
+	"necalevia/air_marah": 0.88,
+	"necalevia/air_pecah_v1": 0.01,
+	"necalevia/air_pecah_v2": 0.01,
+	"necalevia/air_semburan": 1.01,
+	"necalevia/air_tembak_v1": 0.01,
+	"necalevia/air_tembak_v2": 0.01,
+	"necalevia/air_tembak_v3": 0.01,
+	"necalevia/necalevia-die": 0.11,
+	"necalevia/necalevia-select": 1.43,
 }
 
 var _folder := ""
@@ -200,6 +217,12 @@ func say(lines: Array, rank: int, extra_db := 0.0, pitch := 1.0) -> bool:
 	_voice.play()
 	played.emit(line, _clip, _at)
 	return true
+
+## Cuts a long sound short.
+func hush(sound: String) -> void:
+	for node in _sfx:
+		if node.playing and node.stream == _streams.get(sound):
+			node.stop()
 
 func active_players() -> int:
 	var count := 1 if _voice.playing else 0

@@ -1,6 +1,6 @@
 extends Node3D
-## One reusable, player-initiated encounter: floating artifact -> scanner -> two skeletons.
-const ENEMY_SCRIPT := "res://game/enemies/SkeletonEnemy.gd"
+## One reusable, player-initiated encounter: floating artifact -> scanner -> two water monsters.
+const ENEMY_SCRIPT := "res://game/enemies/WaterMonster.gd"
 var player: CharacterBody3D
 var state := "idle"
 var elapsed := 0.0
@@ -103,7 +103,7 @@ func _spawn_enemies() -> void:
 	combat_time = 0.0
 	for spawn_pos in [Vector3(-3.5, 0, -2.5), Vector3(3.5, 0, -2.5)]:
 		var enemy := CharacterBody3D.new()
-		enemy.name = "SkeletonEnemy"
+		enemy.name = "WaterMonster"
 		enemy.set_script(load(ENEMY_SCRIPT))
 		get_parent().add_child(enemy)
 		if get_parent().has_method("ground_contact"):
