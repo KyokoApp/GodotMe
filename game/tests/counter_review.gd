@@ -79,6 +79,7 @@ func _reset(distance: float, turn := 0.55) -> void:
 	await _step(40)
 	_player._damage_invulnerability = 0.0
 	_player._attack_quiet = 10.0
+	_player._sounds._voice.stop() # Undrawn, the game outruns the sound card.
 	_sounds.clear()
 
 func _strike(kind: String, distance: float) -> void:
