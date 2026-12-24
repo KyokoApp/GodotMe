@@ -59,3 +59,9 @@ void fragment() {
 	EMISSION = vec3(1.0, 0.84, 0.60) * glint * 0.62 * (1.0 - haze) + horizon * haze;
 	ROUGHNESS = 1.0;
 }
+
+// Shade on open water stays a soft tone; as on land it would lie there as a black slab.
+void light() {
+	float lit = LIGHT_IS_DIRECTIONAL ? mix(0.62, 1.0, ATTENUATION) : ATTENUATION;
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * lit * LIGHT_COLOR / PI;
+}

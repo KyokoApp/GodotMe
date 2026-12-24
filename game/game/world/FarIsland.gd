@@ -143,6 +143,7 @@ func _build_mountain(world: Node3D) -> void:
 		slope.shader = load("res://game/world/mountain.gdshader")
 		slope.set_shader_parameter("picture", ImageTexture.create_from_image(picture))
 		slope.set_shader_parameter("noise_tex", world.WorldArtwork.tex(world.TEX_DIR + "noise.png"))
+		slope.set_shader_parameter("to_sun", world._to_sun())
 		slope.set_shader_parameter("tint", look[0])
 		slope.set_shader_parameter("meadow", look[1])
 		peaks.mesh.surface_set_material(i, slope)

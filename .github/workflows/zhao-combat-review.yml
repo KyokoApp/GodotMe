@@ -8,7 +8,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 38
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot and rendering dependencies
@@ -26,7 +26,7 @@ jobs:
         run: |
           mkdir -p /tmp/out
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
-          timeout 1300 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1 || true
+          timeout 2200 xvfb-run -a godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --script res://tests/zhao_combat_review.gd -- /tmp/out > /tmp/out/review.log 2>&1 || true
           timeout 240 godot --headless --path launcher --import > /tmp/out/launcher-import.log 2>&1
           mkdir -p /tmp/base
           gh release download demo-v0.5.70 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base

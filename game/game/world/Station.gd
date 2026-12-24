@@ -30,9 +30,9 @@ const PLANTS := [
 	["Grass_Common_Short", 46.4, -31.6, 0.48], ["Grass_Common_Short", 47.35, -32.9, 0.44], ["Grass_Common_Short", 47.4, -34.6, 0.48], ["Grass_Common_Short", 47.3, -36.4, 0.42],
 	["Grass_Common_Short", 33.2, -32.9, 0.42], ["Grass_Common_Short", 33.2, -34.9, 0.46], ["Grass_Common_Short", 33.25, -36.6, 0.40], ["Grass_Common_Short", 33.7, -37.5, 0.36],
 	["Grass_Common_Short", 34.7, -38.62, 0.30], ["Grass_Common_Short", 36.9, -38.60, 0.24], ["Grass_Common_Short", 39.7, -38.62, 0.28], ["Grass_Common_Short", 42.6, -38.60, 0.24],
-	["Grass_Common_Short", 45.2, -38.62, 0.30], ["Grass_Common_Short", 49.2, -37.9, 0.42], ["Grass_Common_Short", 50.7, -38.7, 0.44], ["Grass_Common_Short", 50.3, -40.0, 0.34],
-	# Stones at the fence, the corners and under the buffer stop.
-	["Rock_Medium_1", 33.55, -38.65, 0.20], ["Rock_Medium_2", 46.55, -38.7, 0.24], ["Rock_Medium_3", 50.6, -39.5, 0.30], ["Rock_Medium_2", 47.55, -37.7, 0.18],
+	["Grass_Common_Short", 45.2, -38.62, 0.30],
+	# Stones at the fence, and the corners.
+	["Rock_Medium_1", 33.55, -38.65, 0.20], ["Rock_Medium_2", 46.55, -38.7, 0.24], ["Rock_Medium_2", 47.55, -37.7, 0.18],
 	["Rock_Medium_1", 33.0, -37.9, 0.17], ["Rock_Medium_3", 38.0, -38.62, 0.09], ["Rock_Medium_1", 41.2, -38.64, 0.10], ["Rock_Medium_2", 44.1, -38.62, 0.09],
 	["Pebble_Round_1", 35.9, -38.7, 1.2], ["Pebble_Round_1", 40.4, -38.75, 1.0], ["Pebble_Round_1", 43.2, -38.75, 1.3], ["Pebble_Round_1", 36.2, -31.3, 1.3],
 	["Pebble_Round_1", 40.1, -31.3, 1.1], ["Pebble_Round_1", 42.5, -30.8, 1.5], ["Pebble_Round_1", 44.8, -30.6, 1.2], ["Pebble_Round_1", 44.6, -29.0, 1.4],

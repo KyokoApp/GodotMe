@@ -268,12 +268,25 @@ for x in (-DOOR, DOOR):
     bmesh.ops.bisect_plane(b, geom=list(b.verts) + list(b.edges) + list(b.faces), plane_co=(x, 0, 0), plane_no=(1, 0, 0))
 for z in (0.55, 2.30):
     bmesh.ops.bisect_plane(b, geom=list(b.verts) + list(b.edges) + list(b.faces), plane_co=(0, 0, z), plane_no=(0, 0, 1))
+def in_room(f):
+    """Whether any part of it stands where the room comes: it had a corridor."""
+    p = [np.array(v.co) for v in f.verts]
+    if min(q[2] for q in p) < 0.62 and max(abs(q[0]) for q in p) > 3.5:
+        return False  # The skirt's corners.
+    for i in range(13):
+        for k in range(13 - i):
+            x, y, z = p[0] + (p[1] - p[0]) * i / 12 + (p[2] - p[0]) * k / 12
+            if abs(x) < 3.46 and abs(y) < 0.825 and 0.62 < z < 2.27:
+                return True
+    return False
+
+
 gone = []
 for f in b.faces:
     c = f.calc_center_median()
     if names[f.material_index] == "Windows" or (abs(c.x) < DOOR and 0.55 < c.z < 2.30 and abs(c.y) > 0.5) \
-            or (max(abs(v.co.x) for v in f.verts) < (3.75 if abs(f.normal.y) > 0.7 and abs(c.y) > 0.5 else 3.55) and min(abs(v.co.y) for v in f.verts) < 0.80 and max(v.co.z for v in f.verts) > 0.65 and c.z < 2.45) \
-            or (abs(c.x) > 3.5 and abs(c.z - 0.9) < 0.02 and f.normal.z < -0.9):  # It had a wall along the corridor.
+            or in_room(f) \
+            or (abs(c.x) > 3.5 and abs(c.z - 0.9) < 0.02 and f.normal.z < -0.9):
         gone.append(f)
 bmesh.ops.delete(b, geom=gone, context="FACES")
 coach = paint(b, names, lambda name, c, n, part: {"LightWood": WOOD, "Green": SAGE, "DarkGreen": FRAME, "Grey": VENT, "Red": ROOF if c[2] > 2.2 else (IRON if c[2] < 0.6 and abs(c[1]) < 0.4 else RED)}[name])
@@ -508,6 +521,12 @@ c, s = math.cos(TURN), math.sin(TURN)
 spin = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 peaks = Glb()
 surfaces, cloud, tris = [], [], []
+# Where rock meets grass the two share corners: those are marked, and the shader
+# lets the green run out into the rock instead of ending along the triangles.
+lawn = set()
+for q in j["meshes"][0]["primitives"]:
+    if "Grass" in j["materials"][q["material"]]["name"]:
+        lawn |= set(map(tuple, view(j, data, q["attributes"]["POSITION"])[np.unique(view(j, data, q["indices"]))].round(2).tolist()))
 for q in j["meshes"][0]["primitives"]:
     name = j["materials"][q["material"]]["name"]
     if name == "Ground_Base":
@@ -515,6 +534,9 @@ for q in j["meshes"][0]["primitives"]:
     p = view(j, data, q["attributes"]["POSITION"]) @ spin.T * PEAK
     n = view(j, data, q["attributes"]["NORMAL"]) @ spin.T
     i = view(j, data, q["indices"]).reshape(-1, 3)
+    green = np.array([tuple(v) in lawn for v in view(j, data, q["attributes"]["POSITION"]).round(2).tolist()], float)
+    print("  %-14s %5.1f %% of the corners on grass" % (name, green.mean() * 100))
+    green = np.stack([green, green, green, np.ones(len(green))], 1)
     # Nothing of what lies deep under the ground is ever seen.
     i = i[p[i][:, :, 1].max(1) > -0.4]
     used, back = np.unique(i, return_inverse=True)
@@ -523,7 +545,7 @@ for q in j["meshes"][0]["primitives"]:
     picture = Image.open(io.BytesIO(data[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]])).convert("RGB")
     picture = picture.resize((256, 256), Image.LANCZOS)
     jpg = io.BytesIO(); picture.save(jpg, "JPEG", quality=84, optimize=True)
-    surfaces.append(peaks.surface(p[used], n[used], back.reshape(-1, 3), peaks.material("Peak" + name, jpg.getvalue()), uv=view(j, data, q["attributes"]["TEXCOORD_0"])[used]))
+    surfaces.append(peaks.surface(p[used], n[used], back.reshape(-1, 3), peaks.material("Peak" + name, jpg.getvalue()), uv=view(j, data, q["attributes"]["TEXCOORD_0"])[used], color=green[used]))
     tris.append(p[i])
 peaks.node("Peaks", surfaces)
 

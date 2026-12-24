@@ -243,7 +243,7 @@ func _pictures() -> void:
 	_train.board()
 	await _step(90)
 	await _shot("03_di_dalam_gerbong")
-	for look: Array in [["04_dalam_ke_depan", Vector2(0.0, -0.08)], ["05_dalam_ke_belakang", Vector2(PI, -0.05)]]:
+	for look: Array in [["04_dalam_ke_depan", Vector2(0.0, -0.08)], ["05_dalam_ke_belakang", Vector2(PI, -0.05)], ["05b_dalam_kiri", Vector2(2.0, -0.10)]]:
 		_train._look = look[1]
 		_train._aim()
 		await _step(3)
@@ -287,7 +287,7 @@ func _pictures() -> void:
 		await _step(45)
 		await _shot(view[0])
 	# Free cameras.
-	for free: Array in [["30_pulau_jauh_dari_udara", Vector3(-75, 48, -120), Vector3(50, 0, -192)], ["31_stasiun_jauh_dari_laut", Vector3(-46, 5, -178), Vector3(-20, 2, -192)], ["32_kaki_gunung_dekat", Vector3(a.x + 0, 1.0, a.y + 6), Vector3(a.x + 14, 1.5, a.y + 2)], ["33_gunung_dari_laut_timur", Vector3(178, 7, -170), Vector3(100, 14, -192)]]:
+	for free: Array in [["30_pulau_jauh_dari_udara", Vector3(-75, 48, -120), Vector3(50, 0, -192)], ["31_stasiun_jauh_dari_laut", Vector3(-46, 5, -178), Vector3(-20, 2, -192)], ["32_kaki_gunung_dekat", Vector3(a.x + 4, 1.3, a.y - 8), Vector3(a.x + 20, 2.6, a.y - 9)], ["33_gunung_dari_laut_timur", Vector3(178, 7, -170), Vector3(100, 14, -192)]]:
 		camera.make_current()
 		camera.look_at_from_position(free[1], free[2])
 		await _step(10)

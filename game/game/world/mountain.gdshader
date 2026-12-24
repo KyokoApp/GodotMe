@@ -5,6 +5,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 #include "res://game/world/ground_color.gdshaderinc"
 uniform sampler2D picture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint = vec3(1.0);
+uniform vec3 to_sun = vec3(0.367, 0.755, 0.544);
 uniform float meadow = 0.0; // 1 replaces the picture's green by the meadow's.
 varying vec3 place;
 varying float sky_side;
@@ -21,11 +22,14 @@ void fragment() {
 	float medium = noise2(place.xz * 0.35 + place.y * 0.2);
 	vec3 color = calm(raw * tint);
 	vec3 green = grass_color(broad, medium);
-	color = mix(color, green * mix(0.75, 1.30, smoothstep(0.05, 0.45, grey)), meadow);
+	// COLOR marks the corners rock shares with grass; the green frays out from there.
+	float fringe = smoothstep(0.42, 0.72, COLOR.r + (medium - 0.5) * 0.7);
+	color = mix(color, green * mix(0.75, 1.30, smoothstep(0.05, 0.45, grey)), max(meadow, fringe));
 	// The foot takes the colour of the grass it stands in.
 	float foot = 1.0 - smoothstep(0.7, 3.6, place.y + (medium - 0.5) * 3.0);
 	color = mix(color, green, foot * smoothstep(0.25, 0.65, sky_side) * 0.92);
-	color *= mix(vec3(0.72, 0.76, 0.88), vec3(1.0), smoothstep(0.2, 2.2, place.y));
-	ALBEDO = color;
+	color *= mix(vec3(0.90, 0.92, 0.98), vec3(1.0), smoothstep(0.2, 2.2, place.y));
+	// The low sun leaves one side to the sky alone; keep it readable.
+	ALBEDO = color * mix(1.35, 1.0, smoothstep(-0.2, 0.5, dot(NORMAL, (VIEW_MATRIX * vec4(to_sun, 0.0)).xyz)));
 	ROUGHNESS = 1.0;
 }
