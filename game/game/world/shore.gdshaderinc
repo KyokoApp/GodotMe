@@ -6,14 +6,17 @@ uniform vec2 beach_half = vec2(79.6, 40.8);
 uniform float beach_corner = 21.0;
 
 // Metres outside the resting waterline, and the point of that line nearest to p.
-float sea_distance(vec2 p, out vec2 bank) {
-	vec2 q = abs(p) - beach_half + beach_corner;
+float outline(vec2 p, vec2 reach, float corner, out vec2 bank) {
+	vec2 q = abs(p) - reach + corner;
 	vec2 r = max(q, vec2(0.0));
-	float sea = length(r) + min(max(q.x, q.y), 0.0) - beach_corner;
+	float sea = length(r) + min(max(q.x, q.y), 0.0) - corner;
 	vec2 out_ward = max(q.x, q.y) > 0.0 ? r / max(length(r), 0.0001) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
 	bank = p - out_ward * sign(p) * sea;
 	return sea;
 }
+
+// The same for the island this ground belongs to.
+float sea_distance(vec2 p, out vec2 bank) { return outline(p - island_at, beach_half, beach_corner, bank); }
 
 // One train of waves. Noise along the shore shifts its clock, so neighbouring
 // stretches are never in step, and every single wave has its own size there.

@@ -70,7 +70,7 @@ func _desired_offset() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if not ready_model or not is_instance_valid(owner_player):
 		return
-	visible = not owner_player.get("wardrobe_open")
+	visible = not owner_player.get("wardrobe_open") and owner_player.get("ride") == null
 	clock += delta
 	# CharacterVisual already eases yaw; using that pose keeps the pet at the
 	# same shoulder throughout turns and avoids a second independent spin.

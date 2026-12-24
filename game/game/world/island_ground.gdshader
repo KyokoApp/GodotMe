@@ -10,11 +10,12 @@ varying vec3 world_pos;
 void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
-	vec2 p = world_pos.xz;
+	vec2 w = world_pos.xz;
+	vec2 p = w - island_at;
 	float away = length(VERTEX);
 	float near = 1.0 - smoothstep(9.0, 34.0, away); // Fine detail only where it can be seen.
-	float broad = noise2(p * 0.06);
-	float medium = noise2(p * 0.35);
+	float broad = noise2(w * 0.06);
+	float medium = noise2(w * 0.35);
 	float medium2 = noise2(p * 0.35 + 19.0);
 	float fine = noise2(p * 2.6);
 	float grain = near > 0.0 ? mix(0.5, noise2(p * 8.3 + 3.0), near) : 0.5;
@@ -90,15 +91,15 @@ void fragment() {
 
 	// Waves running up the beach: wet sand left behind, a film of water, foam.
 	vec2 bank;
-	float sea = sea_distance(p, bank);
+	float sea = sea_distance(w, bank);
 	if (sea > -3.6 && sea < 0.6) {
 		vec4 run = surf(bank);
 		color *= mix(vec3(1.0), vec3(0.56, 0.59, 0.65), smoothstep(-0.12, 0.12, sea + run.y + (fine - 0.5) * 0.2) * (1.0 - damp));
 		float front = sea + run.x;
 		if (front > -0.3) {
-			float torn = noise2(p * 3.1 + TIME * 0.12);
+			float torn = noise2(w * 3.1 + TIME * 0.12);
 			float up = normalize(CAMERA_POSITION_WORLD - world_pos).y;
-			vec3 film = water_color(sea, water_swell(p), water_chop(p), up);
+			vec3 film = water_color(sea, water_swell(w), water_chop(w), up);
 			float covered = smoothstep(-0.05, 0.10, front + (torn - 0.5) * 0.3) * mix(0.45, 1.0, smoothstep(0.0, max(run.x, 0.2), front));
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, covered));
 			color = mix(color, film, covered);

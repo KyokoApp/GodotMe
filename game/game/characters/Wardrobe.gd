@@ -109,7 +109,7 @@ func _style_button(button: Button) -> void:
 	STYLE.dress(button, _face, 18)
 
 func open_wardrobe() -> void:
-	if _transitioning or _opened or player == null:
+	if _transitioning or _opened or player == null or player.get("ride") != null:
 		return
 	_world_camera = player.get_node_or_null("CameraRig/SpringArm/Camera3D") as Camera3D
 	if _world_camera == null:

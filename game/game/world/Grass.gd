@@ -15,11 +15,14 @@ var _patches: Array[MeshInstance3D] = []
 var _meshes: Array[ArrayMesh] = []
 var _caps: Array[float] = []
 var _wait := 0.0
+var _reach := Vector2.ZERO # Half the size of the meadow, around this node.
+var _asleep := false
 
 ## `mask` is ground.png: R sand, G path, A 1 - enemy ground.
 func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2) -> void:
 	material.set_shader_parameter("reach", REACH)
 	material.set_shader_parameter("thinning", THINNING)
+	_reach = half
 	_make_meshes(material)
 	var random := RandomNumberGenerator.new()
 	random.seed = 437826
@@ -100,7 +103,12 @@ func refresh() -> void:
 	var eye := get_viewport().get_camera_3d()
 	if eye == null:
 		return
-	var at := eye.global_position
+	var at := eye.global_position - global_position
+	# Nobody near this island: nothing to choose.
+	var away := maxf(absf(at.x) - _reach.x, absf(at.z) - _reach.y) > REACH + PATCH
+	if away and _asleep:
+		return
+	_asleep = away
 	for patch in _patches:
 		var gap := Vector3(maxf(absf(at.x - patch.position.x) - PATCH * 0.5, 0.0), at.y, maxf(absf(at.z - patch.position.z) - PATCH * 0.5, 0.0))
 		# She may come up to a metre closer before the next look.

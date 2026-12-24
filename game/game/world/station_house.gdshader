@@ -12,15 +12,17 @@ uniform float foot_height = 0.7; // Metres over which it fades.
 uniform float top_light = 0.0; // Lighter where the surface faces the sky.
 uniform float gone : hint_range(0.0, 1.0) = 0.0;
 varying vec3 place;
+varying vec3 own; // The same in the model, wherever the station stands.
 varying float sky_side;
 
 void vertex() {
+	own = VERTEX;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	sky_side = normalize(mat3(MODEL_MATRIX) * NORMAL).y;
 }
 
 void fragment() {
-	bool walls = place.x > 37.72 && place.x < 43.0 && place.z < -34.05 && place.z > (place.y > 2.75 ? -37.35 : -36.98) && place.y > 0.66;
+	bool walls = own.x > 37.72 && own.x < 43.0 && own.z < -34.05 && own.z > (own.y > 2.75 ? -37.35 : -36.98) && own.y > 0.66;
 	if (walls && !IN_SHADOW_PASS && hash21(floor(FRAGCOORD.xy)) < gone) {
 		discard;
 	}

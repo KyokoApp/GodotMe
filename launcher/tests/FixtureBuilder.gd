@@ -203,7 +203,29 @@ const PACK_FILES := {
 			"game/world/Station.gd",
 			"game/world/station.gdshader",
 			"game/world/station_house.gdshader",
-			"game/world/sea_mist.gdshader",
+			"game/world/RailLine.gd",
+			"game/world/Railway.gd",
+			"game/world/Train.gd",
+			"game/world/FarIsland.gd",
+			"game/world/train.gdshader",
+			"game/world/train_inside.gdshader",
+			"game/world/train_glass.gdshader",
+			"game/world/train_wake.gdshader",
+			"game/world/pile_rings.gdshader",
+			"game/world/mountain.gdshader",
+			"game/world/smoke.gdshader",
+			"game/world/railway/train.glb",
+			"game/world/railway/mountain.glb",
+			"game/world/railway/far.json",
+			"game/world/railway/ground.png",
+			"game/world/railway/map.webp",
+			"game/world/railway/sound/rails.ogg",
+			"game/world/railway/sound/wind.ogg",
+			"game/world/railway/sound/brakes.ogg",
+			"game/world/railway/sound/whistle.ogg",
+			"game/world/railway/sound/bell.ogg",
+			"game/world/railway/sound/door_open.ogg",
+			"game/world/railway/sound/door_close.ogg",
 			"game/world/station/station.glb",
 			"game/world/station/ground.png",
 			"game/world/MiniMap.gd",
@@ -458,7 +480,7 @@ const PATCH_ORDER := {
 	"animations": 110, "character_art": 120, "enemy_art": 130,
 	"world_art": 140, "ui_art": 150, "sounds": 160,
 	"dullahan": 170, "monster_sounds": 180, "hud_art": 190,
-	"counter": 200, "ultimate": 210, "water_monster": 220, "station": 230,
+	"counter": 200, "ultimate": 210, "water_monster": 220, "station": 230, "railway": 240,
 }
 const ULTIMATE_FILES := [
 	"SwitchIn_Attack_Ex_Start", "SwitchIn_Attack_Ex", "SwitchIn_Attack_Ex_End", "Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branch_02",
@@ -538,6 +560,8 @@ static func part_of(rel: String) -> String:
 		return "sounds"
 	if rel.begins_with("game/enemies/"):
 		return "enemy_art"
+	if rel.begins_with("game/world/railway/"):
+		return "railway"
 	if rel.begins_with("game/world/station/"):
 		return "station"
 	if rel.begins_with("game/world/"):

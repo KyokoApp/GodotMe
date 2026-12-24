@@ -8,6 +8,8 @@ const WORLD_DIR := "res://game/world/"
 const TEX_DIR := WORLD_DIR + "textures/"
 const WorldArtwork = preload("res://game/world/WorldArt.gd")
 const StationPlace = preload("res://game/world/Station.gd")
+const FarIsland = preload("res://game/world/FarIsland.gd")
+const Railway = preload("res://game/world/Railway.gd")
 const GROUND_MASK := WORLD_DIR + "station/ground.png" # The plan's zones, with the path to the station.
 const PlayerController = preload("res://game/characters/Player.gd")
 const SEA_LEVEL := -0.5
@@ -19,17 +21,19 @@ const ARENA_GUARD := Vector3(0.0, 0.0, -8.6) # Dullahan's post, out of sight ran
 const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cost nothing.
 # Each of these stands alone, so the renderer draws the near ones first: most
 # leaves behind them are then never shaded, and those off screen never sent.
-const ALONE := ["CommonTree_1", "CommonTree_2", "CommonTree_5", "Bush_Common"]
+const ALONE := ["CommonTree_1", "CommonTree_2", "CommonTree_5", "Bush_Common", "Pine_1", "Pine_2"]
 # How plants are lit and moved, by material name in nature.glb.
 const FOLIAGE := {
 	"TreeLeaves": {"sway": 0.012, "up_light": 0.25, "near_fade": 3.6, "canopy": 1.0, "canopy_span": Vector2(2.2, 7.2), "canopy_low": Vector3(0.026, 0.090, 0.066), "canopy_high": Vector3(0.235, 0.330, 0.085)},
 	"BushLeaves": {"sway": 0.05, "up_light": 0.3, "near_fade": 2.0, "canopy": 1.0, "canopy_span": Vector2(-0.2, 1.35), "canopy_low": Vector3(0.022, 0.085, 0.062), "canopy_high": Vector3(0.150, 0.290, 0.090)},
+	"Leaves_Pine": {"sway": 0.010, "up_light": 0.25, "near_fade": 3.0, "canopy": 1.0, "canopy_span": Vector2(0.8, 7.0), "canopy_low": Vector3(0.018, 0.066, 0.058), "canopy_high": Vector3(0.150, 0.235, 0.088)},
 	"PlantLeaves": {"sway": 0.10, "up_light": 0.7, "tint": Vector3(0.42, 0.62, 0.55)},
 	"Flowers": {"sway": 0.10, "up_light": 0.7},
 }
 # Bark, rock and the house: tint and unevenness of their pictures.
 const PAINTED := {
 	"Bark": {"tint": Vector3(0.80, 0.72, 0.70), "saturation": 0.80, "uneven": 0.65, "foot": 0.55, "foot_height": 1.3},
+	"Bark_NormalTree": {"tint": Vector3(0.80, 0.72, 0.70), "saturation": 0.80, "uneven": 0.65, "foot": 0.55, "foot_height": 1.3},
 	"Rocks": {"tint": Vector3(1.0, 0.98, 1.0), "saturation": 0.80, "uneven": 0.55, "foot": 0.75, "foot_height": 0.45, "top_light": 0.45},
 	"Pebbles": {"saturation": 0.75, "uneven": 0.4, "foot": 0.35, "foot_height": 0.1},
 	"WoodTrim": {"tint": Vector3(0.74, 0.66, 0.64), "uneven": 0.55, "foot": 0.7},
@@ -54,6 +58,10 @@ const PATH_FLOWERS: Array[Vector2] = [
 
 var player: CharacterBody3D
 var home := Vector3.ZERO # Where she starts, returns and revives.
+var station: Node3D
+var far: FarIsland
+var railway: Node3D
+var _water: ShaderMaterial
 var _plan: Dictionary = {}
 var _beach_half := Vector2.ONE
 var _beach_corner := 1.0
@@ -74,16 +82,22 @@ func _ready() -> void:
 	_beach_width = _plan.beach.width
 	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
 	home = place("home") + SPAWN_OFFSET
+	far = FarIsland.new()
+	add_child(far)
 	_build_environment()
 	var sand := _build_terrain()
 	_build_house()
 	_build_nature()
-	var station := StationPlace.new()
+	station = StationPlace.new()
 	add_child(station)
 	station.build(self, sand)
+	far.build(self, sand, _water)
 	if _nature != null:
 		_nature.free()
 	_build_grass()
+	railway = Railway.new()
+	add_child(railway)
+	railway.build(self)
 	_build_home_point()
 	_build_player()
 	_build_fights()
@@ -104,8 +118,10 @@ func enemy_points() -> Array[Vector3]:
 	return points
 
 # --------------------------------------------------------------- outlines ----
-# Metres outside the beach's waterline; negative on the island.
+# Metres outside the waterline of the nearer island; negative on land.
 func shore_distance(point: Vector2) -> float:
+	if FarIsland.holds(point):
+		return far.shore_distance(point)
 	var q := point.abs() - _beach_half + Vector2.ONE * _beach_corner
 	return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - _beach_corner
 
@@ -117,11 +133,15 @@ func lake_distance(point: Vector2) -> float:
 	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
 
 func ground_at(point: Vector2) -> float:
+	if FarIsland.holds(point):
+		return far.ground_at(point)
 	var bare := bare_ground_at(point)
 	return StationPlace.height_at(point, bare) if StationPlace.covers(point) else bare
 
 ## The same without the station's rise of sand and its platform.
 func bare_ground_at(point: Vector2) -> float:
+	if FarIsland.holds(point):
+		return far.bare_ground_at(point)
 	var sea := shore_distance(point)
 	var lake := lake_distance(point)
 	# Still falling where they meet the water, which keeps the waterline crisp.
@@ -131,6 +151,8 @@ func bare_ground_at(point: Vector2) -> float:
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
 func keep_inside(point: Vector2) -> Vector2:
+	if FarIsland.holds(point):
+		return far.keep_inside(point)
 	var core := _beach_half - Vector2.ONE * _beach_corner
 	var nearest := point.clamp(-core, core)
 	point = nearest + (point - nearest).limit_length(_beach_corner + 0.7)
@@ -209,28 +231,7 @@ func _to_sun() -> Vector3:
 
 func _build_terrain() -> ShaderMaterial:
 	# Reaches past the shoreline until the bottom is hidden under the water.
-	var cells := Vector2i(((_beach_half + Vector2.ONE * 5.0) * 2.0 / CELL).ceil())
-	var corner := -Vector2(cells) * CELL * 0.5
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var indices := PackedInt32Array()
-	for z in cells.y + 1:
-		for x in cells.x + 1:
-			var at := corner + Vector2(x, z) * CELL
-			vertices.append(Vector3(at.x, bare_ground_at(at), at.y))
-			var slope := Vector2(bare_ground_at(at + Vector2(0.5, 0)) - bare_ground_at(at - Vector2(0.5, 0)), bare_ground_at(at + Vector2(0, 0.5)) - bare_ground_at(at - Vector2(0, 0.5)))
-			normals.append(Vector3(-slope.x, 1.0, -slope.y).normalized())
-			if x < cells.x and z < cells.y:
-				var i := z * (cells.x + 1) + x
-				var below := i + cells.x + 1
-				indices.append_array([i, i + 1, below + 1, i, below + 1, below])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var island := ArrayMesh.new()
-	island.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var island := land_mesh(Vector2.ZERO, _beach_half + Vector2.ONE * 5.0, CELL)
 	var ground := MeshInstance3D.new()
 	ground.name = "IslandGround"
 	ground.mesh = island
@@ -272,7 +273,34 @@ func _build_terrain() -> ShaderMaterial:
 	water_mat.render_priority = 3
 	sea.material_override = water_mat
 	add_child(sea)
+	_water = water_mat
 	return ground_mat
+
+## Ground over this rectangle, sampled every `cell` metres; in world metres.
+func land_mesh(middle: Vector2, reach: Vector2, cell: float) -> ArrayMesh:
+	var cells := Vector2i((reach * 2.0 / cell).ceil())
+	var corner := middle - Vector2(cells) * cell * 0.5
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for z in cells.y + 1:
+		for x in cells.x + 1:
+			var at := corner + Vector2(x, z) * cell
+			vertices.append(Vector3(at.x, bare_ground_at(at), at.y))
+			var slope := Vector2(bare_ground_at(at + Vector2(0.5, 0)) - bare_ground_at(at - Vector2(0.5, 0)), bare_ground_at(at + Vector2(0, 0.5)) - bare_ground_at(at - Vector2(0, 0.5)))
+			normals.append(Vector3(-slope.x, 1.0, -slope.y).normalized())
+			if x < cells.x and z < cells.y:
+				var i := z * (cells.x + 1) + x
+				var below := i + cells.x + 1
+				indices.append_array([i, i + 1, below + 1, i, below + 1, below])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var island := ArrayMesh.new()
+	island.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return island
 
 func _share_ground(material: ShaderMaterial) -> void:
 	if _mask == null:
@@ -425,13 +453,18 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 	var batch := MultiMeshInstance3D.new()
 	batch.name = model
 	batch.multimesh = many
+	batch.visibility_range_end = 150.0 # Low things; the island itself is hardly longer.
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(batch)
 
-func _build_grass() -> void:
+func grass_material() -> ShaderMaterial:
 	var blades := ShaderMaterial.new()
 	blades.shader = load(WORLD_DIR + "toon_grass.gdshader")
 	_share_ground(blades)
+	return blades
+
+func _build_grass() -> void:
+	var blades := grass_material()
 	blades.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
 	blades.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
 	var grass := Node3D.new()

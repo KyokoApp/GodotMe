@@ -1,13 +1,13 @@
 extends Node3D
-## The little station on the north beach: the owner's model sunk into a rise of
-## sand, a fence with a gate, plants at its feet, and the line out over the sea.
-## Shapes come from station.glb (tools/build_station.py), in world metres.
+## A little station: the owner's model sunk into a rise of sand, a fence with a
+## gate and plants at its feet. Shapes come from station.glb (tools/build_station.py),
+## in metres of the first island, where it stands on the north beach; every number
+## here counts in those. On the far island the same station is turned as a whole.
 
 const DECK := Rect2(34.4, -38.35, 11.2, 4.82) # x and z of the platform.
 const DECK_Y := 0.62
 const GATE_X := 43.6
 const FRONT := -38.35
-const RAIL_TOP := 0.42
 const PATCH := Rect2(30.0, -41.4, 21.0, 13.4) # The finer sand around it.
 const PATCH_CELL := 0.42
 const SOLID := 8 # Stops her, never the camera.
@@ -40,6 +40,7 @@ const PLANTS := [
 ]
 
 var _world: Node3D
+var _model: Node3D
 var _house: MeshInstance3D
 var _faded: ShaderMaterial # Its paint while the camera looks through it.
 var _gone := 0.0
@@ -49,7 +50,7 @@ static func covers(p: Vector2) -> bool:
 
 ## Whether one of the plan's own things would stand in the station or on its line.
 static func in_the_way(p: Vector2) -> bool:
-	return p.x > 26.0 and p.x < 51.5 and p.y < -37.0
+	return p.x > 8.0 and p.x < 72.0 and p.y < -37.0
 
 ## Height of the sand here, or of the deck. `bare` is the beach without it.
 static func height_at(p: Vector2, bare: float) -> float:
@@ -71,17 +72,21 @@ static func sand_at(p: Vector2, bare: float) -> float:
 	var edge := minf(minf(p.x - PATCH.position.x, PATCH.end.x - p.x), minf(p.y - PATCH.position.y, PATCH.end.y - p.y))
 	return lerpf(bare - 0.05, height + 0.012, smoothstep(0.0, RIM, edge))
 
-func build(world: Node3D, ground: Material) -> void:
+## `like` is a finished station whose shapes this one shares.
+func build(world: Node3D, ground: Material, like: Node3D = null) -> void:
 	_world = world
 	name = "Station"
 	_build_sand(ground)
-	_build_model()
+	if like != null and like._model != null:
+		_copy_model(like)
+	else:
+		_build_model()
 	_build_plants()
-	_build_mist()
 	_build_solids()
 
 func _bare(p: Vector2) -> float:
-	return _world.bare_ground_at(p)
+	var at := transform * Vector3(p.x, 0.0, p.y)
+	return _world.bare_ground_at(Vector2(at.x, at.z))
 
 func _build_sand(ground: Material) -> void:
 	var cells := Vector2i((PATCH.size / PATCH_CELL).round())
@@ -131,14 +136,16 @@ func _build_model() -> void:
 	timber.set_shader_parameter("horizon", _world.HORIZON)
 	_world._share_ground(timber)
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if String(part.name).begins_with("Track"): # The loop's own track (Railway.gd) runs here now.
+			part.free()
+			continue
+		if String(part.name) == "Timber":
+			part.mesh = _without_buffer_stop(part.mesh)
 		var own: bool = String(part.name) == "Station"
 		# From afar a version with a sixth of the triangles stands in.
-		var turn := 48.0 if String(part.name).begins_with("Station") else 60.0
+		var turn := 48.0
 		if String(part.name).ends_with("Far"):
-			if String(part.name) == "StationFar":
-				_world._dress(part.mesh)
-			else:
-				part.mesh.surface_set_material(0, timber)
+			_world._dress(part.mesh)
 			part.visibility_range_begin = turn
 			part.visibility_range_begin_margin = 1.0
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -152,20 +159,47 @@ func _build_model() -> void:
 			_house = part
 			_faded = part.mesh.surface_get_material(0).duplicate()
 			_faded.shader = load("res://game/world/station_house.gdshader")
-			# A speck under the floor in the same paint, so that it is ready when needed.
-			var speck := MeshInstance3D.new()
-			var cube := BoxMesh.new()
-			cube.size = Vector3.ONE * 0.02
-			speck.mesh = cube
-			speck.material_override = _faded
-			speck.position = Vector3(40.0, 0.3, -36.0)
-			speck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(speck)
+			_ready_paint()
 		else:
 			part.mesh.surface_set_material(0, timber)
 			part.mesh = _world.WorldArtwork.with_far_versions(part.mesh, [0.05, 0.12])
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if own or String(part.name) == "Timber" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(model)
+	_model = model
+
+func _copy_model(like: Node3D) -> void:
+	_model = like._model.duplicate()
+	add_child(_model)
+	_house = _model.find_child("Station", true, false) as MeshInstance3D
+	_house.material_override = null
+	_faded = like._faded.duplicate()
+	_ready_paint()
+
+# A speck under the floor in the same paint, so that it is ready when needed.
+func _ready_paint() -> void:
+	var speck := MeshInstance3D.new()
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE * 0.02
+	speck.mesh = cube
+	speck.material_override = _faded
+	speck.position = Vector3(40.0, 0.3, -36.0)
+	speck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(speck)
+
+# The line used to end beside the platform; trains pass there now.
+func _without_buffer_stop(source: Mesh) -> ArrayMesh:
+	var arrays := source.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	for i in range(0, indices.size(), 3):
+		if points[indices[i]].x < 48.8:
+			kept.append_array([indices[i], indices[i + 1], indices[i + 2]])
+	arrays[Mesh.ARRAY_INDEX] = kept
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, source.surface_get_material(0))
+	return mesh
 
 ## The platform is narrow: with her back to the house the camera is inside it.
 func _process(delta: float) -> void:
@@ -174,7 +208,8 @@ func _process(delta: float) -> void:
 	if _house == null or camera == null or player == null:
 		return
 	var near := camera.global_position.distance_squared_to(player.global_position) < 81.0
-	var hidden := near and (HOUSE.has_point(camera.global_position) or HOUSE.intersects_segment(camera.global_position, player.global_position + Vector3.UP * 1.1) != null)
+	var eye := to_local(camera.global_position)
+	var hidden := near and (HOUSE.has_point(eye) or HOUSE.intersects_segment(eye, to_local(player.global_position + Vector3.UP * 1.1)) != null)
 	var before := _gone
 	_gone = move_toward(_gone, 1.0 if hidden else 0.0, delta * 5.0)
 	if _gone != before:
@@ -202,22 +237,6 @@ func _build_plants() -> void:
 	for plant: GeometryInstance3D in garden.get_children(): # Knee-high things; nobody sees them from the forest.
 		plant.visibility_range_end = 70.0
 
-func _build_mist() -> void:
-	var mist := ShaderMaterial.new()
-	mist.shader = load("res://game/world/sea_mist.gdshader")
-	mist.set_shader_parameter("horizon", _world.HORIZON)
-	mist.set_shader_parameter("noise_tex", _world.WorldArtwork.tex(_world.TEX_DIR + "noise.png"))
-	for card: Array in [[Vector3(-38.0, 5.2, -146.0), Vector2(120, 12)], [Vector3(-44.0, 7.0, -160.0), Vector2(170, 16)]]:
-		var bank := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = card[1]
-		bank.mesh = quad
-		bank.material_override = mist
-		bank.position = card[0]
-		bank.rotation.y = -0.45
-		bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(bank)
-
 # ----------------------------------------------------------------- to walk on --
 func _build_solids() -> void:
 	var ground := StaticBody3D.new() # Also keeps the camera out.
@@ -244,19 +263,6 @@ func _build_solids() -> void:
 	for fence: Array in [[33.5, -31.9, 42.75, -31.9], [44.45, -31.9, 47.1, -31.9], [33.5, -31.9, 33.5, -37.6], [47.1, -31.9, 47.1, -37.6]]:
 		var middle := Vector3((fence[0] + fence[2]) * 0.5, 0.4, (fence[1] + fence[3]) * 0.5)
 		_box(things, middle, Vector3(absf(fence[2] - fence[0]) + 0.12, 1.8, absf(fence[3] - fence[1]) + 0.12))
-	# From the platform she may step down on the line and back, but not off its
-	# far side into the sea.
-	_slope(things, Vector3(40.0, DECK_Y, FRONT + 0.02), Vector3(40.0, RAIL_TOP, FRONT - 0.70), DECK.size.x)
-	var from := Vector2(50.0, -39.32)
-	for to: Vector2 in [Vector2(29.2, -39.34), Vector2(22.42, -39.76), Vector2(15.78, -41.20), Vector2(9.61, -44.02)]:
-		var along := (to - from).normalized()
-		var middle := (from + to) * 0.5
-		var turn := -along.angle()
-		_box(things, Vector3(middle.x, RAIL_TOP - 0.8, middle.y), Vector3(from.distance_to(to) + 0.1, 1.6, 1.7), turn)
-		var sea := middle + Vector2(-along.y, along.x) * 0.95 # Away from the island.
-		_box(things, Vector3(sea.x, 1.0, sea.y), Vector3(from.distance_to(to) + 0.3, 4.0, 0.2), turn)
-		from = to
-	_box(things, Vector3(50.0, 1.0, -41.8), Vector3(0.2, 4.0, 3.2))
 
 func _box(body: StaticBody3D, middle: Vector3, size: Vector3, turn := 0.0) -> void:
 	var shape := CollisionShape3D.new()

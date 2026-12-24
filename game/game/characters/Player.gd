@@ -60,6 +60,8 @@ const ENERGY_FULL := 100.0 # Damage dealt for a full bar: two and a half combos.
 var hud_pressed := {}
 var _shot_skill := 0
 var _shot_direction := Vector3.FORWARD
+var ride: Node3D # The train while she sits in it.
+var _walk_layer := 0
 var wardrobe_open := false
 var _source_model: Node3D
 var _source_skeleton: Skeleton3D
@@ -276,7 +278,7 @@ func _ready() -> void:
 	camera.name = "Camera3D"
 	camera.fov = 60.0
 	camera.near = 0.1
-	camera.far = 180.0
+	camera.far = 460.0 # The other island is a shape in the haze.
 	camera.current = true
 	_spring.add_child(camera)
 	_update_camera()
@@ -345,6 +347,55 @@ func _make_sfx(node_name: String, path: String, volume_db: float) -> AudioStream
 	stream.data = bytes.slice(44)
 	audio.stream = stream
 	return audio
+
+## Whether she could step into the train now.
+func can_ride() -> bool:
+	var artifact := get_parent().get_node_or_null("HologramArtifact")
+	return ride == null and not wardrobe_open and _death_timer <= 0.0 and (artifact == null or artifact.get("state") == "idle")
+
+## Aboard she is only a pair of eyes: the train carries her and has the camera.
+func enter_train(train: Node3D) -> void:
+	_stand_down()
+	ride = train
+	_visual.visible = false
+	_walk_layer = collision_layer
+	collision_layer = 0
+
+func leave_train(at: Vector3, yaw: float) -> void:
+	ride = null
+	_let_go_controls()
+	_visual.visible = true
+	collision_layer = _walk_layer
+	global_position = at
+	velocity = Vector3.ZERO
+	_visual.rotation.y = yaw + PI
+	_turn_target = _visual.rotation.y
+	_yaw = yaw
+	_pitch = -0.22
+	_update_camera()
+	_follow_camera(0.0)
+	_pivot.global_position = _camera_anchor()
+	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
+
+func _let_go_controls() -> void:
+	_hold = -1
+	stick_touch = -1
+	look_touch = -1
+	_mouse_looking = false
+	move_input = Vector2.ZERO
+
+# Whatever she was doing ends here.
+func _stand_down() -> void:
+	_let_go_controls()
+	_cancel_sword()
+	_end_tricks()
+	_evade_timer = 0.0
+	_shot_timer = 0.0
+	if is_instance_valid(_sword_trail):
+		_sword_trail.clear()
+	if is_instance_valid(_zhao):
+		_zhao.release_action()
+	velocity = Vector3.ZERO
 
 func set_wardrobe_open(value: bool) -> void:
 	wardrobe_open = value
@@ -1074,7 +1125,7 @@ func _exit_tree() -> void:
 		_ground_marks.queue_free()
 
 func receive_enemy_damage(amount: float, source: Node3D = null) -> void:
-	if _death_timer > 0.0:
+	if _death_timer > 0.0 or ride != null:
 		return
 	if source != null and is_bracing(source):
 		_parry(source)
@@ -1107,6 +1158,8 @@ func receive_enemy_damage(amount: float, source: Node3D = null) -> void:
 func return_home() -> bool:
 	if wardrobe_open or _death_timer > 0.0:
 		return false
+	if ride != null:
+		ride.call("let_go", home)
 	_cancel_sword()
 	_end_tricks()
 	_evade_timer = 0.0
@@ -1216,6 +1269,8 @@ func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 func _physics_process(world_delta: float) -> void:
 	var delta := _own_time(world_delta)
 	_attack_quiet += delta
+	if ride != null:
+		return
 	_run_row(delta)
 	if _hold >= 0 and _death_timer <= 0.0:
 		_hold_time += delta
@@ -1431,6 +1486,45 @@ func _play_animation(anim_name: String, looping: bool = true) -> void:
 		_animation.play(anim_name, 0.0 if anim_name == "Sword_Heavy_Combo" else ANIMATION_BLEND)
 		_active_animation = anim_name
 
+# The first thing the train offers, by key.
+func _train_offer() -> bool:
+	var railway := get_parent().get_node_or_null("Railway")
+	var train: Node3D = railway.get("train") if railway != null else null
+	var offers: Array = train.call("offers") if train != null else []
+	if offers.is_empty():
+		return false
+	(offers[0][1] as Callable).call()
+	return true
+
+# In the train there is only looking around, the small map and getting off.
+func _ride_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if _tap_map(touch.position):
+				get_viewport().set_input_as_handled()
+			elif look_touch == -1:
+				look_touch = touch.index
+		elif touch.index == look_touch:
+			look_touch = -1
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == look_touch:
+			ride.call("look", drag.relative)
+	elif event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		if button.button_index == MOUSE_BUTTON_LEFT:
+			if button.pressed and _tap_map(button.position):
+				get_viewport().set_input_as_handled()
+				return
+			_mouse_looking = button.pressed
+	elif event is InputEventMouseMotion and _mouse_looking:
+		ride.call("look", (event as InputEventMouseMotion).relative)
+	elif event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.keycode == KEY_E:
+			_train_offer()
+
 func _input(event: InputEvent) -> void:
 	if wardrobe_open:
 		return
@@ -1440,6 +1534,9 @@ func _input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION and (event is InputEventMouseButton or event is InputEventMouseMotion or event is InputEventScreenTouch or event is InputEventScreenDrag):
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
+	if ride != null:
+		_ride_input(event)
+		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
@@ -1489,7 +1586,7 @@ func _input(event: InputEvent) -> void:
 			elif key.keycode == KEY_Q:
 				request_sword_attack()
 				_hold_attack(KEY_HOLD)
-			elif key.keycode == KEY_E:
+			elif key.keycode == KEY_E and not _train_offer():
 				var artifact := get_parent().get_node_or_null("HologramArtifact")
 				if artifact != null:
 					artifact.call("start_fight")

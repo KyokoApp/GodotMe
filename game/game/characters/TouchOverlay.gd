@@ -6,6 +6,8 @@ extends Control
 var player
 var _icons := {}
 var _fight: Button
+var _train: Array[Button] = [] # Board, get off, ride on.
+var _offers: Array = []
 var _bold: Font
 var _label: Font
 var _strokes := {}
@@ -88,6 +90,17 @@ func _ready() -> void:
 	STYLE.dress(_fight, _label, 20)
 	_fight.pressed.connect(_start_fight)
 	add_child(_fight)
+	for i in 2:
+		var ticket := Button.new()
+		ticket.name = "TrainButton%d" % i
+		ticket.custom_minimum_size = Vector2(172, 46)
+		ticket.visible = false
+		STYLE.dress(ticket, _label, 20)
+		ticket.pressed.connect(func() -> void:
+			if i < _offers.size():
+				(_offers[i][1] as Callable).call())
+		add_child(ticket)
+		_train.append(ticket)
 	var image := Image.new()
 	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(PORTRAIT)) == OK:
 		image.generate_mipmaps()
@@ -111,6 +124,7 @@ func _process(delta: float) -> void:
 		var artifact := _artifact()
 		_fight.visible = artifact != null and bool(artifact.call("can_start")) and not player.get("wardrobe_open")
 		_fight.position = Vector2(size.x * 0.5 - 75, size.y * 0.67)
+		_update_train()
 		_shown_health = player.health if _shown_health < 0.0 else move_toward(_shown_health, player.health, player.max_health * delta * 1.6)
 		_shown_ult = move_toward(_shown_ult, player.ult_ready(), delta * 5.0)
 	for number in _damage:
@@ -197,6 +211,22 @@ func _draw_full() -> void:
 	if _ult_full < 1.0:
 		_on.draw_arc(place[0], radius * (1.0 + 0.8 * _ult_full), 0.0, TAU, 72, Color(ULT_COLORS[0], 1.0 - _ult_full), 6.0 * _u, true)
 	_on.draw_colored_polygon(STYLE.leaning(ULT_BAR.position * _u, ULT_BAR.size * _u), Color(1.0, 1.0, 0.92, 0.55 * beat))
+
+# At an open door: one button to board, two once she sits in the wagon. The
+# controls of walking and fighting leave the screen during the ride.
+func _update_train() -> void:
+	var railway: Node = player.get_parent().get_node_or_null("Railway")
+	var train: Node = railway.get("train") if railway != null else null
+	_offers = train.call("offers") if train != null and not _fight.visible else []
+	var wide := 172.0 * _offers.size() + 24.0 * maxi(0, _offers.size() - 1)
+	for i in _train.size():
+		_train[i].visible = i < _offers.size()
+		if _train[i].visible:
+			_train[i].text = _offers[i][0]
+			_train[i].position = Vector2(size.x * 0.5 - wide * 0.5 + 196.0 * i, size.y * 0.67)
+	var walking: bool = player.get("ride") == null
+	for part: String in ["stick", "ult", "evade", "skill", "atk", "live", "full", "goals"]:
+		_parts[part].visible = walking
 
 func _artifact() -> Node:
 	return player.get_parent().get_node_or_null("HologramArtifact")

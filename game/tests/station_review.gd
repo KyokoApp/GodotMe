@@ -1,6 +1,5 @@
 extends SceneTree
-## The station on the north beach: walks to it, up its steps, along the platform,
-## down on the line and back; nothing may hold her or let her into the sea. With
+## The station on the north beach: walks to it, up its steps and along the platform; nothing may hold her or let her into the sea. With
 ## an output directory it photographs the station from every side and the calmer
 ## light in every zone.
 var _player: CharacterBody3D
@@ -73,7 +72,7 @@ func _run() -> void:
 
 func _logic() -> void:
 	var station: Node3D = _world.get_node_or_null("Station")
-	_check(station != null and station.find_child("Track0", true, false) != null, "the station and its line are there")
+	_check(station != null and station.find_child("Timber", true, false) != null and station.find_child("Track0", true, false) == null, "the station is there")
 	var door: float = 0.325 * 5.8
 	_check(door > 1.7 and door < 2.1, "its door is %.2f m, she is 1.65 m" % door)
 	_put(Vector2(40.0, -9.0))
@@ -83,10 +82,6 @@ func _logic() -> void:
 	await _go([Vector2(43.55, -37.7), Vector2(34.9, -37.95), Vector2(45.2, -37.95)], "along the platform's front and back, past the bench")
 	await _go([Vector2(43.55, -37.7), Vector2(43.55, -34.2), Vector2(42.0, -33.87), Vector2(35.0, -33.87), Vector2(34.85, -37.7)], "around the house")
 	await _go([Vector2(33.9, -36.0), Vector2(35.0, -36.8)], "off the end and back up")
-	await _go([Vector2(38.0, -37.9), Vector2(38.0, -39.3)], "down on the line")
-	_check(absf(_player.global_position.y - 0.42) < 0.06, "she stands on the sleepers")
-	await _go([Vector2(44.0, -39.3), Vector2(44.0, -37.9)], "and back up")
-	_check(absf(_player.global_position.y - 0.62) < 0.05, "on the platform again")
 	for x in [35.0, 40.0, 45.0]:
 		_put(Vector2(x, -37.9))
 		_player._yaw = 0.0
@@ -96,7 +91,7 @@ func _logic() -> void:
 		await _step(60)
 		_player.set_move_input(Vector2.ZERO)
 		await _step(10)
-		_check(_player.global_position.z > -40.3 and _player.global_position.y > 0.3, "the line's far side holds her (%.2f)" % _player.global_position.z)
+		_check(_player.global_position.z > -38.5 and _player.global_position.y > 0.5, "she stays off the line (%.2f)" % _player.global_position.z)
 	_put(Vector2(43.6, -34.2))
 	await _go([Vector2(43.6, -33.0), Vector2(43.6, -30.5)], "down the steps and out")
 	# From the open beach the ends of the platform are walls of sand, plants and wood.
@@ -155,7 +150,7 @@ func _pictures() -> void:
 		"34_kaki_depan_tengah": [Vector3(38.6, 0.1, -41.4), Vector3(40.4, 0.25, -38.2)], "35_kaki_samping_timur": [Vector3(48.6, 0.35, -33.2), Vector3(45.6, 0.3, -36.0)],
 		"40_rel_ke_laut": [Vector3(33.0, 3.2, -35.5), Vector3(12.0, -0.5, -46.0)], "41_rel_rendah": [Vector3(27.0, 0.75, -40.9), Vector3(12.0, 0.2, -43.4)],
 		"42_ujung_rel": [Vector3(2.0, 2.6, -39.5), Vector3(-30.0, 2.0, -122.0)], "43_ujung_rel_dekat": [Vector3(-14.0, 3.0, -72.0), Vector3(-36.0, 1.5, -140.0)],
-		"44_rel_dari_atas": [Vector3(56.0, 30.0, 4.0), Vector3(5.0, -4.0, -62.0)], "45_penahan": [Vector3(53.6, 1.0, -41.4), Vector3(48.6, 0.4, -38.9)],
+		"44_rel_dari_atas": [Vector3(56.0, 30.0, 4.0), Vector3(5.0, -4.0, -62.0)], "45_rel_timur": [Vector3(53.6, 1.0, -41.4), Vector3(48.6, 0.4, -38.9)],
 		"50_pulau": [Vector3(-50.0, 34.0, 78.0), Vector3(-14.0, 0.0, 0.0)],
 	}
 	for label in free:

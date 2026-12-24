@@ -26,12 +26,12 @@ void vertex() {
 	float t = UV.y;
 	vec3 to_eye = CAMERA_POSITION_WORLD - VERTEX;
 	float away = length(to_eye);
-	vec4 zones = textureLod(ground_mask, root / world_size + 0.5, 2.0);
+	vec4 zones = textureLod(ground_mask, (root - island_at) / world_size + 0.5, 2.0);
 	float grow = clamp((reach * (1.0 - pow(COLOR.r, 1.0 / thinning)) - away) * 0.45, 0.0, 1.0);
 	// Shorter and shorter toward the path, a few blades into its edge.
 	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + COLOR.b * 0.34, zones.g));
-	grow *= smoothstep(1.7, 2.3, distance(root, home));
-	grow *= smoothstep(0.55, 0.85, zones.a) * smoothstep(0.0, 0.7, distance(root, arena.xy) - arena.z - 0.1);
+	grow *= smoothstep(1.7, 2.3, distance(root - island_at, home));
+	grow *= smoothstep(0.55, 0.85, zones.a) * smoothstep(0.0, 0.7, distance(root - island_at, arena.xy) - arena.z - 0.1);
 	float broad = noise2(root * 0.06);
 	float medium = noise2(root * 0.35);
 	float gust = smoothstep(0.42, 0.80, noise2((root - wind * TIME * 3.6) * 0.11));
@@ -65,7 +65,7 @@ void vertex() {
 	vec3 c = mix(foot * 0.76, tip, pow(t, 1.3));
 	c *= 0.86 + COLOR.b * 0.28;
 	c = mix(c, gust_color, gust * 0.34 * t);
-	v_color = c * painted_shade(root, zones.b);
+	v_color = c * painted_shade(root - island_at, zones.b);
 	v_t = t;
 }
 
