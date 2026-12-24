@@ -27,3 +27,4 @@ jobs:
           json.dump(data, open('/tmp/version.json', 'w'), indent=2, ensure_ascii=False)
           PY
           gh release upload "$TAG" /tmp/version.json --clobber
+# 0.5.64 published.
