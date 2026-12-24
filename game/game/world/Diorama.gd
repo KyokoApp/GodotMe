@@ -40,7 +40,7 @@ const PAINTED := {
 	"RoundTiles": {"tint": Vector3(0.86, 0.78, 0.80), "uneven": 0.60, "foot": 0.0, "top_light": 0.15},
 }
 # Haze where sky, sea and far land meet.
-const HORIZON := Color(0.835, 0.775, 0.715)
+const HORIZON := Color(0.815, 0.785, 0.755)
 # A late afternoon sun, low in the west: it lights her side whichever way the
 # camera looks along the island, and the platform's face at a flat angle.
 const SUN_ANGLE := Vector3(-31, -102, 0)
@@ -155,7 +155,7 @@ func _build_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.74, 0.71, 0.88) # Lilac shade, never blue-black.
-	env.ambient_light_energy = 0.56
+	env.ambient_light_energy = 0.66
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.0

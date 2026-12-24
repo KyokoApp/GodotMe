@@ -130,7 +130,7 @@ func _pictures() -> void:
 		"01_rumah": [Vector2(-54.0, 36.5), 0.35], "02_teleport": [Vector2(-37.5, 18.5), 0.55], "03_hutan": [Vector2(-42.0, -3.5), 0.4],
 		"04_danau": [Vector2(1.0, -9.5), -0.2], "05_area_musuh": [Vector2(-5.0, 31.5), 0.0], "06_arena": [Vector2(50.0, 34.0), -0.1],
 		"07_pantai_timur": [Vector2(70.0, 33.0), 2.6], "08_jalan_ke_stasiun": [Vector2(41.0, -22.0), -0.15], "09_gerbang": [Vector2(43.4, -29.6), 0.1],
-		"10_di_peron": [Vector2(43.8, -37.6), 1.25], "11_di_peron_ke_laut": [Vector2(39.0, -37.3), 0.5], "12_pintu": [Vector2(40.9, -37.9), 2.9],
+		"10_di_peron": [Vector2(43.8, -37.6), 1.25], "11_di_peron_ke_laut": [Vector2(41.2, -37.75), 0.3], "12_pintu": [Vector2(40.9, -37.9), 2.9],
 		"13_pantai_utara": [Vector2(20.0, -38.0), -1.35], "14_ke_barat": [Vector2(44.0, -28.0), 1.57],
 	}
 	for label in views:

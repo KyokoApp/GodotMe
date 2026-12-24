@@ -18,6 +18,7 @@ void fragment() {
 		discard;
 	}
 	vec3 color = pow(COLOR.rgb, vec3(2.2));
+	color = mix(vec3(dot(color, vec3(0.30, 0.59, 0.11))) * vec3(1.12, 1.0, 0.88), color, 0.55); // Weathered.
 	color *= mix(0.78, 1.20, noise2(vec2(place.x + place.z * 0.7, place.y * 1.6 + place.z) * 2.3));
 	color *= 1.0 + 0.18 * smoothstep(0.3, 0.9, sky_side);
 	// Wet and dark near the water, sandy shade near the ground.

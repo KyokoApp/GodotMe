@@ -12,6 +12,7 @@ const PATCH := Rect2(30.0, -41.4, 21.0, 13.4) # The finer sand around it.
 const PATCH_CELL := 0.42
 const SOLID := 8 # Stops her, never the camera.
 const RIM := 1.6
+const HOUSE := AABB(Vector3(37.8, 0.7, -37.05), Vector3(5.1, 3.5, 2.75))
 # Model, x, z, size. Heights come from the ground.
 const PLANTS := [
 	# Corners of the platform, where its base would show.
@@ -39,6 +40,9 @@ const PLANTS := [
 ]
 
 var _world: Node3D
+var _house: MeshInstance3D
+var _faded: ShaderMaterial # Its paint while the camera looks through it.
+var _gone := 0.0
 
 static func covers(p: Vector2) -> bool:
 	return PATCH.has_point(p)
@@ -131,10 +135,35 @@ func _build_model() -> void:
 		if own:
 			_world._dress(part.mesh)
 			part.mesh = _world.WorldArtwork.with_lods(part.mesh)
+			_house = part
+			_faded = part.mesh.surface_get_material(0).duplicate()
+			_faded.shader = load("res://game/world/station_house.gdshader")
+			# A speck under the floor in the same paint, so that it is ready when needed.
+			var speck := MeshInstance3D.new()
+			var cube := BoxMesh.new()
+			cube.size = Vector3.ONE * 0.02
+			speck.mesh = cube
+			speck.material_override = _faded
+			speck.position = Vector3(40.0, 0.3, -36.0)
+			speck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(speck)
 		else:
 			part.mesh.surface_set_material(0, timber)
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if own or String(part.name) == "Timber" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(model)
+
+## The platform is narrow: with her back to the house the camera is inside it.
+func _process(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	var player: Node3D = _world.player as Node3D
+	if _house == null or camera == null or player == null:
+		return
+	var hidden := HOUSE.has_point(camera.global_position) or HOUSE.intersects_segment(camera.global_position, player.global_position + Vector3.UP * 1.1) != null
+	var before := _gone
+	_gone = move_toward(_gone, 1.0 if hidden else 0.0, delta * 5.0)
+	if _gone != before:
+		_faded.set_shader_parameter("gone", _gone)
+		_house.material_override = _faded if _gone > 0.0 else null
 
 func _build_plants() -> void:
 	if _world._nature == null:
@@ -179,7 +208,6 @@ func _build_solids() -> void:
 	ground.name = "PlatformCollision"
 	add_child(ground)
 	_box(ground, Vector3(DECK.get_center().x, DECK_Y - 0.75, DECK.get_center().y), Vector3(DECK.size.x, 1.5, DECK.size.y))
-	_box(ground, Vector3(40.42, 2.0, -35.65), Vector3(4.95, 2.8, 2.55)) # The house.
 	var things := StaticBody3D.new()
 	things.name = "StationSolids"
 	things.collision_layer = SOLID
@@ -192,6 +220,7 @@ func _build_solids() -> void:
 	for side: float in [-1.0, 1.0]:
 		var edge := DECK.get_center().x + side * DECK.size.x * 0.5
 		_slope(things, Vector3(edge - side * 0.02, DECK_Y, DECK.get_center().y), Vector3(edge + side * 0.75, 0.22, DECK.get_center().y), DECK.size.y, Vector3.BACK)
+	_box(things, Vector3(40.42, 2.0, -35.65), Vector3(4.95, 2.8, 2.55)) # The house; it fades before the camera.
 	_box(things, Vector3(39.35, 1.0, -37.33), Vector3(2.0, 0.8, 0.50)) # Bench.
 	_box(things, Vector3(36.85, 1.5, -36.75), Vector3(1.45, 1.8, 0.26)) # Notice board.
 	_box(things, Vector3(44.42, 2.0, -36.0), Vector3(0.28, 2.8, 0.28)) # Poles.

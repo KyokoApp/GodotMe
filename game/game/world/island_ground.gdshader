@@ -43,7 +43,7 @@ void fragment() {
 	color = mix(color, earth, smoothstep(0.28, 0.72, 1.0 - zones.a + tooth * 0.6));
 
 	// The path: dry grass, then dark loose soil at its sides, pale and trodden in the middle.
-	vec3 soil = mix(vec3(0.200, 0.130, 0.080), vec3(0.470, 0.345, 0.225), smoothstep(0.35, 0.95, worn + (medium - 0.5) * 0.35));
+	vec3 soil = mix(vec3(0.215, 0.155, 0.110), vec3(0.455, 0.355, 0.255), smoothstep(0.35, 0.95, worn + (medium - 0.5) * 0.35));
 	soil *= mix(0.78, 1.20, fine * 0.55 + grain * 0.45);
 	float stone = 0.0;
 	if (worn > 0.3 && near > 0.0) {

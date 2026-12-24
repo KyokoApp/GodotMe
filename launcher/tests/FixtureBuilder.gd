@@ -202,6 +202,7 @@ const PACK_FILES := {
 			"game/world/textures/noise.png",
 			"game/world/Station.gd",
 			"game/world/station.gdshader",
+			"game/world/station_house.gdshader",
 			"game/world/sea_mist.gdshader",
 			"game/world/station/station.glb",
 			"game/world/station/ground.png",
