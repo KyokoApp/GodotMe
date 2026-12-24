@@ -115,7 +115,7 @@ func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform
 			copy.mesh.surface_set_material(i, looks[paint.resource_name])
 	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if body else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if "Inside" in String(part.name) or "Leaf" in String(part.name) or "Glass" in String(part.name) or "Wheels" in String(part.name):
-		copy.visibility_range_end = 90.0
+		copy.visibility_range_end = 60.0
 	parent.add_child(copy)
 	if "Wheels" in String(part.name):
 		_wheels.append([copy, maxf(0.1, part.mesh.get_aabb().size.y * 0.5), at.origin])

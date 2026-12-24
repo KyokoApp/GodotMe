@@ -558,7 +558,7 @@ for q in j["meshes"][0]["primitives"]:
     uv = view(j, data, q["attributes"]["TEXCOORD_0"])
     spot = np.floor((uv % 1.0) * 24).astype(int) % 24
     rgb = np.sqrt(np.clip(soft[spot[:, 1], spot[:, 0]] * TINTS[name][0], 0, 1))
-    seen.append((p, i, np.concatenate([rgb, np.maximum(green[:, :1], TINTS[name][1])], 1)))
+    seen.append((p, i, np.concatenate([rgb, np.full((len(rgb), 1), TINTS[name][1])], 1)))
     tris.append(p[i])
 peaks.node("Peaks", surfaces)
 
@@ -589,7 +589,12 @@ paints = np.zeros((len(P2), 4)); share = np.zeros(len(P2))
 layer = done.attributes["paint"].data
 for loop in done.loops:
     paints[loop.vertex_index] += layer[loop.index].color; share[loop.vertex_index] += 1
-peaks.node("PeaksFar", [peaks.surface(P2, N2, np.array([t.vertices for t in done.loop_triangles]), peaks.material("PeakFar"), color=paints / np.maximum(share, 1)[:, None])])
+paints /= np.maximum(share, 1)[:, None]
+# Half flat, half round: the ridges stay crisp.
+corner = np.array([t.vertices for t in done.loop_triangles])
+flat = np.repeat(np.array([t.normal for t in done.loop_triangles]), 3, 0)
+corner = corner.reshape(-1)
+peaks.node("PeaksFar", [peaks.surface(P2[corner], flat * 0.7 + N2[corner] * 0.3, np.arange(len(corner)).reshape(-1, 3), peaks.material("PeakFar"), color=paints[corner])])
 
 # Its height from above on a grid, for walking against it and for its foot.
 tris = np.concatenate(tris)
