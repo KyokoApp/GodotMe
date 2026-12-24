@@ -20,8 +20,6 @@ class Splash:
 	var drops: CPUParticles3D
 	var age := INF
 
-static var _warmed := false # Once per game, not once per monster.
-
 var splashes := 0 # For the tests.
 var balls: Array[MeshInstance3D] = []
 var _splash: Array[Splash] = []
@@ -66,7 +64,7 @@ func setup(_trail_count: int) -> void:
 		slot.drops.spread = 62.0
 		slot.drops.gravity = Vector3(0.0, -13.0, 0.0)
 		_splash.append(slot)
-	_spray = _particles(22, 0.42, drop)
+	_spray = _particles(26, 0.45, drop)
 	_spray.one_shot = false
 	_spray.explosiveness = 0.0
 	_spray.spread = 58.0
@@ -103,8 +101,8 @@ func setup(_trail_count: int) -> void:
 	_pool = _quad(plate, WATER_GROUND)
 	_param(_pool, "mode", 2.0)
 	_param(_pool, "seed", 3.0)
-	if not _warmed:
-		_warmed = true
+	if not get_tree().has_meta("water_warm"): # Once per game, not once per monster.
+		get_tree().set_meta("water_warm", true)
 		_warm = 4
 	set_process(_warm > 0)
 
@@ -176,7 +174,7 @@ func jet(from: Vector3, to: Vector3, girth: float, power: float) -> void:
 	var side := Vector3.UP.cross(ahead).normalized()
 	_jet.global_transform = Transform3D(Basis(side * girth, ahead.cross(side) * girth, ahead * length), from)
 	_param(_jet, "power", power)
-	_spray.global_position = to
+	_spray.global_position = from + (to - from) * 0.93
 	_spray.direction = (Vector3.UP * 0.9 - ahead * 0.6).normalized()
 	_spray.emitting = true
 

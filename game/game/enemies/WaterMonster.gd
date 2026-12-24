@@ -345,7 +345,7 @@ func _stream(delta: float) -> void:
 	var reach := minf(STREAM_RANGE, (clock - STREAM_AT) * STREAM_FRONT)
 	var power := 1.0 - smoothstep(STREAM_AT + STREAM_TIME - 0.1, STREAM_AT + STREAM_TIME + 0.2, clock)
 	var to := from + _aim * reach
-	to.y = lerpf(from.y, player.global_position.y + 0.25, reach / STREAM_RANGE)
+	to.y = lerpf(from.y, player.global_position.y + 0.12, reach / STREAM_RANGE)
 	vfx.call("jet", from, to, 0.26, power)
 	if power < 0.5:
 		return

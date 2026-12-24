@@ -20,7 +20,7 @@ void vertex() {
 	if (wall < 0.5) {
 		// Narrow at the nozzle, then full, alive along its way.
 		float along = VERTEX.z;
-		float girth = mix(0.35, 1.0, smoothstep(0.0, 0.12, along)) * (1.0 + 0.10 * sin(along * 46.0 - TIME * 40.0) + 0.07 * sin(along * 23.0 - TIME * 27.0 + VERTEX.x * 4.0));
+		float girth = mix(0.35, 1.0, smoothstep(0.0, 0.12, along)) * mix(1.0, 1.5, smoothstep(0.85, 1.0, along)) * (1.0 + 0.10 * sin(along * 46.0 - TIME * 40.0) + 0.07 * sin(along * 23.0 - TIME * 27.0 + VERTEX.x * 4.0));
 		VERTEX.xy *= girth * power;
 	} else {
 		VERTEX.y *= 1.0 + 0.16 * sin(UV.x * TAU * 9.0 + TIME * 11.0) + 0.10 * sin(UV.x * TAU * 5.0 - TIME * 7.0);
@@ -32,14 +32,15 @@ void fragment() {
 	vec3 clear = vec3(0.16, 0.80, 1.20);
 	if (wall < 0.5) {
 		float side = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
-		float run = UV.y * 9.0 - TIME * 15.0;
+		float run = UV.y * 5.0 - TIME * 8.0;
 		float n = noise2(vec2(UV.x * 8.0, run), 8.0);
-		float strands = noise2(vec2(UV.x * 14.0 + 3.0, run * 0.35), 14.0);
+		float strands = noise2(vec2(UV.x * 13.0, run * 0.8 + 40.0), 13.0) * 0.6 + noise2(vec2(UV.x * 23.0, run * 1.7 + 80.0), 23.0) * 0.4;
 		vec3 water = mix(blue, clear, n);
-		float foam = smoothstep(0.62, 0.78, strands * 0.6 + n * 0.5);
+		float foam = smoothstep(0.56, 0.86, strands * 0.75 + n * 0.35) + smoothstep(0.80, 1.0, UV.y) * strands;
+		foam = min(foam, 1.0);
 		water = mix(water, vec3(0.8, 1.2, 1.35), smoothstep(0.45, 0.95, side));
 		ALBEDO = mix(water, vec3(1.7), foam);
-		ALPHA = clamp(0.58 + 0.35 * side + foam * 0.4, 0.0, 1.0) * smoothstep(0.0, 0.3, power);
+		ALPHA = clamp(0.58 + 0.35 * side + foam * 0.4, 0.0, 1.0) * smoothstep(0.0, 0.3, power) * (1.0 - smoothstep(0.88, 1.0, UV.y + (n - 0.5) * 0.12));
 	} else {
 		float up = 1.0 - UV.y;
 		float n = noise2(vec2(UV.x * 26.0, up * 3.0 - TIME * 5.0), 26.0);

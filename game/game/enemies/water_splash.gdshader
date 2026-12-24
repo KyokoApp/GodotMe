@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
-// One billboard per splash: a crown of water that bursts open into round drops.
+// One billboard per splash: one body of water that is torn into drops,
+// which cling to each other as long as they are close (metaballs) and fall back.
 uniform float progress = 1.0;
 uniform float size = 1.0;
 uniform float seed = 0.0;
@@ -13,40 +14,43 @@ void vertex() {
 	VERTEX.z += 0.25; // In front of the body it bursts on.
 }
 
-// Tongues of water: x how much, y how close to the edge.
-vec2 tongues(vec2 p, float slices, float salt, float grow, float thick) {
-	float r = length(p);
-	float turn = (atan(p.y, p.x) / TAU + 0.5) * slices;
-	float cell = mod(floor(turn), slices) + salt;
-	float lane = (fract(turn) - 0.5 + (hash11(cell + 4.0) - 0.5) * 0.35) * TAU * r / slices;
-	float reach = grow * mix(0.50, 0.92, hash11(cell));
-	float tail = mix(0.0, reach, smoothstep(0.25, 0.95, progress));
-	float along = clamp((r - tail) / max(reach - tail, 0.01), 0.0, 1.0);
-	float width = thick * mix(0.35, 1.0, along) * (1.0 - progress * 0.75);
-	// A round head at the end of every tongue.
-	float head = width * 1.25 - length(vec2(lane, r - reach));
-	float neck = min(width * 0.55 - abs(lane), min(r - tail, reach - r));
-	float d = max(head, neck);
-	return vec2(smoothstep(0.0, 0.012, d), 1.0 - smoothstep(0.0, 0.030, d));
-}
-
 void fragment() {
 	vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0);
 	float r = length(p);
 	if (r > 1.0) discard;
-	float grow = 1.0 - pow(1.0 - progress, 3.0);
-	p.y += progress * progress * 0.22; // The water falls back.
-	vec2 big = tongues(p, 11.0, 0.0, grow * 0.95, 0.075);
-	vec2 small = tongues(p, 17.0, 40.0, grow * 0.72, 0.045);
-	float pool = 1.0 - smoothstep(0.0, 0.03, length(p) - 0.42 * grow * (1.0 - smoothstep(0.1, 0.55, progress)));
-	float shape = max(max(big.x, small.x), pool);
-	float edge = max(max(big.x * big.y, small.x * small.y), pool * 0.35);
-	float ring = exp(-abs(r - 0.92 * grow) / 0.018) * (1.0 - smoothstep(0.1, 0.55, progress));
-	float flash = exp(-r * r * 14.0) * (1.0 - smoothstep(0.0, 0.28, progress));
-	float fade = 1.0 - smoothstep(0.62, 1.0, progress);
-	vec3 water = mix(vec3(0.05, 0.42, 1.05), vec3(0.70, 1.15, 1.35), edge);
-	water = mix(water, vec3(1.7), smoothstep(0.35, 0.0, abs(fract(p.y * 6.0 + p.x * 2.0) - 0.5) * 4.0) * 0.35 * shape);
-	float alpha = clamp(shape * mix(0.72, 0.96, edge), 0.0, 1.0) * fade;
-	ALBEDO = water * alpha + vec3(0.65, 1.1, 1.3) * ring * 0.8 + vec3(1.0, 1.35, 1.5) * flash;
-	ALPHA = clamp(alpha + ring * 0.35 + flash * 0.4, 0.0, 1.0);
+	float grow = 1.0 - pow(1.0 - progress, 2.6);
+	float fall = progress * progress * 0.42;
+	// The sum of all drops, and which way it slopes: that is the surface.
+	float middle = 0.30 * (1.0 - smoothstep(0.0, 0.50, progress));
+	float field = middle * middle / (r * r + 0.0004);
+	vec2 slope = p * field / (r * r + 0.0004);
+	for (int i = 0; i < 13; i++) {
+		float k = float(i);
+		float turn = (k + hash11(k) * 0.9) * TAU / 13.0;
+		float far = mix(0.30, 0.88, hash11(k + 20.0));
+		vec2 at = vec2(cos(turn), sin(turn) * 0.85 + 0.12) * far * grow;
+		at.y -= fall * mix(0.5, 1.2, hash11(k + 40.0));
+		float big = mix(0.055, 0.125, hash11(k + 60.0) * (1.25 - far)) * (1.0 - progress * progress);
+		vec2 d = p - at;
+		// Longer along its way while it is fast.
+		vec2 way = vec2(cos(turn), sin(turn));
+		float along = dot(d, way) * mix(0.62, 1.0, smoothstep(0.0, 0.7, progress));
+		float across = dot(d, vec2(-way.y, way.x));
+		float q = along * along + across * across + 0.0002;
+		float part = big * big / q;
+		field += part;
+		slope += d * part / q;
+	}
+	float shape = smoothstep(0.92, 1.08, field);
+	float edge = 1.0 - smoothstep(1.0, 2.1, field);
+	vec2 side = normalize(slope + vec2(0.0001));
+	float glint = smoothstep(0.60, 0.95, dot(side, vec2(-0.50, 0.86))) * smoothstep(1.15, 1.6, field) * (1.0 - smoothstep(2.4, 4.0, field));
+	float flash = exp(-r * r * 26.0) * (1.0 - smoothstep(0.0, 0.22, progress));
+	float fade = 1.0 - smoothstep(0.72, 1.0, progress);
+	vec3 water = mix(vec3(0.05, 0.42, 1.05), vec3(0.14, 0.78, 1.20), smoothstep(-0.7, 0.7, side.y));
+	water = mix(water, vec3(0.72, 1.15, 1.35), edge * 0.85);
+	water = mix(water, vec3(1.7), glint);
+	float alpha = shape * mix(0.70, 0.96, max(edge, glint)) * fade;
+	ALBEDO = water * alpha + vec3(0.7, 1.1, 1.3) * flash * 0.6;
+	ALPHA = clamp(alpha + flash * 0.3, 0.0, 1.0);
 }

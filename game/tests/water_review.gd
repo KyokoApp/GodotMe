@@ -64,6 +64,9 @@ func _calm() -> void:
 	_enemy._staggers = 0
 	_enemy.fury = 0.0
 	_enemy._enter("idle")
+	for i in 3:
+		_enemy._bubbles[i].age = -1.0
+		_enemy.vfx.ball_off(i)
 	_enemy.global_position = _enemy.home
 	_player.health = _player.max_health
 	_player._damage_invulnerability = 0.0
@@ -308,7 +311,7 @@ func _run() -> void:
 	_stand(4.5, 0.4)
 	for at in [45, 24, 24]:
 		await _step(at)
-		await _shot("54_muncul_%d" % at if at == 45 else "55_muncul_%d" % randi())
+		await _shot("54_muncul_%d" % at if at == 45 else "55_muncul_%d" % at + _enemy.vfx.splashes)
 	await _step(60)
 	_check(_enemy.is_in_group("targetable_enemies") and _enemy._body.visible, "and can be fought again")
 	_player.global_position = _enemy.home + Vector3(-30, 0.05, 0)
