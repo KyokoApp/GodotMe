@@ -364,7 +364,6 @@ func _draw() -> void:
 		draw_texture_rect(_icons["close"], Rect2(_close_rect.position + Vector2(8.0 * s, (close_h - c_icon) * 0.5), Vector2(c_icon, c_icon)), false, Color(1, 1, 1, a))
 	draw_string(_font, Vector2(_close_rect.position.x + c_icon + 12.0 * s, _close_rect.position.y + close_h * 0.68),
 		"Tutup", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(13, roundi(18.0 * s)), Color(0.92, 0.89, 0.82, a))
-	var _unused := sub_w
 
 	# Subtle antique-bronze divider below header
 	var div_y := roundf(inner.position.y + header_h - roundf(6.0 * s))
