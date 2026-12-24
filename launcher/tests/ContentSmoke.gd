@@ -289,6 +289,7 @@ func _run() -> void:
 		if player._zhao._native_action or player._sword_time > 0.0:
 			_fail("Previous action did not complete before skill cast")
 			return
+		_face_open(player)
 		player.select_skill(skill)
 		player.request_shot()
 		var expected_clip := "Attack_Special_01" if skill == 0 else "Attack_ExSpecial_01"
@@ -305,7 +306,7 @@ func _run() -> void:
 			await physics_frame
 		var shots := root.find_children("MagicProjectile", "Node3D", true, false)
 		if shots.size() != 1 or not player._spell_fired:
-			_fail("Skill %d did not launch exactly one projectile" % skill)
+			_fail("Skill %d did not launch exactly one projectile (%d, fired %s, at %s)" % [skill, shots.size(), player._spell_fired, player.global_position])
 			return
 		if shots[0].find_child("FlightSpear", true, false) != null or player.find_child("HeldSpear", true, false) != null:
 			_fail("The spear is back")
@@ -349,8 +350,7 @@ func _run() -> void:
 		await physics_frame
 	player.select_skill(0)
 	# One touch is one cast, at once and without waiting for the release.
-	player._visual.rotation.y = PI
-	player._yaw = 0.0
+	_face_open(player)
 	var viewport_size := root.get_visible_rect().size
 	var touch := InputEventScreenTouch.new()
 	touch.index = 31
@@ -406,7 +406,7 @@ func _run() -> void:
 	while (player._zhao._native_action or player._shot_timer > 0.0) and prior_cast_wait < 1200:
 		await physics_frame
 		prior_cast_wait += 1
-	player._visual.rotation.y = PI
+	var ahead := _face_open(player)
 	var target := Target.new()
 	var shape_node := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -414,7 +414,8 @@ func _run() -> void:
 	shape_node.shape = shape
 	target.add_child(shape_node)
 	player.get_parent().add_child(target)
-	target.global_position = player.global_position + Vector3(0, 1.3, -9)
+	target.global_position = player.global_position + ahead * 9.0 + Vector3.UP * 1.3
+	target.global_rotation.y = atan2(ahead.x, ahead.z)
 	if not player.request_shot():
 		_fail("Shot did not start after the previous authored cast")
 		return
@@ -622,6 +623,27 @@ func _combat_checks(player) -> String:
 				return "Released dash slid at speed %.2f in %s" % [speed, animator.current_animation]
 			await physics_frame
 	return ""
+
+# Turns her toward the longest free line, so a bolt meets no tree on its way.
+func _face_open(player) -> Vector3:
+	var best := Vector3.BACK
+	var longest := 0.0
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	for i in 32:
+		var ahead := Vector3(sin(TAU * i / 32.0), 0.0, cos(TAU * i / 32.0))
+		var free := 20.0
+		for shift in [-0.6, 0.0, 0.6]:
+			var from: Vector3 = player.global_position + Vector3.UP * 1.1 + ahead.cross(Vector3.UP) * shift
+			var query := PhysicsRayQueryParameters3D.create(from, from + ahead * 20.0)
+			query.exclude = [player.get_rid()]
+			var met := space.intersect_ray(query)
+			if not met.is_empty():
+				free = minf(free, from.distance_to(met.position))
+		if free > longest:
+			longest = free
+			best = ahead
+	player._visual.rotation.y = atan2(best.x, best.z)
+	return best
 
 func _settle(player) -> void:
 	player.set_move_input(Vector2.ZERO)
