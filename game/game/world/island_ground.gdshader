@@ -97,9 +97,11 @@ void fragment() {
 		float front = sea + run.x;
 		if (front > -0.3) {
 			float torn = noise2(p * 3.1 + TIME * 0.12);
-			float view = clamp(dot(normalize(CAMERA_POSITION_WORLD - world_pos), vec3(0.0, 1.0, 0.0)), 0.0, 1.0);
-			vec3 film = mix(vec3(0.30, 0.45, 0.38), vec3(0.27, 0.50, 0.68), pow(1.0 - view, 6.0) * 0.45);
-			color = mix(color, film, smoothstep(-0.05, 0.10, front + (torn - 0.5) * 0.3) * mix(0.45, 1.0, smoothstep(0.0, max(run.x, 0.2), front)));
+			float up = normalize(CAMERA_POSITION_WORLD - world_pos).y;
+			vec3 film = water_color(sea, water_swell(p), water_chop(p), up);
+			float covered = smoothstep(-0.05, 0.10, front + (torn - 0.5) * 0.3) * mix(0.45, 1.0, smoothstep(0.0, max(run.x, 0.2), front));
+			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, covered));
+			color = mix(color, film, covered);
 			color = mix(color, vec3(0.80, 0.88, 0.90), surf_foam(front, torn, away) * 0.85);
 		}
 	}

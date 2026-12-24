@@ -19,19 +19,14 @@ void fragment() {
 	float pond = -(k - 1.0) * k / max(length(l / lake.zw), 0.0001);
 	float off_shore = max(sea, pond); // Metres from the nearest waterline.
 	float away = distance(at, CAMERA_POSITION_WORLD);
-	float swell = sin(dot(p, vec2(0.17, 0.065)) - TIME * 0.58) * 0.48 + sin(dot(p, vec2(-0.08, 0.21)) - TIME * 0.42) * 0.32 + sin(dot(p, vec2(0.31, -0.16)) - TIME * 0.72) * 0.20;
-	float a = noise2(p * 0.95 + vec2(TIME * 0.50, TIME * 0.22));
-	float b = noise2(p * 1.35 - vec2(TIME * 0.31, TIME * 0.47) + 5.0);
+	float swell = water_swell(p);
+	vec2 chop = water_chop(p);
+	float a = chop.x;
+	float b = chop.y;
 
-	// Sand showing through, turquoise, then deep blue.
-	float depth = off_shore + swell * 0.5;
-	vec3 color = mix(vec3(0.33, 0.50, 0.42), vec3(0.085, 0.40, 0.43), smoothstep(0.0, 3.2, depth));
-	color = mix(color, vec3(0.022, 0.155, 0.31), smoothstep(2.5, 17.0, depth));
-	color *= 0.90 + 0.10 * swell + 0.22 * (a + b - 1.0);
-
-	// Flatter views see more sky in it, and the sun breaks up on the ripples.
 	vec3 view = (CAMERA_POSITION_WORLD - at) / away;
-	color = mix(color, vec3(0.27, 0.50, 0.68), pow(1.0 - clamp(view.y, 0.0, 1.0), 6.0) * 0.45);
+	vec3 color = water_color(off_shore, swell, chop, view.y);
+	// The sun breaks up on the ripples.
 	vec3 ripple = normalize(vec3((a - 0.5) * 0.75, 1.0, (b - 0.5) * 0.75));
 	float shine = max(dot(reflect(-view, ripple), normalize(vec3(to_sun.x, 0.24, to_sun.z))), 0.0);
 	float glint = smoothstep(0.965, 0.990, shine) * (1.0 - 0.5 * smoothstep(60.0, 150.0, away));
@@ -49,7 +44,7 @@ void fragment() {
 		foam = surf_foam(sea + run.x, torn, away);
 		float crest = sea - run.z + (b - 0.5) * 0.7;
 		float wide = 0.10 + 0.22 * run.w;
-		foam = max(foam, run.w * smoothstep(0.30, 0.60, a * 0.5 + torn * 0.5) * (1.0 - smoothstep(wide * 0.4, wide + away * 0.003, abs(crest))));
+		foam = max(foam, run.w * smoothstep(0.0, 0.7, sea) * smoothstep(0.30, 0.60, a * 0.5 + torn * 0.5) * (1.0 - smoothstep(wide * 0.4, wide + away * 0.003, abs(crest))));
 	}
 	color = mix(color, vec3(0.80, 0.88, 0.90), foam * 0.8);
 
