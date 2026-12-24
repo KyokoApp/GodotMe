@@ -221,8 +221,11 @@ func _run() -> void:
 			for i in 14 if item[0] == "skill" else 34:
 				await _step(8)
 				await _shot("2x_%s_%02d" % [item[0], i])
-	# Joystick by touch.
+	# Joystick by touch, with nobody in her way.
 	await _step(150)
+	for enemy in enemies:
+		enemy.set_physics_process(false)
+		enemy.global_position = _player.global_position + Vector3(25, 0, 25)
 	var before: Vector3 = _player.global_position
 	var rest: Vector2 = _player.stick_rest(view)
 	_touch(rest, true, 3)
