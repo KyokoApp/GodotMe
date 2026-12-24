@@ -26,7 +26,11 @@ jobs:
         run: |
           set -euo pipefail
           curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1zt9k079V7Z5AjbUuAIa-f09JpB1igQsU&export=download&confirm=t' -o /tmp/pack.zip
-          python3 tools/prepare_locomotion.py /tmp/pack.zip /tmp/curves
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/main.zip
+          echo "::notice::MAIN $(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//; s/\.anim//' | tr '\n' ' ')"
+          python3 tools/prepare_locomotion.py /tmp/pack.zip /tmp/curves --clips ParryAid_Start ParryAid_H ParryAid_H_End Evade_Front_01 Walk_Start
+          extra=$(unzip -Z1 /tmp/main.zip | grep '\.anim$' | sed 's/.*XiaoZhao_Ani_//; s/\.anim//' | grep -iE 'counter|assault|^Evade' || true)
+          if [ -n "$extra" ]; then python3 tools/prepare_locomotion.py /tmp/main.zip /tmp/more --clips $extra Walk_Start; cp -n /tmp/more/*.json.gz /tmp/curves/; fi
           godot --headless --path game --import > /tmp/import.log 2>&1
           mkdir -p /tmp/out
           godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves /tmp/out > /tmp/convert.log 2>&1 || true

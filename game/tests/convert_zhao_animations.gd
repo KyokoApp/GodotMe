@@ -1,27 +1,7 @@
 extends SceneTree
 ## Offline conversion of extracted Unity samples to native Godot Animation files.
-## Input comes from tools/prepare_locomotion.py (which has the current clip list).
+## Input comes from tools/prepare_locomotion.py; every clip in the folder is converted.
 ## Run after importing the project: --script res://tests/convert_zhao_animations.gd -- <input> <output>
-const CLIPS := [
-	"TurnBack",
-	"Walk_Start",
-	"Walk_End",
-	"MainCity_Idle_Loop",
-	"MainCity_Stand_Idle01_Loop",
-	"MainCity_Run_Start",
-	"MainCity_Run_Loop",
-	"MainCity_Sprint_Loop",
-	"MainCity_Run_End_L",
-	"MainCity_Run_End_R",
-	"MainCity_Run_TurnBack",
-	"MainCity_RunToWalk",
-	"MainCity_Walk_Start",
-	"MainCity_Walk_Loop",
-	"MainCity_Walk_End_L",
-	"MainCity_Walk_End_R",
-	"MainCity_TurnAround_L",
-	"MainCity_TurnAround_R",
-]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -45,7 +25,10 @@ func _run() -> void:
 	var rig := rigs[0] as Skeleton3D
 	DirAccess.make_dir_recursive_absolute(args[1])
 	var path_map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0].path_join("paths.json")))
-	for clip_name in CLIPS:
+	for file in DirAccess.get_files_at(args[0]):
+		if not file.ends_with(".json.gz"):
+			continue
+		var clip_name := file.trim_suffix(".json.gz")
 		var bytes := FileAccess.get_file_as_bytes(args[0].path_join(clip_name + ".json.gz"))
 		var data := bytes.decompress_dynamic(128 * 1024 * 1024, FileAccess.COMPRESSION_GZIP)
 		if data.is_empty():
