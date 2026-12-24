@@ -56,6 +56,7 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_font_override("font", _face)
 	title.add_theme_color_override("font_color", STYLE.WHITE)
+	_on_plate(title)
 	_panel.add_child(title)
 	var back := Button.new()
 	back.name = "CloseCharacter"
@@ -81,6 +82,7 @@ func _ready() -> void:
 	_caption.add_theme_font_size_override("font_size", 16)
 	_caption.add_theme_font_override("font", _face)
 	_caption.add_theme_color_override("font_color", STYLE.WHITE)
+	_on_plate(_caption)
 	_choices.add_child(_caption)
 	var mannequin := Label.new()
 	mannequin.name = "MannequinOnly"
@@ -88,7 +90,20 @@ func _ready() -> void:
 	mannequin.add_theme_font_size_override("font_size", 18)
 	mannequin.add_theme_font_override("font", _face)
 	mannequin.add_theme_color_override("font_color", STYLE.WHITE)
+	_on_plate(mannequin)
 	_choices.add_child(mannequin)
+
+# White words need a dark plate over grass and clouds.
+func _on_plate(label: Label) -> void:
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(STYLE.BLACK, 0.8)
+	plate.skew = Vector2(0.28, 0.0)
+	plate.content_margin_left = 16.0
+	plate.content_margin_right = 16.0
+	plate.content_margin_top = 4.0
+	plate.content_margin_bottom = 4.0
+	label.add_theme_stylebox_override("normal", plate)
+	label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 func _style_button(button: Button) -> void:
 	STYLE.dress(button, _face, 18)
