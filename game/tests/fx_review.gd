@@ -213,7 +213,7 @@ func _run() -> void:
 	_player.energy = 1.0
 	_touch(_player.ult_button_center(_view), true)
 	_touch(_player.ult_button_center(_view), false)
-	for i in 320:
+	for i in 370:
 		await _step()
 		if _player.impact_age < INF and i % 4 == 0:
 			await _shot("6_baris_f%03d" % i)
