@@ -134,7 +134,7 @@ func _build_model() -> void:
 		var own: bool = String(part.name) == "Station"
 		if own:
 			_world._dress(part.mesh)
-			part.mesh = _world.WorldArtwork.with_lods(part.mesh)
+			part.mesh = _world.WorldArtwork.with_far_versions(part.mesh, [0.05, 0.12, 0.25])
 			_house = part
 			_faded = part.mesh.surface_get_material(0).duplicate()
 			_faded.shader = load("res://game/world/station_house.gdshader")
@@ -149,6 +149,7 @@ func _build_model() -> void:
 			add_child(speck)
 		else:
 			part.mesh.surface_set_material(0, timber)
+			part.mesh = _world.WorldArtwork.with_far_versions(part.mesh, [0.05, 0.12])
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if own or String(part.name) == "Timber" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(model)
 
@@ -158,7 +159,8 @@ func _process(delta: float) -> void:
 	var player: Node3D = _world.player as Node3D
 	if _house == null or camera == null or player == null:
 		return
-	var hidden := HOUSE.has_point(camera.global_position) or HOUSE.intersects_segment(camera.global_position, player.global_position + Vector3.UP * 1.1) != null
+	var near := camera.global_position.distance_squared_to(player.global_position) < 81.0
+	var hidden := near and (HOUSE.has_point(camera.global_position) or HOUSE.intersects_segment(camera.global_position, player.global_position + Vector3.UP * 1.1) != null)
 	var before := _gone
 	_gone = move_toward(_gone, 1.0 if hidden else 0.0, delta * 5.0)
 	if _gone != before:

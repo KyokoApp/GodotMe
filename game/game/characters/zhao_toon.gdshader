@@ -5,7 +5,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap;
 uniform vec4 albedo_tint : source_color = vec4(1.0);
-uniform vec3 shadow_tone = vec3(0.17, 0.20, 0.33);
+uniform vec3 shadow_tone = vec3(0.215, 0.235, 0.36);
 uniform float mid_gain = 0.33;
 uniform float lit_gain = 0.44;
 uniform float mid_edge = -0.12;

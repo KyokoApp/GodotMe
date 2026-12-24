@@ -86,7 +86,8 @@ func _logic(scene: Node) -> void:
 		await _walk(out, 150)
 		var at := _flat(_player)
 		steps += 1
-		_check(_world.shore_distance(at) < 0.75 and _world.shore_distance(at) > -4.0 and _player.global_position.y > -0.95 and _player.is_on_floor(), "border %d: stops %.2f m from the waterline at height %.2f" % [i, _world.shore_distance(at), _player.global_position.y])
+		var platform := Rect2(34.4, -38.35, 11.2, 4.82).has_point(at) # The station's house is in the way there.
+		_check(_world.shore_distance(at) < 0.75 and (platform or _world.shore_distance(at) > -4.0) and _player.global_position.y > -0.95 and _player.is_on_floor(), "border %d: stops %.2f m from the waterline at height %.2f" % [i, _world.shore_distance(at), _player.global_position.y])
 	_check(steps == 24, "every border was tried")
 	# A dash and a lunge cannot cross it either.
 	_teleport(Vector2(0, 40))
