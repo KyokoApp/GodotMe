@@ -142,6 +142,15 @@ func _run() -> void:
 			await _step(620 if enemy.dead else 30)
 	_player.return_home()
 	await _step(60)
+	# The character screen shares the look.
+	var wardrobe := scene.find_child("Wardrobe", true, false)
+	wardrobe.open_wardrobe()
+	await _step(60)
+	_check(wardrobe._panel.visible and not _overlay.visible, "the character screen opens")
+	await _shot("13_karakter")
+	wardrobe.close_wardrobe()
+	await _step(60)
+	_check(_overlay.visible and _map.visible and not _player.wardrobe_open, "and closes again")
 	for wide in [Vector2i(1920, 1080), Vector2i(1440, 1080), Vector2i(2400, 1080)]:
 		if _out.is_empty():
 			break
