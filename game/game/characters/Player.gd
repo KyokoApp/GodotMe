@@ -1232,11 +1232,22 @@ func toggle_full_map() -> void:
 	else:
 		open_full_map()
 
+func _transition_host(method_name: String) -> Node:
+	var p := get_parent()
+	if p != null and p.has_method(method_name):
+		return p
+	if p != null and p.get_parent() != null and p.get_parent().has_method(method_name):
+		return p.get_parent()
+	var tree := get_tree()
+	if tree != null and tree.current_scene != null and tree.current_scene.has_method(method_name):
+		return tree.current_scene
+	return null
+
 func _on_map_teleport(dest_id: String, world_pos: Vector2, label: String, icon_key: String) -> void:
 	full_map_open = false
-	var parent := get_parent()
-	if parent != null and parent.has_method("request_teleport"):
-		parent.call("request_teleport", dest_id, world_pos, label, icon_key)
+	var host := _transition_host("request_teleport")
+	if host != null:
+		host.call("request_teleport", dest_id, world_pos, label, icon_key)
 	else:
 		teleport_to_world_pos(world_pos, dest_id)
 
@@ -1317,9 +1328,9 @@ func house_offers() -> Array:
 func enter_house() -> void:
 	if inside_house or ride != null or _death_timer > 0.0:
 		return
-	var world := get_parent()
-	if world != null and world.has_method("request_enter_house"):
-		world.call("request_enter_house")
+	var host := _transition_host("request_enter_house")
+	if host != null:
+		host.call("request_enter_house")
 	else:
 		apply_enter_house()
 
@@ -1354,9 +1365,9 @@ func apply_enter_house() -> void:
 func exit_house() -> void:
 	if not inside_house:
 		return
-	var world := get_parent()
-	if world != null and world.has_method("request_exit_house"):
-		world.call("request_exit_house")
+	var host := _transition_host("request_exit_house")
+	if host != null:
+		host.call("request_exit_house")
 	else:
 		apply_exit_house()
 

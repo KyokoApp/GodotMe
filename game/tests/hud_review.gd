@@ -82,7 +82,7 @@ func _run() -> void:
 	await _shot("06b_peta_penuh")
 	# Teleport home via the full map (shows calm RPG loading screen).
 	_player.get_full_map().teleport_to_id("home")
-	for i in 6:
+	for i in 14:
 		await process_frame
 	await _shot("06c_layar_muat")
 	var wait_tp := 0

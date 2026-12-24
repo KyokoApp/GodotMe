@@ -104,8 +104,7 @@ func _ground_review(enemies: Array) -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if not args.is_empty():
-		_out = args[0]
+	_out = args[0] if not args.is_empty() else ""
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	preload("res://tests/stage.gd").open_ground(scene)

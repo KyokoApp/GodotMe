@@ -41,7 +41,6 @@ var _icons: Dictionary = {}
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	visible = false
@@ -57,6 +56,10 @@ func _sync_size() -> void:
 	if vp != null:
 		var sz := vp.get_visible_rect().size
 		if sz.x >= 10.0 and sz.y >= 10.0:
+			anchor_left = 0.0
+			anchor_top = 0.0
+			anchor_right = 0.0
+			anchor_bottom = 0.0
 			position = Vector2.ZERO
 			size = sz
 
