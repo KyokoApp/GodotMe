@@ -153,7 +153,9 @@ func offers() -> Array:
 ## Where she stands on the platform in front of the open door.
 func platform_spot() -> Vector3:
 	var track_y: float = float(_railway.track_y_at(stop_at(at_far))) if _railway != null else 0.0
-	return _line.frame(stop_at(at_far), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
+	var spot := _line.frame(stop_at(at_far), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
+	spot.y = maxf(spot.y, 0.64)
+	return spot
 
 func stop_at(far: bool) -> float:
 	return _line.far_stop if far else 0.0
@@ -176,6 +178,7 @@ func board() -> void:
 		_mount_rider_visual(false)
 		_update_interior_camera(1.0)
 		_aim()
+		eye.make_current()
 		_carry()
 		# Doors stay OPEN and train remains calmly parked until she chooses "Jalan".
 	)
@@ -212,7 +215,7 @@ func _mount_rider_visual(as_seated: bool) -> void:
 
 ## Called ONLY from inside the train: toggles between "Duduk" (seated on bench) and "Berdiri".
 func toggle_sit() -> void:
-	if rider == null or state != OPEN or _busy:
+	if rider == null or state != OPEN:
 		return
 	if seated:
 		stand_up()
@@ -220,7 +223,7 @@ func toggle_sit() -> void:
 		sit_down()
 
 func sit_down() -> void:
-	if rider == null or state != OPEN or _busy:
+	if rider == null or state != OPEN:
 		return
 	seated = true
 	_look = Vector2.ZERO
@@ -229,7 +232,7 @@ func sit_down() -> void:
 	_aim()
 
 func stand_up() -> void:
-	if rider == null or state != OPEN or _busy:
+	if rider == null or state != OPEN:
 		return
 	seated = false
 	_look = Vector2.ZERO
@@ -239,7 +242,7 @@ func stand_up() -> void:
 
 ## Called ONLY from inside the train ("Jalan"): seats Zhao comfortably if needed, closes doors, and runs the train.
 func drive_train() -> void:
-	if rider == null or state != OPEN or _busy:
+	if rider == null or state != OPEN:
 		return
 	if not seated:
 		sit_down()
@@ -250,7 +253,7 @@ func ride_on() -> void:
 	drive_train()
 
 func get_off() -> void:
-	if rider == null or state != OPEN:
+	if rider == null or state != OPEN or _busy:
 		return
 	_behind_curtain(func() -> void:
 		if rider != null:
@@ -261,6 +264,10 @@ func let_go(at: Vector3) -> void:
 	var player := rider
 	rider = null
 	seated = false
+	_busy = false
+	if _curtain != null:
+		_curtain.visible = false
+		_curtain.color.a = 0.0
 	if is_instance_valid(player):
 		var vis: Node3D = player.get("_visual")
 		if vis != null:
@@ -539,10 +546,10 @@ func _behind_curtain(change: Callable) -> void:
 	_busy = true
 	_curtain.visible = true
 	var fade := create_tween()
-	fade.tween_property(_curtain, "color:a", 1.0, 0.22)
+	fade.tween_property(_curtain, "color:a", 1.0, 0.07)
 	fade.tween_callback(change)
-	fade.tween_interval(0.10)
-	fade.tween_property(_curtain, "color:a", 0.0, 0.45)
+	fade.tween_interval(0.03)
+	fade.tween_property(_curtain, "color:a", 0.0, 0.11)
 	fade.tween_callback(func() -> void:
 		_curtain.visible = false
 		_busy = false)

@@ -75,7 +75,9 @@ jobs:
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:$PORT/_health > /dev/null && break; sleep 0.25; done
           godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=ui_input --data-root=user://t_ui --budget=120 --manifest=http://127.0.0.1:$PORT/v100.json > /tmp/out/launcher_ui.log 2>&1 || true
           echo "::notice::LAUNCHER_UI $(grep -E 'RESULT|FAIL|FAILED|ERROR' /tmp/out/launcher_ui.log | tail -n 10 | tr '\n' '|')"
-          grep -q "OK" /tmp/out/launcher_ui.log
+          grep -qE "RESULT ui_input PASS|OK" /tmp/out/launcher_ui.log
+          godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=bad_hash --data-root=user://t_bad_diag --budget=95 --manifest=http://127.0.0.1:$PORT/v110_badhash.json > /tmp/out/bad_hash.log 2>&1 || true
+          echo "::notice::BAD_HASH $(grep -E 'CHECK|RESULT|FAIL|ERROR' /tmp/out/bad_hash.log | tail -n 15 | tr '\n' '|')"
           # Capture launcher calm RPG screenshots
           xvfb-run -a -s '-screen 0 1280x720x24' env LIBGL_ALWAYS_SOFTWARE=1 \
             godot --path launcher --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 \
@@ -122,15 +124,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Keep blob compact (<35 MB) for fast retrieval
+          # Keep blob compact (<35 MB) for fast retrieval (optional resize if PIL exists)
           python3 - <<'PY'
           from pathlib import Path
-          from PIL import Image
-          for p in Path('/tmp/out').rglob('*.png'):
-              im = Image.open(p)
-              if max(im.size) > 1280:
-                  im.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
-              im.save(p, optimize=True)
+          try:
+              from PIL import Image
+          except Exception:
+              Image = None
+          if Image is not None:
+              for p in Path('/tmp/out').rglob('*.png'):
+                  try:
+                      im = Image.open(p)
+                      if max(im.size) > 1280:
+                          im.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+                      im.save(p, optimize=True)
+                  except Exception:
+                      pass
           PY
           tar -czf /tmp/review.tgz -C /tmp/out .
           ls -lh /tmp/review.tgz

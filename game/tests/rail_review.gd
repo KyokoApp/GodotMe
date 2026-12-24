@@ -193,10 +193,19 @@ func _logic() -> void:
 	_check(_player.global_position.distance_to(_player.home) < 0.6, "she is at the diamond")
 	_check(_train.state == _train.RUNNING and not _train.at_far, "the empty train comes to fetch her")
 	await _until_open(40.0)
-	# Out again, and home by train on the eastern line.
+	# Out again from the first platform, then home by train on the eastern line.
 	_put(Vector2(43.6, -37.3))
 	_player.global_position.y = 0.7
 	await _step(10)
+	_train.board()
+	await _step(20)
+	_train.drive_train()
+	await _step(2)
+	await _ride("whistle", "bell", "out2")
+	_train.get_off()
+	await _step(40)
+	_check(_player.ride == null and _flat().distance_to(Vector2(-23.85, -193.6)) < 1.5, "she arrives back at the far platform (%.2v)" % _flat())
+	# Now home by train on the eastern line from the far platform.
 	_train.board()
 	await _step(20)
 	_train.drive_train()
@@ -206,8 +215,10 @@ func _logic() -> void:
 	await _step(40)
 	_check(_player.ride == null and _flat().distance_to(Vector2(43.6, -37.3)) < 0.4, "she is back on the first platform (%.2v)" % _flat())
 	# Home by the small map in the middle of the sea.
-	await _step(40)
+	await _until_open(40.0)
 	_train.board()
+	await _step(20)
+	_train.drive_train()
 	await _step(1000)
 	_check(_player.ride == _train and _train.speed > 5.0, "under way once more")
 	_check(_player.return_home(), "the small map takes her out of the moving train")
