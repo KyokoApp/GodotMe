@@ -955,10 +955,10 @@ func select_skill(index: int) -> void:
 
 # Pixels of a 1920x1080 screen, so /1.5 in the 1280x720 base. SKILL, ULT and EVADE
 # sit on an arc of 190 px around ATK, 52 degrees apart: every neighbour is about
-# 46 px (3 mm on a phone) away; the touch targets reach 14 px past the rings. Artwork and touch targets share these helpers.
+# 46 px (3 mm on a phone) away; the touch targets reach 10 px past the rings. Artwork and touch targets share these helpers.
 const ATK_RADIUS := 84.0
 const SMALL_RADIUS := 60.0
-const TOUCH_MARGIN := 14.0
+const TOUCH_MARGIN := 10.0
 const ATK_CENTER := Vector2(1660.0, 916.0)
 const ARC_RADIUS := 190.0
 
