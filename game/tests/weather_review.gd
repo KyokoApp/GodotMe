@@ -108,10 +108,11 @@ func _run() -> void:
 	for hour: float in [0.0, 6.0, 12.0, 18.0]:
 		_weather.call("set_hour", hour)
 		await _step(30)
+		var clock_now := float(_weather.call("hour"))
+		_check(absf(clock_now - hour) < 0.6 or absf(clock_now - hour - 24.0) < 0.6, "set_hour reaches %02d:00 (now %.2f)" % [int(hour), clock_now])
 		lumas[hour] = await _shot("time_%02d" % int(hour))
 	_check(float(lumas[0.0]) > 0.06, "midnight: the sea still shows (%.3f)" % float(lumas[0.0]))
 	_check(float(lumas[12.0]) > float(lumas[0.0]), "noon is brighter than midnight")
-	_check(_weather.call("hour") > 11.9 and _weather.call("hour") < 12.1, "set_hour moves the clock")
 
 	print("WEATHER_REVIEW_FAILED" if _failed else "WEATHER_REVIEW_OK")
 	quit(1 if _failed else 0)
