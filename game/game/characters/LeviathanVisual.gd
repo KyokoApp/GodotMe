@@ -84,6 +84,9 @@ static var _shared_state: FBXState
 static var _shared_textures := {}
 
 var _clips := {}
+var anchor_mesh: MeshInstance3D
+var _anchor_tip_local := Vector3.ZERO
+var _anchor_grip_local := Vector3.ZERO
 
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
@@ -101,9 +104,10 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	weapon = model.find_child("weapon01_01", true, false) as Node3D
 	weapon02 = null
 	_dress_parts(model)
-	if weapon == null or skeleton.find_bone("Bip001 Prop1") < 0:
-		push_error("Leviathan anchor or Prop1 bone is missing")
+	if weapon == null:
+		push_error("Leviathan anchor mesh is missing")
 		return false
+	_hold_anchor()
 	var missing := PackedStringArray()
 	for profile_bone in BONES:
 		if skeleton.find_bone(BONES[profile_bone]) < 0:
@@ -275,6 +279,10 @@ func _prepare(clip: String) -> bool:
 	if animation == null:
 		push_error("Missing Leviathan animation: " + clip)
 		return false
+	# The FBX gives every take the whole scene timeline, so each clip is cut back to
+	# the span where its pose actually moves - otherwise she would keep holding the
+	# last frame for seconds after every swing.
+	_trim_to_motion(animation)
 	# The body is moved by the controller, so the authored root travel is removed
 	# from the pose (kept aside for the strikes that lunge her forward).
 	for track in animation.get_track_count():
@@ -296,6 +304,110 @@ func _prepare(clip: String) -> bool:
 	if _native_library != null and not _native_library.has_animation(clip):
 		_native_library.add_animation(clip, animation)
 	return true
+
+
+# The anchor comes in parented to the FBX's Prop1 helper, and this importer hangs
+# that helper off the root bone, so the anchor would never follow her hand. It is
+# handed to her right hand instead: the grip in her palm, the blade hanging down
+# and a little forward, like the model sheet.
+func _hold_anchor() -> void:
+	anchor_mesh = weapon as MeshInstance3D
+	if anchor_mesh == null or anchor_mesh.mesh == null:
+		return
+	var hand := skeleton.find_bone("Bip001 R Hand")
+	if hand < 0:
+		hand = skeleton.find_bone("Bip001 L Hand")
+	if hand < 0:
+		push_error("Leviathan has no hand bone for the anchor")
+		return
+	var holder := BoneAttachment3D.new()
+	holder.name = "AnchorHold"
+	skeleton.add_child(holder)
+	holder.set_bone_name(skeleton.get_bone_name(hand))
+	var parent := anchor_mesh.get_parent()
+	if parent != null:
+		parent.remove_child(anchor_mesh)
+	holder.add_child(anchor_mesh)
+	# Her anchor is a rigid mesh: its own box says where the grip and the crown are.
+	var box: AABB = anchor_mesh.mesh.get_aabb()
+	var axis := 0
+	for i in 3:
+		if box.size[i] > box.size[axis]:
+			axis = i
+	var low := box.position
+	var high := box.end
+	var grip_at_low := low.length_squared() <= high.length_squared()
+	var grip := low if grip_at_low else high
+	var tip := high if grip_at_low else low
+	var along := (tip - grip).normalized()
+	if along == Vector3.ZERO:
+		along = Vector3.UP
+	# The hand bone's own frame turns "down and forward" into a local direction.
+	var palm := skeleton.get_bone_global_rest(hand).basis.orthonormalized()
+	var hang := (palm.inverse() * Vector3(0.0, -1.0, 0.35)).normalized()
+	var basis := Basis(Quaternion(along, hang))
+	anchor_mesh.transform = Transform3D(basis, -(basis * grip))
+	_anchor_grip_local = grip
+	_anchor_tip_local = tip
+
+
+# The anchor is a rigid prop in her hand, so its own ends say where the blade and
+# the grip are - no skinned prop bone needed.
+func sword_tip_position() -> Vector3:
+	if anchor_mesh != null and anchor_mesh.mesh != null:
+		return anchor_mesh.global_transform * _anchor_tip_local
+	if skeleton == null:
+		return global_position
+	return super.sword_tip_position()
+
+
+func sword_grip_position() -> Vector3:
+	if anchor_mesh != null and anchor_mesh.mesh != null:
+		return anchor_mesh.global_transform * _anchor_grip_local
+	return super.sword_grip_position()
+
+
+# Cuts a baked take down to the stretch of it where something actually moves.
+func _trim_to_motion(animation: Animation) -> void:
+	if animation == null:
+		return
+	var start := INF
+	var finish := 0.0
+	for track in animation.get_track_count():
+		var count := animation.track_get_key_count(track)
+		if count < 2:
+			continue
+		var head: Variant = animation.track_get_key_value(track, 0)
+		for key in range(1, count):
+			if not _same_key(head, animation.track_get_key_value(track, key)):
+				start = minf(start, animation.track_get_key_time(track, 0))
+				break
+		if not is_finite(start):
+			continue
+		var tail: Variant = animation.track_get_key_value(track, count - 1)
+		for key in range(count - 2, -1, -1):
+			if not _same_key(tail, animation.track_get_key_value(track, key)):
+				finish = maxf(finish, animation.track_get_key_time(track, key + 1))
+				break
+	if not is_finite(start) or finish - start < 0.08:
+		return
+	if start > 0.004:
+		for track in animation.get_track_count():
+			for key in animation.track_get_key_count(track):
+				animation.track_set_key_time(track, key, maxf(animation.track_get_key_time(track, key) - start, 0.0))
+	animation.length = clampf(finish - start + 0.04, 0.1, animation.length)
+
+
+func _same_key(a: Variant, b: Variant) -> bool:
+	if a is Quaternion and b is Quaternion:
+		return (a as Quaternion).angle_to(b as Quaternion) < 0.001
+	if a is Vector3 and b is Vector3:
+		return (a - b).length() < 0.00004
+	if a is float and b is float:
+		return absf(a - b) < 0.00004
+	if a is Transform3D and b is Transform3D:
+		return (a as Transform3D).is_equal_approx(b as Transform3D)
+	return a == b
 
 
 # Locomotion paces follow her own stride lengths.

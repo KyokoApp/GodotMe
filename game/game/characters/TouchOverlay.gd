@@ -475,7 +475,7 @@ func _portrait_uv(box_aspect: float) -> Rect2:
 	var h: float = wide / box_aspect
 	# A square portrait is read across the middle of the face; a tall one from
 	# the head down, because that is where the face is.
-	var top: float = 0.02 if wide < 0.85 else clampf(0.52 - h * 0.5, 0.0, 1.0 - h)
+	var top: float = 0.02 if wide < 0.85 else clampf(0.66 - h * 0.5, 0.0, 1.0 - h)
 	return Rect2(0.02, top, 0.96, h * 0.94)
 
 # The portrait in its rounded frame, cut to the face and cropped by the banner.
