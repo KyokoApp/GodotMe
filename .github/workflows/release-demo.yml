@@ -58,6 +58,16 @@ jobs:
             echo 'Content smoke test logged an error; refusing to publish.' >&2
             exit 1
           fi
+      - name: Hand smoke log over on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          tail -c 60000 /tmp/content-smoke.log > /tmp/smoke-tail.txt 2>/dev/null || echo 'no smoke log' > /tmp/smoke-tail.txt
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/smoke-tail.txt; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::SMOKE_LOG_BLOB $sha"
       - name: Build updated calm RPG launcher APK
         run: |
           set -euo pipefail
