@@ -5,7 +5,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var music = load("res://game/audio/Music.gd")
+	var music = load("res://game/world/Weather.gd")
 	var ok := true
 	var cases := {358.0: "rain", 100.0: "sunny", 200.0: "dry", 260.0: "snow"}
 	for day: float in cases:
