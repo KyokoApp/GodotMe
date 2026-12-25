@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.73
-      VERSION: 0.5.73
+      TAG: demo-v0.5.74
+      VERSION: 0.5.74
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -118,11 +118,10 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Layar muat tenang bergaya RPG di game dan launcher dengan ikon medali matang, tipografi bersih seperti HUD, tanpa daftar paket atau URL manifest.',
-              'Peta penuh dunia: ketuk minimap untuk membuka peta Pulau Pertama dan Pulau Jauh, lalu teleportasi dengan layar muat RPG ke rumah, stasiun, dan lokasi lainnya.',
-              'Rumah bisa dimasuki dengan interior lengkap: tempat tidur empuk untuk berbaring memulihkan diri, meja, kursi, perapian, jendela, dan kamera potong dinding otomatis.',
-              'Kereta diperbarui: rel didekatkan ke permukaan air pantai, masuk gerbong berdiri dulu sebelum memilih Jalan, Duduk/Berdiri, atau Turun.',
-              'Tombol aksi kontekstual RPG untuk kereta, rumah, dan tanding, serta kapak pedang disarangkan saat menjelajah di dalam rumah.',
+              'Pantai: bayangan bulat di kaki karakter dihapus, hanya bayangan matahari yang tersisa; tepi air dan pasir dilembutkan.',
+              'Musik: pulau utama memakai musik guzheng, pulau jauh dan arena musuh orkestra lembut, rumah dan tempat tidur lullaby; musik musim mengikuti kalender perangkat; semua berpindah dengan crossfade lembut.',
+              'Bunyi hujan asli berjalan sebagai lapisan terpisah bersama musik hujan, dan lebih pelan di dalam rumah.',
+              'Interior kereta dibuat lebih hangat dengan warna krem yang tidak belang; pintu tetap bisa dibuka dan dimasuki, alur Jalan/Duduk-Berdiri/Turun tetap bekerja.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -156,7 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.72 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.73 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -182,7 +181,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.73" --notes "Layar muat RPG yang tenang (game & launcher) dengan ikon medali matang dan font bersih seperti HUD tanpa daftar paket atau URL manifest; peta penuh & teleportasi dari minimap; rumah dengan interior lengkap & tempat tidur; kereta masuk-berdiri lalu Jalan/Duduk/Turun di atas rel dekat air; tombol aksi kontekstual RPG. Update diferensial saja dari 0.5.72 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.74" --notes "Pantai: bayangan kontak dihapus dan tepi air dilembutkan. Musik per area dan musim dengan crossfade, plus bunyi hujan terpisah. Interior kereta dipoles warnanya; bentuk membulat dan poles UI menyusul di rilis berikutnya. Update diferensial saja dari 0.5.73 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Verify live manifest
         run: |
