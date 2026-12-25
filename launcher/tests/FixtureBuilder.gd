@@ -285,12 +285,12 @@ const PACK_FILES := {
 			"game/world/FullMap.gd",
 			"game/world/HouseInterior.gd",
 			# NIMBLUX Lite rain (MIT, gennai), see the licence note at the top of each file.
-			"game/addons/nimblux_fx/core/nimblux_effect_3d.gd",
-			"game/addons/nimblux_fx/core/nimblux_meshes.gd",
-			"game/addons/nimblux_fx/nodes_3d/nimblux_rain_3d.gd",
-			"game/addons/nimblux_fx/shaders/nimblux_common.gdshaderinc",
-			"game/addons/nimblux_fx/shaders/nimblux_precip.gdshader",
-			"game/addons/nimblux_fx/shaders/nimblux_splash.gdshader",
+			"addons/nimblux_fx/core/nimblux_effect_3d.gd",
+			"addons/nimblux_fx/core/nimblux_meshes.gd",
+			"addons/nimblux_fx/nodes_3d/nimblux_rain_3d.gd",
+			"addons/nimblux_fx/shaders/nimblux_common.gdshaderinc",
+			"addons/nimblux_fx/shaders/nimblux_precip.gdshader",
+			"addons/nimblux_fx/shaders/nimblux_splash.gdshader",
 		],
 	},
 	"audio": {
