@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.74
-      VERSION: 0.5.74
+      TAG: demo-v0.5.75
+      VERSION: 0.5.75
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -118,10 +118,11 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Pantai: bayangan bulat di kaki karakter dihapus, hanya bayangan matahari yang tersisa; tepi air dan pasir dilembutkan.',
-              'Musik: pulau utama memakai musik guzheng, pulau jauh dan arena musuh orkestra lembut, rumah dan tempat tidur lullaby; musik musim mengikuti kalender perangkat; semua berpindah dengan crossfade lembut.',
-              'Bunyi hujan asli berjalan sebagai lapisan terpisah bersama musik hujan, dan lebih pelan di dalam rumah.',
-              'Interior kereta dibuat lebih hangat dengan warna krem yang tidak belang; pintu tetap bisa dibuka dan dimasuki, alur Jalan/Duduk-Berdiri/Turun tetap bekerja.',
+              'Musim: cerah, hujan, kemarau dengan daun jatuh, dan salju; berganti pelan, dan sisa musim sebelumnya masih terlihat sedikit di awal musim berikutnya.',
+              'Hujan: genangan muncul di sebagian jalan dan tanah lalu mengering pelan; bunyi hujan dan musik hujan hanya terdengar saat hujan turun di musim hujan.',
+              'Salju menempel di tanah dan rumput lalu mencair bertahap.',
+              'Siang dan malam: satu hari game 24 menit (fajar 06.00, siang 12.00, senja 18.00, tengah malam 00.00). Tombol Waktu di Peta Dunia melompat ke fajar, siang, senja, atau malam.',
+              'Laut tetap terlihat jelas siang dan malam di semua musim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -155,7 +156,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.73 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.74 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -193,7 +194,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.74" --notes "Pantai: bayangan kontak dihapus dan tepi air dilembutkan. Musik per area dan musim dengan crossfade, plus bunyi hujan terpisah. Interior kereta dipoles warnanya; bentuk membulat dan poles UI menyusul di rilis berikutnya. Update diferensial saja dari 0.5.73 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.75" --notes "Musim (cerah, hujan, kemarau dengan daun jatuh, salju) dengan genangan dan salju yang berubah pelan. Siang dan malam: 24 menit per hari game, tombol Waktu di Peta Dunia. Bunyi dan musik hujan hanya saat hujan. Update diferensial saja dari 0.5.74 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik untuk fitur baru ini."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
