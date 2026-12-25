@@ -387,10 +387,10 @@ func _ring(image: Image, left: float, right: float, mid: float, radius: float, c
 	var half := (right - left) * 0.5
 	for a in range(0, 720):
 		var angle := TAU * a / 720.0
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			var x := centre + cos(angle) * half
 			var y := mid + sin(angle) * radius * side
-			for dy in [-1, 0, 1]:
+			for dy: int in [-1, 0, 1]:
 				var px := int(round(x))
 				var py := int(round(y)) + dy
 				if px >= 0 and py >= 0 and px < image.get_width() and py < image.get_height():

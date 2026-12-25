@@ -16,7 +16,7 @@ const GOLD_LIGHT := Color(0.949, 0.831, 0.541)
 const ICON_CENTER := Vector2(1830.0, 52.0)
 const ICON_SIZE := 58.0
 
-var player: CharacterBody3D
+var player
 var _button: Button
 var _face: Font
 var _panel: Control

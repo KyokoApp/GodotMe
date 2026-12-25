@@ -321,10 +321,10 @@ func _ready() -> void:
 # ---------------------------------------------------------------- characters --
 func _build_character(id: String) -> bool:
 	var info: Dictionary = CHARACTERS.get(id, CHARACTERS["zhao"])
-	var visual := (info.visual as GDScript).new()
+	var visual: Node = (info.visual as GDScript).new()
 	visual.name = "LeviathanVisual" if id == "leviathan" else "ZhaoVisual"
 	_visual.add_child(visual)
-	if not visual.setup(_source_skeleton, _animation):
+	if not bool(visual.call("setup", _source_skeleton, _animation)):
 		visual.queue_free()
 		return false
 	_zhao = visual

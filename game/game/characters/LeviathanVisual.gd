@@ -63,7 +63,7 @@ const CLIPS := {
 	"Attack_Counter_01": "skill4", "Attack_Counter_01_End": "stop",
 	"ParryAid_Start": "stand_battle", "ParryAid_H": "attack1", "ParryAid_H_End": "stop",
 	"Evade_Front": "avoid", "Evade_Front_01": "avoid1", "Evade_Back": "avoid1",
-	"Hit_Shake": "hit", "Death": "dead",
+	"Hit_Shake": "hit1", "Death": "dead",
 }
 # Ground speed each of her clips was authored for, and the paces she may play at.
 const GAIT := {
@@ -84,7 +84,6 @@ static var _shared_state: FBXState
 static var _shared_textures := {}
 
 var _clips := {}
-var _ready_clips := false
 
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
@@ -168,7 +167,6 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	# Every clip she can use is already in memory: no files to stream in later.
 	for clip in PRELOAD:
 		_prepare(str(clip))
-	_ready_clips = true
 	set_process(false)
 	play_original("Idle_Loop", false)
 	set_sword_visible(true)
