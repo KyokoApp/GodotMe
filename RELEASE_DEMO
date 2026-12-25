@@ -162,3 +162,4 @@
 # release 0.5.76 trigger (changed-animation check copies addons)
 # Release tag: demo-v0.5.77 (0.5.77: rain anchored to the world, HUD after the mockup, settings gear)
 # release 0.5.77 trigger (smoke test: five HUD icons)
+# release 0.5.77 trigger (quoting fix)
