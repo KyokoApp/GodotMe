@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.75
-      VERSION: 0.5.75
+      TAG: demo-v0.5.76
+      VERSION: 0.5.76
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -156,15 +156,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.74 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.75 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # 0.5.74 ships the calendar music (8 mp3, about 5.7 MB in patch_sounds);
-          # the budget is raised from 3.5 MB for this release only. Measured update: 8,031,648 bytes.
+          # 0.5.76 changes only the world and code packs (rain, grass, puddles, two seasons).
+          # The audio pack is unchanged, so the music is not sent again.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=9000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -194,7 +194,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.75" --notes "Musim (cerah, hujan, kemarau dengan daun jatuh, salju) dengan genangan dan salju yang berubah pelan. Siang dan malam: 24 menit per hari game, tombol Waktu di Peta Dunia. Bunyi dan musik hujan hanya saat hujan. Update diferensial saja dari 0.5.74 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik untuk fitur baru ini."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.76" --notes "Dua musim: cerah dan hujan (hujan Desember sampai Februari, masuk dan keluar pelan). Hujan memakai efek NIMBLUX Lite (MIT, gennai) dan tidak turun di dalam rumah. Genangan lebih natural. Rumput bergoyang tertiup angin dan menyingkir saat karakter lewat. Siang dan malam tetap 24 menit per hari game. Update diferensial saja dari 0.5.75 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
