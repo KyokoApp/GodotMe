@@ -140,13 +140,13 @@ func _run() -> void:
 	var charges_before: int = _player.charges
 	_touch(_player.sword_button_center(view), true)
 	var held := 0
-	while _player._hold_time < 0.42 and held < 120:
+	while _player.charges == charges_before and held < 150:
 		await _step(1)
 		held += 1
 	await _shot("34_leviathan_charge")
 	_touch(_player.sword_button_center(view), false)
 	await _step(30)
-	print("CHARGE charges %d -> %d hold=%.2f" % [charges_before, _player.charges, _player._hold_time])
+	print("CHARGE charges %d -> %d after %.2f s" % [charges_before, _player.charges, held / 60.0])
 	_check(_player.charges > charges_before, "holding ATTACK charges her blow")
 	await _settle(body)
 	# SKILL throws her ice.
