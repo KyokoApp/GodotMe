@@ -272,7 +272,7 @@ func _aim_camera(time: float) -> void:
 	if not is_instance_valid(_camera) or player == null:
 		return
 	var visual: Node3D = player.get_node("CharacterVisual")
-	var target := player.global_position + Vector3.UP * 0.85
+	var target: Vector3 = player.global_position + Vector3.UP * 0.85
 	var front := visual.global_basis * Vector3(0, 0, 1)
 	front.y = 0
 	front = front.normalized()
