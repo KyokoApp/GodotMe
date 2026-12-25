@@ -1,8 +1,5 @@
 name: Release shots 0.5.74
 on:
-  push:
-    branches: ["arena/634416f8-godotme"]
-    paths: ["game/**", "game/tests/**", ".github/workflows/release-shots.yml"]
   workflow_dispatch:
 permissions:
   contents: write

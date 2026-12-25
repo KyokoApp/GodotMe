@@ -30,6 +30,7 @@ var _line := PackedVector2Array()
 var _tapped := 1.0
 var _shown: Array = []
 var _picture_layer: Node2D
+var _sea_layer: Node2D
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE # Player.gd reads the touches.
@@ -62,6 +63,13 @@ func _build_picture_layer() -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://game/characters/hud_map_color.gdshader")
 	paint.set_shader_parameter("ramp", texture)
+	# The water of the ring is its own layer, under the dyed picture, so the
+	# colour ramp only ever recolours the island's own painted relief.
+	_sea_layer = Node2D.new()
+	_sea_layer.name = "SeaRing"
+	_sea_layer.z_index = -2
+	_sea_layer.draw.connect(_draw_sea)
+	add_child(_sea_layer)
 	_picture_layer = Node2D.new()
 	_picture_layer.name = "DyePicture"
 	_picture_layer.z_index = -1
@@ -150,15 +158,25 @@ func _draw_picture() -> void:
 		var spoke := Vector2.from_angle(TAU * i / EDGE)
 		disc.append(middle + spoke * radius)
 		uvs.append((_here() + spoke * SIGHT - around.position) / around.size)
-	_picture_layer.draw_colored_polygon(disc, SEA)
 	if picture != null:
 		_picture_layer.draw_colored_polygon(disc, Color.WHITE, uvs, picture)
+
+# The water under the picture: the map is an island ringed by the sea.
+func _draw_sea() -> void:
+	if not is_instance_valid(player) or size.x <= 0.0:
+		return
+	var disc := PackedVector2Array()
+	for i in EDGE:
+		disc.append(size * 0.5 + Vector2.from_angle(TAU * i / EDGE) * size.x * 0.5)
+	_sea_layer.draw_colored_polygon(disc, SEA)
 
 func _draw() -> void:
 	if not is_instance_valid(player):
 		return
 	if _picture_layer != null:
 		_picture_layer.queue_redraw()
+	if _sea_layer != null:
+		_sea_layer.queue_redraw()
 	var middle := size * 0.5
 	var radius := size.x * 0.5
 	var unit := radius / RADIUS
