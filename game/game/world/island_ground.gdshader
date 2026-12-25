@@ -85,22 +85,22 @@ void fragment() {
 	}
 
 	// Wet sand near the waterline, darker below it, with a thin sheen of sky.
-	float damp = 1.0 - smoothstep(-0.44 + (medium - 0.5) * 0.10, -0.17, world_pos.y);
+	float damp = 1.0 - smoothstep(-0.62 + (medium - 0.5) * 0.14, -0.08, world_pos.y);
 	color *= mix(vec3(1.0), vec3(0.50, 0.53, 0.60), damp);
-	color = mix(color, vec3(0.36, 0.40, 0.44), (1.0 - smoothstep(-0.50, -0.40, world_pos.y)) * 0.22);
+	color = mix(color, vec3(0.36, 0.40, 0.44), (1.0 - smoothstep(-0.70, -0.30, world_pos.y)) * 0.22);
 
 	// Waves running up the beach: wet sand left behind, a film of water, foam.
 	vec2 bank;
 	float sea = sea_distance(w, bank);
 	if (sea > -3.6 && sea < 0.6) {
 		vec4 run = surf(bank);
-		color *= mix(vec3(1.0), vec3(0.56, 0.59, 0.65), smoothstep(-0.12, 0.12, sea + run.y + (fine - 0.5) * 0.2) * (1.0 - damp));
+		color *= mix(vec3(1.0), vec3(0.56, 0.59, 0.65), smoothstep(-0.30, 0.25, sea + run.y + (fine - 0.5) * 0.3) * (1.0 - damp));
 		float front = sea + run.x;
 		if (front > -0.3) {
 			float torn = noise2(w * 3.1 + TIME * 0.12);
 			float up = normalize(CAMERA_POSITION_WORLD - world_pos).y;
 			vec3 film = water_color(sea, water_swell(w), water_chop(w), up);
-			float covered = smoothstep(-0.05, 0.10, front + (torn - 0.5) * 0.3) * mix(0.45, 1.0, smoothstep(0.0, max(run.x, 0.2), front));
+			float covered = smoothstep(-0.22, 0.26, front + (torn - 0.5) * 0.3) * mix(0.45, 1.0, smoothstep(0.0, max(run.x, 0.2), front));
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, covered));
 			color = mix(color, film, covered);
 			color = mix(color, vec3(0.86, 0.85, 0.82), surf_foam(front, torn, away) * 0.85);

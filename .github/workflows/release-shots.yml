@@ -1,0 +1,113 @@
+name: Release shots 0.5.74
+on:
+  push:
+    branches: ["arena/24c3a33a-godotme"]
+    paths: ["game/**", "game/tests/**", ".github/workflows/release-shots.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  music:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.7.2
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Import and check music logic
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/out
+          timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
+          timeout 120 godot --headless --path game --script res://tests/music_check.gd > /tmp/out/music.log 2>&1
+          cat /tmp/out/music.log
+          grep -q MUSIC_CHECK_OK /tmp/out/music.log
+          ! grep -E 'SCRIPT ERROR|Parse Error' /tmp/out/music.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: music-check
+          path: /tmp/out
+  beach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.7.2 and rendering
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Capture the beach with the sea in view
+        run: |
+          mkdir -p /tmp/out/shots
+          timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
+          timeout 2000 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1920x864 --script res://tests/shore_review.gd -- /tmp/out/shots > /tmp/out/shore.log 2>&1 || true
+          grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/shore.log && exit 1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beach-shots
+          path: /tmp/out
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.7.2 and rendering
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Check boarding logic and capture the open door
+        run: |
+          mkdir -p /tmp/out/shots
+          timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
+          timeout 600 godot --headless --path game --fixed-fps 60 --script res://tests/rail_review.gd > /tmp/out/logic.log 2>&1 || true
+          grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/logic.log && exit 1 || true
+          timeout 2700 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/rail_review.gd -- /tmp/out/shots > /tmp/out/visual.log 2>&1 || true
+          grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/visual.log && exit 1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: train-shots
+          path: /tmp/out
+  hud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.7.2 and rendering
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Check HUD logic and capture the fight screen
+        run: |
+          mkdir -p /tmp/out/shots
+          timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
+          timeout 600 godot --headless --path game --fixed-fps 60 --script res://tests/hud_review.gd > /tmp/out/logic.log 2>&1 || true
+          grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/logic.log && exit 1 || true
+          timeout 4300 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/hud_review.gd -- /tmp/out/shots > /tmp/out/visual.log 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hud-shots
+          path: /tmp/out

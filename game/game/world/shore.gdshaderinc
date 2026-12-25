@@ -43,9 +43,9 @@ vec4 surf(vec2 bank) {
 // The white edge: a full line where the water ends, then lace that thins out.
 // front: metres from the water's edge, inside the water. torn: noise at p.
 float surf_foam(float front, float torn, float away) {
-	float soft = 0.05 + away * 0.003;
+	float soft = 0.16 + away * 0.006; // Feathered edge: no ruled line on the sand.
 	float ragged = front + (torn - 0.5) * 0.30;
-	float line = smoothstep(-soft, soft, ragged) * (1.0 - smoothstep(0.16, 0.34 + soft, ragged));
+	float line = smoothstep(-soft, soft, ragged) * (1.0 - smoothstep(0.10, 0.42 + soft, ragged));
 	float lace = smoothstep(0.55, 0.75, torn) * smoothstep(0.0, 0.2, front) * (1.0 - smoothstep(0.4, 1.5, front));
 	return max(line, lace * 0.6);
 }

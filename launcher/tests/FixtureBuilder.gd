@@ -287,7 +287,7 @@ const PACK_FILES := {
 	},
 	"audio": {
 		"order": 60,
-		"files": ["game/audio/sfx/magic_charge.wav", "game/audio/sfx/magic_release.wav", "game/audio/sfx/fire_impact.wav", "game/audio/sfx/spear_whoosh.wav",
+		"files": ["game/audio/music/guzheng.mp3", "game/audio/music/orchestra.mp3", "game/audio/music/lullaby.mp3", "game/audio/music/season_sunny.mp3", "game/audio/music/season_rain.mp3", "game/audio/music/season_dry.mp3", "game/audio/music/season_snow.mp3", "game/audio/music/rain_sound.mp3", "game/audio/sfx/magic_charge.wav", "game/audio/sfx/magic_release.wav", "game/audio/sfx/fire_impact.wav", "game/audio/sfx/spear_whoosh.wav",
 			"game/audio/zhao/CREDITS.txt",
 			"game/audio/zhao/AttackBranch_A_v1.ogg",
 			"game/audio/zhao/AttackBranch_A_v2.ogg",
