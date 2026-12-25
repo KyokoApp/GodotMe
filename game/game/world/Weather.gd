@@ -22,8 +22,13 @@ const RAIN_FROM := 334.0
 const RAIN_TO := 59.0
 const BLEND := 10.0 # Days either side of a change.
 const RAIN_SCRIPT := preload("res://addons/nimblux_fx/nodes_3d/nimblux_rain_3d.gd")
-const RAIN_DROPS := 6000 # Phone budget; the Lite default is 9000.
-const RAIN_AREA := Vector3(26.0, 12.0, 26.0)
+# The rain is anchored to the world: drops and ripples sit in fixed grid cells (see the
+# shaders), so the counts must match the grid: 23 x 23 cells x 10 layers of drops, 16 x 16
+# cells of ripples and of splashes. Nothing follows the player; the grid only covers the view.
+const RAIN_DROPS := 5290
+const RAIN_RIPPLES := 768
+const RAIN_SPLASHES := 384
+const RAIN_AREA := Vector3(30.0, 40.0, 30.0) # Only for the bounds used to cull the layers.
 const HORIZON_DAY := Color(0.815, 0.785, 0.755)
 const HORIZON_NIGHT := Color(0.22, 0.28, 0.42)
 const LIGHT_DAY := Color(0.74, 0.71, 0.88)
@@ -68,7 +73,10 @@ func _ready() -> void:
 	_rain.name = "Rain"
 	_rain.autoplay = false
 	_rain.max_drops = RAIN_DROPS
+	_rain.max_ripples = RAIN_RIPPLES
+	_rain.max_splashes = RAIN_SPLASHES
 	_rain.area_size = RAIN_AREA
+	_rain.look_ahead = 0.0 # Centred on the camera; the grid in the shader is what keeps it still.
 	add_child(_rain)
 
 ## Hands the world's own lights and sky to the clock. Called once by Diorama.

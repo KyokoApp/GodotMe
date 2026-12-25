@@ -44,6 +44,7 @@ func _ready() -> void:
 		var track := AudioStreamPlayer.new()
 		track.name = "Music_" + key
 		track.stream = stream
+		track.bus = "Music" if AudioServer.get_bus_index("Music") != -1 else "Master"
 		track.volume_db = -80.0
 		add_child(track)
 		_players[key] = track
