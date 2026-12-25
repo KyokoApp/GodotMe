@@ -29,10 +29,13 @@ jobs:
           set -uo pipefail
           mkdir -p /tmp/out/shots
           timeout 300 godot --headless --path game --import > /tmp/out/import.log 2>&1
+          timeout 300 godot --headless --path game --script res://tests/leviathan_probe.gd > /tmp/out/probe.log 2>&1 || true
+          grep -E "PROBE" /tmp/out/probe.log | head -40
           timeout 900 godot --headless --path game --fixed-fps 60 --script res://tests/leviathan_review.gd > /tmp/out/logic.log 2>&1 || true
           tail -70 /tmp/out/logic.log
           grep -q LEVIATHAN_REVIEW_OK /tmp/out/logic.log
           timeout 2000 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/leviathan_review.gd -- /tmp/out/shots > /tmp/out/visual.log 2>&1 || true
+          grep -E "SCRIPT ERROR|Parse Error|SHADER ERROR" /tmp/out/visual.log | grep -vE "leaked|still in use" && exit 1 || true
           tail -40 /tmp/out/visual.log
           grep -q LEVIATHAN_REVIEW_OK /tmp/out/visual.log
       - name: Hand review files over

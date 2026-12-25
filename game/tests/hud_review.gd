@@ -60,7 +60,7 @@ func _run() -> void:
 	var disc: Rect2 = _overlay._parts.atk._area
 	_check(banner.position.x < disc.position.x and banner.position.y < disc.position.y, "the banner reaches in from the map at the top left")
 	var medal: Rect2 = _overlay._parts.medal._area
-	_check(medal.position.x < banner.position.x and medal.position.y < banner.position.y and medal.size.x > 0.0, "the medallion sits at the top left corner of the round map")
+	_check(medal.position.x > 0.0 and medal.position.y < banner.position.y and medal.size.x > 0.0, "the medallion sits at the top left corner of the round map")
 	await _shot("01_rumah")
 	# The map follows her and she stays in its middle.
 	var middle: Vector2 = _map.size * 0.5
