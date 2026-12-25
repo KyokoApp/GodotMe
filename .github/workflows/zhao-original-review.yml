@@ -1,8 +1,6 @@
 name: Review original Zhao poses
 on:
-  push:
-    branches: ["arena/c0e176b1-godotme"]
-    paths: [".github/workflows/zhao-original-review.yml", "game/tests/zhao_original_pose_review.gd"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

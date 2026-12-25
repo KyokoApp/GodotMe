@@ -1,9 +1,7 @@
 # Every clip of her movement; also run it before a release.
 name: Locomotion review
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/locomotion-review.yml", "game/tests/locomotion_review.gd", "game/game/characters/**", "game/game/world/**"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

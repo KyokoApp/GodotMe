@@ -52,9 +52,14 @@ func _run() -> void:
 	_check(scene.find_child("AutoAimButton", true, false) == null, "no auto aim switch")
 	_check(scene.find_children("*", "Label", true, false).filter(func(l): return "lempar" in l.text or "tahan" in l.text.to_lower()).is_empty(), "no throwing hint")
 	_check(scene.find_child("HeldSpear", true, false) == null, "no spear in her hand")
-	_check(_overlay._icons.has("portrait") and _map._picture != null and _overlay._strokes.size() == 5 and _overlay._label.has_char(65), "portrait, map, typeface and line icons loaded")
+	_check(_overlay._icons.has("portrait") and _map._picture != null and _overlay._icons.has("glyph_attack") and _overlay._icons.has("disc_action") and _overlay._label.has_char(65), "portrait, map, typeface and button art loaded")
 	var panel: Rect2 = _overlay._parts.status._area
-	_check(absf(_map.get_global_rect().get_center().x - 154.0 * _overlay._u) < 40.0 and absf(_map.get_global_rect().get_center().y - 147.0 * _overlay._u) < 40.0, "the minimap sits top left, where the mockup puts it")
+	_check(absf(_map.get_global_rect().get_center().x - 182.0 * _overlay._u) < 40.0 and absf(_map.get_global_rect().get_center().y - 116.0 * _overlay._u) < 40.0, "the minimap sits top left, where the mockup puts it")
+	_check(_overlay._parts.has("status") and _overlay._parts.has("medal") and not _overlay._parts.has("goals"), "the banner, the medallion, and no destination card")
+	var banner: Rect2 = _overlay._parts.status._area
+	var disc: Rect2 = _overlay._parts.atk._area
+	_check(banner.position.x < disc.position.x and banner.position.y < disc.position.y, "the banner reaches in from the map at the top left")
+	_check(absf(_overlay._parts.medal._area.get_center().x - 1955.0 * _overlay._u) < 40.0 * _overlay._u / 1.5 + 40.0, "the medallion sits beside the round map")
 	await _shot("01_rumah")
 	# The map follows her and she stays in its middle.
 	var middle: Vector2 = _map.size * 0.5
@@ -213,11 +218,16 @@ func _run() -> void:
 	wardrobe.close_wardrobe()
 	await _step(60)
 	_check(_overlay.visible and _map.visible and not _player.wardrobe_open, "and closes again")
-	# The mockup's buttons: ATK in the middle of the right cluster, INTERAKSI above it, and the gear.
+	# The mockup's buttons: four circles on the bottom right, no fifth one standing there.
 	var hud_view: Vector2 = _overlay.size
-	var interact: Vector2 = _player.interact_button_center(view)
-	_check(interact.distance_to(Vector2(1605.0, 671.0) * _overlay._u + hud_view - Vector2(1920.0, 1080.0) * _overlay._u) < 2.0, "INTERAKSI sits where the mockup puts it")
-	_check(_overlay._parts.has("interact") and _overlay._parts.interact.visible, "the interact button is on screen while walking")
+	var atk: Vector2 = _player.atk_button_center(view)
+	var ult: Vector2 = _player.ult_button_center(view)
+	var dash: Vector2 = _player.evade_button_center(view)
+	var skill: Vector2 = _player.skill_button_center(view)
+	_check(ult.x > atk.x and dash.x > atk.x and skill.x < atk.x, "ULT and DASH sit right of ATTACK, SKILL left of it")
+	_check(ult.y < dash.y and absf(ult.x - dash.x) < 2.0, "ULT is straight above DASH")
+	_check(dash.y > atk.y and ult.y < atk.y and skill.y > atk.y, "ATTACK stands between them")
+	_check(not _overlay._parts.interact.visible, "no fifth button is always on screen")
 	var settings := scene.find_child("Settings", true, false)
 	_check(settings != null, "the gear and its settings panel are in the HUD")
 	if settings != null:

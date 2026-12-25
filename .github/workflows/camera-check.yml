@@ -1,8 +1,6 @@
 name: Camera check
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/camera-check.yml", "game/tests/camera_probe.gd", "game/game/**"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

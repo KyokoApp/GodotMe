@@ -7,7 +7,10 @@ const PATH := "user://settings.cfg"
 const SECTION := "game"
 const SCALES := [0.7, 0.85, 1.0] # Share of the screen's pixels the 3D scene is drawn at.
 const FPS_LIMITS := [30, 60, 0] # 0 means no limit.
-const DEFAULTS := {"quality": 1, "sensitivity": 1.0, "music": 0.8, "sfx": 1.0, "fps": 1, "show_fps": false}
+const DEFAULTS := {"quality": 1, "sensitivity": 1.0, "music": 0.8, "sfx": 1.0, "fps": 1, "show_fps": false, "rain": true}
+# The weather reads this: with the rain effect switched off no drops, no puddles
+# and no rain music appear, whatever the season is doing.
+static var rain_on := true
 
 static func load_values() -> Dictionary:
 	var values := DEFAULTS.duplicate()
@@ -32,6 +35,7 @@ static func ensure_buses() -> void:
 			AudioServer.set_bus_send(index, "Master")
 
 static func apply(values: Dictionary, viewport: Viewport) -> void:
+	rain_on = bool(values.get("rain", true))
 	viewport.scaling_3d_scale = SCALES[clampi(int(values.quality), 0, 2)]
 	Engine.max_fps = FPS_LIMITS[clampi(int(values.fps), 0, 2)]
 	_set_volume("Music", float(values.music))

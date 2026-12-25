@@ -82,6 +82,23 @@ var max_health := 1248.0
 var health := 1248.0
 var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
+const LEVIATHAN_VISUAL := preload("res://game/characters/LeviathanVisual.gd")
+# Who she can be. Both keep the whole combat suite; only the body and its clips differ.
+const CHARACTERS := {
+	"zhao": {
+		"name": "Zhao", "visual": ZHAO_VISUAL,
+		"portrait": "res://game/hud/portrait.webp",
+		"card": "res://game/characters/ui/zhao_portrait.png",
+		"blurb": "Pedang ringan, lima langkah combo",
+	},
+	"leviathan": {
+		"name": "Leviathan", "visual": LEVIATHAN_VISUAL,
+		"portrait": "res://game/characters/leviathan/portrait.png",
+		"card": "res://game/characters/leviathan/icon.png",
+		"blurb": "Seragam sekolah, jangkar raksasa",
+	},
+}
+var character_id := "zhao"
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
 const ZHAO_SOUNDS := preload("res://game/characters/ZhaoSounds.gd")
@@ -257,16 +274,7 @@ func _ready() -> void:
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
 	if _source_skeleton != null and _animation != null:
-		_zhao = ZHAO_VISUAL.new()
-		_zhao.name = "ZhaoVisual"
-		_visual.add_child(_zhao)
-		if _zhao.setup(_source_skeleton, _animation):
-			_source_model.visible = false
-			# Nothing reads its pose any more; the clip names still drive the logic.
-			_animation.active = false
-		else:
-			_zhao.queue_free()
-			_zhao = null
+		_build_character(character_id)
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraRig"
@@ -309,6 +317,62 @@ func _ready() -> void:
 	add_child(_threat_flash)
 # Old appearance saves are intentionally ignored: the mannequin is now the
 # only character. Other save data remains untouched.
+
+# ---------------------------------------------------------------- characters --
+func _build_character(id: String) -> bool:
+	var info: Dictionary = CHARACTERS.get(id, CHARACTERS["zhao"])
+	var visual := (info.visual as GDScript).new()
+	visual.name = "LeviathanVisual" if id == "leviathan" else "ZhaoVisual"
+	_visual.add_child(visual)
+	if not visual.setup(_source_skeleton, _animation):
+		visual.queue_free()
+		return false
+	_zhao = visual
+	_source_model.visible = false
+	# Nothing reads its pose any more; the clip names still drive the logic.
+	_animation.active = false
+	character_id = id
+	return true
+
+
+## Simple character switch: the body, its clips, its portrait and its blade all change.
+func set_character(id: String) -> bool:
+	if id == character_id or not CHARACTERS.has(id):
+		return false
+	if ride != null or resting_on_bed or _death_timer > 0.0:
+		return false
+	if _sword_time > 0.0 or _shot_timer > 0.0 or _ult_active():
+		return false
+	if is_instance_valid(_zhao) and bool(_zhao.get("_native_action")):
+		return false
+	var old := _zhao
+	_zhao = null
+	if is_instance_valid(old):
+		old.release_action()
+		_visual.remove_child(old)
+		old.queue_free()
+	if _build_character(id):
+		return true
+	# A missing body never leaves her empty-handed: Zhao comes back.
+	_build_character("zhao")
+	return false
+
+
+func character_name() -> String:
+	return str((CHARACTERS.get(character_id, CHARACTERS["zhao"]) as Dictionary).get("name", "Zhao"))
+
+
+func portrait_path() -> String:
+	return str((CHARACTERS.get(character_id, CHARACTERS["zhao"]) as Dictionary).get("portrait", "res://game/hud/portrait.webp"))
+
+
+func character_card() -> String:
+	return str((CHARACTERS.get(character_id, CHARACTERS["zhao"]) as Dictionary).get("card", "res://game/characters/ui/zhao_portrait.png"))
+
+
+func _ult_active() -> bool:
+	return is_instance_valid(_zhao) and _zhao.action_clip() in [ULT_START, ULT_CLIP]
+
 
 func _process(_delta: float) -> void:
 	if _source_skeleton == null:
@@ -1469,15 +1533,18 @@ func select_skill(index: int) -> void:
 # Pixels of a 1920x1080 screen (the mockup's layout, mockup-ui-layout.png, scaled by 1.2245).
 # Measured from the bottom right corner through _from_corner. The touch targets reach
 # TOUCH_MARGIN past each ring. Artwork and touch targets share these helpers.
-const ATK_RADIUS := 102.0
-const SMALL_RADIUS := 72.0
+const ATK_RADIUS := 94.0
+const SKILL_RADIUS := 64.0
+const ULT_RADIUS := 49.0
+const EVADE_RADIUS := 65.0
+const SMALL_RADIUS := 64.0
 const INTERACT_RADIUS := 48.0
-const TOUCH_MARGIN := 10.0
-const ATK_CENTER := Vector2(1605.0, 857.0)
-const SKILL_CENTER := Vector2(1414.0, 950.0)
-const ULT_CENTER := Vector2(1790.0, 960.0)
-const EVADE_CENTER := Vector2(1742.0, 731.0) # DASH on the mockup.
-const INTERACT_CENTER := Vector2(1605.0, 671.0) # Talk, board, enter: what the E key does.
+const TOUCH_MARGIN := 0.0 # The drawn circle is the touch area, exactly.
+const ATK_CENTER := Vector2(1609.0, 836.0)
+const SKILL_CENTER := Vector2(1444.0, 990.0)
+const ULT_CENTER := Vector2(1787.0, 655.0) # ULT above DASH, in one straight vertical line.
+const EVADE_CENTER := Vector2(1787.0, 957.0) # DASH, under ULT.
+const INTERACT_CENTER := Vector2(1609.0, 671.0) # Talk, board, enter: what the E key does.
 # Below this height, on the right, the touch belongs to the gear (settings) and the top bar.
 const LOOK_TOP := 118.0
 
@@ -1511,14 +1578,12 @@ func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:
 	var scale := hud_scale(viewport_size) / 1.5
 	if point.distance_to(sword_button_center(viewport_size)) <= (ATK_RADIUS + TOUCH_MARGIN) * scale:
 		return "atk"
-	if point.distance_to(skill_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(skill_button_center(viewport_size)) <= (SKILL_RADIUS + TOUCH_MARGIN) * scale:
 		return "skill"
-	if point.distance_to(evade_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(evade_button_center(viewport_size)) <= (EVADE_RADIUS + TOUCH_MARGIN) * scale:
 		return "evade"
-	if point.distance_to(ult_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(ult_button_center(viewport_size)) <= (ULT_RADIUS + TOUCH_MARGIN) * scale:
 		return "ult"
-	if point.distance_to(interact_button_center(viewport_size)) <= (INTERACT_RADIUS + TOUCH_MARGIN) * scale:
-		return "interact"
 	return ""
 
 func _is_attack(clip: String) -> bool:

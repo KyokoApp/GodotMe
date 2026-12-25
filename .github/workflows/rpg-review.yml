@@ -1,7 +1,7 @@
 name: RPG UI, House, Map, Train & Launcher review
 on:
   push:
-    branches: ["arena/47dcd28b-godotme"]
+    branches: ["arena/634416f8-godotme"]
     paths:
       - ".github/workflows/rpg-review.yml"
       - "game/**"

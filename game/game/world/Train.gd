@@ -5,13 +5,21 @@ extends Node3D
 
 const SOUND_DIR := "res://game/world/railway/sound/"
 const RAIL := 0.435 # Top of the rails above the ground (added to lowered track_y_at(s)).
-const WHEELS_APART := {"Loco": 2.8, "Tender": 1.7, "Coach": 2.6} # Half the distance of the points held to the line.
-const AHEAD := {"Loco": 13.45, "Tender": 6.85, "Coach": 0.0, "Coach2": -8.45} # Middle of each from the first wagon's.
-const NOSE := 18.3 # The front of the engine from there,
-const TAIL := 47.0 # and the length of the water behind it that is stirred up.
-const DOOR_SHUT := 0.47 # Middle of a leaf from the middle of the doorway, shut
-const DOOR_WIDE := 1.33 # and slid open.
-const LEAF_X := 1.075
+const WHEELS_APART := {"Loco": 1.7, "Tender": 1.7, "Coach": 1.75} # Half the distance of the points held to the line.
+const AHEAD := {"Loco": 10.8, "Tender": 5.4, "Coach": 0.0, "Coach2": -5.4} # Middle of each from the first wagon's.
+const NOSE := 13.0 # The front of the engine from there,
+const TAIL := 40.0 # and the length of the water behind it that is stirred up.
+const DOOR_SHUT := 0.31 # Middle of a leaf from the middle of the doorway, shut
+const DOOR_WIDE := 1.10 # and slid open.
+const LEAF_X := 0.93
+# The red and white city electric train of the asset pack: one cab, one car with
+# the pantograph, and the carriages. They are authored in metres from the rail bed
+# and about 1.5 m tall, so they are enlarged to the size of the platform.
+const CAR_DIR := "res://game/world/railway/train/"
+const CAR_MODEL := {"Loco": "train-electric-city-a", "Tender": "train-electric-city-b", "Coach": "train-electric-city-c"}
+const CAR_SCALE := 1.8
+const CAR_HALF := 2.43 # Half the length of a carriage, in metres.
+const CAR_WIDE := 0.99 # Half its width.
 # Metres a second, and seconds to reach that and to stop from it. The way home
 # around the island is longer and a little faster.
 const OUT := {"speed": 9.0, "start": 10.0, "stop": 9.0}
@@ -23,15 +31,17 @@ const CALL := 1.9 # then the wheels.
 const OPENING := 2.5
 const REACH := 2.7 # Metres from the door at which she can board.
 
-# Carriage interior geometry (measured from train.glb CoachInside)
-const COACH_FLOOR_Y := 0.60
-const COACH_BENCH_Y := 1.04
-const STANDING_SPOT := Vector3(0.06, COACH_FLOOR_Y, 1.24)
-const SEATED_SPOT := Vector3(-0.36, COACH_FLOOR_Y, 1.22)
-const EYE_STANDING := Vector3(0.42, 1.94, 2.48)
-const EYE_SEATED := Vector3(0.44, 1.72, 2.18)
-const LOOK_STANDING := Vector3(-0.08, 1.24, 1.18)
-const LOOK_SEATED := Vector3(-0.38, 1.20, 1.15)
+# Carriage interior, built in Godot around the imported shell: cream walls, brown
+# floor, long dark green benches, hanging handles, and big windows onto the sea.
+const COACH_FLOOR_Y := 0.66
+const COACH_BENCH_Y := 1.08
+const COACH_WIDE := 0.86 # Half the width of the room inside the walls.
+const STANDING_SPOT := Vector3(0.10, COACH_FLOOR_Y, 0.58)
+const SEATED_SPOT := Vector3(-0.60, COACH_FLOOR_Y, 0.58)
+const EYE_STANDING := Vector3(0.16, 1.92, 1.92)
+const EYE_SEATED := Vector3(-0.30, 1.70, 1.66)
+const WINDOW_LOW := 1.42
+const WINDOW_HIGH := 2.14
 
 enum {OPEN, SHUT, CALLING, RUNNING, ARRIVED}
 
@@ -50,7 +60,7 @@ var _railway: Node3D
 var _clock := 0.0
 var _run := {}
 var _cars := {}
-var _wheels: Array[Array] = [] # Node, radius, its place on the car.
+var _wheels: Array[Array] = [] # Node, radius, its own scaled basis.
 var _leaves: Array[Array] = [] # Node, side, direction it slides.
 var _look := Vector2.ZERO
 var _eye_base := EYE_STANDING
@@ -58,39 +68,24 @@ var _curtain: ColorRect
 var _busy := false # The screen is dark for a moment.
 var _wake: MeshInstance3D
 var _ribbon := ImmediateMesh.new()
-var _smoke: CPUParticles3D
 var _sounds := {}
+var _paint: StandardMaterial3D
 
-func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = null) -> void:
+func build(world: Node3D, line: RefCounted, _model: Node3D, railway: Node3D = null) -> void:
 	name = "Train"
 	_world = world
 	_line = line
 	_railway = railway
-	var looks := {}
-	for look: Array in [["TrainPaint", "train"], ["TrainInside", "train_inside"], ["TrainGlass", "train_glass"]]:
-		var paint := ShaderMaterial.new()
-		paint.shader = load("res://game/world/%s.gdshader" % look[1])
-		if look[1] == "train":
-			paint.set_shader_parameter("noise_tex", world.WorldArtwork.tex(world.TEX_DIR + "noise.png"))
-		looks[look[0]] = paint
+	_paint = _car_paint(world)
 	for car: String in AHEAD:
 		var kind := car.trim_suffix("2")
 		var node := Node3D.new()
 		node.name = car
 		add_child(node)
 		_cars[car] = node
-		for part: MeshInstance3D in model.find_children(kind + "*", "MeshInstance3D", true, false):
-			_put(node, part, looks, part.transform)
-		if kind != "Coach":
-			continue
-		for side: float in [-1.0, 1.0]:
-			for way: float in [-1.0, 1.0]:
-				var leaf := Node3D.new()
-				leaf.name = "Leaf%d%d" % [int(side > 0.0), int(way > 0.0)]
-				node.add_child(leaf)
-				for part: String in ["Leaf", "LeafGlass"]:
-					_put(leaf, model.find_child(part, true, false) as MeshInstance3D, looks, Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3.ZERO))
-				_leaves.append([leaf, side, way])
+		_car_into(node, kind)
+		if kind == "Coach":
+			_build_interior(node)
 	eye = Camera3D.new()
 	eye.name = "WindowSeat"
 	eye.near = 0.05
@@ -99,7 +94,6 @@ func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = nul
 	eye.position = EYE_STANDING
 	(_cars.Coach as Node3D).add_child(eye)
 	_build_wake(world)
-	_build_smoke(world)
 	_build_curtain()
 	for file: String in ["rails", "wind", "brakes", "whistle", "bell", "door_open", "door_close"]:
 		var bytes := FileAccess.get_file_as_bytes(SOUND_DIR + file + ".ogg")
@@ -114,22 +108,235 @@ func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = nul
 		_sounds[file] = player
 	_place()
 
-func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform3D) -> void:
+# The pack's livery is a painted palette: one nearest-filtered map for the lot.
+func _car_paint(world: Node3D) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(1, 1, 1)
+	paint.roughness = 0.72
+	paint.metallic_specular = 0.35
+	var image := Image.new()
+	if image.load_png_from_buffer(FileAccess.get_file_as_bytes(CAR_DIR + "Textures/colormap.png")) == OK:
+		image.generate_mipmaps()
+		var texture := ImageTexture.create_from_image(image)
+		texture.set_meta("filter", true)
+		paint.albedo_texture = texture
+		paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	paint.resource_name = "colormap"
+	world.set_meta("car_paint", paint)
+	return paint
+
+# One carriage of the pack, laid out along the line from its own middle.
+func _car_into(node: Node3D, kind: String) -> void:
+	var source := _load_car(CAR_MODEL[kind])
+	if source == null:
+		return
+	_car_tree(node, source, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * CAR_SCALE), Vector3.ZERO))
+	source.free()
+
+# The carriage, its bogies and the pantograph of the middle car, all in one walk.
+func _car_tree(node: Node3D, source: Node3D, at: Transform3D) -> void:
+	var here := at * source.transform
+	if source is MeshInstance3D:
+		_put(node, source as MeshInstance3D, here)
+	for child in source.get_children():
+		if child is Node3D:
+			_car_tree(node, child as Node3D, here)
+
+func _load_car(name: String) -> Node3D:
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var bytes := FileAccess.get_file_as_bytes(CAR_DIR + name + ".glb")
+	if bytes.is_empty():
+		push_error("Missing train model: " + name)
+		return null
+	if document.append_from_buffer(bytes, CAR_DIR, state) != OK:
+		push_error("Train model failed to read: " + name)
+		return null
+	return document.generate_scene(state) as Node3D
+
+func _put(parent: Node3D, part: MeshInstance3D, at: Transform3D) -> void:
+	if part == null or part.mesh == null:
+		return
 	var copy := MeshInstance3D.new()
 	copy.name = part.name
-	var body := String(part.name) in ["Loco", "Tender", "Coach"]
-	copy.mesh = _world.WorldArtwork.with_far_versions(part.mesh, [0.05, 0.12, 0.25]) if body else part.mesh
+	var body := not String(part.name).to_lower().contains("wheel")
+	copy.mesh = part.mesh
 	copy.transform = at
 	for i in copy.mesh.get_surface_count():
-		var paint := copy.mesh.surface_get_material(i)
-		if paint != null and looks.has(paint.resource_name):
-			copy.mesh.surface_set_material(i, looks[paint.resource_name])
+		copy.mesh.surface_set_material(i, _paint)
 	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if body else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if "Inside" in String(part.name) or "Leaf" in String(part.name) or "Glass" in String(part.name) or "Wheels" in String(part.name):
-		copy.visibility_range_end = 60.0
+	if not body:
+		copy.visibility_range_end = 90.0
 	parent.add_child(copy)
-	if "Wheels" in String(part.name):
-		_wheels.append([copy, maxf(0.1, part.mesh.get_aabb().size.y * 0.5), at.origin])
+	if not body:
+		_wheels.append([copy, maxf(0.1, _wheel_radius(part) * CAR_SCALE), at.basis])
+
+# The pack models both its bogies flat on the ground: the radius is the height of
+# the wheel mesh above its own base.
+func _wheel_radius(part: MeshInstance3D) -> float:
+	var box: AABB = part.mesh.get_aabb()
+	return maxf(0.08, box.size.y * 0.5)
+
+# ------------------------------------------------------------- inside the coach --
+## The imported shell is the outside of the train; the room she rides in is built
+## here: cream panels, a brown floor, long dark green benches under big windows
+## with rounded corners, handles hanging from the rails overhead, and doors that
+## slide into the walls. The sea shows through the windows.
+func _build_interior(coach: Node3D) -> void:
+	var cream := _flat(Color(0.925, 0.895, 0.812), 0.86)
+	var wall := _flat(Color(0.878, 0.845, 0.760), 0.9)
+	var green := _flat(Color(0.132, 0.302, 0.224), 0.58)
+	var green_dark := _flat(Color(0.098, 0.235, 0.175), 0.6)
+	var wood := _flat(Color(0.372, 0.252, 0.176), 0.72)
+	var metal := _flat(Color(0.784, 0.800, 0.806), 0.34)
+	var dark := _flat(Color(0.196, 0.204, 0.212), 0.8)
+	var red := _flat(Color(0.694, 0.145, 0.156), 0.6)
+	var light := _flat(Color(0.980, 0.965, 0.905), 0.5)
+	light.emission_enabled = true
+	light.emission = Color(1.0, 0.955, 0.850)
+	light.emission_energy_multiplier = 1.35
+	var glass := _glass()
+	var room := Node3D.new()
+	room.name = "Interior"
+	coach.add_child(room)
+	# A floor of brown boards and a cream ceiling.
+	_box(room, Vector3(COACH_WIDE * 2.0 + 0.10, 0.06, CAR_HALF * 2.0), Vector3(0, COACH_FLOOR_Y - 0.03, 0), wood)
+	_box(room, Vector3(COACH_WIDE * 2.0 + 0.10, 0.06, CAR_HALF * 2.0), Vector3(0, 2.47, 0), cream)
+	for side: float in [-1.0, 1.0]:
+		_wall_side(room, side, cream, wall, glass, red)
+		_bench_row(room, side, green, green_dark, metal)
+	# The ends, with the gangway door painted on them.
+	for end: float in [-1.0, 1.0]:
+		_box(room, Vector3(COACH_WIDE * 2.0 + 0.10, 1.84, 0.06), Vector3(0, COACH_FLOOR_Y + 0.92, end * CAR_HALF), cream)
+		_box(room, Vector3(0.74, 1.66, 0.04), Vector3(0, COACH_FLOOR_Y + 0.83, end * (CAR_HALF - 0.02)), wall)
+		_box(room, Vector3(0.30, 0.50, 0.03), Vector3(0, COACH_FLOOR_Y + 1.28, end * (CAR_HALF - 0.04)), dark)
+	# Handles: a rail down each side of the aisle, with a ring hung under it.
+	for side: float in [-0.34, 0.34]:
+		_rod(room, Vector3(side, 2.28, 0), 4.30, metal)
+		var z := -2.0
+		while z <= 2.01:
+			_box(room, Vector3(0.022, 0.16, 0.022), Vector3(side, 2.19, z), metal)
+			var ring := MeshInstance3D.new()
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.038
+			torus.outer_radius = 0.058
+			torus.rings = 10
+			torus.ring_segments = 8
+			ring.mesh = torus
+			ring.material_override = metal
+			ring.position = Vector3(side, 2.10, z)
+			ring.rotation = Vector3(0, 0, 0)
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			room.add_child(ring)
+			z += 0.62
+	# Strip lights along the ceiling, and a soft light so the room is never black.
+	for side: float in [-0.36, 0.36]:
+		_box(room, Vector3(0.16, 0.02, 3.9), Vector3(side, 2.43, 0), light)
+	var lamp := OmniLight3D.new()
+	lamp.name = "CabinLight"
+	lamp.position = Vector3(0, 2.26, 0)
+	lamp.light_color = Color(1.0, 0.945, 0.850)
+	lamp.light_energy = 1.15
+	lamp.omni_range = 5.2
+	lamp.shadow_enabled = false
+	room.add_child(lamp)
+	# The two leaves of the platform door on each side.
+	for side: float in [-1.0, 1.0]:
+		for way: float in [-1.0, 1.0]:
+			var leaf := Node3D.new()
+			leaf.name = "Leaf%d%d" % [int(side > 0.0), int(way > 0.0)]
+			coach.add_child(leaf)
+			_box(leaf, Vector3(0.05, 1.50, 0.62), Vector3(0, COACH_FLOOR_Y + 0.75, 0), wall)
+			_box(leaf, Vector3(0.09, 0.44, 0.62), Vector3(0, COACH_FLOOR_Y + 0.24, 0), red)
+			_box(leaf, Vector3(0.03, 0.52, 0.34), Vector3(0, COACH_FLOOR_Y + 1.10, 0), glass)
+			_box(leaf, Vector3(0.06, 0.06, 0.06), Vector3(side * 0.02, COACH_FLOOR_Y + 0.96, way * -0.22), metal)
+			_leaves.append([leaf, side, way])
+
+# One side of the room: the panel under the windows, the panel over them, the
+# pillars between them and the rounded corners of each opening.
+func _wall_side(room: Node3D, side: float, cream: Material, wall: Material, glass: Material, red: Material) -> void:
+	var at := side * (COACH_WIDE + 0.03)
+	var door := 0.74 # Half the width of the doorway, in the middle of the car.
+	var slots: Array[Vector2] = [Vector2(-CAR_HALF + 0.06, -door), Vector2(door, CAR_HALF - 0.06)]
+	# The band of wall below the windows, and its red waist stripe.
+	for slot: Vector2 in slots:
+		var span := slot.y - slot.x
+		_box(room, Vector3(0.06, WINDOW_LOW - COACH_FLOOR_Y, span), Vector3(at, (WINDOW_LOW + COACH_FLOOR_Y) * 0.5, (slot.x + slot.y) * 0.5), wall)
+		_box(room, Vector3(0.075, 0.09, span), Vector3(at, COACH_FLOOR_Y + 0.52, (slot.x + slot.y) * 0.5), red)
+	# The lintel over the doorway and the band over the windows.
+	_box(room, Vector3(0.06, 2.47 - 2.10, door * 2.0), Vector3(at, (2.47 + 2.10) * 0.5, 0), wall)
+	_box(room, Vector3(0.06, 2.47 - WINDOW_HIGH, CAR_HALF * 2.0), Vector3(at, (2.47 + WINDOW_HIGH) * 0.5, 0), cream)
+	# Big windows with rounded corners: the opening is the gap left between them.
+	for slot: Vector2 in slots:
+		var low := slot.x + 0.10
+		var high := slot.y - 0.10
+		var middle := (low + high) * 0.5
+		var wide := high - low
+		_box(room, Vector3(0.055, WINDOW_LOW - COACH_FLOOR_Y + 0.16, 0.10), Vector3(at, (WINDOW_LOW + COACH_FLOOR_Y) * 0.5 + 0.08, low - 0.05), cream)
+		_box(room, Vector3(0.055, WINDOW_LOW - COACH_FLOOR_Y + 0.16, 0.10), Vector3(at, (WINDOW_LOW + COACH_FLOOR_Y) * 0.5 + 0.08, high + 0.05), cream)
+		# The sill under the window and the header over it.
+		_box(room, Vector3(0.10, 0.07, wide + 0.24), Vector3(at, WINDOW_LOW - 0.03, middle), cream)
+		_box(room, Vector3(0.10, 0.07, wide + 0.24), Vector3(at, WINDOW_HIGH + 0.03, middle), cream)
+		# Rounded corners, built from short turned blocks.
+		for corner: Vector2 in [Vector2(low, WINDOW_LOW), Vector2(high, WINDOW_HIGH), Vector2(low, WINDOW_HIGH), Vector2(high, WINDOW_LOW)]:
+			var block := _box(room, Vector3(0.075, 0.16, 0.16), Vector3(at, corner.y + (0.08 if corner.y < 1.6 else -0.08), corner.x + (0.08 if corner.x < 0.0 else -0.08)), cream)
+			block.rotation = Vector3(deg_to_rad(45.0), 0, 0)
+		# A slim vertical post in the middle of the glass, like the real cars have.
+		_box(room, Vector3(0.04, WINDOW_HIGH - WINDOW_LOW, 0.045), Vector3(at, (WINDOW_LOW + WINDOW_HIGH) * 0.5, middle), wall)
+
+# A long bench on one side, split so it never stands in front of a door.
+func _bench_row(room: Node3D, side: float, green: Material, green_dark: Material, metal: Material) -> void:
+	for slot: Vector2 in [Vector2(-CAR_HALF + 0.10, -0.80), Vector2(0.80, CAR_HALF - 0.10)]:
+		var span := slot.y - slot.x
+		var middle := (slot.x + slot.y) * 0.5
+		_box(room, Vector3(0.46, 0.08, span), Vector3(side * 0.62, COACH_BENCH_Y - 0.04, middle), green)
+		var back := _box(room, Vector3(0.09, 0.34, span), Vector3(side * 0.83, COACH_BENCH_Y + 0.20, middle), green_dark)
+		back.rotation = Vector3(0, 0, deg_to_rad(-7.0) * side)
+		# The frame under the seat, so it reads as a bench and not a slab.
+		for end: float in [slot.x + 0.16, slot.y - 0.16]:
+			_box(room, Vector3(0.40, 0.34, 0.06), Vector3(side * 0.62, COACH_FLOOR_Y + 0.17, end), metal)
+
+func _flat(colour: Color, roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.roughness = roughness
+	material.metallic_specular = 0.3
+	return material
+
+func _glass() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(0.72, 0.84, 0.90, 0.30)
+	material.roughness = 0.06
+	material.metallic_specular = 0.7
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+func _box(parent: Node3D, size: Vector3, centre: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = centre
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(part)
+	return part
+
+func _rod(parent: Node3D, at: Vector3, length: float, material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.018
+	mesh.bottom_radius = 0.018
+	mesh.height = length
+	mesh.radial_segments = 8
+	mesh.rings = 0
+	mesh.material = material
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = at
+	part.rotation = Vector3(deg_to_rad(90.0), 0, 0)
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(part)
 
 # ------------------------------------------------------------------- the ride --
 ## What she can do here now: [label, what to call], for the HUD.
@@ -195,8 +402,6 @@ func _mount_rider_visual(as_seated: bool) -> void:
 	vis.visible = true
 	vis.rotation = Vector3.ZERO
 	var zhao: Node3D = rider.get("_zhao")
-	var vis_wrapper: Node3D = rider.get("_visual")
-	var zhao_node := vis_wrapper.get_node_or_null("ZhaoVisual") if vis_wrapper != null else null
 	if zhao != null:
 		zhao.set("exploring", true)
 		zhao.call("set_pose_mode", "sit" if as_seated else "none")
@@ -210,8 +415,8 @@ func _mount_rider_visual(as_seated: bool) -> void:
 	else:
 		vis.position = STANDING_SPOT
 		vis.rotation.y = PI - 0.42
-	if zhao_node != null:
-		zhao_node.visible = true
+	if zhao != null:
+		zhao.visible = true
 
 ## Called ONLY from inside the train: toggles between "Duduk" (seated on bench) and "Berdiri".
 func toggle_sit() -> void:
@@ -294,11 +499,16 @@ func _update_interior_camera(blend: float) -> void:
 	eye.position = _eye_base
 
 func _aim() -> void:
-	var target := LOOK_SEATED if seated else LOOK_STANDING
+	var target := _look_target()
 	var base_dir := (target - _eye_base).normalized()
 	var yaw0 := atan2(-base_dir.x, -base_dir.z)
 	var pitch0 := asin(clampf(base_dir.y, -0.95, 0.95))
 	eye.rotation = Vector3(clampf(pitch0 + _look.y, -0.55, 0.45), yaw0 + _look.x, 0.0)
+
+# She looks out of the windows on the side away from the platform: the sea.
+func _look_target() -> Vector3:
+	var across := -_side() * COACH_WIDE
+	return Vector3(across, 1.18 if seated else 1.26, SEATED_SPOT.z if seated else STANDING_SPOT.z)
 
 # The platform is on the left at the first island and on the right at the far one.
 func _side() -> float:
@@ -418,11 +628,12 @@ func _place() -> void:
 		var node: Node3D = _cars[car]
 		node.transform = Transform3D(basis, Vector3((front.x + back.x) * 0.5, track_y + bob, (front.y + back.y) * 0.5))
 	for wheel in _wheels:
-		(wheel[0] as Node3D).rotation.x = -fmod(s / float(wheel[1]), TAU)
+		var turn: Transform3D = (wheel[0] as Node3D).transform
+		turn.basis = Basis(Vector3.RIGHT, -fmod(s / float(wheel[1]), TAU)) * (wheel[2] as Basis)
+		(wheel[0] as Node3D).transform = turn
 	for leaf in _leaves:
 		var open := door if leaf[1] == _side() else 0.0
 		(leaf[0] as Node3D).position = Vector3(float(leaf[1]) * LEAF_X, 0.0, float(leaf[2]) * lerpf(DOOR_SHUT, DOOR_WIDE, open))
-	_smoke.emitting = speed > 0.5 or state == CALLING
 	_stir()
 
 # She is inside the coach: keep her logical world position synced to the carriage.
@@ -475,58 +686,6 @@ func _stir() -> void:
 			_ribbon.surface_set_uv(Vector2(side, behind))
 			_ribbon.surface_add_vertex(Vector3(q.x, 0.0, q.y))
 	_ribbon.surface_end()
-
-func _build_smoke(world: Node3D) -> void:
-	var puff := QuadMesh.new()
-	puff.size = Vector2.ONE * 1.5
-	var steam := ShaderMaterial.new()
-	steam.shader = load("res://game/world/smoke.gdshader")
-	steam.set_shader_parameter("noise_tex", world.WorldArtwork.tex(world.TEX_DIR + "noise.png"))
-	puff.material = steam
-	_smoke = CPUParticles3D.new()
-	_smoke.name = "Smoke"
-	_smoke.mesh = puff
-	_smoke.amount = 14
-	_smoke.lifetime = 2.6
-	_smoke.local_coords = false
-	_smoke.emitting = false
-	_smoke.direction = Vector3.UP
-	_smoke.spread = 12.0
-	_smoke.gravity = Vector3(0.25, 0.35, 0.1)
-	_smoke.initial_velocity_min = 1.3
-	_smoke.initial_velocity_max = 2.0
-	_smoke.scale_amount_min = 0.7
-	_smoke.scale_amount_max = 1.2
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.35))
-	grow.add_point(Vector2(1.0, 1.0))
-	_smoke.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.0)])
-	fade.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
-	_smoke.color_ramp = fade
-	_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_smoke.position = Vector3(0.0, 3.75, _chimney())
-	(_cars.Loco as Node3D).add_child(_smoke)
-
-# The top of the engine's chimney, found on its mesh.
-func _chimney() -> float:
-	var body := (_cars.Loco as Node3D).get_node_or_null("Loco") as MeshInstance3D
-	if body == null:
-		return -2.6
-	var top := -INF
-	var at := 0.0
-	var count := 0
-	for i in body.mesh.get_surface_count():
-		for p: Vector3 in body.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
-			if p.y > top + 0.05:
-				top = p.y
-				at = 0.0
-				count = 0
-			if p.y > top - 0.05:
-				at += p.z
-				count += 1
-	return at / maxi(count, 1)
 
 func _build_curtain() -> void:
 	var layer := CanvasLayer.new()

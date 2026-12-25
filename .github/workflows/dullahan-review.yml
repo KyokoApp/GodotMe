@@ -1,8 +1,6 @@
 name: Dullahan review
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/dullahan-review.yml", "game/tests/dullahan_review.gd", "game/game/**"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

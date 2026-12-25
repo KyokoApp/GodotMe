@@ -22,6 +22,7 @@ const RAIN_FROM := 334.0
 const RAIN_TO := 59.0
 const BLEND := 10.0 # Days either side of a change.
 const RAIN_SCRIPT := preload("res://addons/nimblux_fx/nodes_3d/nimblux_rain_3d.gd")
+const GameSettings := preload("res://game/GameSettings.gd")
 # The rain is anchored to the world: drops and ripples sit in fixed grid cells (see the
 # shaders), so the counts must match the grid: 23 x 23 cells x 10 layers of drops, 16 x 16
 # cells of ripples and of splashes. Nothing follows the player; the grid only covers the view.
@@ -127,6 +128,8 @@ func _process(delta: float) -> void:
 		falling = _forced_shower == 1
 	_shower = _toward(_shower, 1.0 if falling else 0.0, delta, SHOWER_UP, SHOWER_DOWN, fast)
 	rain_intensity = float(season.rain) * _shower
+	if not GameSettings.rain_on:
+		rain_intensity = 0.0 # The player switched the rain effect off in the settings.
 	wet = _toward(wet, rain_intensity, delta, WET_UP, WET_DOWN, fast)
 	var s := sin((_minutes / 60.0 - 6.0) / 24.0 * TAU)
 	daylight = smoothstep(-0.12, 0.14, s)

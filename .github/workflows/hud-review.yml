@@ -1,7 +1,7 @@
 name: HUD review
 on:
   push:
-    branches: ["arena/47dcd28b-godotme"]
+    branches: ["arena/634416f8-godotme"]
     paths: [".github/workflows/hud-review.yml", "game/tests/hud_review.gd", "game/game/**"]
 permissions:
   contents: write
