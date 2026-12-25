@@ -10,6 +10,17 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _dump(node: Node, depth: int) -> void:
+	if depth > 6:
+		return
+	var line := "PROBE tree " + "  ".repeat(depth) + node.name + " [" + node.get_class() + "]"
+	if node is Node3D:
+		line += " xf=" + str((node as Node3D).transform)
+	print(line)
+	for child in node.get_children():
+		_dump(child, depth + 1)
+
+
 func _run() -> void:
 	var document := FBXDocument.new()
 	var state := FBXState.new()
@@ -40,6 +51,7 @@ func _run() -> void:
 		if String(one).begins_with("d_"):
 			dynamic_bones += 1
 	print("PROBE dynamic=", dynamic_bones)
+	_dump(scene, 0)
 	var meshes: Array = []
 	for node in scene.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
@@ -58,5 +70,10 @@ func _run() -> void:
 					print("PROBE has ", wanted, " len=", library.get_animation(wanted).length, " tracks=", library.get_animation(wanted).get_track_count())
 				else:
 					print("PROBE MISSING ", wanted)
+	for node in scene.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		print("PROBE part ", part.name, " parent=", (part.get_parent() as Node).name, " parent_class=", (part.get_parent() as Node).get_class(), " xf=", part.transform)
+	for node in scene.find_children("*", "BoneAttachment3D", true, false):
+		print("PROBE bone_attachment ", node.name, " bone=", (node as BoneAttachment3D).bone_name)
 	print("PROBE_DONE")
 	quit(0)

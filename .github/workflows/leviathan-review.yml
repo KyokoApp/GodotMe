@@ -2,7 +2,7 @@ name: Leviathan review
 on:
   push:
     branches: ["arena/634416f8-godotme"]
-    paths: ["game/tests/leviathan_review.gd", "game/game/characters/**", ".github/workflows/leviathan-review.yml"]
+    paths: ["game/tests/leviathan_review.gd", "game/tests/leviathan_probe.gd", "game/game/characters/**", ".github/workflows/leviathan-review.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
           mkdir -p /tmp/out/shots
           timeout 300 godot --headless --path game --import > /tmp/out/import.log 2>&1
           timeout 300 godot --headless --path game --script res://tests/leviathan_probe.gd > /tmp/out/probe.log 2>&1 || true
-          grep -E "PROBE" /tmp/out/probe.log | head -40
+          grep -E "PROBE" /tmp/out/probe.log | head -80
           timeout 900 godot --headless --path game --fixed-fps 60 --script res://tests/leviathan_review.gd > /tmp/out/logic.log 2>&1 || true
           tail -70 /tmp/out/logic.log
           grep -q LEVIATHAN_REVIEW_OK /tmp/out/logic.log
