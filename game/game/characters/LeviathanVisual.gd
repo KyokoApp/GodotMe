@@ -352,19 +352,29 @@ func _shape(clip: String) -> bool:
 	return true
 
 
-# Her takes were baked for the original rig, so the idle drops the hips a little
-# and her shins end up under the ground. The idle pose is planted where the rest
-# pose had her feet, which is where the world expects them.
+# Her takes were baked for the original rig, and its idle sits lower than the
+# rest pose, which would leave her shins under the ground. Once the idle is
+# playing, her feet are measured in world space and the body is lifted so they
+# stand where the rest pose had them.
 func _plant_feet() -> void:
 	if skeleton == null or native_animator == null or _feet.size() < 2:
 		return
-	native_animator.advance(0.0)
-	var posed := minf(skeleton.get_bone_global_pose(_feet[0]).origin.y, skeleton.get_bone_global_pose(_feet[1]).origin.y)
-	var drop := (posed - _rest_foot_y) * skeleton.scale.y
-	if absf(drop) < 0.01:
+	var model := get_node_or_null("LeviathanModel") as Node3D
+	if model == null:
 		return
-	skeleton.position.y -= drop
-	print("PLANT feet moved %.3f m" % -drop)
+	native_animator.advance(0.016)
+	var posed := INF
+	var rest := -INF
+	for foot in _feet:
+		posed = minf(posed, (skeleton.global_transform * skeleton.get_bone_global_pose(foot).origin).y)
+		rest = maxf(rest, (skeleton.global_transform * skeleton.get_bone_global_rest(foot).origin).y)
+	if not is_finite(posed) or not is_finite(rest):
+		return
+	var drop := posed - rest
+	print("PLANT feet=%.3f rest=%.3f drop=%.3f" % [posed, rest, drop])
+	if absf(drop) < 0.02:
+		return
+	model.position.y -= drop
 
 
 # The anchor comes in parented to the FBX's Prop1 helper, and this importer hangs
