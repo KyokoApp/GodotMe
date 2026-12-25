@@ -141,6 +141,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/changed /tmp/rel2
           cp -r game/game /tmp/changed/game
+          cp -r game/addons /tmp/changed/addons
           printf 'x' >> /tmp/changed/game/characters/zhao/animations/Hit_Shake.res
           timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir=/tmp/changed --out=/tmp/rel2 --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
           python3 - <<'PY'
