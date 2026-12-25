@@ -164,7 +164,7 @@ jobs:
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # 0.5.76 changes only the world and code packs (rain, grass, puddles, two seasons).
+          # 0.5.77 changes only the world and code packs (rain anchored to the world, HUD, settings).
           # The audio pack is unchanged, so the music is not sent again.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=9000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
@@ -195,7 +195,7 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.76" --notes "Dua musim: cerah dan hujan (hujan Desember sampai Februari, masuk dan keluar pelan). Hujan memakai efek NIMBLUX Lite (MIT, gennai) dan tidak turun di dalam rumah. Genangan lebih natural. Rumput bergoyang tertiup angin dan menyingkir saat karakter lewat. Siang dan malam tetap 24 menit per hari game. Update diferensial saja dari 0.5.75 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title \"Re - Traveller 0.5.77\" --notes \"Hujan kini turun merata di ruang dunia dan tidak mengikuti karakter atau kamera; hujan tetap mati di dalam rumah. HUD dirapikan mengikuti tata letak mockup: minimap bulat kiri atas, tombol berupa ikon garis putih dengan aksen emas, panel HP dan ULT lebih ramping. Teks Peluncur diganti ikon gerigi yang membuka panel Pengaturan (kualitas grafik, sensitivitas kamera, volume musik, volume suara, batas FPS, tampilkan FPS); pengaturan langsung terasa dan tersimpan. Update diferensial dari 0.5.76 (tanpa web build). Belum diuji di HP Android fisik.\"
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
