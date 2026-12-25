@@ -75,5 +75,31 @@ func _run() -> void:
 		print("PROBE part ", part.name, " parent=", (part.get_parent() as Node).name, " parent_class=", (part.get_parent() as Node).get_class(), " xf=", part.transform)
 	for node in scene.find_children("*", "BoneAttachment3D", true, false):
 		print("PROBE bone_attachment ", node.name, " bone=", (node as BoneAttachment3D).bone_name)
+	# Where her feet actually are: the rest pose against the idle take, so the
+	# body can be planted on the ground instead of sinking into it.
+	var rig := scene.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var anim := scene.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var left := rig.find_bone("Bip001 L Foot")
+	var right := rig.find_bone("Bip001 R Foot")
+	var head := rig.find_bone("Bip001 Head")
+	print("PROBE rest feet=%.5f/%.5f head=%.5f" % [rig.get_bone_global_rest(left).origin.y, rig.get_bone_global_rest(right).origin.y, rig.get_bone_global_rest(head).origin.y])
+	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for clip in ["stand", "idle", "run", "attack1"]:
+		if not anim.has_animation(clip):
+			continue
+		anim.play(clip)
+		anim.seek(0.4, true)
+		anim.advance(0.0)
+		print("PROBE posed %s feet=%.5f/%.5f head=%.5f len=%.2f" % [clip, rig.get_bone_global_pose(left).origin.y, rig.get_bone_global_pose(right).origin.y, rig.get_bone_global_pose(head).origin.y, anim.current_animation_length])
+	var box := AABB()
+	var first := true
+	for node in scene.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if part.mesh == null:
+			continue
+		var sub: AABB = part.mesh.get_aabb()
+		box = sub if first else box.merge(sub)
+		first = false
+	print("PROBE box y=%.5f..%.5f" % [box.position.y, box.end.y])
 	print("PROBE_DONE")
 	quit(0)

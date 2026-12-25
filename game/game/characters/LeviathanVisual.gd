@@ -171,6 +171,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 		_prepare(str(clip))
 	set_process(false)
 	play_original("Idle_Loop", false)
+	_plant_feet()
 	set_sword_visible(true)
 	return true
 
@@ -349,6 +350,21 @@ func _shape(clip: String) -> bool:
 	if _root_travel.has(source_name):
 		_original_root_tracks[clip] = {"animation": _root_travel[source_name], "track": 0}
 	return true
+
+
+# Her takes were baked for the original rig, so the idle drops the hips a little
+# and her shins end up under the ground. The idle pose is planted where the rest
+# pose had her feet, which is where the world expects them.
+func _plant_feet() -> void:
+	if skeleton == null or native_animator == null or _feet.size() < 2:
+		return
+	native_animator.advance(0.0)
+	var posed := minf(skeleton.get_bone_global_pose(_feet[0]).origin.y, skeleton.get_bone_global_pose(_feet[1]).origin.y)
+	var drop := (posed - _rest_foot_y) * skeleton.scale.y
+	if absf(drop) < 0.01:
+		return
+	skeleton.position.y -= drop
+	print("PLANT feet moved %.3f m" % -drop)
 
 
 # The anchor comes in parented to the FBX's Prop1 helper, and this importer hangs
