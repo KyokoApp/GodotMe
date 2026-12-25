@@ -156,7 +156,7 @@ const ULT_AIRBORNE := 1.55
 const ULT_GLIDE := 14.0 # Metres per second at most.
 const ULT_SLASH := 4.0
 const ULT_SLAM := 30.0
-const ULT_RADIUS := 4.2 # Around the last blow.
+const ULT_BLOW_RADIUS := 4.2 # Around the last blow.
 const ROW_DAMAGE := 15.0 # The ice that runs on from there; only for those the blow missed.
 const ROW_SPEED := 26.0
 const ROW_LENGTH := 13.0
@@ -1062,7 +1062,7 @@ func _land_skill(beat: int, struck: bool) -> void:
 	var ultimate := _shot_skill == 1
 	var tip: Vector3 = _zhao.sword_tip_position()
 	var slam := ultimate and struck and beat == SKILL_BEATS[ULT_CLIP].size() - 1
-	var contacts := _hit_enemies(beat, 0.0, false, struck, tip if slam else Vector3.INF, ULT_RADIUS)
+	var contacts := _hit_enemies(beat, 0.0, false, struck, tip if slam else Vector3.INF, ULT_BLOW_RADIUS)
 	if slam:
 		_sword_impact(tip, 1.0, true, true, true)
 		_sounds.hush()
