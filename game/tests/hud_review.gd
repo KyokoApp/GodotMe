@@ -59,7 +59,8 @@ func _run() -> void:
 	var banner: Rect2 = _overlay._parts.status._area
 	var disc: Rect2 = _overlay._parts.atk._area
 	_check(banner.position.x < disc.position.x and banner.position.y < disc.position.y, "the banner reaches in from the map at the top left")
-	_check(absf(_overlay._parts.medal._area.get_center().x - 1955.0 * _overlay._u) < 40.0 * _overlay._u / 1.5 + 40.0, "the medallion sits beside the round map")
+	var medal: Rect2 = _overlay._parts.medal._area
+	_check(medal.position.x < banner.position.x and medal.position.y < banner.position.y and medal.size.x > 0.0, "the medallion sits at the top left corner of the round map")
 	await _shot("01_rumah")
 	# The map follows her and she stays in its middle.
 	var middle: Vector2 = _map.size * 0.5
@@ -220,7 +221,7 @@ func _run() -> void:
 	_check(_overlay.visible and _map.visible and not _player.wardrobe_open, "and closes again")
 	# The mockup's buttons: four circles on the bottom right, no fifth one standing there.
 	var hud_view: Vector2 = _overlay.size
-	var atk: Vector2 = _player.atk_button_center(view)
+	var atk: Vector2 = _player.sword_button_center(view)
 	var ult: Vector2 = _player.ult_button_center(view)
 	var dash: Vector2 = _player.evade_button_center(view)
 	var skill: Vector2 = _player.skill_button_center(view)
