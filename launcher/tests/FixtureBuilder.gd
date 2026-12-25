@@ -398,6 +398,7 @@ const PACK_FILES := {
 			"game/audio/zhao/suara-ulti-zao-sayatan-sebelum-dentuman.ogg",
 			"game/audio/zhao/parry_aid_heavy_sword_hit_1.ogg",
 			"game/audio/Ambience.gd",
+			"game/audio/Music.gd",
 			"game/audio/ambience/amb_wind_v1.ogg",
 			"game/audio/ambience/amb_port_v3.ogg",
 			"game/audio/ambience/amb_port_v4.ogg",
