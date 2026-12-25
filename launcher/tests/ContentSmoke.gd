@@ -135,7 +135,7 @@ func _run() -> void:
 	for i in range(12):
 		await physics_frame
 	var hud := root.find_child("TouchOverlay", true, false)
-	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 4:
+	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 5:
 		_fail("HUD portrait, typeface or icons missing")
 		return
 	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("MiniMap", true, false)._map_badge == null or root.find_child("AutoAimButton", true, false) != null:
