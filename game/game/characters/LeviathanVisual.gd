@@ -371,7 +371,6 @@ func _plant_feet() -> void:
 	if not is_finite(posed) or not is_finite(rest):
 		return
 	var drop := posed - rest
-	print("PLANT feet=%.3f rest=%.3f drop=%.3f" % [posed, rest, drop])
 	if absf(drop) < 0.02:
 		return
 	model.position.y -= drop
