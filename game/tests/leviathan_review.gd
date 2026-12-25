@@ -42,9 +42,10 @@ func _touch(at: Vector2, down: bool) -> void:
 # Waits for her to finish whatever clip she is on, without eating another wait's budget.
 func _settle(body) -> void:
 	var waited := 0
-	while body._native_action and waited < 400:
+	while (body._native_action or _player._sword_time > 0.0 or _player._shot_timer > 0.0) and waited < 400:
 		await _step(1)
 		waited += 1
+	await _step(4)
 
 
 func _hud(on: bool) -> void:
