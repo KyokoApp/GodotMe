@@ -149,10 +149,64 @@ func _load_car(name: String) -> Node3D:
 	if bytes.is_empty():
 		push_error("Missing train model: " + name)
 		return null
-	if document.append_from_buffer(bytes, "", state) != OK:
+	if document.append_from_buffer(_untextured(bytes), CAR_DIR, state) != OK:
 		push_error("Train model failed to read: " + name)
 		return null
 	return document.generate_scene(state) as Node3D
+
+# The pack's livery is one palette PNG, and _car_paint lays it over every surface
+# by hand. The copy named inside the model file is dropped here instead, so the
+# engine never creates a second texture and nothing is left behind at exit.
+func _untextured(bytes: PackedByteArray) -> PackedByteArray:
+	if bytes.size() < 20:
+		return bytes
+	var chunks: Array[Array] = []
+	var at := 12
+	while at + 8 <= bytes.size():
+		var size := bytes.decode_u32(at)
+		if size < 0 or at + 8 + size > bytes.size():
+			return bytes
+		chunks.append([bytes.slice(at + 4, at + 8), bytes.slice(at + 8, at + 8 + size)])
+		at += 8 + size
+	if chunks.is_empty() or chunks[0][0].get_string_from_ascii() != "JSON":
+		return bytes
+	var parsed: Variant = JSON.parse_string(chunks[0][1].get_string_from_utf8())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return bytes
+	var gltf: Dictionary = parsed
+	for key in ["images", "textures", "samplers", "extensionsUsed", "extensionsRequired"]:
+		gltf.erase(key)
+	for material: Dictionary in gltf.get("materials", []):
+		var pbr: Dictionary = material.get("pbrMetallicRoughness", {})
+		pbr.erase("baseColorTexture")
+	var text := JSON.stringify(gltf).to_utf8_buffer()
+	var padding := (4 - text.size() % 4) % 4
+	if padding > 0:
+		var before := text.size()
+		text.resize(before + padding)
+		for i in padding:
+			text[before + i] = 0x20
+	chunks[0][1] = text
+	var total := 12
+	for chunk in chunks:
+		total += 8 + (chunk[1] as PackedByteArray).size()
+	var out := PackedByteArray()
+	out.resize(total)
+	out.encode_u32(0, 0x46546C67) # "glTF"
+	out.encode_u32(4, 2)
+	out.encode_u32(8, total)
+	var write := 12
+	for chunk in chunks:
+		var body: PackedByteArray = chunk[1]
+		out.encode_u32(write, body.size())
+		out[write + 4] = chunk[0][0]
+		out[write + 5] = chunk[0][1]
+		out[write + 6] = chunk[0][2]
+		out[write + 7] = chunk[0][3]
+		for i in body.size():
+			out[write + 8 + i] = body[i]
+		write += 8 + body.size()
+	return out
 
 func _put(parent: Node3D, part: MeshInstance3D, at: Transform3D) -> void:
 	if part == null or part.mesh == null:
