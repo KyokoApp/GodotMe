@@ -58,16 +58,6 @@ jobs:
             echo 'Content smoke test logged an error; refusing to publish.' >&2
             exit 1
           fi
-      - name: Hand smoke log over on failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set +e
-          tail -c 60000 /tmp/content-smoke.log > /tmp/smoke-tail.txt 2>/dev/null || echo 'no smoke log' > /tmp/smoke-tail.txt
-          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/smoke-tail.txt; printf '"}'; } > /tmp/blob.json
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
-          echo "::notice::SMOKE_LOG_BLOB $sha"
       - name: Build updated calm RPG launcher APK
         run: |
           set -euo pipefail
@@ -184,6 +174,16 @@ jobs:
               for line in open(log):
                   if line.startswith(('UPDATE_BYTES', 'RESULT')): print('::notice::' + line.strip())
           PY
+      - name: Hand delta logs over on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          { echo '--- smoke'; tail -c 20000 /tmp/content-smoke.log; echo '--- delta'; tail -c 30000 /tmp/delta.log; echo '--- fresh'; tail -c 20000 /tmp/fresh.log; echo '--- server'; tail -c 8000 /tmp/server.log; echo '--- sizes new'; ls -l /tmp/release | head -40; echo '--- sizes old'; ls -l /tmp/site/old | head -40; } > /tmp/diag.txt 2>&1
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/diag.txt; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::SMOKE_LOG_BLOB $sha"
       - name: Publish complete differential-only release as latest
         run: |
           set -euo pipefail
