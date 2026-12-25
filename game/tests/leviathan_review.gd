@@ -75,15 +75,20 @@ func _run() -> void:
 	_check(skeleton != null and skeleton.find_bone("Bip001 Pelvis") >= 0 and skeleton.find_bone("d_102701_Bone002") >= 0, "both the body bones and her own dynamic bones are there")
 	_check(body._clips.size() >= 60, "the authored clips are in memory (%d)" % body._clips.size())
 	_check(not body.playing_clip().is_empty(), "she is playing one of her own clips (%s)" % body.playing_clip())
+	print("PARTS children=%d all=%d node3d=%d meshes=%d" % [body.get_child_count(), body.find_children("*", "", true, false).size(), body.find_children("*", "Node3D", true, false).size(), body.find_children("*", "MeshInstance3D", true, false).size()])
+	for child in body.get_children():
+		print("PARTS top ", child.name, " class=", child.get_class(), " kids=", child.get_child_count())
 	var parts := 0
 	var drawn := 0
 	for mesh in body.find_children("*", "MeshInstance3D", true, false):
+		print("PARTS mesh ", mesh.name, " class=", mesh.get_class(), " visible=", mesh.visible, " parent=", mesh.get_parent().name)
 		if mesh.mesh == null:
 			continue
 		parts += 1
 		if mesh.visible:
 			drawn += 1
-		print("MESH ", mesh.name, " visible=", mesh.visible, " parent=", mesh.get_parent().name, " surfaces=", mesh.mesh.get_surface_count(), " box=", mesh.mesh.get_aabb().size)
+		print("PARTS box ", mesh.mesh.get_aabb().size, " surfaces=", mesh.mesh.get_surface_count())
+	print("PARTS anchor=", body.anchor_mesh, " weapon=", body.weapon)
 	_check(parts >= 3, "body, face, hair and the anchor are drawn (%d parts, %d visible)" % [parts, drawn])
 	_check(body.weapon != null, "the giant anchor is in her hand")
 	var reach: float = body.sword_tip_position().distance_to(body.sword_grip_position())
@@ -135,6 +140,7 @@ func _run() -> void:
 	await _shot("34_leviathan_charge")
 	_touch(_player.sword_button_center(view), false)
 	await _step(30)
+	print("CHARGE charges %d -> %d hold=%.2f" % [charges_before, _player.charges, _player._hold_time])
 	_check(_player.charges > charges_before, "holding ATTACK charges her blow")
 	while body._native_action and fought < 900:
 		await _step(1)
@@ -146,6 +152,7 @@ func _run() -> void:
 	var shot: bool = _player.cast_skill(0)
 	await _step(24)
 	await _shot("35_leviathan_skill")
+	print("SKILL shot=%s timer=%.2f energy=%.2f clip=%s" % [shot, _player._shot_timer, _player.energy, body.playing_clip()])
 	_check(shot and _player._shot_timer > 0.0, "SKILL leaves her hands")
 	await _step(200)
 	# ULT.
