@@ -5,7 +5,7 @@ on:
     paths: ["game/**", "game/tests/**", ".github/workflows/release-shots.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   music:
     runs-on: ubuntu-latest
@@ -28,11 +28,16 @@ jobs:
           cat /tmp/out/music.log
           grep -q MUSIC_CHECK_OK /tmp/out/music.log
           ! grep -E 'SCRIPT ERROR|Parse Error' /tmp/out/music.log
-      - uses: actions/upload-artifact@v4
+      - name: Hand shots over
         if: always()
-        with:
-          name: music-check
-          path: /tmp/out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          tar -czf /tmp/shots.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/shots.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::SHOTS_BLOB $sha"
   beach:
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -53,11 +58,16 @@ jobs:
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
           timeout 2000 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1920x864 --script res://tests/shore_review.gd -- /tmp/out/shots > /tmp/out/shore.log 2>&1 || true
           grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/shore.log && exit 1 || true
-      - uses: actions/upload-artifact@v4
+      - name: Hand shots over
         if: always()
-        with:
-          name: beach-shots
-          path: /tmp/out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          tar -czf /tmp/shots.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/shots.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::SHOTS_BLOB $sha"
   train:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -80,11 +90,16 @@ jobs:
           grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/logic.log && exit 1 || true
           timeout 2700 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/rail_review.gd -- /tmp/out/shots > /tmp/out/visual.log 2>&1 || true
           grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/visual.log && exit 1 || true
-      - uses: actions/upload-artifact@v4
+      - name: Hand shots over
         if: always()
-        with:
-          name: train-shots
-          path: /tmp/out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          tar -czf /tmp/shots.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/shots.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::SHOTS_BLOB $sha"
   hud:
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -106,8 +121,13 @@ jobs:
           timeout 600 godot --headless --path game --fixed-fps 60 --script res://tests/hud_review.gd > /tmp/out/logic.log 2>&1 || true
           grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/logic.log && exit 1 || true
           timeout 4300 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/hud_review.gd -- /tmp/out/shots > /tmp/out/visual.log 2>&1 || true
-      - uses: actions/upload-artifact@v4
+      - name: Hand shots over
         if: always()
-        with:
-          name: hud-shots
-          path: /tmp/out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          tar -czf /tmp/shots.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/shots.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::SHOTS_BLOB $sha"
