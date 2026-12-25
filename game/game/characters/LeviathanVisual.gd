@@ -196,6 +196,7 @@ func _open_model() -> Node3D:
 		if generated == null:
 			push_error("Leviathan FBX scene is empty")
 			return null
+		_realise(generated)
 		_shared_model = generated
 	var scene := _shared_model.duplicate(true) as Node3D
 	if scene == null:
@@ -268,6 +269,35 @@ func _dress_parts(model: Node3D) -> void:
 			line.shader = OUTLINE
 			material.next_pass = line
 			mesh_instance.set_surface_override_material(surface, material)
+
+
+# This loader hands back ImporterMeshInstance3D scaffolding, which is not a
+# MeshInstance3D: no materials, no shadows, and its mesh is only reachable
+# through the importer. Each one is swapped for a real MeshInstance3D, so her
+# body, face, hair and anchor are ordinary scene meshes like everyone else's.
+func _realise(scene: Node3D) -> void:
+	for node in scene.find_children("*", "ImporterMeshInstance3D", true, false):
+		var source := node as ImporterMeshInstance3D
+		if source == null or source.get_parent() == null:
+			continue
+		var imported := source.mesh
+		if imported == null:
+			continue
+		var real := MeshInstance3D.new()
+		real.name = source.name
+		real.mesh = imported.get_mesh()
+		if real.mesh == null:
+			continue
+		real.skin = source.skin
+		if not source.skeleton_path.is_empty():
+			real.skeleton = source.skeleton_path
+		real.transform = source.transform
+		real.visible = source.visible
+		real.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		var parent := source.get_parent()
+		parent.add_child(real)
+		parent.remove_child(source)
+		source.free()
 
 
 # Her clips stay in memory: reading one is a lookup, never a disk load.
