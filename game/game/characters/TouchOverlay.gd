@@ -407,8 +407,11 @@ func _draw_button(button: String) -> void:
 	var radius: float = place[1] * _u * (1.0 - 0.045 * heat)
 	var charge := _shown_ult if button == "ult" else 1.0
 	var face: Texture2D = _icons.get("disc_action", null)
+	# One soft dark disc under the painted face keeps the circle readable over
+	# bright grass and the white train alike.
+	_on.draw_circle(center, radius, Color(0.15, 0.18, 0.20, 0.30), true, -1.0, true)
 	if face != null:
-		_on.draw_texture_rect(face, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(1, 1, 1, 0.92 + 0.08 * heat))
+		_on.draw_texture_rect(face, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(1, 1, 1, 0.95 + 0.05 * heat))
 	else:
 		_on.draw_circle(center, radius, Color(0.20, 0.24, 0.25, 0.55), true, -1.0, true)
 	# Only ULT keeps a ring: it shows how much of the bar is charged, in its own hues.
@@ -470,7 +473,9 @@ func _portrait_uv(box_aspect: float) -> Rect2:
 		var w: float = box_aspect / wide
 		return Rect2((1.0 - w) * 0.5, 0.02, w, 0.94)
 	var h: float = wide / box_aspect
-	var top: float = 0.02 if wide < 0.85 else (1.0 - h) * 0.25
+	# A square portrait is read across the middle of the face; a tall one from
+	# the head down, because that is where the face is.
+	var top: float = 0.02 if wide < 0.85 else clampf(0.52 - h * 0.5, 0.0, 1.0 - h)
 	return Rect2(0.02, top, 0.96, h * 0.94)
 
 # The portrait in its rounded frame, cut to the face and cropped by the banner.
