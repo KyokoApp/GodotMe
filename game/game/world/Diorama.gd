@@ -63,6 +63,7 @@ var station: Node3D
 var far: FarIsland
 var railway: Node3D
 var _water: ShaderMaterial
+var weather: Node # The clock, the light and the weather.
 var _plan: Dictionary = {}
 var _beach_half := Vector2.ONE
 var _beach_corner := 1.0
@@ -185,6 +186,8 @@ func keep_inside(point: Vector2) -> Vector2:
 
 # ------------------------------------------------------------ environment ----
 func _build_environment() -> void:
+	weather = load(WORLD_DIR + "Weather.gd").new()
+	add_child(weather)
 	var env := Environment.new()
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = load(WORLD_DIR + "day_sky.gdshader")
@@ -234,6 +237,7 @@ func _build_environment() -> void:
 	sun.shadow_normal_bias = 1.2
 	sun.shadow_blur = 1.4
 	add_child(sun)
+	weather.call("setup", env, sun, sky_material)
 
 # Warm lights, faintly violet shade that never falls to black. One lookup in the
 # pass that already sets the contrast.
@@ -258,6 +262,7 @@ func _build_terrain() -> ShaderMaterial:
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ground_mat := ShaderMaterial.new()
 	ground_mat.shader = load(WORLD_DIR + "island_ground.gdshader")
+	weather.call("track", ground_mat)
 	_share_ground(ground_mat)
 	ground_mat.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
 	ground_mat.set_shader_parameter("beach_half", _beach_half)
@@ -284,6 +289,7 @@ func _build_terrain() -> ShaderMaterial:
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var water_mat := ShaderMaterial.new()
 	water_mat.shader = load(WORLD_DIR + "island_water.gdshader")
+	weather.call("track", water_mat)
 	_share_ground(water_mat)
 	water_mat.set_shader_parameter("horizon", HORIZON)
 	water_mat.set_shader_parameter("to_sun", _to_sun())
@@ -360,6 +366,7 @@ func _dress(mesh: Mesh) -> void:
 			if FOLIAGE.has(key):
 				var leaves := ShaderMaterial.new()
 				leaves.shader = load(WORLD_DIR + "foliage.gdshader")
+				weather.call("track", leaves)
 				leaves.set_shader_parameter("leaf_tex", texture)
 				_share_ground(leaves)
 				for setting in FOLIAGE[key]:
@@ -564,6 +571,7 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 func grass_material() -> ShaderMaterial:
 	var blades := ShaderMaterial.new()
 	blades.shader = load(WORLD_DIR + "toon_grass.gdshader")
+	weather.call("track", blades)
 	_share_ground(blades)
 	return blades
 
@@ -637,6 +645,7 @@ func _build_player() -> void:
 	player.position = home
 	add_child(player)
 	player.home = home
+	weather.set("player", player)
 	player.collision_mask |= SOLID_LAYER
 	var air: Node = load("res://game/audio/Ambience.gd").new()
 	air.set("player", player)
@@ -645,6 +654,7 @@ func _build_player() -> void:
 	var music: Node = load("res://game/audio/Music.gd").new()
 	music.set("player", player)
 	music.set("world", self)
+	music.set("weather", weather)
 	add_child(music)
 
 func _build_fights() -> void:

@@ -181,6 +181,7 @@ const PACK_FILES := {
 			"game/assets/bg.png",
 			"game/world/Diorama.tscn",
 			"game/world/Diorama.gd",
+			"game/world/Weather.gd",
 			"game/world/HologramArtifact.gd",
 			"game/world/hologram.gdshader",
 			"game/world/scanner.gdshader",

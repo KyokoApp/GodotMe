@@ -5,7 +5,9 @@ shader_type sky;
 uniform sampler2D noise_tex : filter_linear, repeat_enable;
 uniform vec3 horizon : source_color = vec3(0.8, 0.9, 0.95);
 uniform vec3 to_sun = vec3(0.367, 0.755, 0.544);
+uniform float night = 0.0; // 0 day, 1 night; the weather sets it.
 float noise2(vec2 p) { return textureLod(noise_tex, p / 16.0, 0.0).r; }
+float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 void sky() {
 	vec3 dir = normalize(EYEDIR);
@@ -32,5 +34,11 @@ void sky() {
 		}
 	}
 	color += vec3(1.0, 0.74, 0.44) * (pow(sunward, 5.0) * 0.16 + pow(sunward, 50.0) * 0.28 + smoothstep(0.9990, 0.9994, sunward));
+	// Night: a deep blue dome with stars, and no sunward glare.
+	vec3 dusk = mix(vec3(0.20, 0.25, 0.38), vec3(0.030, 0.055, 0.130), smoothstep(0.0, 0.55, height));
+	color = mix(color, dusk, night);
+	vec2 star_uv = vec2(atan(dir.z, dir.x) * 160.0, asin(clamp(dir.y, -1.0, 1.0)) * 160.0);
+	float star = step(0.992, hash21(floor(star_uv))) * (1.0 - smoothstep(0.02, 0.22, length(fract(star_uv) - 0.5)));
+	color += vec3(0.55, 0.62, 0.82) * star * smoothstep(0.08, 0.3, height) * night;
 	COLOR = color;
 }

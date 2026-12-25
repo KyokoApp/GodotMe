@@ -15,6 +15,8 @@ uniform float blade_width = 0.062;
 uniform float blade_curve = 0.38;
 uniform vec4 shadow_color : source_color = vec4(0.62, 0.66, 0.80, 1.0);
 uniform vec3 gust_color = vec3(0.36, 0.39, 0.22);
+uniform float autumn = 0.0; // Dry season: the blades turn to straw.
+uniform float snow = 0.0; // Snow cover, lying on the tips first.
 uniform vec2 wind = vec2(0.866, 0.5);
 varying vec3 v_color;
 varying float v_t;
@@ -65,6 +67,8 @@ void vertex() {
 	vec3 c = mix(foot * 0.76, tip, pow(t, 1.3));
 	c *= 0.86 + COLOR.b * 0.28;
 	c = mix(c, gust_color, gust * 0.34 * t);
+	c = mix(c, vec3(0.50, 0.36, 0.15) * (0.80 + 0.40 * COLOR.b), autumn * 0.75 * t);
+	c = mix(c, vec3(0.90, 0.93, 0.97), snow * smoothstep(0.30, 1.0, t) * 0.80);
 	v_color = c * painted_shade(root - island_at, zones.b);
 	v_t = t;
 }

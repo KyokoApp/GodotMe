@@ -5,9 +5,16 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 // Fight arena: centre x, centre z, radius.
 uniform vec3 arena = vec3(0.0, 0.0, 1.0);
 uniform vec2 home = vec2(0.0); // The teleport diamond.
+uniform float wet = 0.0; // Puddles: 0 dry, 1 after a shower.
+uniform float snow = 0.0; // Snow cover, 0 none, 1 the whole winter.
+uniform float autumn = 0.0; // Dry season: the meadow turns to straw.
 varying vec3 world_pos;
+varying vec3 world_normal;
 
-void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
 
 void fragment() {
 	vec2 w = world_pos.xz;
@@ -31,6 +38,7 @@ void fragment() {
 	// Meadow. Far off, where no blade stands, it takes the colour of their tips.
 	vec3 color = grass_color(broad, medium) * mix(0.92, 1.32, fine * 0.6 + grain * 0.4);
 	color *= mix(1.0, 1.45, smoothstep(8.0, 30.0, away));
+	color = mix(color, vec3(0.470, 0.350, 0.150) * mix(0.82, 1.18, medium), autumn * 0.78);
 
 	// Sand: pale and dry above, darker and firm toward the water.
 	vec3 sand = mix(vec3(0.430, 0.350, 0.255), vec3(0.560, 0.470, 0.355), variation) * mix(0.90, 1.10, grain);
@@ -106,6 +114,17 @@ void fragment() {
 			color = mix(color, vec3(0.86, 0.85, 0.82), surf_foam(front, torn, away) * 0.85);
 		}
 	}
+
+	// Rain: puddles sit in the hollows and spread with the shower, then dry out slowly.
+	float pool_field = noise2(w * 0.09 + 13.0) * 0.6 + noise2(p * 0.7 + 5.0) * 0.4;
+	float pools = smoothstep(mix(0.93, 0.60, wet), mix(0.95, 0.66, wet), pool_field) * (1.0 - smoothstep(0.30, 0.55, zones.r)) * (1.0 - damp);
+	vec3 pool = mix(vec3(0.150, 0.205, 0.235), vec3(0.340, 0.420, 0.450), fine) * (1.0 + 0.10 * sin(TIME * 2.2 + dot(p, vec2(2.3, 1.7))));
+	color = mix(color, pool, pools * 0.85);
+	// Snow lies on the flat first, and melts from the sloping parts.
+	float patch = noise2(w * 0.25) * 0.6 + noise2(p * 1.3) * 0.4;
+	float up = clamp(dot(normalize(world_normal), vec3(0.0, 1.0, 0.0)), 0.0, 1.0);
+	float cover = snow * smoothstep(0.55 - 0.30 * snow, 0.75 - 0.30 * snow, patch * 0.6 + up * 0.6) * (1.0 - damp);
+	color = mix(color, vec3(0.90, 0.93, 0.97) * mix(0.92, 1.0, fine), cover);
 
 	ALBEDO = color * painted_shade(p, baked);
 	EMISSION = light;
