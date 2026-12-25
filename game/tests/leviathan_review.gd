@@ -113,8 +113,8 @@ func _run() -> void:
 	camera.fov = 34.0
 	camera.near = 0.05
 	_player.add_child(camera)
-	camera.global_position = _player.global_position + Vector3(1.35, 1.15, -1.95)
-	camera.look_at(_player.global_position + Vector3(0.0, 0.85, 0.0), Vector3.UP)
+	camera.global_position = _player.global_position + Vector3(2.1, 1.55, -3.3)
+	camera.look_at(_player.global_position + Vector3(0.0, 0.92, 0.0), Vector3.UP)
 	camera.current = true
 	_hud(false)
 	await _step(30)

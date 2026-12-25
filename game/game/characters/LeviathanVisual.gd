@@ -348,7 +348,6 @@ func _shape(clip: String) -> bool:
 		_native_library.add_animation(clip, animation)
 	if _root_travel.has(source_name):
 		_original_root_tracks[clip] = {"animation": _root_travel[source_name], "track": 0}
-	print("SHAPE ", clip, " <- ", source_name, " %.2f s" % animation.length)
 	return true
 
 
