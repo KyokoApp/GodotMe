@@ -2,10 +2,11 @@ extends Node
 ## One clock and one weather for the whole island.
 ## A game day lasts 24 real minutes: one real second is one game minute, so dawn is
 ## at 06:00, noon at 12:00, dusk at 18:00 and midnight at 00:00, with 12 minutes of
-## day and 12 of night. The seasons follow the device's calendar and blend for a few
-## days either side of each change. Rain and snow come in showers. Afterwards the
-## ground keeps its puddles and snow, and lets them go slowly. The sun, the sky, the
-## light, the music and the weather all read from here, so they always agree.
+## day and 12 of night. Two seasons only: sunny, and rain from December to February
+## (device calendar), blending for a few days either side. Rain comes in showers from
+## the NIMBLUX Lite rain (MIT, gennai), which stays out of the house. Afterwards the
+## ground keeps its puddles and lets them go slowly. The sun, the sky, the light, the
+## music and the weather all read from here, so they always agree.
 
 const SUN_YAW := -102.0 # The sun's turn, as in Diorama.gd.
 const DAY_MINUTES := 1440.0
@@ -16,13 +17,13 @@ const SHOWER_UP := 0.16667 # Builds up in about six seconds...
 const SHOWER_DOWN := 0.05 # ...and eases off in about twenty.
 const WET_UP := 0.05 # Puddles gather within about twenty seconds of the rain...
 const WET_DOWN := 0.00667 # ...and dry out over about two and a half minutes.
-const SNOW_UP := 0.04 # Snow lies within about twenty-five seconds of the season...
-const SNOW_DOWN := 0.01111 # ...and melts over about ninety seconds.
-# First day of each season (0 = 1 January): rain from 1 Dec, sunny from 1 Mar,
-# dry from 1 Jun, snow from 1 Sep.
-const STARTS := [334.0, 59.0, 151.0, 243.0]
-const SEASONS := ["rain", "sunny", "dry", "snow"]
+# Rain season: from 1 December (day 334) to 1 March (day 59 of the next year).
+const RAIN_FROM := 334.0
+const RAIN_TO := 59.0
 const BLEND := 10.0 # Days either side of a change.
+const RAIN_SCRIPT := preload("res://addons/nimblux_fx/nodes_3d/nimblux_rain_3d.gd")
+const RAIN_DROPS := 6000 # Phone budget; the Lite default is 9000.
+const RAIN_AREA := Vector3(26.0, 12.0, 26.0)
 const HORIZON_DAY := Color(0.815, 0.785, 0.755)
 const HORIZON_NIGHT := Color(0.22, 0.28, 0.42)
 const LIGHT_DAY := Color(0.74, 0.71, 0.88)
@@ -32,26 +33,25 @@ const SUN_LOW := Color(1.0, 0.64, 0.42)
 
 var player: Node3D
 var rain_intensity := 0.0 # 0 dry, 1 falling. Only ever above 0 in the rain season.
-var snow_falling := 0.0 # Likewise, in the snow season.
 var wet := 0.0 # How much of the ground lies under puddles.
-var snow_cover := 0.0 # How much of the ground is under snow.
-var autumn := 0.0 # Dry season: leaves turn and fall.
 var daylight := 1.0
+var ground_at: Callable # The island's ground height, from Diorama (for the ripples).
+var player_speed := 0.0 # 0 standing still, 1 running; read by the grass.
 var to_sun := Vector3(0.0, 1.0, 0.0)
 
 var _env: Environment
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
 var _materials: Array[ShaderMaterial] = []
+var _blades: Array[ShaderMaterial] = [] # Grass: also told where the player is.
+var _last_at := Vector3.ZERO
 var _minutes := START_HOUR * 60.0
 var _clock := 0.0
 var _shower := 0.0
 var _debug_day := -1.0 # Set by the reviews only; below zero means the device's calendar.
 var _forced_shower := -1 # Set by the reviews only; -1 means the clock decides.
 var _snap := false
-var _rain_fx: GPUParticles3D
-var _leaf_fx: GPUParticles3D
-var _snow_fx: GPUParticles3D
+var _rain # NIMBLUX Lite rain (NimbluxRain3D).
 
 func _ready() -> void:
 	name = "Weather"
@@ -63,9 +63,13 @@ func _ready() -> void:
 	_moon.shadow_enabled = false
 	_moon.rotation_degrees = Vector3(-55.0, 150.0, 0.0)
 	add_child(_moon)
-	_rain_fx = _particles(_quad(Vector2(0.035, 0.5), 0.45), 240, 0.75, Vector3(13.0, 1.5, 13.0), Vector2(13.0, 16.0), Vector3.ZERO, false, Color(0.80, 0.86, 0.96, 1.0))
-	_leaf_fx = _particles(_quad(Vector2(0.16, 0.11), 0.95), 36, 9.0, Vector3(24.0, 3.0, 24.0), Vector2(0.3, 0.9), Vector3(0.0, -0.35, 0.0), true, Color(0.86, 0.52, 0.22, 1.0))
-	_snow_fx = _particles(_quad(Vector2(0.10, 0.10), 0.90), 220, 7.0, Vector3(16.0, 3.0, 16.0), Vector2(0.2, 0.6), Vector3(0.0, -1.1, 0.0), true, Color(0.97, 0.98, 1.0, 1.0))
+	# The rain is NIMBLUX Lite's. It starts off, and only falls outdoors in the rain season.
+	_rain = RAIN_SCRIPT.new()
+	_rain.name = "Rain"
+	_rain.autoplay = false
+	_rain.max_drops = RAIN_DROPS
+	_rain.area_size = RAIN_AREA
+	add_child(_rain)
 
 ## Hands the world's own lights and sky to the clock. Called once by Diorama.
 func setup(env: Environment, sun: DirectionalLight3D, sky: ShaderMaterial) -> void:
@@ -77,6 +81,12 @@ func setup(env: Environment, sun: DirectionalLight3D, sky: ShaderMaterial) -> vo
 func track(material: ShaderMaterial) -> void:
 	if material != null and not _materials.has(material):
 		_materials.append(material)
+
+## Grass blades: as track(), and they also bend away from the player as she passes.
+func track_blades(material: ShaderMaterial) -> void:
+	track(material)
+	if material != null and not _blades.has(material):
+		_blades.append(material)
 
 ## The season the clock is in, as a day of the year (the device's calendar unless a review set one).
 func season_day() -> float:
@@ -109,15 +119,22 @@ func _process(delta: float) -> void:
 		falling = _forced_shower == 1
 	_shower = _toward(_shower, 1.0 if falling else 0.0, delta, SHOWER_UP, SHOWER_DOWN, fast)
 	rain_intensity = float(season.rain) * _shower
-	snow_falling = float(season.snow) * _shower
 	wet = _toward(wet, rain_intensity, delta, WET_UP, WET_DOWN, fast)
-	snow_cover = _toward(snow_cover, float(season.snow), delta, SNOW_UP, SNOW_DOWN, fast)
-	autumn = float(season.dry)
 	var s := sin((_minutes / 60.0 - 6.0) / 24.0 * TAU)
 	daylight = smoothstep(-0.12, 0.14, s)
 	_light(s)
+	_track_player(delta)
 	_push()
 	_show()
+
+# How fast the player is moving, smoothed, for the grass to react to.
+func _track_player(delta: float) -> void:
+	if not is_instance_valid(player):
+		return
+	var at := player.global_position
+	var speed := Vector2(at.x - _last_at.x, at.z - _last_at.z).length() / maxf(delta, 0.0001)
+	_last_at = at
+	player_speed = move_toward(player_speed, clampf(speed / 4.0, 0.0, 1.0), delta * 4.0)
 
 func _toward(value: float, target: float, delta: float, up: float, down: float, fast: bool) -> float:
 	if fast:
@@ -146,96 +163,36 @@ func _push() -> void:
 	var night := 1.0 - daylight
 	for material in _materials:
 		material.set_shader_parameter("wet", wet)
-		material.set_shader_parameter("snow", snow_cover)
-		material.set_shader_parameter("autumn", autumn)
 		material.set_shader_parameter("night", night)
 		material.set_shader_parameter("to_sun", to_sun)
+	var at := player.global_position if is_instance_valid(player) else Vector3(0.0, -1000.0, 0.0)
+	for material in _blades:
+		material.set_shader_parameter("player", at)
+		material.set_shader_parameter("player_speed", player_speed)
 
 func _show() -> void:
-	var at := player.global_position if is_instance_valid(player) else Vector3.ZERO
-	_rain_fx.global_position = at + Vector3(0.0, 8.0, 0.0)
-	_leaf_fx.global_position = at + Vector3(0.0, 6.0, 0.0)
-	_snow_fx.global_position = at + Vector3(0.0, 8.0, 0.0)
-	_set_fx(_rain_fx, rain_intensity)
-	_set_fx(_leaf_fx, autumn)
-	_set_fx(_snow_fx, snow_falling)
+	var inside := _indoors()
+	var on := rain_intensity > 0.02 and not inside
+	if on and not _rain.is_playing():
+		_rain.play()
+	elif not on and _rain.is_playing():
+		_rain.stop()
+	_rain.amount = clampf(rain_intensity, 0.0, 1.0) if on else 0.0
+	if is_instance_valid(player) and ground_at.is_valid():
+		_rain.ground_height = float(ground_at.call(Vector2(player.global_position.x, player.global_position.z)))
 
-func _set_fx(fx: GPUParticles3D, ratio: float) -> void:
-	fx.amount_ratio = clampf(ratio, 0.0, 1.0)
-	fx.emitting = ratio > 0.02
-	fx.visible = ratio > 0.02
+# Under the roof the rain is not heard or seen; the Lite rain has no roof of its own.
+func _indoors() -> bool:
+	return is_instance_valid(player) and (bool(player.get("inside_house")) or bool(player.get("resting_on_bed")))
 
-func _quad(size: Vector2, alpha: float) -> QuadMesh:
-	var mesh := QuadMesh.new()
-	mesh.size = size
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.albedo_color = Color(1.0, 1.0, 1.0, alpha)
-	mesh.material = mat
-	return mesh
-
-func _particles(mesh: QuadMesh, amount: int, life: float, extents: Vector3, speed: Vector2, gravity: Vector3, spin: bool, tint: Color) -> GPUParticles3D:
-	var fx := GPUParticles3D.new()
-	fx.top_level = true
-	fx.amount = amount
-	fx.lifetime = life
-	fx.preprocess = life
-	fx.visibility_aabb = AABB(Vector3(-40.0, -12.0, -40.0), Vector3(80.0, 40.0, 80.0))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = extents
-	pm.direction = Vector3.DOWN
-	pm.spread = 12.0
-	pm.initial_velocity_min = speed.x
-	pm.initial_velocity_max = speed.y
-	pm.gravity = gravity
-	pm.color = tint
-	pm.turbulence_enabled = true
-	pm.turbulence_noise_strength = 1.1 if spin else 0.4
-	pm.turbulence_noise_scale = 3.0
-	pm.turbulence_influence_min = 0.05
-	pm.turbulence_influence_max = 0.2
-	if spin:
-		pm.angle_min = 0.0
-		pm.angle_max = 360.0
-		pm.angular_velocity_min = -90.0
-		pm.angular_velocity_max = 90.0
-	else:
-		pm.particle_flag_align_y = true
-	fx.process_material = pm
-	fx.draw_pass_1 = mesh
-	fx.emitting = false
-	fx.visible = false
-	add_child(fx)
-	return fx
-
-## Share of each season at a day of the year; the shares add up to one.
+## Share of each season at a day of the year: {rain, sunny}, adding up to one.
+## Rain runs from 1 December to 1 March and blends for BLEND days at each end.
 static func season_gains(day: float) -> Dictionary:
-	var out := {"rain": 0.0, "sunny": 0.0, "dry": 0.0, "snow": 0.0}
 	var d := fposmod(day, 365.0)
-	var current := 0
-	var latest := 1e9
-	for i in 4:
-		var ago := fposmod(d - STARTS[i], 365.0)
-		if ago < latest:
-			latest = ago
-			current = i
-	var change := 0
-	var near := 1e9
-	for i in 4:
-		var dist := fposmod(d - STARTS[i] + 182.5, 365.0) - 182.5
-		if absf(dist) < absf(near):
-			near = dist
-			change = i
-	if absf(near) < BLEND:
-		var after := smoothstep(-BLEND, BLEND, near)
-		out[SEASONS[(change + 3) % 4]] = 1.0 - after
-		out[SEASONS[change]] = after
-	else:
-		out[SEASONS[current]] = 1.0
-	return out
+	var from_start := fposmod(d - RAIN_FROM + 182.5, 365.0) - 182.5 # Days since 1 Dec, signed.
+	var from_end := fposmod(d - RAIN_TO + 182.5, 365.0) - 182.5 # Days since 1 Mar, signed.
+	var rain := smoothstep(-BLEND, BLEND, from_start) * (1.0 - smoothstep(-BLEND, BLEND, from_end))
+	return {"rain": rain, "sunny": 1.0 - rain}
 
 ## Day of the year with the time of day as a fraction, on the device's clock.
 static func day_now() -> float:

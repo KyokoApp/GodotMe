@@ -3,9 +3,9 @@ extends Node
 ## Indoors, in the house and on its bed: the lullaby, and the rain on the roof.
 ## Outdoors: the guzheng on the main island, the orchestra on the far island and
 ## around the fight areas, and the sunny track at the station and on the train.
-## In the rain, dry and snowy seasons the season's own track plays everywhere
-## outdoors. Weather decides when it really rains: the rain sound plays only
-## while it falls, and it is the same rain the eyes see.
+## In the rain season the rain track plays everywhere outdoors. Weather decides when
+## it really rains: the rain sound plays only while it falls, and it is the same rain
+## the eyes see.
 const Weather = preload("res://game/world/Weather.gd")
 const FOLDER := "res://game/audio/music/"
 const FILES := {
@@ -14,8 +14,6 @@ const FILES := {
 	"lullaby": "lullaby",
 	"sunny": "season_sunny",
 	"rain": "season_rain",
-	"dry": "season_dry",
-	"snow": "season_snow",
 	"rain_sound": "rain_sound",
 }
 const MUSIC_DB := -9.0
@@ -67,8 +65,6 @@ func _process(delta: float) -> void:
 		var place := _sunny_place()
 		targets[place] = float(targets.get(place, 0.0)) + float(season.sunny)
 		targets.rain = season.rain
-		targets.dry = season.dry
-		targets.snow = season.snow
 		targets.rain_sound = falling
 	for key: String in _players:
 		_target[key] = targets.get(key, 0.0)

@@ -10,7 +10,6 @@ uniform float sway = 0.05;
 uniform float up_light = 0.5; // 1 lights the plant like the ground below it.
 uniform float near_fade = 0.0; // Leaves this close to the camera dissolve.
 uniform float canopy = 0.0; // 1 replaces the picture's colour by the two tones.
-uniform float autumn = 0.0; // Dry season: leaves turn warm.
 uniform vec2 canopy_span = vec2(0.0, 1.0); // Lowest and highest leaf of the model.
 uniform vec3 canopy_low = vec3(0.03, 0.09, 0.06);
 uniform vec3 canopy_high = vec3(0.20, 0.30, 0.08);
@@ -48,7 +47,7 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = cut;
 	// Each leaf cluster is a little uneven too, or a bush turns into a flat blob.
 	vec3 leaf_color = calm(canopy > 0.5 ? tone * mix(0.66, 1.34, noise2(UV * 14.0)) : leaf.rgb * tint);
-	ALBEDO = mix(leaf_color, leaf_color * vec3(1.55, 0.95, 0.42) + vec3(0.05, 0.015, 0.0), autumn * 0.80);
+	ALBEDO = leaf_color;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}

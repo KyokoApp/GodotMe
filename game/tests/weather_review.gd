@@ -1,5 +1,5 @@
 extends SceneTree
-## Weather and light: each season at the house path and on the beach, the four
+## Weather and light: both seasons at the house path and on the beach, the four
 ## times of day, the rain sound only while it falls, and the sea in view throughout.
 var _player: CharacterBody3D
 var _world: Node3D
@@ -62,43 +62,43 @@ func _run() -> void:
 	var home: Vector3 = _world.place("home")
 	var beach: Vector3 = _world.place("sand")
 
-	# Seasons: 15 Jan rain, 20 Apr sunny, 19 Jul dry, 17 Oct snow. Showers on, noon.
-	var seasons := [["rain", 14.0], ["sunny", 109.0], ["dry", 199.0], ["snow", 289.0]]
-	var sunny_wet := 1.0
+	# Two seasons: 14 Jan rain, 109 Apr sunny. Showers on, noon.
+	var seasons := [["rain", 14.0], ["sunny", 109.0]]
 	for season: Array in seasons:
 		var key: String = season[0]
 		_weather.call("set_season_day", float(season[1]))
 		_weather.call("set_hour", 12.0)
 		_weather.call("force_shower", 1)
 		_teleport(Vector2(home.x, home.z))
-		await _step(20)
+		await _step(60)
 		var luma_home := await _shot("%s_house_path" % key)
 		_teleport(Vector2(beach.x, beach.z))
-		await _step(20)
+		await _step(60)
 		var luma_beach := await _shot("%s_beach" % key)
 		_check(luma_beach > 0.06 and luma_beach < 0.92, "%s: sea visible on the beach (%.3f)" % [key, luma_beach])
 		_check(luma_home > 0.04, "%s: the house path is lit (%.3f)" % [key, luma_home])
 		var wet: float = _weather.get("wet")
-		var snow: float = _weather.get("snow_cover")
-		var autumn: float = _weather.get("autumn")
 		var rain_sound := _target("rain_sound")
 		var rain_music := _target("rain")
-		var dry_music := _target("dry")
-		var snow_music := _target("snow")
+		var falling: bool = _weather.get("_rain").is_playing()
 		match key:
 			"rain":
 				_check(rain_sound > 0.5 and wet > 0.5, "rain: rain sound and puddles while it falls (%.2f, %.2f)" % [rain_sound, wet])
 				_check(rain_music > 0.5, "rain: rain music in the rain season")
+				_check(falling, "rain: NIMBLUX rain is falling outdoors")
+				# Indoors: the rain stops and is not heard through the roof of the house.
+				_player.set("inside_house", true)
+				await _step(120)
+				_check(not _weather.get("_rain").is_playing(), "rain: NIMBLUX rain stops indoors")
+				_teleport(Vector2(home.x, home.z))
+				await _step(30)
+				await _shot("rain_indoors")
+				_player.set("inside_house", false)
+				await _step(30)
 			"sunny":
-				sunny_wet = wet
 				_check(rain_sound < 0.01 and wet < 0.01, "sunny: no rain sound and no puddles even in a shower")
 				_check(rain_music < 0.01, "sunny: no rain music")
-			"dry":
-				_check(autumn > 0.5 and wet < 0.01 and rain_sound < 0.01, "dry: leaves fall and no rain at all")
-				_check(dry_music > 0.5, "dry: dry season track plays")
-			"snow":
-				_check(snow > 0.5 and rain_sound < 0.01, "snow: snow lies and no rain sound")
-				_check(snow_music > 0.5, "snow: snow track plays")
+				_check(not falling, "sunny: no rain falls")
 
 	# Times of day in the sunny season, on the beach.
 	_weather.call("set_season_day", 109.0)

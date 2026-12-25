@@ -1,5 +1,5 @@
 extends SceneTree
-## Music logic: the season shares add up to one, each season wins in its own
+## Music logic: the season shares add up to one, rain and sunny each win in their own
 ## weeks, the change blends both ways, and every music file is really there.
 func _initialize() -> void:
 	call_deferred("_run")
@@ -7,7 +7,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var music = load("res://game/world/Weather.gd")
 	var ok := true
-	var cases := {358.0: "rain", 100.0: "sunny", 200.0: "dry", 260.0: "snow"}
+	var cases := {358.0: "rain", 20.0: "rain", 100.0: "sunny", 200.0: "sunny", 300.0: "sunny"}
 	for day: float in cases:
 		var g: Dictionary = music.season_gains(day)
 		var total := 0.0
@@ -29,7 +29,11 @@ func _run() -> void:
 	if lingering.rain <= 0.0 or lingering.sunny <= lingering.rain:
 		ok = false
 		print("MUSIC_BAD lingering %s" % [lingering])
-	for file: String in ["guzheng", "orchestra", "lullaby", "season_sunny", "season_rain", "season_dry", "season_snow", "rain_sound"]:
+	var december: Dictionary = music.season_gains(334.0)
+	if december.rain < 0.3 or december.sunny < 0.3:
+		ok = false
+		print("MUSIC_BAD blend at December %s" % [december])
+	for file: String in ["guzheng", "orchestra", "lullaby", "season_sunny", "season_rain", "rain_sound"]:
 		var bytes := FileAccess.get_file_as_bytes("res://game/audio/music/%s.mp3" % file)
 		if bytes.size() < 100000:
 			ok = false

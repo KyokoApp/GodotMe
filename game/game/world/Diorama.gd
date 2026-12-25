@@ -571,7 +571,7 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 func grass_material() -> ShaderMaterial:
 	var blades := ShaderMaterial.new()
 	blades.shader = load(WORLD_DIR + "toon_grass.gdshader")
-	weather.call("track", blades)
+	weather.call("track_blades", blades)
 	_share_ground(blades)
 	return blades
 
@@ -646,6 +646,7 @@ func _build_player() -> void:
 	add_child(player)
 	player.home = home
 	weather.set("player", player)
+	weather.set("ground_at", Callable(self, "ground_at"))
 	player.collision_mask |= SOLID_LAYER
 	var air: Node = load("res://game/audio/Ambience.gd").new()
 	air.set("player", player)
