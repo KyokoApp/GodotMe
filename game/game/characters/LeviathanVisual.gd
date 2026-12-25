@@ -84,6 +84,8 @@ static var _shared_model: Node3D
 static var _shared_textures := {}
 
 var _clips := {}
+var _trimmed := {} # Source clip name -> already cut to its motion.
+var _root_travel := {} # Source clip name -> the authored root track, kept aside.
 var anchor_mesh: MeshInstance3D
 var _anchor_tip_local := Vector3.ZERO
 var _anchor_grip_local := Vector3.ZERO
@@ -133,12 +135,8 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 		_native_library = AnimationLibrary.new()
 		native_animator.add_animation_library("", _native_library)
 	for game_clip in CLIPS:
-		var source_clip: Animation = _clips.get(str(CLIPS[game_clip]), null)
-		if source_clip == null:
+		if not _shape(str(game_clip)):
 			push_error("Leviathan clip missing: " + str(CLIPS[game_clip]))
-			continue
-		if not _native_library.has_animation(game_clip):
-			_native_library.add_animation(game_clip, source_clip)
 	# Calibrate the retargeting profile against her own rest pose, exactly as Zhao.
 	animator.play("Idle_Loop")
 	animator.seek(0.0, true)
@@ -312,34 +310,45 @@ func _prepare(clip: String) -> bool:
 		return false
 	if _native_library != null and _native_library.has_animation(clip):
 		return true
-	var animation := _read(clip)
+	return _shape(clip)
+
+
+# Files one of her authored takes under the name the game asks for: cut to the
+# motion it holds, and freed of the root travel it was baked with, because the
+# controller moves her body.
+func _shape(clip: String) -> bool:
+	if _native_library == null:
+		return false
+	var source_name := str(CLIPS.get(clip, ""))
+	var animation: Animation = _clips.get(source_name, null)
 	if animation == null:
 		push_error("Missing Leviathan animation: " + clip)
 		return false
-	# The FBX gives every take the whole scene timeline, so each clip is cut back to
-	# the span where its pose actually moves - otherwise she would keep holding the
-	# last frame for seconds after every swing.
-	_trim_to_motion(animation)
-	# The body is moved by the controller, so the authored root travel is removed
-	# from the pose (kept aside for the strikes that lunge her forward).
-	for track in animation.get_track_count():
-		if animation.track_get_type(track) != Animation.TYPE_POSITION_3D:
-			continue
-		var path := str(animation.track_get_path(track))
-		if not path.ends_with("Bip001") or animation.track_get_key_count(track) == 0:
-			continue
-		var original := Animation.new()
-		original.length = animation.length
-		original.loop_mode = animation.loop_mode
-		animation.copy_track(track, original)
-		_original_root_tracks[clip] = {"animation": original, "track": 0}
-		for key in animation.track_get_key_count(track):
-			var point: Vector3 = animation.track_get_key_value(track, key)
-			point.x = 0.0
-			point.z = 0.0
-			animation.track_set_key_value(track, key, point)
-	if _native_library != null and not _native_library.has_animation(clip):
+	if not _trimmed.has(source_name):
+		_trimmed[source_name] = true
+		_trim_to_motion(animation)
+		for track in animation.get_track_count():
+			if animation.track_get_type(track) != Animation.TYPE_POSITION_3D:
+				continue
+			var path := str(animation.track_get_path(track))
+			if not path.ends_with("Bip001") or animation.track_get_key_count(track) == 0:
+				continue
+			var original := Animation.new()
+			original.length = animation.length
+			original.loop_mode = animation.loop_mode
+			animation.copy_track(track, original)
+			_root_travel[source_name] = original
+			for key in animation.track_get_key_count(track):
+				var point: Vector3 = animation.track_get_key_value(track, key)
+				point.x = 0.0
+				point.z = 0.0
+				animation.track_set_key_value(track, key, point)
+			break
+	if not _native_library.has_animation(clip):
 		_native_library.add_animation(clip, animation)
+	if _root_travel.has(source_name):
+		_original_root_tracks[clip] = {"animation": _root_travel[source_name], "track": 0}
+	print("SHAPE ", clip, " <- ", source_name, " %.2f s" % animation.length)
 	return true
 
 
