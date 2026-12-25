@@ -29,12 +29,19 @@ const ICON_DIR := "res://game/characters/ui/"
 const STYLE := preload("res://game/characters/HudStyle.gd")
 const PORTRAIT := "res://game/hud/portrait.webp"
 # One panel: round map on the left (MiniMap.gd draws it on top), portrait, bars.
-const PANEL := [Vector2(48, 18), Vector2(596, 18), Vector2(622, 44), Vector2(622, 62), Vector2(558, 126), Vector2(246, 126), Vector2(178, 194), Vector2(22, 194), Vector2(22, 44)]
-const FACE_AT := Rect2(202, 32, 80, 80)
-const FACE_CUT := 14.0
-const HP_BAR := Rect2(298, 59, 290, 21) # Lower left corner, before the lean.
-const ULT_BAR := Rect2(338, 93, 206, 11)
-const HP_COLOR := Color(0.49, 0.65, 0.49)
+# The mockup's rounded panel beside the minimap: portrait in a ring, name, HP and ULT bars.
+const PANEL_BOX := Rect2(300, 50, 468, 124)
+const PANEL_RADIUS := 62.0
+const FACE_CENTER := Vector2(358, 108)
+const FACE_RADIUS := 34.0
+const HP_BAR := Rect2(427, 98, 308, 26)
+const ULT_BAR := Rect2(427, 137, 308, 24)
+const MAP_CENTER := Vector2(154, 147) # The minimap (MiniMap.gd draws the map itself).
+const MAP_RADIUS := 120.0
+const GOAL_DX := 30.0 # The goals sit right of the minimap, under the title \"Tujuan\".
+const GOAL_TOP := 392.0
+const GOLD := Color(0.96, 0.80, 0.36)
+const HP_COLOR := Color(0.55, 0.82, 0.56)
 const ULT_COLORS := [Color(0.93, 0.78, 0.32), Color(0.90, 0.53, 0.21), Color(0.78, 0.25, 0.21)]
 const YELLOW := Color(1.0, 0.824, 0.157)
 const WHITE := Color.WHITE
@@ -78,7 +85,7 @@ func _ready() -> void:
 	_part("status", _draw_status)
 	_part("goals", _draw_objectives)
 	_part("stick", _draw_stick)
-	for button: String in ["ult", "evade", "skill", "atk"]:
+	for button: String in ["ult", "evade", "skill", "atk", "interact"]:
 		_part(button, _draw_button.bind(button))
 	_part("live", _draw_live)
 	_part("full", _draw_full)
@@ -180,11 +187,11 @@ func _refresh(artifact: Node) -> void:
 	if marks or _had_marks:
 		queue_redraw()
 	_had_marks = marks
-	_parts.status.update(Rect2(_left(16.0, 12.0), _left(612.0, 190.0)), [_shown_health, player.health, player.max_health, _shown_ult, _u])
-	_parts.goals.update(Rect2(_left(14.0, 208.0), _left(380.0, 112.0)), [artifact.call("objectives") if artifact != null else [], _u])
+	_parts.status.update(Rect2(_left(14.0, 12.0), _left(780.0, 190.0)), [_shown_health, player.health, player.max_health, _shown_ult, _u])
+	_parts.goals.update(Rect2(_left(14.0, 320.0), _left(440.0, 180.0)), [artifact.call("objectives") if artifact != null else [], _u])
 	var center := _stick_center()
 	_parts.stick.update(Rect2(center, Vector2.ZERO).grow(118.0 * _u), [center, _u])
-	for button: String in ["ult", "evade", "skill", "atk"]:
+	for button: String in ["ult", "evade", "skill", "atk", "interact"]:
 		var place := _button_place(button)
 		_parts[button].update(Rect2(place[0], Vector2.ZERO).grow((place[1] + 14.0) * _u), [place[0], _heat(button), _shown_ult if button == "ult" else 1.0, _u])
 	var full: bool = player.ult_ready() >= 1.0 and _shown_ult >= 1.0
@@ -250,6 +257,7 @@ func _update_train() -> void:
 	var count := mini(_offers.size(), _train.size())
 	var wide := btn_w * count + gap * maxi(0, count - 1)
 	var btn_y := roundf(size.y * (0.78 if in_house and not resting_bed else 0.74))
+	# Under the thumb on the mockup's left of the cluster, the offers stay clear of ATK.
 	for i in _train.size():
 		var b: Button = _train[i]
 		b.visible = i < count
@@ -266,6 +274,7 @@ func _update_train() -> void:
 		_parts[part].visible = walking
 	for part: String in ["ult", "evade", "skill", "atk", "full", "goals"]:
 		_parts[part].visible = combat_ok
+	_parts.interact.visible = not full_map and not wardrobe and not riding and not in_house
 	_parts.status.visible = not full_map
 
 func _artifact() -> Node:
@@ -307,7 +316,8 @@ func _text(font: Font, center: Vector2, text: String, pixels: float, color: Colo
 	_on.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _button_place(button: String) -> Array:
-	return [player.call(("sword" if button == "atk" else button) + "_button_center", size), player.ATK_RADIUS if button == "atk" else player.SMALL_RADIUS]
+	var radius: float = player.ATK_RADIUS if button == "atk" else (player.INTERACT_RADIUS if button == "interact" else player.SMALL_RADIUS)
+	return [player.call(("sword" if button == "atk" else button) + "_button_center", size), radius]
 
 # 1 right after a press, 0 again after 160 ms.
 func _heat(button: String) -> float:
@@ -336,81 +346,95 @@ func _draw_button(button: String) -> void:
 	var place := _button_place(button)
 	var center: Vector2 = place[0]
 	var heat := _heat(button)
-	# A press sinks in and lights up.
+	# Icon only. A press sinks in and lights up. Soft shadow under a translucent disc,
+	# a faint highlight on top, a thin gold rim, and a white line icon.
 	var radius: float = place[1] * _u * (1.0 - 0.06 * heat)
 	var charge := _shown_ult if button == "ult" else 1.0
-	_on.draw_circle(center, radius, Color(STYLE.BLACK.lerp(Color(0.42, 0.42, 0.44), heat), 0.80), true, -1.0, true)
-	_on.draw_arc(center, radius - 9.0 * _u, 0.0, TAU, 64, Color(STYLE.GREY, 0.45), 1.5 * _u, true)
-	# The ring of ULT fills up while it recovers.
-	_on.draw_arc(center, radius - 1.5 * _u, 0.0, TAU, 72, STYLE.GREY if charge < 1.0 else STYLE.WHITE, 3.0 * _u, true)
+	_on.draw_circle(center + Vector2(0.0, 4.0 * _u), radius, Color(0.0, 0.0, 0.05, 0.22), true, -1.0, true)
+	_on.draw_circle(center, radius, Color(0.10, 0.13, 0.16, 0.36 + 0.30 * heat), true, -1.0, true)
+	_on.draw_arc(center, radius - 5.0 * _u, PI * 1.15, PI * 1.85, 40, Color(1.0, 1.0, 1.0, 0.22), 2.0 * _u, true)
+	_on.draw_arc(center, radius - 1.5 * _u, 0.0, TAU, 72, Color(GOLD, 0.70) if charge >= 1.0 else Color(GOLD, 0.26), 1.6 * _u, true)
 	if charge < 1.0 and charge > 0.01:
-		_on.draw_arc(center, radius - 2.0 * _u, -PI * 0.5, -PI * 0.5 + TAU * charge, 72, STYLE.WHITE, 5.0 * _u, true)
-	var ink: Color = Color(STYLE.WHITE, 1.0 if charge >= 1.0 else 0.5)
-	var middle := center - Vector2(0.0, radius * 0.09)
-	var thick := maxf(radius * 0.052, 1.5)
+		_on.draw_arc(center, radius - 2.0 * _u, -PI * 0.5, -PI * 0.5 + TAU * charge, 72, GOLD, 3.5 * _u, true)
+	var ink: Color = Color(STYLE.WHITE, 0.95 if charge >= 1.0 else 0.5)
+	var middle := center - Vector2(0.0, radius * 0.04)
+	var thick := maxf(radius * 0.045, 1.5)
 	for stroke: PackedVector2Array in _strokes[button]:
 		var line := Transform2D(0.0, Vector2.ONE * radius * 0.92, 0.0, middle) * stroke
 		_on.draw_polyline(line, ink, thick, true)
-	# Its name on a slanted plate that cuts into the ring.
-	var pixels := 21.0 if button == "atk" else 18.0
-	var words := _label.get_string_size(button.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, roundi(pixels * _u))).x
-	var plate := Vector2(words + 22.0 * _u, (pixels + 6.0) * _u)
-	var spot := center + Vector2(0.0, radius * 0.86)
-	_shape(STYLE.leaning(spot - plate * 0.5 - Vector2(plate.y * STYLE.SLANT * 0.5, 0.0), plate), STYLE.BLACK, STYLE.BLACK)
-	_write((spot + Vector2(-words * 0.5, roundi(pixels * _u) * 0.35)) / _u, button.to_upper(), pixels, STYLE.WHITE)
 
-# A leaning bar, coloured from left to right by `colors` over its whole length.
-func _bar(box: Rect2, share: float, colors: Array) -> void:
-	_shape(STYLE.leaning(box.position * _u, box.size * _u), STYLE.TROUGH, STYLE.TROUGH, 1.0)
-	var parts := maxi(1, colors.size() - 1)
-	for i in parts:
-		var from := float(i) / parts
-		var to := minf(share, float(i + 1) / parts)
-		if to <= from + 0.002:
-			return
-		var first: Color = colors[i]
-		var last: Color = first.lerp(colors[mini(i + 1, colors.size() - 1)], (to - from) * parts)
-		_on.draw_polygon(STYLE.leaning((box.position + Vector2(box.size.x * from, 0.0)) * _u, Vector2(box.size.x * (to - from), box.size.y) * _u), PackedColorArray([first, last, last, first]))
+# A rounded box as points (the mockup's panels, bars and discs are round).
+func _rounded(box: Rect2, radius: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var r := minf(radius, minf(box.size.x, box.size.y) * 0.5)
+	var centres := [Vector2(box.end.x - r, box.position.y + r), Vector2(box.end.x - r, box.end.y - r), Vector2(box.position.x + r, box.end.y - r), Vector2(box.position.x + r, box.position.y + r)]
+	var starts := [-PI * 0.5, 0.0, PI * 0.5, PI]
+	for k in 4:
+		for i in 9:
+			var angle: float = starts[k] + PI * 0.5 * float(i) / 8.0
+			out.append((centres[k] + Vector2.from_angle(angle) * r) * _u)
+	return out
+
+# A rounded bar: dark trough, and a fill coloured from first to last of `colors` by its share.
+func _round_bar(box: Rect2, share: float, colors: Array) -> void:
+	_on.draw_colored_polygon(_rounded(box, box.size.y * 0.5), Color(0.06, 0.06, 0.08, 0.72))
+	share = clampf(share, 0.0, 1.0)
+	if share <= 0.005:
+		return
+	var fill := box
+	fill.size.x = maxf(box.size.y, box.size.x * share)
+	var tint: Color = (colors[0] as Color).lerp(colors[colors.size() - 1], share)
+	_on.draw_colored_polygon(_rounded(fill, box.size.y * 0.5), tint)
+
+# The portrait in a round frame: the picture is cut to a circle.
+func _portrait() -> void:
+	if not _icons.has("portrait"):
+		return
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for i in 48:
+		var direction := Vector2.from_angle(TAU * float(i) / 48.0)
+		points.append((FACE_CENTER + direction * FACE_RADIUS) * _u)
+		uvs.append(direction * 0.5 + Vector2(0.5, 0.5))
+	_on.draw_colored_polygon(points, Color.WHITE, uvs, _icons.portrait)
+	points.append(points[0])
+	_on.draw_polyline(points, Color(GOLD, 0.9), 2.5 * _u, true)
 
 func _draw_status() -> void:
-	_shape(_scaled(PANEL), Color(STYLE.BLACK, 0.88), Color(STYLE.GREY, 0.7))
-	# Two white edges, no more: the slanted ends of the panel.
-	_on.draw_polyline(_scaled([Vector2(566, 126), Vector2(628, 64), Vector2(628, 42)]), STYLE.WHITE, 2.5 * _u, true)
-	_on.draw_polyline(_scaled([Vector2(140, 200), Vector2(181, 200), Vector2(249, 132)]), STYLE.WHITE, 2.5 * _u, true)
-	var face := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	var slot := FACE_AT
-	for corner: Vector2 in [Vector2(0, 0), Vector2(slot.size.x, 0), Vector2(slot.size.x, slot.size.y - FACE_CUT), Vector2(slot.size.x - FACE_CUT, slot.size.y), Vector2(0, slot.size.y)]:
-		face.append((slot.position + corner) * _u)
-		uvs.append(corner / slot.size)
-	if _icons.has("portrait"):
-		_on.draw_colored_polygon(face, Color.WHITE, uvs, _icons.portrait)
-	face.append(face[0])
-	_on.draw_polyline(face, Color(STYLE.WHITE, 0.9), 2.0 * _u, true)
-	_write(Vector2(302, 50), "ZHAO", 23.0, STYLE.WHITE)
-	_write(Vector2(598, 50), "%d / %d" % [ceili(player.health), roundi(player.max_health)], 22.0, STYLE.WHITE, true)
-	_bar(HP_BAR, clampf(_shown_health / player.max_health, 0.0, 1.0), [HP_COLOR])
-	_write(Vector2(300, 105), "ULT", 17.0, Color(0.72, 0.72, 0.74))
-	_bar(ULT_BAR, clampf(_shown_ult, 0.0, 1.0), ULT_COLORS)
+	# The map sits in a soft dark disc with a thin gold arc; the status is a slim, translucent strip.
+	_on.draw_circle(MAP_CENTER * _u, (MAP_RADIUS + 6.0) * _u, Color(0.04, 0.05, 0.07, 0.30), true, -1.0, true)
+	_on.draw_arc(MAP_CENTER * _u, (MAP_RADIUS + 10.0) * _u, -PI * 0.42, PI * 0.9, 96, Color(GOLD, 0.60), 2.0 * _u, true)
+	_shape(_rounded(PANEL_BOX, PANEL_RADIUS), Color(0.05, 0.06, 0.08, 0.30), Color(1.0, 1.0, 1.0, 0.10), 1.0)
+	_on.draw_arc(FACE_CENTER * _u, (FACE_RADIUS + 3.0) * _u, 0.0, TAU, 64, Color(GOLD, 0.75), 1.5 * _u, true)
+	_portrait()
+	_write(Vector2(427, 62), "ZHAO", 21.0, Color(STYLE.WHITE, 0.95))
+	_write(Vector2(735, 63), "%d / %d" % [ceili(player.health), roundi(player.max_health)], 18.0, Color(STYLE.WHITE, 0.85), true)
+	_round_bar(HP_BAR, _shown_health / player.max_health, [HP_COLOR, HP_COLOR])
+	_round_bar(ULT_BAR, _shown_ult, ULT_COLORS)
 
 func _draw_objectives() -> void:
 	var artifact := _artifact()
 	if artifact == null:
 		return
-	var y := 230.0
-	for goal in artifact.call("objectives"):
+	var goals: Array = artifact.call("objectives")
+	if goals.is_empty():
+		return
+	# The title, then the goals in plain white on a soft plate.
+	_on.draw_colored_polygon(_scaled([Vector2(44, 344), Vector2(53, 352), Vector2(44, 360), Vector2(35, 352)]), GOLD)
+	_write(Vector2(66, 336), "Tujuan", 25.0, STYLE.WHITE)
+	var y := GOAL_TOP
+	for goal in goals:
 		var color := STYLE.WHITE
-		# A thin dark plate, so it reads against the bright sky too.
 		var words := _label.get_string_size(goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, roundi(21.0 * _u))).x
-		_on.draw_colored_polygon(STYLE.leaning(Vector2(16, y - 14) * _u, Vector2(words + 46.0 * _u, 28.0 * _u)), Color(STYLE.BLACK, 0.55))
+		_on.draw_colored_polygon(_rounded(Rect2(Vector2(16.0 + GOAL_DX, y - 15.0), Vector2(words + 46.0, 30.0)), 15.0), Color(0.06, 0.06, 0.08, 0.42))
 		if goal.state == "done":
 			color = Color(0.74, 0.74, 0.76)
-			_on.draw_polyline(_scaled([Vector2(28, y), Vector2(33, y + 5), Vector2(42, y - 6)]), STYLE.WHITE, 2.5 * _u, true)
+			_on.draw_polyline(_scaled([Vector2(28 + GOAL_DX, y), Vector2(33 + GOAL_DX, y + 5), Vector2(42 + GOAL_DX, y - 6)]), STYLE.WHITE, 2.5 * _u, true)
 		else:
 			if goal.state == "failed":
 				color.a = 0.5
-			_on.draw_colored_polygon(STYLE.leaning(Vector2(27, y - 5) * _u, Vector2(10, 10) * _u), color)
-		_write(Vector2(52, y + 7.3), goal.text, 21.0, color)
+			_on.draw_arc(Vector2((34.0 + GOAL_DX) * _u, y * _u), 5.0 * _u, 0.0, TAU, 24, GOLD, 2.0 * _u, true)
+		_write(Vector2(52.0 + GOAL_DX, y - 10.0), goal.text, 21.0, color)
 		y += 32.0
 
 # Rests at the mockup position; a touch moves it under the thumb.

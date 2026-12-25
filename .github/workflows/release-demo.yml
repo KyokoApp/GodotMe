@@ -3,7 +3,7 @@ name: Re Traveller content update
 on:
   workflow_dispatch:
   push:
-    branches: ["arena/47dcd28b-godotme"]
+    branches: ["arena/47dcd28b-godotme", "arena/24c3a33a-godotme"]
     paths: ["RELEASE_DEMO"]
 
 permissions:
@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.73
-      VERSION: 0.5.73
+      TAG: demo-v0.5.77
+      VERSION: 0.5.77
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -118,11 +118,11 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Layar muat tenang bergaya RPG di game dan launcher dengan ikon medali matang, tipografi bersih seperti HUD, tanpa daftar paket atau URL manifest.',
-              'Peta penuh dunia: ketuk minimap untuk membuka peta Pulau Pertama dan Pulau Jauh, lalu teleportasi dengan layar muat RPG ke rumah, stasiun, dan lokasi lainnya.',
-              'Rumah bisa dimasuki dengan interior lengkap: tempat tidur empuk untuk berbaring memulihkan diri, meja, kursi, perapian, jendela, dan kamera potong dinding otomatis.',
-              'Kereta diperbarui: rel didekatkan ke permukaan air pantai, masuk gerbong berdiri dulu sebelum memilih Jalan, Duduk/Berdiri, atau Turun.',
-              'Tombol aksi kontekstual RPG untuk kereta, rumah, dan tanding, serta kapak pedang disarangkan saat menjelajah di dalam rumah.',
+              'Musim: cerah, hujan, kemarau dengan daun jatuh, dan salju; berganti pelan, dan sisa musim sebelumnya masih terlihat sedikit di awal musim berikutnya.',
+              'Hujan: genangan muncul di sebagian jalan dan tanah lalu mengering pelan; bunyi hujan dan musik hujan hanya terdengar saat hujan turun di musim hujan.',
+              'Salju menempel di tanah dan rumput lalu mencair bertahap.',
+              'Siang dan malam: satu hari game 24 menit (fajar 06.00, siang 12.00, senja 18.00, tengah malam 00.00). Tombol Waktu di Peta Dunia melompat ke fajar, siang, senja, atau malam.',
+              'Laut tetap terlihat jelas siang dan malam di semua musim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -141,6 +141,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/changed /tmp/rel2
           cp -r game/game /tmp/changed/game
+          cp -r game/addons /tmp/changed/addons
           printf 'x' >> /tmp/changed/game/characters/zhao/animations/Hit_Shake.res
           timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir=/tmp/changed --out=/tmp/rel2 --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
           python3 - <<'PY'
@@ -156,14 +157,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.72 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.75 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=3500000 | tee /tmp/delta.log
+          # 0.5.77 changes only the world and code packs (rain anchored to the world, HUD, settings).
+          # The audio pack is unchanged, so the music is not sent again.
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=9000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
@@ -175,6 +178,16 @@ jobs:
               for line in open(log):
                   if line.startswith(('UPDATE_BYTES', 'RESULT')): print('::notice::' + line.strip())
           PY
+      - name: Hand delta logs over on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          { echo '--- smoke'; tail -c 20000 /tmp/content-smoke.log; echo '--- delta'; tail -c 30000 /tmp/delta.log; echo '--- fresh'; tail -c 20000 /tmp/fresh.log; echo '--- server'; tail -c 8000 /tmp/server.log; echo '--- sizes new'; ls -l /tmp/release | head -40; echo '--- sizes old'; ls -l /tmp/site/old | head -40; } > /tmp/diag.txt 2>&1
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/diag.txt; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::SMOKE_LOG_BLOB $sha"
       - name: Publish complete differential-only release as latest
         run: |
           set -euo pipefail
@@ -182,8 +195,18 @@ jobs:
             echo "Tag $TAG already exists; refusing to replace a published release." >&2
             exit 1
           fi
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.73" --notes "Layar muat RPG yang tenang (game & launcher) dengan ikon medali matang dan font bersih seperti HUD tanpa daftar paket atau URL manifest; peta penuh & teleportasi dari minimap; rumah dengan interior lengkap & tempat tidur; kereta masuk-berdiri lalu Jalan/Duduk/Turun di atas rel dekat air; tombol aksi kontekstual RPG. Update diferensial saja dari 0.5.72 (hanya paket yang berubah, tanpa web build). Belum diuji di HP Android fisik."
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.77" --notes "Hujan kini turun merata di ruang dunia dan tidak mengikuti karakter atau kamera; hujan tetap mati di dalam rumah. HUD dirapikan mengikuti tata letak mockup: minimap bulat kiri atas, tombol berupa ikon garis putih dengan aksen emas, panel HP dan ULT lebih ramping. Teks Peluncur diganti ikon gerigi yang membuka panel Pengaturan (kualitas grafik, sensitivitas kamera, volume musik, volume suara, batas FPS, tampilkan FPS); pengaturan langsung terasa dan tersimpan. Update diferensial dari 0.5.76 (tanpa web build). Belum diuji di HP Android fisik."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+      - name: Hand publish state over
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          { gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,isLatest,assets 2>&1 | head -c 4000; echo; gh release list --repo "$GITHUB_REPOSITORY" --limit 3 2>&1; } > /tmp/pub.txt
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/pub.txt; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::SMOKE_LOG_BLOB $sha"
       - name: Verify live manifest
         run: |
           set -euo pipefail

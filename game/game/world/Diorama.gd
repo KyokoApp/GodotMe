@@ -63,6 +63,7 @@ var station: Node3D
 var far: FarIsland
 var railway: Node3D
 var _water: ShaderMaterial
+var weather: Node # The clock, the light and the weather.
 var _plan: Dictionary = {}
 var _beach_half := Vector2.ONE
 var _beach_corner := 1.0
@@ -72,7 +73,6 @@ var _nature: Node
 var _materials: Dictionary = {}
 var _detailed: Dictionary = {} # Finished meshes by model name.
 var _mask: ImageTexture
-var _contact: StandardMaterial3D
 var _diamond: Node3D
 var _clock := 0.0
 var inside_house := false
@@ -186,6 +186,8 @@ func keep_inside(point: Vector2) -> Vector2:
 
 # ------------------------------------------------------------ environment ----
 func _build_environment() -> void:
+	weather = load(WORLD_DIR + "Weather.gd").new()
+	add_child(weather)
 	var env := Environment.new()
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = load(WORLD_DIR + "day_sky.gdshader")
@@ -235,6 +237,7 @@ func _build_environment() -> void:
 	sun.shadow_normal_bias = 1.2
 	sun.shadow_blur = 1.4
 	add_child(sun)
+	weather.call("setup", env, sun, sky_material)
 
 # Warm lights, faintly violet shade that never falls to black. One lookup in the
 # pass that already sets the contrast.
@@ -259,6 +262,7 @@ func _build_terrain() -> ShaderMaterial:
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ground_mat := ShaderMaterial.new()
 	ground_mat.shader = load(WORLD_DIR + "island_ground.gdshader")
+	weather.call("track", ground_mat)
 	_share_ground(ground_mat)
 	ground_mat.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
 	ground_mat.set_shader_parameter("beach_half", _beach_half)
@@ -285,6 +289,7 @@ func _build_terrain() -> ShaderMaterial:
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var water_mat := ShaderMaterial.new()
 	water_mat.shader = load(WORLD_DIR + "island_water.gdshader")
+	weather.call("track", water_mat)
 	_share_ground(water_mat)
 	water_mat.set_shader_parameter("horizon", HORIZON)
 	water_mat.set_shader_parameter("to_sun", _to_sun())
@@ -361,6 +366,7 @@ func _dress(mesh: Mesh) -> void:
 			if FOLIAGE.has(key):
 				var leaves := ShaderMaterial.new()
 				leaves.shader = load(WORLD_DIR + "foliage.gdshader")
+				weather.call("track", leaves)
 				leaves.set_shader_parameter("leaf_tex", texture)
 				_share_ground(leaves)
 				for setting in FOLIAGE[key]:
@@ -565,6 +571,7 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 func grass_material() -> ShaderMaterial:
 	var blades := ShaderMaterial.new()
 	blades.shader = load(WORLD_DIR + "toon_grass.gdshader")
+	weather.call("track_blades", blades)
 	_share_ground(blades)
 	return blades
 
@@ -632,37 +639,24 @@ func _round_fade() -> GradientTexture2D:
 	spot.fill_to = Vector2(1.0, 0.5)
 	return spot
 
-## The shade right under a fighter, which the soft sun shadow leaves out.
-func ground_contact(fighter: Node3D) -> void:
-	if _contact == null:
-		_contact = StandardMaterial3D.new()
-		_contact.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_contact.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_contact.albedo_texture = _round_fade()
-		_contact.albedo_color = Color(0.03, 0.05, 0.12, 0.62)
-		_contact.render_priority = -1
-	var spot := MeshInstance3D.new()
-	spot.name = "ContactShade"
-	var card := PlaneMesh.new()
-	card.size = Vector2.ONE * float({"ComplexCorrupted": 4.6, "Dullahan": 2.3, "WaterMonster1": 2.0, "WaterMonster2": 2.0}.get(String(fighter.name), 1.5))
-	spot.mesh = card
-	spot.material_override = _contact
-	spot.position.y = 0.03
-	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fighter.add_child(spot)
-
 func _build_player() -> void:
 	player = PlayerController.new()
 	player.name = "Player"
 	player.position = home
 	add_child(player)
-	ground_contact(player)
 	player.home = home
+	weather.set("player", player)
+	weather.set("ground_at", Callable(self, "ground_at"))
 	player.collision_mask |= SOLID_LAYER
 	var air: Node = load("res://game/audio/Ambience.gd").new()
 	air.set("player", player)
 	air.set("world", self)
 	add_child(air)
+	var music: Node = load("res://game/audio/Music.gd").new()
+	music.set("player", player)
+	music.set("world", self)
+	music.set("weather", weather)
+	add_child(music)
 
 func _build_fights() -> void:
 	var artifact := Node3D.new()
@@ -680,7 +674,6 @@ func _build_fights() -> void:
 		if i > 0:
 			guard.set("resident", true)
 		add_child(guard)
-		ground_contact(guard)
 		guard.global_position = points[i]
 		guard.call("configure", player)
 	# The arena's own guard, whether or not the artifact's fight runs.
@@ -688,6 +681,5 @@ func _build_fights() -> void:
 	knight.name = "Dullahan"
 	knight.set_script(load("res://game/enemies/Dullahan.gd"))
 	add_child(knight)
-	ground_contact(knight)
 	knight.global_position = place("arena") + ARENA_GUARD
 	knight.call("configure", player)

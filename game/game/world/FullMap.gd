@@ -104,6 +104,8 @@ var _icons: Dictionary = {}
 var _hovered_id: String = ""
 var _selected_id: String = "home"
 var _close_rect := Rect2()
+const CLOCK_PRESETS := [["Fajar", 6.0], ["Siang", 12.0], ["Senja", 18.0], ["Malam", 0.0]]
+var _clock_chips: Array = [] # Each: {rect, hour}, the time-of-day buttons.
 var _list_rects: Array[Dictionary] = []
 var _map_rect := Rect2()
 var _icon_screen_pos: Dictionary = {}
@@ -255,6 +257,12 @@ func _handle_tap(pt: Vector2) -> void:
 	if _close_rect.has_point(pt):
 		close_map()
 		return
+	for chip: Dictionary in _clock_chips:
+		if (chip.rect as Rect2).has_point(pt):
+			var weather := get_tree().get_first_node_in_group("weather")
+			if weather != null:
+				weather.call("set_hour", float(chip.hour))
+			return
 	var hit_id := _hit_test_dest(pt)
 	if hit_id != "":
 		teleport_to_id(hit_id)
@@ -382,7 +390,11 @@ func _draw() -> void:
 	draw_line(Vector2(inner.position.x, div_y), Vector2(inner.end.x, div_y), Color(0.68, 0.61, 0.49, 0.42 * a), maxf(1.0, 1.2 * s))
 
 	# Split body into calm Map Canvas (left/center) and calm Destination Panel (right)
-	var body := Rect2(Vector2(inner.position.x, div_y + roundf(12.0 * s)), Vector2(inner.size.x, inner.end.y - (div_y + roundf(12.0 * s))))
+	# The clock row: the time of day, and buttons that jump the day to dawn, noon, dusk or midnight.
+	var row := Rect2(Vector2(inner.position.x, div_y + roundf(10.0 * s)), Vector2(inner.size.x, roundf(34.0 * s)))
+	_draw_clock_row(row, s, a)
+	var top := row.end.y + roundf(12.0 * s)
+	var body := Rect2(Vector2(inner.position.x, top), Vector2(inner.size.x, inner.end.y - top))
 	var list_w := roundf(clampf(body.size.x * 0.30, 185.0 * s, 290.0 * s))
 	var gap := roundf(18.0 * s)
 	var map_box := Rect2(body.position, Vector2(maxf(120.0, body.size.x - list_w - gap), body.size.y))
@@ -390,6 +402,23 @@ func _draw() -> void:
 	_draw_map_canvas(map_box, s, a)
 	_draw_destination_list(Rect2(Vector2(map_box.end.x + gap, body.position.y), Vector2(list_w, body.size.y)), s, a)
 
+
+func _draw_clock_row(row: Rect2, s: float, a: float) -> void:
+	_clock_chips.clear()
+	var weather := get_tree().get_first_node_in_group("weather")
+	var hour := float(weather.call("hour")) if weather != null else 9.0
+	var font_sz := maxi(12, roundi(16.0 * s))
+	draw_string(_font, Vector2(row.position.x, row.position.y + row.size.y * 0.70), "Waktu %02d.%02d" % [int(hour), int(fmod(hour * 60.0, 60.0))], HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz, Color(0.93, 0.90, 0.83, a))
+	var x := row.position.x + roundf(170.0 * s)
+	for preset in CLOCK_PRESETS:
+		var chip_w := roundf(128.0 * s)
+		var chip := Rect2(Vector2(x, row.position.y), Vector2(chip_w, row.size.y))
+		draw_rect(chip, Color(0.18, 0.24, 0.22, 0.95 * a))
+		draw_rect(chip, Color(0.72, 0.65, 0.53, 0.80 * a), false, maxf(1.0, 1.5 * s))
+		var text := "%s %02d.00" % [preset[0], int(preset[1])]
+		draw_string(_font, Vector2(chip.position.x + roundf(10.0 * s), chip.position.y + row.size.y * 0.68), text, HORIZONTAL_ALIGNMENT_LEFT, chip_w - roundf(14.0 * s), maxi(11, roundi(14.0 * s)), Color(0.92, 0.89, 0.82, a))
+		_clock_chips.append({"rect": chip, "hour": float(preset[1])})
+		x += chip_w + roundf(8.0 * s)
 
 func _draw_map_canvas(box: Rect2, s: float, a: float) -> void:
 	draw_rect(box, Color(0.13, 0.18, 0.18, 0.98 * a))

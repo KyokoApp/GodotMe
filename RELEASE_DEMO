@@ -9,7 +9,7 @@
 # from this branch, which means the demo can be rebuilt from a phone by editing
 # one line here.
 #
-# Release tag: demo-v0.1.0
+# Release tag: demo-v0.5.77
 # Pack version written into version.json: 0.1.0
 # re-run 13:29:17
 # re-run 13:34:33
@@ -149,3 +149,17 @@
 # 0.5.70: a floating water monster in place of the skeletons: bubbles, wave, rage with stream and big ball; its model and sounds in a pack of their own
 # 0.5.71: a little station on the north beach with its line out over the sea, in a pack of its own; calm late afternoon light over the whole island
 # 0.5.73: calm RPG loading screen and launcher with neat medallion icons, clean HUD font, lowered coastal rail, train boarding with Jalan/Duduk/Berdiri/Turun, full world map with teleport loading screen, and visitable house interior with bed
+# release 0.5.74 trigger (branch arena/24c3a33a-godotme)
+# retrigger 0.5.74 with smoke diagnostics
+# retrigger 0.5.74 after Music.gd pack fix
+# retrigger 0.5.74 with delta diagnostics
+# retrigger 0.5.74 with music-sized delta budget
+# retrigger 0.5.74 after clearing failed draft
+# release 0.5.75 (seasons, day cycle, rain sound, sea in view)
+# release 0.5.76 (two seasons, NIMBLUX rain, grass in the wind)
+# release 0.5.76 trigger (correct workflow)
+# release 0.5.76 trigger (fix addon pack path)
+# release 0.5.76 trigger (changed-animation check copies addons)
+# Release tag: demo-v0.5.77 (0.5.77: rain anchored to the world, HUD after the mockup, settings gear)
+# release 0.5.77 trigger (smoke test: five HUD icons)
+# release 0.5.77 trigger (quoting fix)

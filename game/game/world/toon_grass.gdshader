@@ -16,6 +16,8 @@ uniform float blade_curve = 0.38;
 uniform vec4 shadow_color : source_color = vec4(0.62, 0.66, 0.80, 1.0);
 uniform vec3 gust_color = vec3(0.36, 0.39, 0.22);
 uniform vec2 wind = vec2(0.866, 0.5);
+uniform vec3 player = vec3(0.0, -1000.0, 0.0); // Where she stands; the blades give way.
+uniform float player_speed = 0.0; // 0 standing still, 1 running.
 varying vec3 v_color;
 varying float v_t;
 
@@ -47,8 +49,14 @@ void vertex() {
 	across *= dot(across, side) < 0.0 ? -1.0 : 1.0;
 	side = normalize(side + across);
 
-	float wave = sin(TIME * 5.2 + COLOR.b * TAU + dot(root, wind) * 0.7);
-	vec2 lean = facing * blade_curve * mix(0.5, 1.4, COLOR.g) + wind * (0.10 + gust * 0.55) + (wind * 0.6 + side * 0.4) * 0.10 * wave;
+	// Breeze: a slow swell across the meadow, a quick flutter on each blade, and gusts.
+	float breeze = 0.5 + 0.5 * sin(TIME * 1.1 + dot(root, wind) * 0.22);
+	float wave = sin(TIME * 4.6 + COLOR.b * TAU + dot(root, wind) * 0.7);
+	vec2 lean = facing * blade_curve * mix(0.5, 1.4, COLOR.g) + wind * (0.10 + gust * 0.60 + breeze * 0.08) + (wind * 0.6 + side * 0.4) * 0.14 * wave;
+	// Passing feet: the blades nearby bow away from her, more when she runs.
+	vec2 from_player = root - player.xz;
+	float close_by = smoothstep(0.9, 0.05, length(from_player)) * (0.30 + 0.70 * player_speed);
+	lean += normalize(from_player + vec2(0.0001)) * close_by * mix(0.45, 0.75, COLOR.g);
 	float bend = length(lean) + 0.0001;
 	// An arc of constant length: a blade leans over without stretching.
 	float a = bend * t;

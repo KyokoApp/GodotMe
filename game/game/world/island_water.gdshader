@@ -10,6 +10,7 @@ uniform vec2 far_half = vec2(90.0, 54.0);
 uniform float far_corner = 42.0;
 uniform vec3 horizon : source_color = vec3(0.8, 0.9, 0.95);
 uniform vec3 to_sun = vec3(0.367, 0.755, 0.544);
+uniform float night = 0.0; // 0 day, 1 night; the weather sets it.
 varying vec3 at;
 
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -55,7 +56,10 @@ void fragment() {
 
 	// It dissolves into the sky's haze before the view ends, so no hard edge is left.
 	float haze = sea_haze(away);
-	ALBEDO = color * (1.0 - haze);
+	vec3 tone = color * (1.0 - haze);
+	// Moonlit at night: bluer and a little lifted, never black.
+	tone = mix(tone, tone * vec3(0.62, 0.84, 1.30) + vec3(0.012, 0.030, 0.060), night * 0.85 * (1.0 - haze));
+	ALBEDO = tone;
 	EMISSION = vec3(1.0, 0.84, 0.60) * glint * 0.62 * (1.0 - haze) + horizon * haze;
 	ROUGHNESS = 1.0;
 }

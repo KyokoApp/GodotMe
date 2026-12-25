@@ -29,7 +29,8 @@ var _hud: CanvasLayer
 var _diorama: Node3D
 var _loading_layer: CanvasLayer
 var loading_screen: Control
-var _back_button: Button
+var _settings # The gear and its panel (SettingsPanel.gd).
+const GameSettings := preload("res://game/GameSettings.gd")
 var _transitioning := false
 
 
@@ -40,6 +41,11 @@ func _ready() -> void:
 
 	# Two samples are enough to keep the thin toon outline from shimmering.
 	get_viewport().msaa_3d = Viewport.MSAA_2X
+	# Settings first, so the world is built with the saved quality, and sounds are routed.
+	GameSettings.ensure_buses()
+	GameSettings.apply(GameSettings.load_values(), get_viewport())
+	get_tree().node_added.connect(GameSettings.route_sfx)
+	GameSettings.route_tree(get_tree().root)
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
 	_build_loading_screen()
@@ -54,12 +60,12 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _back_button != null and is_instance_valid(_back_button):
+	if _settings != null and is_instance_valid(_settings):
 		var map_open := false
 		if _diorama != null and is_instance_valid(_diorama) and _diorama.get("player") != null:
 			map_open = bool(_diorama.player.get("full_map_open"))
 		var loading_now := loading_screen != null and bool(loading_screen.get("active"))
-		_back_button.visible = not map_open and not loading_now
+		_settings.call("set_gear_visible", not map_open and not loading_now)
 
 
 func _build_loading_screen() -> void:
@@ -200,21 +206,12 @@ func _build_hud() -> void:
 		minimap.set("player", _diorama.get("player"))
 		root.add_child(minimap)
 
-	# --- back to the launcher, top right
-	_back_button = Button.new()
-	_back_button.text = "Peluncur"
-	STYLE.dress_rpg(_back_button, STYLE.font(), 17)
-	_back_button.custom_minimum_size = Vector2(112, 38)
-	_back_button.anchor_left = 1.0
-	_back_button.anchor_right = 1.0
-	_back_button.anchor_top = 0.0
-	_back_button.anchor_bottom = 0.0
-	_back_button.offset_left = -136.0
-	_back_button.offset_right = -24.0
-	_back_button.offset_top = 16.0
-	_back_button.offset_bottom = 54.0
-	_back_button.pressed.connect(_on_back_pressed)
-	root.add_child(_back_button)
+	# The gear (top right) opens the settings, which also hold the way back to the launcher.
+	_settings = load("res://game/SettingsPanel.gd").new()
+	_settings.back_requested.connect(_on_back_pressed)
+	root.add_child(_settings)
+	if _diorama != null:
+		_settings.call("set_player", _diorama.get("player"))
 
 	_add_wardrobe(root)
 

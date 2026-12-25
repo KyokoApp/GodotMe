@@ -106,8 +106,6 @@ func _spawn_enemies() -> void:
 		enemy.name = "WaterMonster"
 		enemy.set_script(load(ENEMY_SCRIPT))
 		get_parent().add_child(enemy)
-		if get_parent().has_method("ground_contact"):
-			get_parent().call("ground_contact", enemy)
 		enemy.global_position = global_position + spawn_pos
 		enemy.call("configure", player)
 		enemy.connect("defeated", _enemy_defeated)
