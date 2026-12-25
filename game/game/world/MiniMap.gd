@@ -6,15 +6,18 @@ const CENTER := Vector2(182.0, 116.0) # Middle and radius of the ring's opening,
 const RADIUS := 111.0 # in pixels of a 1920x1080 screen (the mockup's round map, top left).
 const SIGHT := 26.0 # Metres from her to the ring.
 const EDGE := 64
-const SEA := Color(0.10, 0.30, 0.32) # The water beyond the painted island.
-# The ramp the grey relief is dyed with: teal water, olive land, cream roads.
+const SEA := Color(0.20, 0.42, 0.46) # The water beyond the painted island.
+# The ramp the grey relief is dyed with: soft teal water, olive meadow, sandy
+# shore, pale rock and a cream summit. Readable at a glance under any weather.
 const RAMP := [
-	[0.00, Color(0.10, 0.31, 0.34)],
-	[0.22, Color(0.16, 0.42, 0.44)],
-	[0.40, Color(0.30, 0.40, 0.21)],
-	[0.58, Color(0.42, 0.47, 0.25)],
-	[0.76, Color(0.62, 0.68, 0.56)],
-	[1.00, Color(0.93, 0.95, 0.92)],
+	[0.00, Color(0.20, 0.42, 0.46)],
+	[0.16, Color(0.29, 0.50, 0.51)],
+	[0.30, Color(0.53, 0.53, 0.35)],
+	[0.46, Color(0.42, 0.48, 0.27)],
+	[0.62, Color(0.47, 0.55, 0.31)],
+	[0.78, Color(0.62, 0.66, 0.47)],
+	[0.90, Color(0.76, 0.77, 0.66)],
+	[1.00, Color(0.89, 0.89, 0.83)],
 ]
 # The path to the station, drawn over the picture.
 const STATION_PATH: Array[Vector2] = [Vector2(40, -8.6), Vector2(40.6, -12.2), Vector2(40.2, -16.6), Vector2(39.8, -20.6), Vector2(41, -25), Vector2(43, -28.2), Vector2(43.6, -31.6)]

@@ -36,10 +36,10 @@ const REACH := 2.7 # Metres from the door at which she can board.
 const COACH_FLOOR_Y := 0.66
 const COACH_BENCH_Y := 1.08
 const COACH_WIDE := 0.86 # Half the width of the room inside the walls.
-const STANDING_SPOT := Vector3(0.10, COACH_FLOOR_Y, 0.58)
-const SEATED_SPOT := Vector3(-0.60, COACH_FLOOR_Y, 0.58)
-const EYE_STANDING := Vector3(0.16, 1.92, 1.92)
-const EYE_SEATED := Vector3(-0.30, 1.70, 1.66)
+const STANDING_SPOT := Vector3(0.02, COACH_FLOOR_Y, 0.62)
+const SEATED_SPOT := Vector3(-0.46, COACH_FLOOR_Y, 0.60)
+const EYE_STANDING := Vector3(0.44, 1.90, 1.72)
+const EYE_SEATED := Vector3(0.16, 1.72, 1.62)
 const WINDOW_LOW := 1.42
 const WINDOW_HIGH := 2.14
 
@@ -149,7 +149,7 @@ func _load_car(name: String) -> Node3D:
 	if bytes.is_empty():
 		push_error("Missing train model: " + name)
 		return null
-	if document.append_from_buffer(bytes, CAR_DIR, state) != OK:
+	if document.append_from_buffer(bytes, "", state) != OK:
 		push_error("Train model failed to read: " + name)
 		return null
 	return document.generate_scene(state) as Node3D
@@ -277,12 +277,14 @@ func _wall_side(room: Node3D, side: float, cream: Material, wall: Material, glas
 		# The sill under the window and the header over it.
 		_box(room, Vector3(0.10, 0.07, wide + 0.24), Vector3(at, WINDOW_LOW - 0.03, middle), cream)
 		_box(room, Vector3(0.10, 0.07, wide + 0.24), Vector3(at, WINDOW_HIGH + 0.03, middle), cream)
-		# Rounded corners, built from short turned blocks.
-		for corner: Vector2 in [Vector2(low, WINDOW_LOW), Vector2(high, WINDOW_HIGH), Vector2(low, WINDOW_HIGH), Vector2(high, WINDOW_LOW)]:
-			var block := _box(room, Vector3(0.075, 0.16, 0.16), Vector3(at, corner.y + (0.08 if corner.y < 1.6 else -0.08), corner.x + (0.08 if corner.x < 0.0 else -0.08)), cream)
-			block.rotation = Vector3(deg_to_rad(45.0), 0, 0)
+		# Rounded corners: the opening is drawn in at its four corners, so the
+		# glass meets the cream a little gently instead of a sharp right angle.
+		for corner: Vector2 in [Vector2(low, WINDOW_LOW), Vector2(low, WINDOW_HIGH), Vector2(high, WINDOW_LOW), Vector2(high, WINDOW_HIGH)]:
+			var down := 0.06 if corner.y < 1.6 else -0.06
+			var along := 0.06 if corner.x < 0.0 else -0.06
+			_box(room, Vector3(0.082, 0.20, 0.20), Vector3(at, corner.y + down, corner.x + along), cream)
 		# A slim vertical post in the middle of the glass, like the real cars have.
-		_box(room, Vector3(0.04, WINDOW_HIGH - WINDOW_LOW, 0.045), Vector3(at, (WINDOW_LOW + WINDOW_HIGH) * 0.5, middle), wall)
+		_box(room, Vector3(0.04, WINDOW_HIGH - WINDOW_LOW, 0.045), Vector3(at, (WINDOW_LOW + WINDOW_HIGH) * 0.5, middle), cream)
 
 # A long bench on one side, split so it never stands in front of a door.
 func _bench_row(room: Node3D, side: float, green: Material, green_dark: Material, metal: Material) -> void:
