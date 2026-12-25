@@ -3,6 +3,9 @@ on:
   push:
     branches: ["arena/634416f8-godotme"]
     paths: [".github/workflows/rail-review.yml", "game/tests/rail_review.gd", "game/game/**"]
+concurrency:
+  group: rail-review
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -31,7 +34,7 @@ jobs:
           timeout 600 godot --headless --path game --fixed-fps 60 --script res://tests/rail_review.gd > /tmp/out/logic.log 2>&1 || true
           echo "::notice::$(grep -E 'FAILED|ERROR|RIDE|loop closes' /tmp/out/logic.log | head -c 3000 | tr '\n' '|')"
           grep -q RAIL_REVIEW_OK /tmp/out/logic.log
-          timeout 2700 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/rail_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1
+          timeout 1500 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/rail_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1
           grep -q RAIL_REVIEW_OK /tmp/out/visual.log && ! grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|ERROR:' /tmp/out/visual.log
       - name: Hand review files over
         if: always()

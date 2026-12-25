@@ -4,6 +4,9 @@ on:
     branches: ["arena/634416f8-godotme"]
     paths: ["game/**", "game/tests/**"]
   workflow_dispatch:
+concurrency:
+  group: parse-check
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

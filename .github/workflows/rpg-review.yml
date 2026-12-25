@@ -10,6 +10,9 @@ on:
       - "tests/**"
   workflow_dispatch:
 
+concurrency:
+  group: rpg-review
+  cancel-in-progress: true
 permissions:
   contents: write
 
