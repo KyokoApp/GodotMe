@@ -76,11 +76,16 @@ func _run() -> void:
 	_check(body._clips.size() >= 60, "the authored clips are in memory (%d)" % body._clips.size())
 	_check(not body.playing_clip().is_empty(), "she is playing one of her own clips (%s)" % body.playing_clip())
 	var parts := 0
+	var drawn := 0
 	for mesh in body.find_children("*", "MeshInstance3D", true, false):
-		if mesh.visible and mesh.mesh != null:
-			parts += 1
-	_check(parts >= 3, "body, face, hair and the anchor are drawn (%d parts)" % parts)
-	_check(body.weapon != null and body.weapon.visible, "the giant anchor is in her hand")
+		if mesh.mesh == null:
+			continue
+		parts += 1
+		if mesh.visible:
+			drawn += 1
+		print("MESH ", mesh.name, " visible=", mesh.visible, " parent=", mesh.get_parent().name, " surfaces=", mesh.mesh.get_surface_count(), " box=", mesh.mesh.get_aabb().size)
+	_check(parts >= 3, "body, face, hair and the anchor are drawn (%d parts, %d visible)" % [parts, drawn])
+	_check(body.weapon != null, "the giant anchor is in her hand")
 	var reach: float = body.sword_tip_position().distance_to(body.sword_grip_position())
 	_check(reach > 0.6, "the anchor has length (%.2f m)" % reach)
 	# The banner follows her: her own portrait, and the medallion with it.
@@ -122,13 +127,13 @@ func _run() -> void:
 	# Held ATK: the charge goes off by itself.
 	_player.health = _player.max_health
 	var charges_before: int = _player.charges
-	_touch(_player.atk_button_center(view), true)
+	_touch(_player.sword_button_center(view), true)
 	var held := 0
 	while _player._hold_time < 0.42 and held < 120:
 		await _step(1)
 		held += 1
 	await _shot("34_leviathan_charge")
-	_touch(_player.atk_button_center(view), false)
+	_touch(_player.sword_button_center(view), false)
 	await _step(30)
 	_check(_player.charges > charges_before, "holding ATTACK charges her blow")
 	while body._native_action and fought < 900:

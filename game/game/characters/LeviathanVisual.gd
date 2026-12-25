@@ -80,7 +80,7 @@ const SKIN := {
 }
 # Parsed once for the whole session: her FBX is 45 MB and takes a moment. The
 # geometry is generated from the parsed state whenever she is brought in.
-static var _shared_state: FBXState
+static var _shared_model: Node3D
 static var _shared_textures := {}
 
 var _clips := {}
@@ -177,10 +177,11 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	return true
 
 
-# The FBX is parsed once and kept; a fresh scene is generated for every switch.
+# The FBX is parsed and generated once; every switch takes a copy of that scene so
+# the second body has all the meshes the first one had.
 func _open_model() -> Node3D:
 	_load_textures()
-	if _shared_state == null:
+	if _shared_model == null:
 		if not FileAccess.file_exists(MODEL_PATH):
 			push_error("Leviathan FBX is missing")
 			return null
@@ -190,11 +191,15 @@ func _open_model() -> Node3D:
 		if error != OK:
 			push_error("Leviathan FBX import failed: %d" % error)
 			return null
-		_shared_state = state
-	var document := FBXDocument.new()
-	var scene := document.generate_scene(_shared_state) as Node3D
+		var document := FBXDocument.new()
+		var generated := document.generate_scene(state) as Node3D
+		if generated == null:
+			push_error("Leviathan FBX scene is empty")
+			return null
+		_shared_model = generated
+	var scene := _shared_model.duplicate(true) as Node3D
 	if scene == null:
-		push_error("Leviathan FBX scene is empty")
+		push_error("Leviathan FBX scene could not be copied")
 		return null
 	# Her FBX is authored in centimetres; bring her to the height of the world.
 	var box := AABB()
