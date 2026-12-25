@@ -295,8 +295,10 @@ func _realise(scene: Node3D) -> void:
 		real.visible = source.visible
 		real.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var parent := source.get_parent()
-		parent.add_child(real)
+		var at := source.get_index()
 		parent.remove_child(source)
+		parent.add_child(real)
+		parent.move_child(real, at)
 		source.free()
 
 

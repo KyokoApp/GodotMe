@@ -39,6 +39,14 @@ func _touch(at: Vector2, down: bool) -> void:
 	root.push_input(touch, true)
 
 
+# Waits for her to finish whatever clip she is on, without eating another wait's budget.
+func _settle(body) -> void:
+	var waited := 0
+	while body._native_action and waited < 400:
+		await _step(1)
+		waited += 1
+
+
 func _hud(on: bool) -> void:
 	var hud := _scene.get_node_or_null("HUD")
 	if hud != null:
@@ -125,10 +133,7 @@ func _run() -> void:
 		if child.name.begins_with("SwordVfx") or child.name.begins_with("GroundMarks"):
 			fx_before += 1
 	_check(fx_before > 0, "the strike effects are in the world with her")
-	var fought := 0
-	while body._native_action and fought < 240:
-		await _step(1)
-		fought += 1
+	await _settle(body)
 	# Held ATK: the charge goes off by itself.
 	_player.health = _player.max_health
 	var charges_before: int = _player.charges
@@ -142,9 +147,7 @@ func _run() -> void:
 	await _step(30)
 	print("CHARGE charges %d -> %d hold=%.2f" % [charges_before, _player.charges, _player._hold_time])
 	_check(_player.charges > charges_before, "holding ATTACK charges her blow")
-	while body._native_action and fought < 900:
-		await _step(1)
-		fought += 1
+	await _settle(body)
 	# SKILL throws her ice.
 	_player.health = _player.max_health
 	_player.energy = 1.0
@@ -163,9 +166,7 @@ func _run() -> void:
 	await _step(26)
 	await _shot("36_leviathan_ult")
 	_check(ult and body.action_clip().contains("SwitchIn"), "ULT plays her switched-in clip (%s)" % body.action_clip())
-	while body._native_action and fought < 1500:
-		await _step(1)
-		fought += 1
+	await _settle(body)
 	_player.health = _player.max_health
 	# Dodge, parry and counter run on the same bones.
 	_player.request_evade()
