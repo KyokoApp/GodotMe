@@ -218,8 +218,12 @@ func _run() -> void:
 			_fail("Missing requested UAL clip " + clip)
 			return
 	var wardrobe := root.find_child("Wardrobe", true, false)
-	if wardrobe.find_child("MannequinOnly", true, false) == null or wardrobe.find_child("Skin_male", true, false) != null or wardrobe.find_child("Skin_female", true, false) != null or wardrobe.find_child("Outfit_body", true, false) != null:
+	if wardrobe.find_child("Skin_male", true, false) != null or wardrobe.find_child("Skin_female", true, false) != null or wardrobe.find_child("Outfit_body", true, false) != null:
 		_fail("Removed character or outfit controls are still present")
+		return
+	# The screen is the character list now: one card for each of her two bodies.
+	if wardrobe._cards == null or player.CHARACTERS.size() != 2:
+		_fail("Character list does not hold exactly her two bodies")
 		return
 	if player.skill_count() != 2 or player.skill_name(0) != "Api Klasik" or player.skill_name(1) != "MagicThunder":
 		_fail("Unexpected skill list")
