@@ -62,14 +62,14 @@ const HP_STRIP: Array[Vector2] = [
 const ULT_BAR: Array[Vector2] = [
 	Vector2(598, 68), Vector2(806, 68), Vector2(814, 72), Vector2(806, 76), Vector2(598, 76),
 ]
-const HP_TEXT_AT := Vector2(437, 97)
+const HP_TEXT_AT := Vector2(358, 103)
 const HP_TEXT_SIZE := 18.0
-const SHARD_AT := Vector2(360, 122) # The row of stars under the plate's tail.
-const SHARD_STEP := 11.5
-const SHARD_RADIUS := 6.5
+const SHARD_AT := Vector2(350, 124) # The row of stars under the plate's tail.
+const SHARD_STEP := 24.0
+const SHARD_RADIUS := 11.0
 const SHARDS := 4
 const GEAR_CENTER := Vector2(1829, 53) # Settings; drawn by SettingsPanel.gd.
-const GEAR_SIZE := 57.0 # The glyph fills 91% of its box; this is 47 px of ink.
+const GEAR_SIZE := 66.0 # The emblem's ink is 60 px tall in the picture; 91% of its box.
 const CHARACTER_CENTER := Vector2(1710, 44) # Character screen; Wardrobe.gd.
 const CHARACTER_SIZE := 74.0 # Its glyph fills 73% of the box; 74 gives 54 px of ink.
 const GOLD := Color(0.96, 0.80, 0.36)
@@ -406,38 +406,35 @@ func _scaled(points: Array) -> PackedVector2Array:
 		out.append(point * _u)
 	return out
 
-func _write(at: Vector2, text: String, pixels: float, color: Color, from_right := false) -> void:
+func _write(at: Vector2, text: String, pixels: float, color: Color, from_right := false, outline := 0.0) -> void:
 	var font_size := maxi(8, roundi(pixels * _u))
 	var place := at * _u
 	if from_right:
 		place.x -= _label.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if outline > 0.0:
+		_on.draw_string_outline(_label, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(1, roundi(outline * _u)), Color(0.02, 0.03, 0.06, color.a * 0.8))
 	_on.draw_string(_label, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _draw_button(button: String) -> void:
 	var place := _button_place(button)
 	var center: Vector2 = place[0]
 	var heat := _heat(button)
-	# The four circles are dark and translucent, softly graded from a lighter top
-	# to a deeper bottom. No outline, no label: what you see is the touch area.
+	# The four circles are the opaque grey discs of the owner's picture, with a
+	# soft shadow under each. No outline, no label: what you see is the touch area.
 	var radius: float = place[1] * _u * (1.0 - 0.045 * heat)
 	var charge := _shown_ult if button == "ult" else 1.0
 	var face: Texture2D = _icons.get("disc_action", null)
-	# One soft dark disc under the painted face keeps the circle readable over
-	# bright grass and the white train alike.
-	_on.draw_circle(center, radius, Color(0.15, 0.18, 0.20, 0.30), true, -1.0, true)
+	_on.draw_circle(center + Vector2(0.0, 3.0 * _u), radius, Color(0.05, 0.06, 0.07, 0.28), true, -1.0, true)
 	if face != null:
-		_on.draw_texture_rect(face, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(1, 1, 1, 0.95 + 0.05 * heat))
+		_on.draw_texture_rect(face, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(1, 1, 1, 0.97 + 0.03 * heat))
 	else:
-		_on.draw_circle(center, radius, Color(0.20, 0.24, 0.25, 0.55), true, -1.0, true)
-	# Only ULT keeps a ring: it shows how much of the bar is charged, in its own hues.
-	if button == "ult" and charge < 0.999:
-		if charge > 0.01:
-			_on.draw_arc(center, radius - 2.5 * _u, -PI * 0.5, -PI * 0.5 + TAU * charge, 80, Color(ULT_COLORS[1], 0.92), 3.5 * _u, true)
+		_on.draw_circle(center, radius, Color(0.46, 0.51, 0.52, 1.0), true, -1.0, true)
+	# The glyph pictures are painted on a canvas the size of their disc and lifted
+	# straight from the owner's image, so ink size and place come with the disc.
 	var art: Texture2D = _icons.get(GLYPH.get(button, ""), null)
-	var size: float = radius * (1.06 if button == "atk" else 1.18)
-	var ink := Color(1.0, 1.0, 1.0, 0.97 if charge >= 0.999 else 0.66)
+	var ink := Color(1.0, 1.0, 1.0, 0.97 if charge >= 0.999 else 0.72)
 	if art != null:
-		_on.draw_texture_rect(art, Rect2(center - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, ink)
+		_on.draw_texture_rect(art, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, ink)
 	else:
 		var middle := center - Vector2(0.0, radius * 0.04)
 		var thick := maxf(radius * 0.045, 1.5)
@@ -508,11 +505,18 @@ func _portrait_uv(box_aspect: float) -> Rect2:
 	if wide >= box_aspect:
 		var w: float = box_aspect / wide
 		return Rect2((1.0 - w) * 0.5, 0.02, w, 0.94)
+	if wide >= 0.6:
+		# Banner portrait: her face sits at the left of a wide picture. Read a
+		# band of it at the frame's own shape, anchored on the face, so the face
+		# fills the frame's height instead of shrinking into its left corner.
+		var band_h := 0.62
+		var band_w: float = band_h * box_aspect / wide
+		var band_x: float = clampf(0.24 - band_w * 0.34, 0.0, maxf(1.0 - band_w, 0.0))
+		return Rect2(band_x, 0.19, band_w, band_h)
 	var h: float = wide / box_aspect
 	# A square portrait is read across the middle of the face; a full-body one
 	# from the head down, where the face sits, never from the middle of the body.
-	var centre := 0.62 if wide >= 0.6 else 0.10
-	var top: float = clampf(centre - h * 0.5, 0.0, maxf(1.0 - h, 0.0))
+	var top: float = clampf(0.10 - h * 0.5, 0.0, maxf(1.0 - h, 0.0))
 	return Rect2(0.02, top, 0.96, h * 0.94)
 
 # The portrait in its cut frame, filled with the face and never stretched.
@@ -552,15 +556,15 @@ func _draw_status() -> void:
 		var arm := Vector2(4.0, 4.6) * _u
 		_on.draw_line(at - arm, at + arm, ULT_MARK, 2.0 * _u, true)
 		_on.draw_line(at + Vector2(-arm.x, arm.y), at + Vector2(arm.x, -arm.y), ULT_MARK, 2.0 * _u, true)
-	_write(HP_TEXT_AT, "%d / %d" % [ceili(player.health), roundi(player.max_health)], HP_TEXT_SIZE, Color(1.0, 1.0, 1.0, 0.97))
-	# The four ascension shards under the banner.
+	_write(HP_TEXT_AT, "%d / %d" % [ceili(player.health), roundi(player.max_health)], HP_TEXT_SIZE, Color(1.0, 1.0, 1.0, 0.97), false, 3.0)
+	# The four ascension shards under the banner: blue stars with a dark seat.
 	var shard: Texture2D = _icons.get("shard", null)
 	for i in SHARDS:
-		var at: Vector2 = (SHARD_AT + Vector2(SHARD_STEP * i, 1.5 if i % 2 == 1 else 0.0)) * _u
+		var at: Vector2 = (SHARD_AT + Vector2(SHARD_STEP * i, 0.0)) * _u
 		var reach := SHARD_RADIUS * _u
-		_on.draw_circle(at, reach, Color(0.06, 0.20, 0.26, 0.85), true, -1.0, true)
+		_on.draw_circle(at + Vector2(1.0, 1.5) * _u, reach * 1.12, Color(0.04, 0.10, 0.14, 0.85), true, -1.0, true)
 		if shard != null:
-			_on.draw_texture_rect(shard, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0), false, Color(1.0, 1.0, 1.0, 0.97))
+			_on.draw_texture_rect(shard, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0), false, Color(0.62, 0.92, 1.0, 0.97))
 		else:
 			_on.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -reach), at + Vector2(reach, 0), at + Vector2(0, reach), at + Vector2(-reach, 0)]), Color(0.55, 0.86, 0.95, 0.95))
 

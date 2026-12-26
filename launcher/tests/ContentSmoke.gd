@@ -142,6 +142,21 @@ func _run() -> void:
 	if minimap == null or minimap._picture == null or not hud._parts.has("medal") or root.find_child("AutoAimButton", true, false) != null:
 		_fail("Round map missing, medallion missing, or the auto aim switch is back")
 		return
+	# The painted HUD art must really be inside the mounted packs, opaque disc
+	# included: this is the check that keeps a repo-only HUD from ever shipping.
+	for art_name in ["glyph_attack", "glyph_ult", "glyph_skill", "glyph_dash", "disc_action", "disc_stick", "knob", "shard", "medal", "icon_gear", "icon_character"]:
+		if not hud._icons.has(art_name):
+			_fail("HUD art missing from the packs: " + art_name)
+			return
+	var disc_image: Image = (hud._icons["disc_action"] as Texture2D).get_image()
+	if disc_image.get_pixel(disc_image.get_width() / 2, disc_image.get_height() / 2).a < 0.99:
+		_fail("Action disc is not opaque in the packs")
+		return
+	var character_icon := root.find_child("CharacterIcon", true, false) as TextureRect
+	var gear_icon := root.find_child("GearIcon", true, false) as TextureRect
+	if character_icon == null or character_icon.texture == null or gear_icon == null or gear_icon.texture == null:
+		_fail("Top-right HUD icons missing from the packs")
+		return
 	if root.find_child("LoadingScreen", true, false) == null:
 		_fail("RPG LoadingScreen missing")
 		return

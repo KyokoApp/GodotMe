@@ -150,7 +150,7 @@ func _ready() -> void:
 
 # The gear lives at the same place the HUD draws it (TouchOverlay's constants).
 class TouchOverlayGear:
-	const SIZE := 57.0
+	const SIZE := 66.0 # The round emblem's ink is 60 of these 66 units tall in the picture.
 	const CENTER := Vector2(1829.0, 53.0) # Same place TouchOverlay gives the gear.
 
 

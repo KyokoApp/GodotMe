@@ -2,7 +2,7 @@ name: HUD review
 on:
   workflow_dispatch:
   push:
-    branches: ["arena/634416f8-godotme", "arena/aba97a1a-godotme"]
+    branches: ["arena/634416f8-godotme", "arena/b0b8b8b9-godotme", "arena/aba97a1a-godotme"]
     paths: [".github/workflows/hud-review.yml", "game/tests/hud_review.gd", "game/game/**", "launcher/tests/PackHudAudit.gd"]
 concurrency:
   group: hud-review
