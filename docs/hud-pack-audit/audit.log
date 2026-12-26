@@ -3,13 +3,16 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: Function "get_viewport()" not found in base self.
-          at: GDScript::reload (res://tests/PackHudAudit.gd:114)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "img" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://tests/PackHudAudit.gd:114)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "err" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://tests/PackHudAudit.gd:116)
-ERROR: Failed to load script "res://tests/PackHudAudit.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3607101620>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
+PACK_HUD mounted 20 packages in load order
+PACK_HUD_FILE game/characters/TouchOverlay.gd sha256=00a4e11b3a959d170c951462e08ff5717fb54fec677dea9d3b92c40098e82f3e expected=00a4e11b3a959d170c951462e08ff5717fb54fec677dea9d3b92c40098e82f3e MATCH
+PACK_HUD_FILE game/characters/HudLayer.gd sha256=8682caaeeeca9bffec7651a60d962f69d1a1ff6caa32c44f0020a7c66329d184 expected=8682caaeeeca9bffec7651a60d962f69d1a1ff6caa32c44f0020a7c66329d184 MATCH
+PACK_HUD_FILE game/characters/HudStyle.gd sha256=93dc7c0817b1c969c8a1e7598eaa266f04ccde7f2d7e92e982aeec6d1f7e99cb expected=93dc7c0817b1c969c8a1e7598eaa266f04ccde7f2d7e92e982aeec6d1f7e99cb MATCH
+PACK_HUD_FILE game/world/MiniMap.gd sha256=87f0cae0a8511cacf1a76318f9d8072329d81831e02a552c6ed35777f9163972 expected=87f0cae0a8511cacf1a76318f9d8072329d81831e02a552c6ed35777f9163972 MATCH
+[GAME] boot_ok ditulis untuk versi 0.1.0
+PACK_HUD parts=["status", "medal", "stick", "ult", "evade", "skill", "atk", "interact", "live", "full"]
+PACK_HUD icons=["portrait", "portrait_path", "glyph_attack", "glyph_ult", "glyph_skill", "glyph_dash", "icon_gear", "icon_character", "disc_action", "disc_stick", "knob", "shard", "medal"]
+PACK_HUD shot -> /tmp/out/pack-hud.png (err 0, 1280x720)
+PACK_CACHE_PROBE plain_load_serves_probe=false replace_load_serves_probe=false
+PACK_HUD_AUDIT_OK
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
