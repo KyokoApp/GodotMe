@@ -481,19 +481,28 @@ func _hold_anchor() -> void:
 	if hand < 0:
 		push_error("Leviathan has no hand bone for the anchor")
 		return
-	# Her anchor is a rigid mesh: its own box says where the grip and the crown
-	# are. It is drawn by the visual itself and put in her palm every frame, so
-	# no bone attachment can drift out from under it.
-	var box: AABB = anchor_mesh.mesh.get_aabb()
-	var axis := 0
-	for i in 3:
-		if box.size[i] > box.size[axis]:
-			axis = i
-	var low := box.position
-	var high := box.end
-	var grip_at_low := low.length_squared() <= high.length_squared()
-	_anchor_grip_local = low if grip_at_low else high
-	_anchor_tip_local = high if grip_at_low else low
+	# Her anchor is a rigid mesh and its vertices, not its bounding box, say
+	# where the handle is: the vertex nearest her origin is the grip, the one
+	# farthest from it is the crown.
+	_anchor_grip_local = Vector3.ZERO
+	_anchor_tip_local = Vector3.UP
+	var nearest := INF
+	var farthest := 0.0
+	for surface in anchor_mesh.mesh.get_surface_count():
+		var arrays := anchor_mesh.mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for point in points:
+			var reach := point.length_squared()
+			if reach < nearest:
+				nearest = reach
+				_anchor_grip_local = point
+			if reach > farthest:
+				farthest = reach
+				_anchor_tip_local = point
+	var along: Vector3 = (_anchor_tip_local - _anchor_grip_local).normalized()
+	if along == Vector3.ZERO:
+		along = Vector3.UP
+	_anchor_tip_local = _anchor_grip_local + along * sqrt(farthest)
 	var parent := anchor_mesh.get_parent()
 	if parent != null:
 		parent.remove_child(anchor_mesh)
