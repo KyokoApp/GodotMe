@@ -159,7 +159,8 @@ const CHARGE_HITS := [[2.0], [6.0], [2.0, 2.0, 2.0, 2.0, 2.0, 12.0]]
 const ZAP_WIDE := 0.5 # The stock quads are 2x10 m: stretched wide and kept low, the bolt reads thick without towering.
 const ZAP_TALL := 0.38
 const ZAP_ACTIVE := 3.2 # Seconds the strike zone stays lit and damaging (the scorch rests about as long).
-const ZAP_REPLAY := 0.45 # How often the stock burst replays inside the zone.
+const ZAP_REPLAY := 0.22 # How often the stock burst replays inside the zone (its bolts live about as long).
+const ZAP_TICK_TIME := 0.45 # How often the zone ticks its damage.
 const ZAP_RADIUS := 1.7 # Ground radius that keeps taking the tick.
 const ZAP_TICK := 2.0 # Damage per replay tick, a quarter of a sword strike.
 const PLANT_RADIUS := 2.8
@@ -1108,35 +1109,31 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, 
 func _zap_at(point: Vector3) -> void:
 	zap_strikes += 1
 	var zap := (ZAP_RED if selected_skill == 1 else ZAP_BLUE).instantiate() as Node3D
+	_zap_strip_bg(zap)
 	get_parent().add_child(zap)
 	var ground := Vector3(point.x, global_position.y, point.z)
 	zap.global_position = ground
 	zap.scale = Vector3(ZAP_WIDE, ZAP_TALL, ZAP_WIDE)
-	_zap_tame_bg(zap)
 	for node in zap.find_children("*", "GPUParticles3D", true, false):
 		(node as GPUParticles3D).restart()
 	while _zaps.size() >= 3:
 		var old: Dictionary = _zaps.pop_front()
 		if is_instance_valid(old["node"]):
 			(old["node"] as Node3D).queue_free()
-	_zaps.append({"node": zap, "point": ground, "left": ZAP_ACTIVE, "beat": ZAP_REPLAY})
+	_zaps.append({"node": zap, "point": ground, "left": ZAP_ACTIVE, "beat": ZAP_REPLAY, "tick": ZAP_TICK_TIME})
 
-# The stock background glow is a tall pale slab behind the bolt; dimmed and
-# squashed it hugs the hit instead of standing like a pole behind it.
-func _zap_tame_bg(zap: Node3D) -> void:
-	var bg := zap.get_node_or_null("Zap BG") as GPUParticles3D
-	if bg == null:
-		return
-	bg.scale = Vector3(0.8, 0.55, 0.8)
-	var mat := bg.material_override as ShaderMaterial
-	if mat != null:
-		var dim := mat.duplicate() as ShaderMaterial
-		dim.set_shader_parameter("emissive_intensity", 0.4)
-		bg.material_override = dim
+# The stock background glow is a tall pale slab with hard edges; against the
+# sky it read as a pole pasted behind the bolt. The strike keeps its bolt,
+# flare, floor sparks, scorch and light flash without it.
+func _zap_strip_bg(zap: Node3D) -> void:
+	var bg := zap.get_node_or_null("Zap BG")
+	if bg != null:
+		zap.remove_child(bg)
+		bg.free()
 
-# Ages every live zone: replay the stock burst on its beat (the background glow
-# and the scorch mark rest; they already faded in on the first strike) and tick
-# whatever is still standing in the zone.
+# Ages every live zone: replay the stock burst on its beat (the scorch mark
+# rests; it already faded in on the first strike) and tick whatever is still
+# standing in the zone on the slower damage beat.
 func _update_zaps(delta: float) -> void:
 	for zap in _zaps.duplicate():
 		if not is_instance_valid(zap["node"]):
@@ -1144,6 +1141,7 @@ func _update_zaps(delta: float) -> void:
 			continue
 		zap["left"] = float(zap["left"]) - delta
 		zap["beat"] = float(zap["beat"]) - delta
+		zap["tick"] = float(zap["tick"]) - delta
 		if float(zap["left"]) <= 0.0:
 			_zaps.erase(zap)
 			(zap["node"] as Node3D).queue_free()
@@ -1151,6 +1149,8 @@ func _update_zaps(delta: float) -> void:
 		if float(zap["beat"]) <= 0.0:
 			zap["beat"] = float(zap["beat"]) + ZAP_REPLAY
 			_zap_replay(zap["node"] as Node3D)
+		if float(zap["tick"]) <= 0.0:
+			zap["tick"] = float(zap["tick"]) + ZAP_TICK_TIME
 			_zap_tick(zap["point"] as Vector3)
 
 func _zap_replay(zap: Node3D) -> void:

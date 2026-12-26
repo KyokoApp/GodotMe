@@ -211,6 +211,9 @@ func _run() -> void:
 				await _shot("14_zap_combo_still")
 		_check(_world.find_child("VFX_Zap_02_Blue", true, false) != null, "the blue zap is still lit seconds later")
 		_check(zap_enemy.hp < hp_before, "the lit zone ticks damage into the enemy standing in it")
+		await _shot("14_zap_combo_still_b")
+		await _step(6)
+		await _shot("14_zap_combo_still_c")
 		_teleport(Vector2(zap_enemy.global_position.x - 1.7, zap_enemy.global_position.z))
 		_player.health = _player.max_health
 		toward = zap_enemy.global_position - _player.global_position
@@ -232,6 +235,8 @@ func _run() -> void:
 		await _shot("15_zap_charge_b")
 		await _step(55)
 		await _shot("15_zap_charge_still")
+		await _step(6)
+		await _shot("15_zap_charge_still_b")
 	# The stick only exists while a thumb holds it: press low-left, drag,
 	# release. She walks a little while held; the shots show it come and go.
 	var press := Vector2(view.x * 0.27, view.y * 0.78)
