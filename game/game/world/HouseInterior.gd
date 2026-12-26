@@ -27,6 +27,11 @@ func ensure_built() -> void:
 	_build_collisions()
 
 
+func bed_distance(pos: Vector3) -> float:
+	var stand := global_position + BED_STAND_POS
+	return Vector2(pos.x, pos.z).distance_to(Vector2(stand.x, stand.z))
+
+
 func _mat(albedo: Color, roughness: float = 0.88, emission: Color = Color(0, 0, 0), emission_energy: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = albedo

@@ -81,6 +81,7 @@ var _house_pos := Vector2(-57.6, 25.4)
 var _house_scale := 1.35
 var _door_pivot: Node3D
 var _door_angle := 0.0
+var _was_inside_house := false
 
 func _ready() -> void:
 	_plan = JSON.parse_string(FileAccess.get_file_as_string(WORLD_DIR + "island.json"))
@@ -122,6 +123,11 @@ func _physics_process(delta: float) -> void:
 	# door swings open as she nears it and eases shut behind her.
 	if is_instance_valid(player):
 		inside_house = is_in_house(player.global_position)
+	if inside_house != _was_inside_house:
+		_was_inside_house = inside_house
+		var grass := get_node_or_null("Grass")
+		if grass != null:
+			grass.set("suppressed", inside_house)
 	if _door_pivot != null and is_instance_valid(_door_pivot):
 		var near := false
 		if is_instance_valid(player):
@@ -516,7 +522,16 @@ func _house_walls(house: Node3D, s: float) -> void:
 	_add_wall_box(body, "WallSouthR", Vector3(seg_len, height, thick), Vector3(door_half + seg_len * 0.5, height * 0.5, half))
 	var lintel_base := 2.18 * s
 	_add_wall_box(body, "WallLintel", Vector3(2.0 * door_half, height - lintel_base, thick), Vector3(0.0, (height + lintel_base) * 0.5, half))
-	_add_wall_box(body, "HouseFloor", Vector3(2.0 * half, 0.1, 2.0 * half), Vector3(0.0, -0.045, 0.0))
+	_add_wall_box(body, "HouseFloor", Vector3(2.0 * half, 0.1, 2.0 * half), Vector3(0.0, 0.03, 0.0))
+	# Gentle threshold ramp from the doorstep up to the tile floor.
+	var ramp := CollisionShape3D.new()
+	ramp.name = "DoorRamp"
+	var ramp_box := BoxShape3D.new()
+	ramp_box.size = Vector3(1.7, 0.06, 1.2)
+	ramp.shape = ramp_box
+	ramp.position = Vector3(0.0, 0.01, 3.42 * s)
+	ramp.rotation_degrees = Vector3(3.9, 0.0, 0.0)
+	body.add_child(ramp)
 
 func _build_house() -> void:
 	var house := _load_model("models/house.glb")
@@ -555,18 +570,28 @@ func _build_house() -> void:
 	var floor_box := BoxMesh.new()
 	floor_box.size = Vector3(6.04, 0.05, 6.04)
 	floor_mi.mesh = floor_box
-	floor_mi.position = Vector3(0.0, -0.02, 0.0)
+	floor_mi.position = Vector3(0.0, 0.034, 0.0)
 	if tile_mat != null:
 		var floor_mat := tile_mat.duplicate() as BaseMaterial3D
 		floor_mat.uv1_scale = Vector3(9.0, 9.0, 9.0)
 		floor_mi.material_override = floor_mat
 	house.add_child(floor_mi)
+	var ramp_mi := MeshInstance3D.new()
+	ramp_mi.name = "HouseDoorRamp"
+	var ramp_box := BoxMesh.new()
+	ramp_box.size = Vector3(1.24, 0.03, 1.05)
+	ramp_mi.mesh = ramp_box
+	ramp_mi.position = Vector3(0.0, 0.014, 3.42)
+	ramp_mi.rotation_degrees = Vector3(3.9, 0.0, 0.0)
+	if tile_mat != null:
+		ramp_mi.material_override = floor_mi.material_override
+	house.add_child(ramp_mi)
 	# The real front door: a hinged leaf standing in the cut opening, swung
 	# by _physics_process as she nears. Unscaled pivot so its collision
 	# box rotates cleanly with it.
 	_door_pivot = Node3D.new()
 	_door_pivot.name = "FrontDoorPivot"
-	_door_pivot.position = Vector3(_house_pos.x - 0.62 * scale_up, 0.0, _house_pos.y + 2.96 * scale_up)
+	_door_pivot.position = Vector3(_house_pos.x - 0.62 * scale_up, 0.08, _house_pos.y + 2.96 * scale_up)
 	add_child(_door_pivot)
 	var leaf := MeshInstance3D.new()
 	leaf.name = "FrontDoorLeaf"
@@ -625,7 +650,7 @@ func _build_house() -> void:
 	step_mat.roughness = 0.94
 	step.material_override = step_mat
 	var door_out := house_door_pos()
-	step.position = Vector3(door_out.x, ground_at(Vector2(door_out.x, door_out.z)) + 0.05, door_out.z - 0.55)
+	step.position = Vector3(door_out.x, ground_at(Vector2(door_out.x, door_out.z)) - 0.03, door_out.z - 0.55)
 	add_child(step)
 	# The bed and furniture stand inside the GLB walls from the start.
 	ensure_house_interior()
