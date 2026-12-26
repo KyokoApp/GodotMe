@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.94
-      VERSION: 0.5.94
+      TAG: demo-v0.5.95
+      VERSION: 0.5.95
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,9 +134,9 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'UI backpack baru di bawah layar: hotbar panjang ala kotak item dengan slot F, sembilan slot bernomor, dan slot ikon backpack di kanan (ikon ransel cokelat digambar ulang warnanya mengikuti gaya oranye pudar UI yang ada). Untuk sekarang slotnya kosong — item-itemnya menyusul nanti.',
-              'Ikon backpack membuka panel kotak-kotak bergaya gambar desain: kepala tab BACKPACK, kisi 7x3 kotak, dan panah kiri-kanan di sisi untuk berpindah halaman (3 halaman). Klik ikon lagi atau klik di luar panel untuk menutup.',
-              'Pembaruan dari 0.5.93: hanya UI backpack yang ditambah; isi lain tetap.',
+              'Hotbar backpack diperkecil sesuai mockup: kini kecil di bawah tengah layar (sekitar seperempat sampai sepertiga lebar layar, mengikuti ukuran layar), slot-slotnya kecil, dan ikon backpack kecil rapi di dalam slot paling kanan — tidak lagi raksasa menutupi langit.'
+              'Panel backpack kini terbuka tepat di tengah layar dengan panah halaman di sisinya; cara membuka dan menutupnya tetap sama seperti 0.5.94.'
+              'Pembaruan dari 0.5.94: hanya ukuran dan posisi UI backpack yang diperbaiki; desain, isi panel, dan semua hal lain tetap.'
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -176,7 +176,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.93 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.94 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -215,7 +215,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.94" --notes "Tahap ini: UI backpack saja (desain dari gambar pengguna, item-itemnya belum dipasang). Di bawah layar ada hotbar panjang: slot F, sembilan slot bernomor 1–9, dan slot paling kanan berisi ikon backpack ransel cokelat — ikon itu dipotong dari gambar aslinya dan warnanya diselaraskan ke gaya oranye pudar UI yang sudah ada (tali dan gesper kuningan tetap). Hati dan makanan dari gambar contoh tidak ikut. Menekan ikon backpack membuka panel kotak-kotak: kepala tab BACKPACK, kisi 21 kotak (7x3), dan panah kiri-kanan di sisinya untuk berpindah 3 halaman; panah yang tak bisa dipakai meredup. Kotaknya masih kosong untuk sekarang — perabotan dan aset medieval menyusul di tahap berikut. Panel ditutup dengan menekan ikon backpack lagi, mengklik di luar panel, atau tombol Escape; selama panel terbuka, karakter tidak berjalan oleh sentuhan di belakang panel. Hal lain tidak disentuh. Pembaruan dari 0.5.93 hanya mengirim pack yang berubah untuk tahap ini. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.95" --notes "Tahap ini perbaikan ukuran saja: di 0.5.94 ikon backpack di HP tampil raksasa sampai menutupi langit. Sekarang hotbar mengikuti mockup yang disetujui: kecil di bawah tengah layar, kira-kira seperempat sampai sepertiga lebar layar (ukurannya mengikuti lebar layar, jadi di HP maupun layar besar tetap kecil), slot-slotnya kecil, dan ikon backpack cokelat itu kecil di dalam slot paling kanan. Panel kotaknya tetap sama seperti sebelumnya, dan hanya kini terbuka tepat di tengah layar. Isi lain tidak disentuh. Pembaruan dari 0.5.94 hanya mengirim pack yang berubah untuk perbaikan ini. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
