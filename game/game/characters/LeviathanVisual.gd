@@ -481,15 +481,9 @@ func _hold_anchor() -> void:
 	if hand < 0:
 		push_error("Leviathan has no hand bone for the anchor")
 		return
-	var holder := BoneAttachment3D.new()
-	holder.name = "AnchorHold"
-	skeleton.add_child(holder)
-	holder.set_bone_name(skeleton.get_bone_name(hand))
-	var parent := anchor_mesh.get_parent()
-	if parent != null:
-		parent.remove_child(anchor_mesh)
-	holder.add_child(anchor_mesh)
-	# Her anchor is a rigid mesh: its own box says where the grip and the crown are.
+	# Her anchor is a rigid mesh: its own box says where the grip and the crown
+	# are. It is drawn by the visual itself and put in her palm every frame, so
+	# no bone attachment can drift out from under it.
 	var box: AABB = anchor_mesh.mesh.get_aabb()
 	var axis := 0
 	for i in 3:
@@ -498,21 +492,13 @@ func _hold_anchor() -> void:
 	var low := box.position
 	var high := box.end
 	var grip_at_low := low.length_squared() <= high.length_squared()
-	var grip := low if grip_at_low else high
-	var tip := high if grip_at_low else low
-	var along := (tip - grip).normalized()
-	if along == Vector3.ZERO:
-		along = Vector3.UP
-	# The hand bone's own frame turns "down and forward" into a local direction.
-	var palm := skeleton.get_bone_global_rest(hand).basis.orthonormalized()
-	# Carried over the shoulder: up and back from the palm. A two metre anchor
-	# hanging straight down would stand in the ground, and lying across her hips
-	# it would drag through it.
-	var hang := (palm.inverse() * Vector3(0.18, 0.86, -0.48)).normalized()
-	var basis := Basis(Quaternion(along, hang))
-	anchor_mesh.transform = Transform3D(basis, -(basis * grip))
-	_anchor_grip_local = grip
-	_anchor_tip_local = tip
+	_anchor_grip_local = low if grip_at_low else high
+	_anchor_tip_local = high if grip_at_low else low
+	var parent := anchor_mesh.get_parent()
+	if parent != null:
+		parent.remove_child(anchor_mesh)
+	add_child(anchor_mesh)
+	_carry_anchor()
 
 
 # The anchor is a rigid prop in her hand, so its own ends say where the blade and
