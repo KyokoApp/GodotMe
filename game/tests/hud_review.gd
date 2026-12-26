@@ -15,9 +15,17 @@ func _check(ok: bool, label: String) -> void:
 	print(("CHECK ok " if ok else "CHECK FAILED ") + label)
 	_failed = _failed or not ok
 
+# ViewportUpdateMode ints: 0 = DISABLED, 4 = ALWAYS (RenderingServer).
+func _set_draw(on: bool) -> void:
+	RenderingServer.viewport_set_update_mode(root.get_viewport_rid(), 4 if on else 0)
+
 func _step(count := 1) -> void:
+	# Software GL redraws are the review's wall clock; the checks read
+	# physics state only, so drawing pauses while waiting on physics.
+	_set_draw(false)
 	for i in count:
 		await physics_frame
+	_set_draw(true)
 
 func _teleport(at: Vector2) -> void:
 	_player.global_position = Vector3(at.x, _world.ground_at(at) + 0.05, at.y)
@@ -27,6 +35,7 @@ func _teleport(at: Vector2) -> void:
 func _shot(label: String) -> void:
 	if _out.is_empty():
 		return
+	_set_draw(true)
 	for i in 2:
 		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg(_out.path_join(label + ".jpg"), 0.92)
