@@ -343,7 +343,10 @@ Efek petir memakai paket asli **Vefects Zap VFX** v1.0.4 (lisensi:
 `game/Vefects/Zap VFX/LICENSE.txt`), disalin ke `game/Vefects/Zap VFX/`
 pada jalur persis seperti referensi internal paketnya. Hanya closure yang
 dibutuhkan yang ikut: scene `VFX_Zap_01_Red` dan `VFX_Zap_02_Blue`,
-material-materialnya, tekstur Opti + LUT, dan shader partisikelnya
+material-materialnya, tekstur Opti + LUT, dan shader partisikelnya.
+Tekstur dikonversi lossless TGA->PNG (piksel identik) karena loader
+runtime pck tidak melayani .tga sebagai Texture2D; material menunjuk
+path .png yang sama.
 (`SH_VFX_Particles_Shuriken`, `SH_Vefects_Zap_URP(+Add)`,
 `SH_Vefects_Extra_Particles_URP(+Add)` beserta include-nya).
 Demo, audio, dan varian warna lain tidak ikut.

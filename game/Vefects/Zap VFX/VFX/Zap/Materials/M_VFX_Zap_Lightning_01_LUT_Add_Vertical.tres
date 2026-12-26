@@ -1,8 +1,8 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://bu55xy07ghs12"]
 
 [ext_resource type="Shader" uid="uid://byhcic2wcmq2y" path="res://Vefects/Zap VFX/Shared/Shaders/SH_Vefects_Zap_URP_Add.gdshader" id="1_a02eb"]
-[ext_resource type="Texture2D" uid="uid://cquskyhl7u6b8" path="res://Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_Lightning_01_Opti.tga" id="2_e2854"]
-[ext_resource type="Texture2D" uid="uid://d1ntkvg5f5bto" path="res://Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_LUT_02.tga" id="3_df218"]
+[ext_resource type="Texture2D" path="res://Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_Lightning_01_Opti.png" id="2_e2854"]
+[ext_resource type="Texture2D" path="res://Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_LUT_02.png" id="3_df218"]
 
 [resource]
 shader = ExtResource("1_a02eb")

@@ -1,7 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://bveyboxcvwxv"]
 
 [ext_resource type="Shader" uid="uid://dpen7ktxu2iey" path="res://Vefects/Zap VFX/Shared/Shaders/SH_Vefects_Extra_Particles_URP_Add.gdshader" id="1_d48a8"]
-[ext_resource type="Texture2D" uid="uid://c64tg1e68qnws" path="res://Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Flare_01.tga" id="2_16851"]
+[ext_resource type="Texture2D" path="res://Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Flare_01.png" id="2_16851"]
 
 [resource]
 shader = ExtResource("1_d48a8")
