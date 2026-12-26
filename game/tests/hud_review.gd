@@ -294,6 +294,12 @@ func _run() -> void:
 	# The backpack hotbar along the bottom opens its paged box panel.
 	var bp_button := scene.find_child("BackpackButton", true, false)
 	_check(bp_button != null and scene.find_child("Hotbar", true, false) != null, "the backpack hotbar is along the bottom")
+	var bp_bar := scene.find_child("Hotbar", true, false)
+	if bp_bar != null:
+		var bp_rect: Rect2 = bp_bar.get_global_rect()
+		_check(bp_rect.size.x < root.size.x * 0.42 and bp_rect.size.y < 72.0, "the hotbar is small like the mockup (%.0fx%.0f of %.0f)" % [bp_rect.size.x, bp_rect.size.y, root.size.x])
+		var bp_icon := bp_button.find_child("BackpackIcon", true, false) as TextureRect
+		_check(bp_icon != null and bp_icon.get_global_rect().size.x <= bp_button.get_global_rect().size.x * 0.85, "the backpack icon fits inside its slot")
 	if bp_button != null:
 		bp_button.pressed.emit()
 		await _step(30)

@@ -18,6 +18,8 @@ var _panel_root: Control
 var _page := 0
 var _page_left: Button
 var _page_right: Button
+var _bar: PanelContainer
+var _slots: Array[Control] = []
 
 ## A small filled triangle, point left or right, in the HUD's brass.
 class ArrowIcon:
@@ -39,6 +41,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = STYLE.font()
 	_build_hotbar()
+	_layout_hotbar()
+	get_viewport().size_changed.connect(_layout_hotbar)
 	_build_panel()
 	_panel_root.visible = false
 
@@ -82,13 +86,11 @@ func _corner_label(parent: Control, text: String) -> void:
 	var lab := Label.new()
 	lab.text = text
 	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lab.anchor_left = 1.0
-	lab.anchor_right = 1.0
-	lab.offset_left = -20.0
-	lab.offset_right = -5.0
+	lab.offset_left = 5.0
+	lab.offset_right = 25.0
 	lab.offset_top = 2.0
 	lab.offset_bottom = 20.0
-	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	lab.add_theme_font_override("font", _font)
 	lab.add_theme_font_size_override("font_size", 12)
 	lab.add_theme_color_override("font_color", Color(0.30, 0.19, 0.12))
@@ -99,6 +101,7 @@ func _make_slot(letter: String) -> Panel:
 	slot.custom_minimum_size = SLOT
 	slot.add_theme_stylebox_override("panel", _slot_style(Color(0.93, 0.87, 0.72)))
 	_corner_label(slot, letter)
+	_slots.append(slot)
 	return slot
 
 func _make_backpack_slot() -> Button:
@@ -120,6 +123,9 @@ func _make_backpack_slot() -> Button:
 	var icon_img := Image.new()
 	if icon_img.load_png_from_buffer(FileAccess.get_file_as_bytes(ICON_PATH)) == OK:
 		icon.texture = ImageTexture.create_from_image(icon_img)
+	# EXPAND_IGNORE_SIZE is the point: without it KEEP_ASPECT_CENTERED
+	# draws the texture at its native 256px and swamps the slot.
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 	icon.offset_left = 7.0
@@ -128,6 +134,7 @@ func _make_backpack_slot() -> Button:
 	icon.offset_bottom = -5.0
 	slot.add_child(icon)
 	_corner_label(slot, "E")
+	_slots.append(slot)
 	slot.pressed.connect(toggle_panel)
 	return slot
 
@@ -149,9 +156,10 @@ func _build_hotbar() -> void:
 	bar.anchor_right = 0.5
 	bar.anchor_top = 1.0
 	bar.anchor_bottom = 1.0
-	bar.offset_left = -316.0
-	bar.offset_right = 316.0
-	bar.offset_top = -66.0
+	_bar = bar
+	bar.offset_left = -200.0
+	bar.offset_right = 200.0
+	bar.offset_top = -60.0
 	bar.offset_bottom = -12.0
 	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -165,6 +173,23 @@ func _build_hotbar() -> void:
 		row.add_child(_make_slot(str(i + 1)))
 	row.add_child(_spacer())
 	row.add_child(_make_backpack_slot())
+
+## The bar stays the mockup's small size on any screen: about a third of
+## the width, slots just big enough for a finger, icon inside its slot.
+func _layout_hotbar() -> void:
+	if _bar == null or _slots.is_empty():
+		return
+	var vw := get_viewport().get_visible_rect().size.x
+	var total_w: float = clampf(vw * 0.35, 340.0, 920.0)
+	# 11 slots + 10 separations of 5 + 2 spacers of 8 + margins of 6 a side.
+	var slot_w: float = clampf((total_w - 78.0) / 11.0, 26.0, 56.0)
+	var slot_h: float = slot_w * 0.92
+	for slot in _slots:
+		slot.custom_minimum_size = Vector2(slot_w, slot_h)
+	_bar.offset_left = -total_w * 0.5
+	_bar.offset_right = total_w * 0.5
+	_bar.offset_top = -(slot_h + 12.0)
+	_bar.offset_bottom = -12.0
 
 func _spacer() -> Control:
 	var gap := Control.new()
