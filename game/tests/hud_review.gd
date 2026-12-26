@@ -164,12 +164,12 @@ func _run() -> void:
 	print("SKILL diag: frames=%d selected=%s shot_timer=%.2f saw_ice=%s saw_spear=%s clip=%s" % [watch_frames, _player.selected_skill, _player._shot_timer, saw_ice, saw_spear, _player._zhao.action_clip()])
 	_check(saw_ice and not saw_spear, "SKILL throws ice, not a spear")
 	await _shot("11_skill")
-	await _step(200)
+	await _step(60) # Pacing only: let the bolt fly before the ATK shot.
 	_touch(_player.sword_button_center(view), true)
 	_touch(_player.sword_button_center(view), false)
 	await _step(6)
 	await _shot("12_atk")
-	await _step(120)
+	await _step(40)
 	# Without the switch her attacks still turn to an enemy beside her.
 	# (Checked without drawing: the drawn run is slow.)
 	for skill in [-1, 0, 1] if _out.is_empty() else []:
