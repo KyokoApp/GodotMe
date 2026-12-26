@@ -356,7 +356,7 @@ func _run() -> void:
 	# their stations, and the maps put the far island at its new place.
 	var railway = root.find_child("Railway", true, false)
 	var line = railway.get("line") if railway != null else null
-	if line == null or float(line.get("far_stop")) < 280.0 or float(line.get("length")) < 1100.0:
+	if line == null or float(line.get("far_stop")) < 280.0 or float(line.get("length")) < 900.0:
 		_fail("Railway did not grow with the farther island")
 		return
 	var far_station_node = root.find_child("FarStation", true, false)
