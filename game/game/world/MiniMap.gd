@@ -6,7 +6,7 @@ const CENTER := Vector2(106.0, 104.0) # Middle and radius of the ring's opening,
 const RADIUS := 74.0 # in pixels of a 1920x1080 screen.
 const SIGHT := 26.0 # Metres from her to the ring.
 const EDGE := 64
-const SEA := Color8(44, 44, 44)
+const SEA := Color8(52, 40, 33)
 # The path to the station, drawn over the picture.
 const STATION_PATH: Array[Vector2] = [Vector2(40, -8.6), Vector2(40.6, -12.2), Vector2(40.2, -16.6), Vector2(39.8, -20.6), Vector2(41, -25), Vector2(43, -28.2), Vector2(43.6, -31.6)]
 const STYLE := preload("res://game/characters/HudStyle.gd")
@@ -128,11 +128,11 @@ func _draw() -> void:
 	draw_colored_polygon(disc, SEA)
 	if picture != null:
 		draw_colored_polygon(disc, Color.WHITE, uvs, picture)
-	_trail(STATION_PATH, Color8(112, 112, 112), 5.0 * unit)
-	_trail(_line, Color8(196, 196, 196), 2.5 * unit)
+	_trail(STATION_PATH, Color8(122, 102, 86), 5.0 * unit)
+	_trail(_line, Color8(204, 186, 166), 2.5 * unit)
 	# Both platforms; the far one is the same, turned to the west (FarIsland.gd).
 	for end: Array in [[Vector2(34.4, -35.95), Vector2(45.6, -35.95)], [Vector2(-22.5, -184.4), Vector2(-22.5, -195.6)]]:
-		_trail(end, Color8(214, 214, 214), 9.0 * unit)
+		_trail(end, Color8(224, 206, 188), 9.0 * unit)
 	if _railway != null and player.get("ride") == null:
 		var train: float = _railway.train.s
 		_trail([_railway.line.at(train - 12.0), _railway.line.at(train - 4.0), _railway.line.at(train + 4.0), _railway.line.at(train + 11.0), _railway.line.at(train + 17.0)], STYLE.WHITE, 6.0 * unit)

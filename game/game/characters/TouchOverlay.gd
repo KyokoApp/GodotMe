@@ -34,8 +34,8 @@ const FACE_AT := Rect2(202, 32, 80, 80)
 const FACE_CUT := 22.0
 const HP_BAR := Rect2(298, 59, 290, 21) # Lower left corner, before the lean.
 const ULT_BAR := Rect2(338, 93, 206, 11)
-const HP_COLOR := Color(0.49, 0.65, 0.49)
-const ULT_COLORS := [Color(0.93, 0.78, 0.32), Color(0.90, 0.53, 0.21), Color(0.78, 0.25, 0.21)]
+const HP_COLOR := Color(0.94, 0.70, 0.48)
+const ULT_COLORS := [Color(0.94, 0.77, 0.55), Color(0.88, 0.60, 0.40), Color(0.76, 0.45, 0.33)]
 const YELLOW := Color(1.0, 0.824, 0.157)
 const WHITE := Color.WHITE
 const DAMAGE_LIFE := 0.9
@@ -210,7 +210,7 @@ func _draw_full() -> void:
 	_on.draw_arc(place[0], radius - 1.5 * _u, PI * 0.72, PI * 2.28, 72, glow, 4.5 * _u, true)
 	if _ult_full < 1.0:
 		_on.draw_arc(place[0], radius * (1.0 + 0.8 * _ult_full), 0.0, TAU, 72, Color(ULT_COLORS[0], 1.0 - _ult_full), 6.0 * _u, true)
-	_on.draw_colored_polygon(_soft_leaning(ULT_BAR.position * _u, ULT_BAR.size * _u), Color(1.0, 1.0, 0.92, 0.55 * beat))
+	_on.draw_colored_polygon(_soft_leaning(ULT_BAR.position * _u, ULT_BAR.size * _u), Color(1.0, 0.93, 0.82, 0.55 * beat))
 
 # Contextual RPG action buttons:
 # - Outside near open train door: ONLY "Masuk Kereta" (never "Jalan" from outside).
@@ -303,7 +303,7 @@ func _text(font: Font, center: Vector2, text: String, pixels: float, color: Colo
 	# Capital height of this typeface is 0.729 em.
 	var at := center + Vector2(-width * 0.5, font_size * 0.3645)
 	if outline > 0.0:
-		_on.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(1, roundi(outline * _u)), Color(0.02, 0.03, 0.06, color.a * 0.75))
+		_on.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, maxi(1, roundi(outline * _u)), Color(0.09, 0.05, 0.04, color.a * 0.75))
 	_on.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _button_place(button: String) -> Array:
@@ -353,7 +353,7 @@ func _draw_button(button: String) -> void:
 	# A press sinks in and lights up.
 	var radius: float = place[1] * _u * (1.0 - 0.06 * heat)
 	var charge := _shown_ult if button == "ult" else 1.0
-	_on.draw_circle(center, radius, Color(STYLE.BLACK.lerp(Color(0.42, 0.42, 0.44), heat), 0.80), true, -1.0, true)
+	_on.draw_circle(center, radius, Color(STYLE.BLACK.lerp(Color(0.50, 0.35, 0.25), heat), 0.80), true, -1.0, true)
 	_on.draw_arc(center, radius - 9.0 * _u, 0.0, TAU, 64, Color(STYLE.GREY, 0.45), 1.5 * _u, true)
 	# The ring of ULT fills up while it recovers.
 	_on.draw_arc(center, radius - 1.5 * _u, 0.0, TAU, 72, STYLE.GREY if charge < 1.0 else STYLE.WHITE, 3.0 * _u, true)
@@ -404,7 +404,7 @@ func _draw_status() -> void:
 	_write(Vector2(302, 50), "ZHAO", 23.0, STYLE.WHITE)
 	_write(Vector2(598, 50), "%d / %d" % [ceili(player.health), roundi(player.max_health)], 22.0, STYLE.WHITE, true)
 	_bar(HP_BAR, clampf(_shown_health / player.max_health, 0.0, 1.0), [HP_COLOR])
-	_write(Vector2(300, 105), "ULT", 17.0, Color(0.72, 0.72, 0.74))
+	_write(Vector2(300, 105), "ULT", 17.0, Color(0.82, 0.71, 0.60))
 	_bar(ULT_BAR, clampf(_shown_ult, 0.0, 1.0), ULT_COLORS)
 
 func _draw_objectives() -> void:
@@ -418,7 +418,7 @@ func _draw_objectives() -> void:
 		var words := _label.get_string_size(goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, roundi(21.0 * _u))).x
 		_on.draw_colored_polygon(_soft_leaning(Vector2(16, y - 14) * _u, Vector2(words + 46.0 * _u, 28.0 * _u)), Color(STYLE.BLACK, 0.55))
 		if goal.state == "done":
-			color = Color(0.74, 0.74, 0.76)
+			color = Color(0.78, 0.70, 0.62)
 			_on.draw_polyline(_scaled([Vector2(28, y), Vector2(33, y + 5), Vector2(42, y - 6)]), STYLE.WHITE, 2.5 * _u, true)
 		else:
 			if goal.state == "failed":
@@ -442,7 +442,7 @@ func _draw_stick() -> void:
 # The knob under the thumb.
 func _draw_live() -> void:
 	var knob: Vector2 = player.stick_knob if player.stick_touch != -1 else _stick_center()
-	_on.draw_circle(knob, 43.0 * _u, Color(0.16, 0.16, 0.175, 0.88), true, -1.0, true)
+	_on.draw_circle(knob, 43.0 * _u, Color(0.23, 0.15, 0.11, 0.88), true, -1.0, true)
 	_on.draw_arc(knob, 42.0 * _u, 0.0, TAU, 72, Color(STYLE.WHITE, 0.80), 2.0 * _u, true)
 
 func _draw_enemies() -> void:

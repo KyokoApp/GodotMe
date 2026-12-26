@@ -1,10 +1,11 @@
 extends RefCounted
-## The look every part of the HUD shares: flat black panels with slanted ends, grey
-## and white lines, one plain label typeface. Colour is left to the two bars.
-const BLACK := Color(0.055, 0.055, 0.063)
-const TROUGH := Color(0.185, 0.185, 0.20)
-const GREY := Color(0.46, 0.46, 0.49)
-const WHITE := Color(0.96, 0.96, 0.96)
+## The look every part of the HUD shares: faded-orange panels with slanted ends,
+## warm greige and cream lines, one plain label typeface. The two bars carry the
+## brighter apricot and terracotta of the same family.
+const BLACK := Color(0.20, 0.13, 0.10)
+const TROUGH := Color(0.14, 0.09, 0.07)
+const GREY := Color(0.68, 0.57, 0.48)
+const WHITE := Color(1.0, 0.95, 0.88)
 const SLANT := 0.5 # Sideways per height of every slanted end.
 const FONT_PATH := "res://game/hud/hud_label.ttf"
 
@@ -72,7 +73,7 @@ static func leaning(at: Vector2, extent: Vector2) -> PackedVector2Array:
 static func dress(button: Button, face: Font, font_size := 17) -> void:
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(BLACK, 0.86) if state != "pressed" else Color(0.30, 0.30, 0.32, 0.95)
+		box.bg_color = Color(BLACK, 0.86) if state != "pressed" else Color(0.38, 0.25, 0.18, 0.95)
 		box.border_color = Color(WHITE, 0.75)
 		box.set_border_width_all(0)
 		box.border_width_bottom = 2
@@ -85,15 +86,15 @@ static func dress(button: Button, face: Font, font_size := 17) -> void:
 	button.add_theme_font_override("font", face)
 	button.add_theme_font_size_override("font_size", font_size)
 
-## Calm, mature RPG action button: matte pine-slate surface, antique-bronze rim,
-## warm aged-ivory label, crisp balanced padding — no harsh debug strips.
+## Calm button in the HUD's faded-orange family: muted terracotta surface, soft
+## sand rim, warm cream label, crisp balanced padding — no harsh debug strips.
 static func dress_rpg(button: Button, face: Font, font_size := 19) -> void:
-	var ivory := Color(0.93, 0.90, 0.83)
-	var brass := Color(0.74, 0.67, 0.54, 0.88)
-	var brass_hi := Color(0.88, 0.82, 0.70, 0.98)
-	var normal_bg := Color(0.12, 0.17, 0.16, 0.92)
-	var hover_bg := Color(0.17, 0.23, 0.21, 0.96)
-	var press_bg := Color(0.22, 0.29, 0.26, 0.98)
+	var ivory := Color(0.98, 0.93, 0.85)
+	var brass := Color(0.84, 0.66, 0.50, 0.90)
+	var brass_hi := Color(0.92, 0.76, 0.58, 0.98)
+	var normal_bg := Color(0.40, 0.26, 0.18, 0.94)
+	var hover_bg := Color(0.50, 0.33, 0.23, 0.96)
+	var press_bg := Color(0.58, 0.39, 0.27, 0.98)
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var box := StyleBoxFlat.new()
 		if state == "pressed":

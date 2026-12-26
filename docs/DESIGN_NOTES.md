@@ -320,3 +320,19 @@ Tidak ada berkas permainan yang diubah di tahap ini: paket 0.5.83 identik
 dengan 0.5.82, update dari 0.5.82 hanya membawa `version.json` baru.
 Bukti cache terpakai dan waktu sebelum/sesudah dicatat dari run CI tahap
 ini di laporan rilis.
+
+## Tahap 2: pewarnaan oren pudar (0.5.84)
+
+Bentuk, posisi, dan proporsi UI 0.5.83 dipertahankan persis; yang berubah
+hanya warna. Palet bersama di `HudStyle.gd` menjadi keluarga oren pudar:
+panel cokelat-kakao lembut (BLACK 0.20,0.13,0.10), garis krem hangat
+(WHITE 1.0,0.95,0.88), aksen greige hangat, trough bar cokelat tua hangat.
+Bar HP menjadi aprikot pudar (0.94,0.70,0.48), bar ULT gradasi pasir ke
+terakota ke russet pudar. Disc tombol memakai tint terakota hangat saat
+ditekan; tombol `dress()`/`dress_rpg()` (ikon orang, Peluncur, tombol
+konteks) memakai cokelat terakota dengan rim pasir dan teks krem. Jejak
+peta (jalur stasiun, rel, peron) dihangatkan secukupnya. Teks dan angka HP
+tetap krem terang di atas panel cokelat yang cukup gelap untuk latar terang
+maupun gelap. Warna efek tempur (angka kerusakan, COUNTER es) tidak
+disentuh. Screenshot: `docs/ui-0.5.84-hud.jpg` (0.5.83 di atas, 0.5.84 di
+bawah).
