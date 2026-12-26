@@ -191,3 +191,25 @@ dipaksa APK (`gl_compatibility`), tanpa satu pun sprite karakter.
   edge-blend, kalau tidak seam-nya terlihat sebagai grid.
 * `alpha_scissor` butuh tepi alpha keras; PNG hasil `pixelate()` sudah dibuat
   biner (ambang 110/255).
+
+## HUD 0.5.80 (tahap kedua, UI saja)
+
+Gambar pemilik (`ui-final-ikon-saja.png`, 1984x1088) dipakai sebagai ukuran, bukan
+sebagai contoh: seluruh angka di `TouchOverlay.gd`, `MiniMap.gd`, `Player.gd` dan
+`SettingsPanel.gd` diukur dari gambar itu. Kanvas HUD adalah 1312x720 satuan yang
+direntangkan ke layar, jadi satu satuan gambar = 1,007 satuan HUD.
+
+- Peta bulat: pusat (216,145), jari-jari 126, medan pandang 60 m, tepi tipis dengan
+  halo lembut; gambarnya dilukis dengan palet HUD (`island.webp`, `railway/map.webp`)
+  dan digambar apa adanya, tanpa shader.
+- Medali: potongan tokoh sendiri (`hud/icons/medal.png`, 76x76 di (51,11)), di atas peta.
+- Spanduk HP: pelat (294,44)-(827,44)-(837,60)-(827,84)-(576,84)-(564,104)-(300,104);
+  potret 780x300 di bingkai miring, lempeng HP dan pita HP satu gradien, bar ULT
+  di bawahnya, angka HP 18 px di (437,97), empat bintang di bawah ekor pelat.
+- Tombol: ATK (1601,836) r94, SKILL (1432,990) r65, DASH (1784,957) r65, ULT (1784,655) r49.
+- Sudut kanan atas: ikon karakter di (1710,44) kotak 74, roda gigi di (1829,53) kotak 57.
+- Panel Pengaturan: krem/tulang dengan aksen emas, slider dan toggle membulat, semua
+  baris tersimpan di `user://settings.cfg` lewat `GameSettings.gd`.
+
+Screenshot pembanding: `docs/ui-0.5.80-hud.jpg` (gambar pemilik di atas, hasil di bawah),
+`docs/ui-0.5.80-dalam-game.jpg`, `docs/ui-0.5.80-pengaturan.jpg`.
