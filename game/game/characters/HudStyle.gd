@@ -108,7 +108,7 @@ static func dress_rpg(button: Button, face: Font, font_size := 19) -> void:
 			box.bg_color = normal_bg
 			box.border_color = brass
 			box.set_border_width_all(1)
-		box.set_corner_radius_all(6)
+		box.set_corner_radius_all(18)
 		box.content_margin_left = 16.0
 		box.content_margin_right = 16.0
 		box.content_margin_top = 8.0

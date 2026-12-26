@@ -2,13 +2,11 @@ extends Control
 ## The ground around her in greys, north up and moving with her, in a ring on the
 ## HUD panel (TouchOverlay.gd draws the panel below it). A tap brings her back
 ## to the diamond near the house.
-const CENTER := Vector2(216.0, 145.0) # Middle and radius of the ring's opening,
-const RADIUS := 126.0 # in pixels of a 1920x1080 screen (the mockup's round map, top left).
-const SIGHT := 60.0 # Metres from her to the ring: the land fills the ring, as drawn.
+const CENTER := Vector2(154.0, 147.0) # Middle and radius of the ring's opening,
+const RADIUS := 120.0 # in pixels of a 1920x1080 screen (the mockup's round map, top left).
+const SIGHT := 26.0 # Metres from her to the ring.
 const EDGE := 64
-const SEA := Color(0.20, 0.42, 0.46) # The water beyond the painted island.
-# The picture was painted with the HUD palette when it was made (teal water,
-# olive meadow, cream roads); it is drawn as it is, under the roads and markers.
+const SEA := Color8(44, 44, 44)
 # The path to the station, drawn over the picture.
 const STATION_PATH: Array[Vector2] = [Vector2(40, -8.6), Vector2(40.6, -12.2), Vector2(40.2, -16.6), Vector2(39.8, -20.6), Vector2(41, -25), Vector2(43, -28.2), Vector2(43.6, -31.6)]
 const STYLE := preload("res://game/characters/HudStyle.gd")
@@ -22,6 +20,7 @@ var _railway: Node
 var _line := PackedVector2Array()
 var _tapped := 1.0
 var _shown: Array = []
+var _map_badge: Texture2D
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE # Player.gd reads the touches.
@@ -35,6 +34,15 @@ func _ready() -> void:
 	var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/railway/far.json"))
 	_far_world.size = Vector2(far.world[0], far.world[1])
 	_far_world.position = Vector2(far.at[0], far.at[1]) - _far_world.size * 0.5
+	_map_badge = _load_png("res://game/ui/icons/icon_map.png")
+
+func _load_png(path: String) -> Texture2D:
+	if not FileAccess.file_exists(path):
+		return null
+	var img := Image.new()
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		return null
+	return ImageTexture.create_from_image(img)
 
 func _load_picture(path: String) -> Texture2D:
 	var image := Image.new()
@@ -102,12 +110,12 @@ func _forward() -> Vector2:
 	var dir := visual.global_transform.basis.z
 	return Vector2(dir.x, dir.z).normalized()
 
-# The painted water and island under the roads, her arrow and the rim.
-func _draw_picture() -> void:
-	if not is_instance_valid(player) or size.x <= 0.0:
+func _draw() -> void:
+	if not is_instance_valid(player):
 		return
 	var middle := size * 0.5
 	var radius := size.x * 0.5
+	var unit := radius / RADIUS
 	var disc := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var north := _here().y < -88.0 # Which island's picture is under her.
@@ -120,20 +128,11 @@ func _draw_picture() -> void:
 	draw_colored_polygon(disc, SEA)
 	if picture != null:
 		draw_colored_polygon(disc, Color.WHITE, uvs, picture)
-
-
-func _draw() -> void:
-	if not is_instance_valid(player):
-		return
-	_draw_picture()
-	var middle := size * 0.5
-	var radius := size.x * 0.5
-	var unit := radius / RADIUS
-	_trail(STATION_PATH, Color(0.88, 0.85, 0.74, 0.85), 4.5 * unit)
-	_trail(_line, Color(0.74, 0.72, 0.66, 0.75), 2.2 * unit)
+	_trail(STATION_PATH, Color8(112, 112, 112), 5.0 * unit)
+	_trail(_line, Color8(196, 196, 196), 2.5 * unit)
 	# Both platforms; the far one is the same, turned to the west (FarIsland.gd).
 	for end: Array in [[Vector2(34.4, -35.95), Vector2(45.6, -35.95)], [Vector2(-22.5, -184.4), Vector2(-22.5, -195.6)]]:
-		_trail(end, Color(0.95, 0.93, 0.86, 0.9), 8.0 * unit)
+		_trail(end, Color8(214, 214, 214), 9.0 * unit)
 	if _railway != null and player.get("ride") == null:
 		var train: float = _railway.train.s
 		_trail([_railway.line.at(train - 12.0), _railway.line.at(train - 4.0), _railway.line.at(train + 4.0), _railway.line.at(train + 11.0), _railway.line.at(train + 17.0)], STYLE.WHITE, 6.0 * unit)
@@ -151,12 +150,14 @@ func _draw() -> void:
 	_mark(middle + home.limit_length(radius - 15.0 * unit), [Vector2(0, -9), Vector2(9, -1), Vector2(6, -1), Vector2(6, 7), Vector2(-6, 7), Vector2(-6, -1), Vector2(-9, -1)], unit)
 	var forward := _forward()
 	var side := Vector2(-forward.y, forward.x)
-	_hero(middle, [forward * 14.0, side * 9.0 - forward * 10.0, -forward * 5.0, side * -9.0 - forward * 10.0], unit)
-	# A soft cream rim, the way the picture's edge is finished in the final HUD:
-	# a faint halo outside, a thin shadow inside, one bright line between them.
-	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 128, Color(0.98, 0.97, 0.94, 0.13), 7.0 * unit, true)
-	draw_arc(middle, radius - 1.2 * unit, 0.0, TAU, 128, Color(0.09, 0.13, 0.14, 0.42), 2.6 * unit, true)
-	draw_arc(middle, radius - 1.4 * unit, 0.0, TAU, 128, Color(0.98, 0.97, 0.92, 0.96), 1.5 * unit, true)
+	_mark(middle, [forward * 14.0, side * 9.0 - forward * 10.0, -forward * 5.0, side * -9.0 - forward * 10.0], unit)
+	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 72, STYLE.BLACK, 6.0 * unit, true)
+	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 72, Color(STYLE.WHITE, 0.9), 2.5 * unit, true)
+	# Subtle calm map emblem cue on the rim showing the minimap opens the full map.
+	if _map_badge != null:
+		var badge_r: float = 18.0 * unit
+		var badge_pos: Vector2 = middle + Vector2.from_angle(PI * 0.24) * (radius + 1.0 * unit)
+		draw_texture_rect(_map_badge, Rect2(badge_pos - Vector2.ONE * badge_r, Vector2.ONE * badge_r * 2.0), false)
 
 # A line on the ground, cut off at the ring.
 func _trail(points: Variant, color: Color, width: float) -> void:
@@ -175,18 +176,9 @@ func _trail(points: Variant, color: Color, width: float) -> void:
 		var to := b if b.distance_to(middle) < size.x * 0.5 or back < 0.0 else b.lerp(a, back)
 		draw_line(from, to, color, width, true)
 
-# Where she stands: a soft cyan spur that reads on every colour of the map.
-func _hero(at: Vector2, outline: Array, unit: float) -> void:
-	draw_circle(at, 7.0 * unit, Color(0.10, 0.20, 0.22, 0.55), true, -1.0, true)
-	for look: Array in [[1.5, Color(0.06, 0.12, 0.14, 0.75)], [1.0, Color(0.36, 0.88, 0.98, 1.0)]]:
-		var shape := PackedVector2Array()
-		for corner: Vector2 in outline:
-			shape.append(at + corner * unit * float(look[0]))
-		draw_colored_polygon(shape, look[1])
-
-# A white shape with a dark rim, readable on every colour of the map.
+# A white shape with a black rim, readable on every grey of the ground.
 func _mark(at: Vector2, outline: Array, unit: float) -> void:
-	for look: Array in [[1.45, Color(0.05, 0.10, 0.12, 0.8)], [1.0, Color(0.97, 0.96, 0.92)]]:
+	for look: Array in [[1.45, STYLE.BLACK], [1.0, STYLE.WHITE]]:
 		var shape := PackedVector2Array()
 		for corner: Vector2 in outline:
 			shape.append(at + corner * unit * float(look[0]))

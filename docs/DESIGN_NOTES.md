@@ -250,3 +250,36 @@ final, dan satu pemuat ikon yang hanya bekerja dari impor editor:
 
 Screenshot: `docs/ui-0.5.81-hud.jpg`, `docs/ui-0.5.81-dalam-game.jpg`,
 `docs/ui-0.5.81-pengaturan.jpg`.
+
+## UI dikembalikan ke versi sebelumnya (0.5.82)
+
+Pemilik menghentikan UI tajam tahap 0.5.80/0.5.81. HUD gameplay dikembalikan
+apa adanya dari riwayat tag `demo-v0.5.79` (isi yang sama dengan 0.5.77):
+`TouchOverlay.gd`, `MiniMap.gd`, `SettingsPanel.gd`, `Wardrobe.gd`,
+`hud/portrait.webp`, `hud/island.webp`, `world/railway/map.webp`, dan daftar
+berkas `FixtureBuilder` (folder `hud/icons/` buatan tahap tajam dihapus).
+Konstanta tata letak sentuh di `Player.gd` ikut dikembalikan (ATK r102,
+tombol kecil r72, margin sentuh 10, pusat-pusat lama). Pengerasan peluncur
+0.5.81 (`PackLoader` melepas paket lama + `CACHE_MODE_REPLACE_DEEP`,
+`Main.gd` `CACHE_MODE_REPLACE`) dipertahankan karena bukan desain UI.
+
+Poles kecil saja di atas UI lama itu, supaya tidak ada ujung tajam tersisa:
+
+- Penanda judul tujuan: belah ketupat kecil menjadi lingkaran emas.
+- Kilat bar ULT penuh dan bar HP musuh: jajar genjang miring
+  (`STYLE.leaning`) menjadi kapsul membulat (`_rounded`).
+- Tombol berlabel konteks (`dress_rpg`): radius sudut 6 menjadi 18.
+- Sudut kanan atas: tombol karakter yang semula kotak hitam 50x40 kini disc
+  lembut dengan rim emas seperti gear pengaturan lama, gambar orang yang
+  sama diskala mengikuti ukuran tombol (64x64); tombol isi layar karakter
+  memakai `dress_rpg` yang membulat, bukan `dress` hitam miring.
+- Tombol "Kembali ke Peluncur" dan "Tutup" pada panel Pengaturan menjadi
+  pil dengan helper `_style` panel itu sendiri.
+
+Bentuk UI yang berlaku kini: panel status kapsul membulat tembus pandang
+dengan potret lingkaran berbingkai emas, bar HP/ULT kapsul, minimap
+lingkaran, empat tombol aksi lingkaran dengan ikon garis, joystick
+lingkaran, dan dua ikon sudut kanan atas berbentuk disc. Karakter, kereta,
+rumah, efek, dan gameplay tidak disentuh.
+
+Screenshot: `docs/ui-0.5.82-dalam-game.jpg`, `docs/ui-0.5.82-pengaturan.jpg`.

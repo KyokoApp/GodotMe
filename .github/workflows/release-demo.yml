@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.81
-      VERSION: 0.5.81
+      TAG: demo-v0.5.82
+      VERSION: 0.5.82
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -119,8 +119,8 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'HUD diperbaiki persis gambar final: disc abu-abu, glyph pedang, panah silang, api dan pelari, ikon tas dan lambang bulat, angka HP terbaca, bintang biru.',
-              'Pembaruan kecil dari 0.5.80: hanya HUD yang berubah, isi permainan tetap.',
+              'UI dikembalikan ke versi sebelumnya yang lembut dan membulat: panel kapsul, potret lingkaran, bar HP/ULT kapsul, tombol lingkaran, minimap lingkaran.',
+              'Pembaruan dari 0.5.81: hanya HUD yang berubah, isi permainan tetap.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -155,16 +155,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.80 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.81 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # The owner already has 0.5.80, so the update is measured against it:
-          # only the HUD packs may differ (code + patch_hud_art).
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=6000000 | tee /tmp/delta.log
+          # The owner already has 0.5.81, so the update is measured against it:
+          # only the HUD packs may differ (code + patch_hud_art + patch_railway).
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=10000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
@@ -194,7 +194,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.81" --notes "Perbaikan tahap UI dari 0.5.80, UI saja: tombol aksi kini disc abu-abu dengan glyph persis gambar pemilik (pedang, panah silang, api, pelari), ikon kanan atas tas dan lambang bulat, angka HP terbaca di bawah bar, empat bintang biru, dan potret mengisi bingkainya. Ikon karakter dimuat dari paket seperti art HUD lain, dan peluncur kini memasang ulang paket secara bersih agar build lama tidak tertahan di proses yang sama. Isi permainan, karakter, kereta, rumah, dan efek tidak disentuh. Pembaruan dari 0.5.80 hanya mengirim code_100.pck dan patch_hud_art_100.pck. APK baru juga disertakan, pasang APK-nya juga. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.82" --notes "UI dikembalikan ke versi sebelumnya (0.5.79) yang lembut dan membulat, sesuai permintaan pemilik: panel status kapsul dengan potret lingkaran, bar HP dan ULT kapsul, tombol aksi lingkaran, minimap lingkaran, dan dua ikon sudut kanan atas berbentuk disc. Ujung-ujungnya dipoles sedikit agar sepenuhnya membulat: bar musuh dan kilat ULT kini kapsul, tombol karakter menjadi disc seperti gear lama, dan tombol berlabel lebih membulat. Isi permainan, karakter, kereta, rumah, dan efek tidak disentuh. Pembaruan dari 0.5.81 hanya mengirim paket HUD yang berubah (code, patch_hud_art, patch_railway). APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

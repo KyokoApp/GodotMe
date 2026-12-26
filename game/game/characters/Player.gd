@@ -1469,17 +1469,14 @@ func select_skill(index: int) -> void:
 # Pixels of a 1920x1080 screen (the mockup's layout, mockup-ui-layout.png, scaled by 1.2245).
 # Measured from the bottom right corner through _from_corner. The touch targets reach
 # TOUCH_MARGIN past each ring. Artwork and touch targets share these helpers.
-const ATK_RADIUS := 94.0
-const SKILL_RADIUS := 64.0
-const ULT_RADIUS := 49.0
-const EVADE_RADIUS := 65.0
-const SMALL_RADIUS := 64.0
+const ATK_RADIUS := 102.0
+const SMALL_RADIUS := 72.0
 const INTERACT_RADIUS := 48.0
-const TOUCH_MARGIN := 0.0 # The drawn circle is the touch area, exactly.
-const ATK_CENTER := Vector2(1601.0, 836.0)
-const SKILL_CENTER := Vector2(1432.0, 990.0)
-const ULT_CENTER := Vector2(1784.0, 655.0) # ULT above DASH, in one straight vertical line.
-const EVADE_CENTER := Vector2(1784.0, 957.0) # DASH, under ULT.
+const TOUCH_MARGIN := 10.0
+const ATK_CENTER := Vector2(1605.0, 857.0)
+const SKILL_CENTER := Vector2(1414.0, 950.0)
+const ULT_CENTER := Vector2(1790.0, 960.0)
+const EVADE_CENTER := Vector2(1742.0, 731.0) # DASH on the mockup.
 const INTERACT_CENTER := Vector2(1605.0, 671.0) # Talk, board, enter: what the E key does.
 # Below this height, on the right, the touch belongs to the gear (settings) and the top bar.
 const LOOK_TOP := 118.0
@@ -1516,11 +1513,11 @@ func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:
 	var scale := hud_scale(viewport_size) / 1.5
 	if point.distance_to(sword_button_center(viewport_size)) <= (ATK_RADIUS + TOUCH_MARGIN) * scale:
 		return "atk"
-	if point.distance_to(skill_button_center(viewport_size)) <= (SKILL_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(skill_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "skill"
-	if point.distance_to(evade_button_center(viewport_size)) <= (EVADE_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(evade_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "evade"
-	if point.distance_to(ult_button_center(viewport_size)) <= (ULT_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(ult_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "ult"
 	if point.distance_to(interact_button_center(viewport_size)) <= (INTERACT_RADIUS + TOUCH_MARGIN) * scale:
 		return "interact"
