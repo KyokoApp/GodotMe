@@ -358,8 +358,15 @@ setelah 3,3 detik (bolt hilang di bawah satu detik; bekas scorch memudar
 selama tiga detik). Warna mengikuti skill terpilih: SKILL es
 (`selected_skill` 0) memakai strike biru, ULT api (1) memakai yang merah.
 Tidak ada perubahan pada UI, gameplay lain, karakter, kereta, rumah, atau
-efek lain. Shader paket memakai render mode unshaded/blend yang ramah
-renderer Compatibility; tidak ada code path Forward+ khusus.
+efek lain. Game memakai renderer Compatibility, jadi `SH_VFX_Particles_Shuriken`
+mendapat patch GLSL minimal agar terkompilasi di GLSL ES 3.00:
+`packUnorm4x8`/`unpackUnorm4x8` (tidak ada di ES 3.00) ditulis ulang
+dengan operasi bit biasa yang identik bit-per-bit, dan tiga panggilan
+`emit_subparticle()` dinonaktifkan — fungsi itu hanya ada di
+Forward+/Mobile, dan cabang-cabangnya memang tidak pernah jalan di
+scene zap (`sub_emit_count` = 0 bawaan, tak ada scene yang mengubahnya).
+Nilai efek tidak berubah. Tanpa patch ini kedua sistem bolt utama
+(Zap, Zap LUT) gagal kompilasi dan tak terlihat di Compatibility.
 
 Verifikasi: `hud_review.gd` melaporkan dua check per pukulan (counter
 `zap_strikes` naik + node efek asli ada di tree) dan screenshot

@@ -1102,9 +1102,9 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, 
 func _zap_at(point: Vector3) -> void:
 	zap_strikes += 1
 	var zap := (ZAP_RED if selected_skill == 1 else ZAP_BLUE).instantiate() as Node3D
-	zap.global_position = Vector3(point.x, global_position.y, point.z)
-	zap.scale = Vector3.ONE * ZAP_SCALE
 	get_parent().add_child(zap)
+	zap.global_position = Vector3(point.x, global_position.y, point.z)
+	Zap.scale = Vector3.ONE * ZAP_SCALE
 	for node in zap.find_children("*", "GPUParticles3D", true, false):
 		(node as GPUParticles3D).restart()
 	get_tree().create_timer(ZAP_LIFE).timeout.connect(func() -> void:

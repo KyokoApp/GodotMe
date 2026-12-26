@@ -356,6 +356,21 @@ uniform int gradient_fixed_mask = 0;
 group_uniforms;
 
 // ----------------------------------------------------------------------------- random
+// Compatibility-renderer helpers (game-side adaptation, effect values untouched):
+// packUnorm4x8/unpackUnorm4x8 do not exist in GLSL ES 3.00, so both are spelled
+// out with plain bit operations. Bit layout matches the builtins exactly
+// (x in the lowest byte), so colours round-trip bit for bit.
+uint vefects_pack_unorm4x8(vec4 v) {
+	return uint(clamp(v.x, 0.0, 1.0) * 255.0 + 0.5)
+		| (uint(clamp(v.y, 0.0, 1.0) * 255.0 + 0.5) << 8)
+		| (uint(clamp(v.z, 0.0, 1.0) * 255.0 + 0.5) << 16)
+		| (uint(clamp(v.w, 0.0, 1.0) * 255.0 + 0.5) << 24);
+}
+
+vec4 vefects_unpack_unorm4x8(uint p) {
+	return vec4(float(p & 255u), float((p >> 8) & 255u), float((p >> 16) & 255u), float((p >> 24) & 255u)) / 255.0;
+}
+
 uint hash(uint x) {
 	x = ((x >> uint(16)) ^ x) * uint(73244475);
 	x = ((x >> uint(16)) ^ x) * uint(73244475);
@@ -878,7 +893,7 @@ void start() {
 
 	USERDATA1 = vec4(pos, delay);
 	USERDATA2 = vec4(dir * speed, life);
-	USERDATA3 = vec4(uintBitsToFloat(packUnorm4x8(col)), rot);
+	USERDATA3 = vec4(uintBitsToFloat(vefects_pack_unorm4x8(col)), rot);
 	USERDATA4 = vec4(sz, visible ? 1.0 : 0.0);
 	USERDATA5 = vec4(uintBitsToFloat(pseed), flags, 0.0, age0);
 	USERDATA6 = vec4(spawn, rank, cmax, 0.0);
@@ -913,7 +928,11 @@ void process() {
 			uint es = hash(floatBitsToUint(USERDATA5.x) + uint(977));
 			int n_sub = sub_emit_count_min + int(floor(rnd(es, uint(70)) * float(sub_emit_count - sub_emit_count_min + 1)));
 			for (int i = 0; i < min(n_sub, sub_emit_count); i++) {
-				emit_subparticle(xf, vec3(0.0), vec4(1.0), vec4(USERDATA3.w, 0.0, 0.0, 0.0), FLAG_EMIT_POSITION | FLAG_EMIT_CUSTOM);
+				// Compatibility adaptation: emit_subparticle() does not exist in the
+				// Compatibility renderer. These branches never ran in the zap scenes
+				// (sub_emit_count defaults to 0 and no scene sets it), so the effect
+				// is unchanged; the calls are removed only so the shader compiles.
+				// emit_subparticle(xf, vec3(0.0), vec4(1.0), vec4(USERDATA3.w, 0.0, 0.0, 0.0), FLAG_EMIT_POSITION | FLAG_EMIT_CUSTOM);
 			}
 		}
 		ACTIVE = false;
@@ -1018,7 +1037,11 @@ void process() {
 					uint es = hash(pseed + floatBitsToUint(a));
 					int n_sub = sub_emit_count_min + int(floor(rnd(es, uint(70)) * float(sub_emit_count - sub_emit_count_min + 1)));
 					for (int i = 0; i < min(n_sub, sub_emit_count); i++) {
-						emit_subparticle(xf, vec3(0.0), vec4(1.0), vec4(USERDATA3.w, 0.0, 0.0, 0.0), FLAG_EMIT_POSITION | FLAG_EMIT_CUSTOM);
+						// Compatibility adaptation: emit_subparticle() does not exist in the
+				// Compatibility renderer, and these branches never ran in the zap
+				// scenes (sub_emit_count defaults to 0, no scene sets it), so the
+				// effect is unchanged; the calls are removed only to compile.
+				// emit_subparticle(xf, vec3(0.0), vec4(1.0), vec4(USERDATA3.w, 0.0, 0.0, 0.0), FLAG_EMIT_POSITION | FLAG_EMIT_CUSTOM);
 					}
 				}
 			}
@@ -1089,7 +1112,11 @@ void process() {
 			uint es = hash(pseed + uint(977));
 			int n_sub = sub_emit_count_min + int(floor(rnd(es, uint(70)) * float(sub_emit_count - sub_emit_count_min + 1)));
 			for (int i = 0; i < min(n_sub, sub_emit_count); i++) {
-				emit_subparticle(xf, vec3(0.0), vec4(1.0), vec4(rot.z, 0.0, 0.0, 0.0), FLAG_EMIT_POSITION | FLAG_EMIT_CUSTOM);
+				// Compatibility adaptation: emit_subparticle() does not exist in the
+				// Compatibility renderer, and these branches never ran in the zap
+				// scenes (sub_emit_count defaults to 0, no scene sets it), so the
+				// effect is unchanged; the calls are removed only to compile.
+				// emit_subparticle(xf, vec3(0.0), vec4(1.0), vec4(rot.z, 0.0, 0.0, 0.0), FLAG_EMIT_POSITION | FLAG_EMIT_CUSTOM);
 			}
 		}
 
@@ -1169,7 +1196,7 @@ void process() {
 		}
 
 		// Color.
-		vec4 col = unpackUnorm4x8(floatBitsToUint(USERDATA3.x));
+		vec4 col = vefects_unpack_unorm4x8(floatBitsToUint(USERDATA3.x));
 		if (color_over_lifetime) {
 			vec4 ga = eval_gradient(color_gradient_a, 2, t);
 			if (color_mode == 3) {
