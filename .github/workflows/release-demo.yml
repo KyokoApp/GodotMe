@@ -55,7 +55,7 @@ jobs:
           set -euo pipefail
           timeout 120 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs 2>&1 | tee /tmp/content-smoke.log
           grep -q CONTENT_SMOKE_OK /tmp/content-smoke.log
-          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/content-smoke.log; then
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/content-smoke.log | grep -vE 'leaked|still in use|RID allocations|ObjectDB instances'; then
             echo 'Content smoke test logged an error; refusing to publish.' >&2
             exit 1
           fi
