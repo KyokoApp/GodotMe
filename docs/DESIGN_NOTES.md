@@ -374,3 +374,29 @@ Nilai efek tidak berubah. Tanpa patch ini kedua sistem bolt utama
 Verifikasi: `hud_review.gd` melaporkan dua check per pukulan (counter
 `zap_strikes` naik + node efek asli ada di tree) dan screenshot
 `14_zap_combo*` / `15_zap_charge*` diambil sesaat sesudah pukulan mendarat.
+
+## Tahap 4: zap zona menyala + joystick sentuh (0.5.86)
+
+Perbaikan dari penilaian HP tahap 3: petirnya kini lebih tebal
+(instance diskalakan 0.5 lebar x 0.38 tinggi, dari 0.3 seragam) dan
+zona sambaran **tetap menyala 3,2 detik** — burst VFX asli diputar
+ulang (`restart()` pada Zap, Zap LUT, Zap Add, Zap Add Floor, Flare)
+setiap 0,22 detik selama zona aktif, sementara scorch dibiarkan
+memudar. Musuh yang masih berdiri dalam radius 1,7 m menerima damage
+cicil 2,0 setiap 0,45 detik (damage dealing lewat jalur yang sama
+dengan pukulan biasa). Layer glow latar ("Zap BG") dilepas dari
+instance: slab putih transparannya terlihat seperti tiang tempelan
+di langit; bolt, flare, sparks, scorch, dan kilat cahaya aset asli
+tetap. Warna tetap mengikuti skill, dan zap tetap hanya pada pukulan
+terakhir kombo dan pukulan penutup charge.
+
+Joystick sentuh kini hanya ada saat disentuh: disc dan knob tidak
+digambar sama sekali saat tidak ada sentuhan; saat disentuh ia muncul
+di titik sentuh (origin floating yang sudah ada), dan hilang saat
+dilepas. Matematika gerak dan kecepatan tidak berubah.
+
+Verifikasi: `hud_review.gd` (38 check) — zona masih menyala setelah
+beberapa detik, musuh yang ditahan di zona kehilangan HP dari cicilan
+saja, stick muncul di bawah jempol dan hilang saat lepas. Screenshot:
+`docs/zap-0.5.86-combo.jpg`, `docs/zap-0.5.86-charge.jpg`,
+`docs/stick-0.5.86-held.jpg`, `docs/stick-0.5.86-released.jpg`.
