@@ -3,6 +3,10 @@ extends Control
 ## model preview, an explicit equipped choice, and an animated return to play.
 
 const STYLE := preload("res://game/characters/HudStyle.gd")
+# The character icon in the top right corner, drawn where the HUD layout says.
+const CHARACTER_ART := "res://game/hud/icons/icon_character.png"
+const ICON_CENTER := Vector2(1710.0, 44.0)
+const ICON_SIZE := 74.0
 
 class PersonIcon extends Control:
 	func _draw() -> void:
@@ -31,17 +35,30 @@ func _ready() -> void:
 	_button = Button.new()
 	_button.name = "OpenCharacter"
 	_button.tooltip_text = "Karakter"
-	_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_button.offset_left = -198
-	_button.offset_right = -148
-	_button.offset_top = 16
-	_button.offset_bottom = 56
-	_style_button(_button)
+	_button.flat = true
+	_button.focus_mode = Control.FOCUS_NONE
+	_button.anchor_left = 0.0
+	_button.anchor_right = 0.0
+	_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for state in ["normal", "hover", "pressed"]:
+		_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	add_child(_button)
-	var icon := PersonIcon.new()
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.size = Vector2(50, 40)
-	_button.add_child(icon)
+	var art: Texture2D = null
+	if ResourceLoader.exists(CHARACTER_ART):
+		art = load(CHARACTER_ART) as Texture2D
+	for layer in [["CharacterShadow", Color(0.05, 0.06, 0.08, 0.38), Vector2(2.0, 3.0)], ["CharacterIcon", Color(1.0, 1.0, 1.0, 0.97), Vector2.ZERO]]:
+		var icon := TextureRect.new()
+		icon.name = String(layer[0])
+		icon.texture = art
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.offset_left = (layer[2] as Vector2).x
+		icon.offset_top = (layer[2] as Vector2).y
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.modulate = layer[1]
+		_button.add_child(icon)
+	_place_button()
 	_button.pressed.connect(open_wardrobe)
 
 	_panel = Control.new()
@@ -104,6 +121,27 @@ func _on_plate(label: Label) -> void:
 	plate.content_margin_bottom = 4.0
 	label.add_theme_stylebox_override("normal", plate)
 	label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+# The icon keeps the HUD's own scale and the corner the owner's image gives it.
+func _place_button() -> void:
+	if _button == null:
+		return
+	var view := get_viewport_rect().size
+	var scale := 1.0
+	if is_instance_valid(player) and player.has_method("hud_scale"):
+		scale = float(player.call("hud_scale", view))
+	var unit: float = scale / 1.5
+	var reach: float = ICON_SIZE * unit * 0.5
+	var center := Vector2(view.x - (1920.0 - ICON_CENTER.x) * unit, ICON_CENTER.y * unit)
+	_button.offset_left = center.x - reach
+	_button.offset_right = center.x + reach
+	_button.offset_top = center.y - reach
+	_button.offset_bottom = center.y + reach
+
+
+func _process(_delta: float) -> void:
+	_place_button()
+
 
 func _style_button(button: Button) -> void:
 	STYLE.dress(button, _face, 18)

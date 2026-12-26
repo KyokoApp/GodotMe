@@ -1,8 +1,6 @@
 name: Verify public web download
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/verify-drive-web.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

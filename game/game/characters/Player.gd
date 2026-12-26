@@ -139,7 +139,7 @@ const ULT_AIRBORNE := 1.55
 const ULT_GLIDE := 14.0 # Metres per second at most.
 const ULT_SLASH := 4.0
 const ULT_SLAM := 30.0
-const ULT_RADIUS := 4.2 # Around the last blow.
+const ULT_BLOW_RADIUS := 4.2 # Around the last blow.
 const ROW_DAMAGE := 15.0 # The ice that runs on from there; only for those the blow missed.
 const ROW_SPEED := 26.0
 const ROW_LENGTH := 13.0
@@ -998,7 +998,7 @@ func _land_skill(beat: int, struck: bool) -> void:
 	var ultimate := _shot_skill == 1
 	var tip: Vector3 = _zhao.sword_tip_position()
 	var slam := ultimate and struck and beat == SKILL_BEATS[ULT_CLIP].size() - 1
-	var contacts := _hit_enemies(beat, 0.0, false, struck, tip if slam else Vector3.INF, ULT_RADIUS)
+	var contacts := _hit_enemies(beat, 0.0, false, struck, tip if slam else Vector3.INF, ULT_BLOW_RADIUS)
 	if slam:
 		_sword_impact(tip, 1.0, true, true, true)
 		_sounds.hush()
@@ -1469,20 +1469,25 @@ func select_skill(index: int) -> void:
 # Pixels of a 1920x1080 screen (the mockup's layout, mockup-ui-layout.png, scaled by 1.2245).
 # Measured from the bottom right corner through _from_corner. The touch targets reach
 # TOUCH_MARGIN past each ring. Artwork and touch targets share these helpers.
-const ATK_RADIUS := 102.0
-const SMALL_RADIUS := 72.0
+const ATK_RADIUS := 94.0
+const SKILL_RADIUS := 64.0
+const ULT_RADIUS := 49.0
+const EVADE_RADIUS := 65.0
+const SMALL_RADIUS := 64.0
 const INTERACT_RADIUS := 48.0
-const TOUCH_MARGIN := 10.0
-const ATK_CENTER := Vector2(1605.0, 857.0)
-const SKILL_CENTER := Vector2(1414.0, 950.0)
-const ULT_CENTER := Vector2(1790.0, 960.0)
-const EVADE_CENTER := Vector2(1742.0, 731.0) # DASH on the mockup.
+const TOUCH_MARGIN := 0.0 # The drawn circle is the touch area, exactly.
+const ATK_CENTER := Vector2(1601.0, 836.0)
+const SKILL_CENTER := Vector2(1432.0, 990.0)
+const ULT_CENTER := Vector2(1784.0, 655.0) # ULT above DASH, in one straight vertical line.
+const EVADE_CENTER := Vector2(1784.0, 957.0) # DASH, under ULT.
 const INTERACT_CENTER := Vector2(1605.0, 671.0) # Talk, board, enter: what the E key does.
 # Below this height, on the right, the touch belongs to the gear (settings) and the top bar.
 const LOOK_TOP := 118.0
 
 func hud_scale(viewport_size: Vector2) -> float:
-	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
+	# The owner's layout is drawn on a 1920x1080 canvas; the HUD is that canvas
+	# scaled to the shorter side, so a 1080p phone shows it exactly as drawn.
+	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.6)
 
 func _from_corner(viewport_size: Vector2, mockup: Vector2) -> Vector2:
 	return viewport_size - (Vector2(1920.0, 1080.0) - mockup) / 1.5 * hud_scale(viewport_size)
@@ -1511,11 +1516,11 @@ func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:
 	var scale := hud_scale(viewport_size) / 1.5
 	if point.distance_to(sword_button_center(viewport_size)) <= (ATK_RADIUS + TOUCH_MARGIN) * scale:
 		return "atk"
-	if point.distance_to(skill_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(skill_button_center(viewport_size)) <= (SKILL_RADIUS + TOUCH_MARGIN) * scale:
 		return "skill"
-	if point.distance_to(evade_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(evade_button_center(viewport_size)) <= (EVADE_RADIUS + TOUCH_MARGIN) * scale:
 		return "evade"
-	if point.distance_to(ult_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(ult_button_center(viewport_size)) <= (ULT_RADIUS + TOUCH_MARGIN) * scale:
 		return "ult"
 	if point.distance_to(interact_button_center(viewport_size)) <= (INTERACT_RADIUS + TOUCH_MARGIN) * scale:
 		return "interact"

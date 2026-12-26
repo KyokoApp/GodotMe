@@ -2,9 +2,7 @@
 # copy (glTF models, textures at 512 px) that small build machines can fetch.
 name: Light village kit
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/light-kit.yml"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

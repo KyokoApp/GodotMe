@@ -1,0 +1,43 @@
+name: parse check
+on:
+  push:
+    branches: ["arena/634416f8-godotme"]
+    paths: ["game/**", "game/tests/**"]
+  workflow_dispatch:
+concurrency:
+  group: parse-check
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.7.2
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Check every script and report the first errors
+        run: |
+          set -uo pipefail
+          timeout 300 godot --headless --path game --import > /tmp/import.log 2>&1 || true
+          : > /tmp/lint.log
+          for f in $(cd game && find . -name "*.gd" | sed 's|^\./||'); do
+            out=$(godot --headless --path game --check-only --script "res://$f" 2>&1 | grep -v "^Godot Engine" | grep -v "^$" || true)
+            if echo "$out" | grep -qE "Parse Error|Failed to parse|Compile error|Cannot infer|Invalid|not found"; then
+              printf '### game/%s\n%s\n' "$f" "$out" >> /tmp/lint.log
+            fi
+          done
+          if [ -s /tmp/lint.log ]; then
+            head -c 60000 /tmp/lint.log
+            while IFS= read -r line; do
+              echo "::error::$line"
+            done < <(grep -E "^[A-Za-z].*(Error|error|Invalid|Cannot)" /tmp/lint.log | head -40)
+            exit 1
+          fi
+          echo "PARSE_CHECK_OK"

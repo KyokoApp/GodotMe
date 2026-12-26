@@ -1,8 +1,6 @@
 name: Island review
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/island-review.yml", "game/tests/island_review.gd", "game/tests/grass_timing.gd", "game/game/**"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

@@ -1,8 +1,6 @@
 name: Convert Zhao curves to Godot resources
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/zhao-godot-convert.yml", "game/tests/convert_zhao_animations.gd", "tools/prepare_locomotion.py"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

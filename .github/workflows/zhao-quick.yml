@@ -1,8 +1,6 @@
 name: Zhao quick gameplay check
 on:
-  push:
-    branches: ["arena/c0e176b1-godotme"]
-    paths: [".github/workflows/zhao-quick.yml", "game/game/characters/Player.gd", "game/game/characters/ZhaoVisual.gd", "launcher/tests/ContentSmoke.gd"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

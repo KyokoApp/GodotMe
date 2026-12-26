@@ -1,8 +1,6 @@
 name: Zhao combat review
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/zhao-combat-review.yml", "game/tests/zhao_combat_review.gd", "game/game/**", "launcher/tests/**", "release/**"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

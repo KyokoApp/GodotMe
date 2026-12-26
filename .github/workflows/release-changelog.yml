@@ -1,9 +1,7 @@
 name: Release changelog
 # Copies the changelog in release-demo.yml into the published manifest. No pack changes.
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/release-changelog.yml"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

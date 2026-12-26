@@ -1,8 +1,6 @@
 name: World package check
 on:
-  push:
-    branches: ["arena/c0e176b1-godotme"]
-    paths: ["WORLD_CHECK"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

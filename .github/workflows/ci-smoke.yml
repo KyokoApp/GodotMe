@@ -1,7 +1,6 @@
 name: ci-smoke
 on:
-  push:
-    branches: ["arena/5c17933c-godotme"]
+  workflow_dispatch:
 jobs:
   probe:
     runs-on: ubuntu-latest

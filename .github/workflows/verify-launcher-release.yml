@@ -1,9 +1,7 @@
 # Checks the public files of the current release.
 name: Verify public launcher content update
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/verify-launcher-release.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

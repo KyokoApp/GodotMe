@@ -1,8 +1,6 @@
 name: Damage review
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/damage-review.yml", "game/tests/damage_review.gd", "game/game/**"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

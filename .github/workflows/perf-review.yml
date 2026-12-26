@@ -1,8 +1,6 @@
 name: Perf review
 on:
-  push:
-    branches: ["arena/e9a8ed2a-godotme"]
-    paths: [".github/workflows/perf-review.yml", "game/tests/perf_profile.gd", "game/game/**"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
