@@ -475,3 +475,28 @@ pengumuman bila pemain turun di tengah jalan. Verifikasi cepat di
 `ContentSmoke`: 6 versi termuat (9-12 detik), 60x pick tanpa
 repeat, board+drive sungguhan lalu trigger saat mendekati stasiun,
 musik duck lalu kembali, dan senyap tanpa penumpang.
+
+## Tahap 8: perbaikan rumah (lantai MegaKit, pintu aset asli, bisa keluar) + save progres (0.5.90)
+
+Temuan uji HP: lantai dalam rumah bukan ubin MegaKit, pintu buatan
+kode, dan sesudah masuk tidak bisa keluar. Akar bug keluar:
+`keep_inside` meng-clamp semua posisi di footprint rumah ke kotak
+2,45*scale, sehingga jalur ke pintu depan (2,96*scale) tertutup
+dinding tak terlihat — masuk bisa (tertarik ke dalam), keluar
+mentok. Perbaikan: koridor doorway (|x| < 0,62*scale di band depan)
+tidak di-clamp, jadi jalan keluar lurus; trigger buka pintu
+diperlebar 2,7 m ke 3,4 m. Lantai: GLB rumah tidak punya geometri
+lantai dan material RoundTiles-nya ternyata genteng atap
+(prim5 y 2,36-7,89) — slab lama memakai tekstur atap itu. Kini
+lantai memakai `stone_anime.png` (flagstone MegaKit yang sudah ada
+dan terpaket di project, sebelumnya tak terpakai) dengan repeat 3x.
+Pintu: `_extract_house_door_leaf` memotong segitiga daun pintu asli
+(WoodTrim + Glass, predicate sama dengan `_cut_house_doorway`) dan
+menjadikannya daun berengsel di jamb kiri — kotak/pane/knob buatan
+kode dihapus. Save progres baru: `SaveGame.gd` (user://savegame.cfg:
+posisi, HP, yaw, menit jam dunia); `Main` autosave tiap 5 detik
+bila berubah, saat aplikasi dijeda/ditutup, tidak pernah saat mati,
+dan menerapkan save saat boot. Verifikasi di `ContentSmoke`:
+material lantai = stone tiles 256px repeat 3, daun pintu ArrayMesh
+(bukan BoxMesh), jalan masuk lalu keluar rumah dengan gerak asli,
+dan save -> ubah -> muat kembali (posisi/HP/yaw).
