@@ -127,9 +127,9 @@ static func spell_falling(minutes: float) -> bool:
 	var phase := fposmod(minutes + 180.0, 360.0)
 	var block := int(floor((minutes + 180.0) / 360.0))
 	var n := sin(float(block) * 12.9898 + 78.233) * 43758.5453
-	var r := n - floor(n)
-	var start := 140.0 + r * 50.0
-	var length := 70.0 + (1.0 - r) * 50.0
+	var r: float = n - floor(n)
+	var start: float = 140.0 + r * 50.0
+	var length: float = 70.0 + (1.0 - r) * 50.0
 	return phase >= start and phase < start + length
 
 func _process(delta: float) -> void:

@@ -130,7 +130,7 @@ func _build_edge(world: Node3D) -> void:
 		var seg: float = s + 1.5
 		# A gap at each platform stop: the edge must not wall off the open
 		# coach door, or she could never walk in herself.
-		var near_stop: float = minf(absf(seg), absf(seg - float(line.far_stop)), absf(seg - float(line.length)))
+		var near_stop: float = minf(minf(absf(seg), absf(seg - float(line.far_stop))), absf(seg - float(line.length)))
 		var middle: Vector2 = line.at(seg)
 		if near_stop > 3.4 and float(world.shore_distance(middle)) < 4.0:
 			var way: Vector2 = line.ahead(s + 1.5)
