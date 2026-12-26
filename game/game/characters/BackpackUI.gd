@@ -1,0 +1,298 @@
+extends Control
+## The backpack UI (no items yet): the long hotbar along the bottom of the
+## screen, its backpack slot opening a paged box panel. Followed from the
+## owner's drawings: cream slots in a dark leather bar, the backpack icon
+## (recoloured into the HUD's faded-orange family) in the last slot, and a
+## tab-headed panel with a grid of boxes and side arrows turning pages.
+
+const STYLE = preload("res://game/characters/HudStyle.gd")
+const ICON_PATH := "res://game/ui/icons/icon_backpack.png"
+const SLOT := Vector2(50, 44)
+const GRID_COLS := 7
+const SLOTS_PER_PAGE := 21
+const PAGES := 3 # Empty for now; items come later.
+
+var player: Node3D
+var _font: Font
+var _panel_root: Control
+var _page := 0
+var _page_left: Button
+var _page_right: Button
+
+## A small filled triangle, point left or right, in the HUD's brass.
+class ArrowIcon:
+	extends Control
+	var flip := false
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var half_h := size.y * 0.30
+		var half_w := size.x * 0.34
+		var apex := Vector2(c.x + half_w, c.y) if flip else Vector2(c.x - half_w, c.y)
+		var base_x := c.x - half_w if flip else c.x + half_w
+		draw_colored_polygon(PackedVector2Array([
+			apex, Vector2(base_x, c.y - half_h), Vector2(base_x, c.y + half_h)]),
+			Color(0.84, 0.66, 0.50))
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_font = STYLE.font()
+	_build_hotbar()
+	_build_panel()
+	_panel_root.visible = false
+
+func toggle_panel() -> void:
+	if _panel_root.visible:
+		close_panel()
+	else:
+		open_panel()
+
+func open_panel() -> void:
+	_page = 0
+	_refresh_page()
+	_panel_root.visible = true
+	if player != null:
+		player.set("backpack_open", true)
+
+func close_panel() -> void:
+	_panel_root.visible = false
+	if player != null:
+		player.set("backpack_open", false)
+
+func _refresh_page() -> void:
+	if _page_left != null:
+		_page_left.disabled = _page <= 0
+		_page_left.modulate.a = 0.35 if _page_left.disabled else 1.0
+	if _page_right != null:
+		_page_right.disabled = _page >= PAGES - 1
+		_page_right.modulate.a = 0.35 if _page_right.disabled else 1.0
+
+# --------------------------------------------------------------- the hotbar --
+func _slot_style(bg: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = bg
+	box.border_color = Color(0.35, 0.22, 0.14)
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(6)
+	box.anti_aliasing = true
+	return box
+
+func _corner_label(parent: Control, text: String) -> void:
+	var lab := Label.new()
+	lab.text = text
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.anchor_left = 1.0
+	lab.anchor_right = 1.0
+	lab.offset_left = -20.0
+	lab.offset_right = -5.0
+	lab.offset_top = 2.0
+	lab.offset_bottom = 20.0
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lab.add_theme_font_override("font", _font)
+	lab.add_theme_font_size_override("font_size", 12)
+	lab.add_theme_color_override("font_color", Color(0.30, 0.19, 0.12))
+	parent.add_child(lab)
+
+func _make_slot(letter: String) -> Panel:
+	var slot := Panel.new()
+	slot.custom_minimum_size = SLOT
+	slot.add_theme_stylebox_override("panel", _slot_style(Color(0.93, 0.87, 0.72)))
+	_corner_label(slot, letter)
+	return slot
+
+func _make_backpack_slot() -> Button:
+	var slot := Button.new()
+	slot.name = "BackpackButton"
+	slot.text = ""
+	slot.focus_mode = Control.FOCUS_NONE
+	slot.custom_minimum_size = SLOT
+	var normal := _slot_style(Color(0.93, 0.87, 0.72))
+	slot.add_theme_stylebox_override("normal", normal)
+	slot.add_theme_stylebox_override("hover", _slot_style(Color(0.97, 0.91, 0.78)))
+	slot.add_theme_stylebox_override("pressed", _slot_style(Color(0.85, 0.78, 0.64)))
+	slot.add_theme_stylebox_override("focus", normal)
+	var icon := TextureRect.new()
+	icon.name = "BackpackIcon"
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.texture = load(ICON_PATH) as Texture2D
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 7.0
+	icon.offset_right = -7.0
+	icon.offset_top = 5.0
+	icon.offset_bottom = -5.0
+	slot.add_child(icon)
+	_corner_label(slot, "E")
+	slot.pressed.connect(toggle_panel)
+	return slot
+
+func _build_hotbar() -> void:
+	var bar := PanelContainer.new()
+	bar.name = "Hotbar"
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.30, 0.19, 0.13, 0.96)
+	box.border_color = Color(0.72, 0.55, 0.38)
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(8)
+	box.content_margin_left = 6.0
+	box.content_margin_right = 6.0
+	box.content_margin_top = 6.0
+	box.content_margin_bottom = 6.0
+	box.anti_aliasing = true
+	bar.add_theme_stylebox_override("panel", box)
+	bar.anchor_left = 0.5
+	bar.anchor_right = 0.5
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.offset_left = -316.0
+	bar.offset_right = 316.0
+	bar.offset_top = -66.0
+	bar.offset_bottom = -12.0
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(bar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	bar.add_child(row)
+	row.add_child(_make_slot("F"))
+	row.add_child(_spacer())
+	for i in 9:
+		row.add_child(_make_slot(str(i + 1)))
+	row.add_child(_spacer())
+	row.add_child(_make_backpack_slot())
+
+func _spacer() -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(8, 0)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap
+
+# ---------------------------------------------------------------- the panel --
+func _make_arrow(flip: bool) -> Button:
+	var arrow := Button.new()
+	arrow.name = "PageRight" if flip else "PageLeft"
+	arrow.text = ""
+	arrow.focus_mode = Control.FOCUS_NONE
+	arrow.custom_minimum_size = Vector2(36, 54)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		arrow.add_theme_stylebox_override(state, empty)
+	var icon := ArrowIcon.new()
+	icon.flip = flip
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	arrow.add_child(icon)
+	arrow.pressed.connect(func() -> void:
+		_page = clampi(_page + (1 if flip else -1), 0, PAGES - 1)
+		_refresh_page())
+	return arrow
+
+func _build_panel() -> void:
+	_panel_root = Control.new()
+	_panel_root.name = "BackpackPanel"
+	_panel_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_panel_root)
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = Color(0.10, 0.07, 0.05, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+			close_panel())
+	_panel_root.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel_root.add_child(center)
+
+	var panel := Panel.new()
+	panel.name = "PanelBox"
+	panel.custom_minimum_size = Vector2(620, 400)
+	var outer := StyleBoxFlat.new()
+	outer.bg_color = Color(0.32, 0.20, 0.13, 0.98)
+	outer.border_color = Color(0.78, 0.61, 0.42)
+	outer.set_border_width_all(3)
+	outer.set_corner_radius_all(8)
+	outer.anti_aliasing = true
+	panel.add_theme_stylebox_override("panel", outer)
+	center.add_child(panel)
+
+	var tab := PanelContainer.new()
+	tab.name = "Tab"
+	var tab_box := StyleBoxFlat.new()
+	tab_box.bg_color = Color(0.60, 0.42, 0.27)
+	tab_box.border_color = Color(0.35, 0.22, 0.14)
+	tab_box.set_border_width_all(2)
+	tab_box.set_corner_radius_all(6)
+	tab_box.content_margin_left = 16.0
+	tab_box.content_margin_right = 16.0
+	tab_box.content_margin_top = 3.0
+	tab_box.content_margin_bottom = 5.0
+	tab_box.anti_aliasing = true
+	tab.add_theme_stylebox_override("panel", tab_box)
+	tab.anchor_left = 0.5
+	tab.anchor_right = 0.5
+	tab.offset_left = -100.0
+	tab.offset_right = 100.0
+	tab.offset_top = -14.0
+	tab.offset_bottom = 24.0
+	tab.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.add_child(tab)
+	var tab_label := Label.new()
+	tab_label.text = "BACKPACK"
+	tab_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tab_label.add_theme_font_override("font", _font)
+	tab_label.add_theme_font_size_override("font_size", 18)
+	tab_label.add_theme_color_override("font_color", Color(0.24, 0.15, 0.10))
+	tab.add_child(tab_label)
+
+	var inset := PanelContainer.new()
+	inset.name = "Inset"
+	var inset_box := StyleBoxFlat.new()
+	inset_box.bg_color = Color(0.24, 0.15, 0.10, 0.98)
+	inset_box.border_color = Color(0.72, 0.55, 0.38)
+	inset_box.set_border_width_all(2)
+	inset_box.set_corner_radius_all(6)
+	inset_box.content_margin_left = 12.0
+	inset_box.content_margin_right = 12.0
+	inset_box.content_margin_top = 12.0
+	inset_box.content_margin_bottom = 12.0
+	inset_box.anti_aliasing = true
+	inset.add_theme_stylebox_override("panel", inset_box)
+	inset.set_anchors_preset(Control.PRESET_FULL_RECT)
+	inset.offset_left = 16.0
+	inset.offset_right = -16.0
+	inset.offset_top = 28.0
+	inset.offset_bottom = -16.0
+	panel.add_child(inset)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	inset.add_child(row)
+	_page_left = _make_arrow(false)
+	row.add_child(_page_left)
+	var grid_center := CenterContainer.new()
+	grid_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(grid_center)
+	var grid := GridContainer.new()
+	grid.name = "SlotGrid"
+	grid.columns = GRID_COLS
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid_center.add_child(grid)
+	for i in SLOTS_PER_PAGE:
+		var slot := Panel.new()
+		slot.name = "Slot%d" % i
+		slot.custom_minimum_size = Vector2(54, 54)
+		slot.add_theme_stylebox_override("panel", _slot_style(Color(0.38, 0.25, 0.17)))
+		grid.add_child(slot)
+	_page_right = _make_arrow(true)
+	row.add_child(_page_right)
+	_refresh_page()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if _panel_root.visible and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
+		close_panel()
+		get_viewport().set_input_as_handled()

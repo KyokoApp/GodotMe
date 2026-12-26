@@ -523,6 +523,46 @@ func _run() -> void:
 	if panel.visible or bool(player.get("settings_open")):
 		_fail("Settings panel did not close")
 		return
+	# Backpack UI: the hotbar along the bottom, its backpack slot opens the
+	# paged box panel, and the side arrows turn pages (UI only, no items yet).
+	var hotbar = root.find_child("Hotbar", true, false)
+	var backpack_button = root.find_child("BackpackButton", true, false) as Button
+	if hotbar == null or backpack_button == null:
+		_fail("Backpack hotbar missing")
+		return
+	backpack_button.pressed.emit()
+	for i in range(20):
+		await physics_frame
+		if bool(player.get("backpack_open")):
+			break
+	var backpack_panel = root.find_child("BackpackPanel", true, false)
+	if backpack_panel == null or not backpack_panel.visible or not bool(player.get("backpack_open")):
+		_fail("Backpack icon did not open the panel")
+		return
+	var backpack_ui = backpack_panel.get_parent()
+	var page_right = backpack_panel.find_child("PageRight", true, false) as Button
+	var page_left = backpack_panel.find_child("PageLeft", true, false) as Button
+	if page_right == null or page_left == null or int(backpack_ui.get("_page")) != 0 or page_right.disabled or not page_left.disabled:
+		_fail("Backpack paging starts wrong")
+		return
+	page_right.pressed.emit()
+	await physics_frame
+	page_right.pressed.emit()
+	await physics_frame
+	if int(backpack_ui.get("_page")) != 2 or not page_right.disabled:
+		_fail("Right arrow did not reach the last page")
+		return
+	page_left.pressed.emit()
+	await physics_frame
+	if int(backpack_ui.get("_page")) != 1 or page_left.disabled:
+		_fail("Left arrow did not go back a page")
+		return
+	backpack_button.pressed.emit()
+	for i in range(10):
+		await physics_frame
+	if backpack_panel.visible or bool(player.get("backpack_open")):
+		_fail("Backpack panel did not close")
+		return
 	# Save & load: her progress round-trips through user://savegame.cfg.
 	var save_path := "user://savegame.cfg"
 	if FileAccess.file_exists(save_path):

@@ -291,5 +291,23 @@ func _run() -> void:
 				close_b.pressed.emit()
 			await _step(20)
 			_check(not settings_panel.visible and not _player.settings_open, "the settings panel closes")
+	# The backpack hotbar along the bottom opens its paged box panel.
+	var bp_button := scene.find_child("BackpackButton", true, false)
+	_check(bp_button != null and scene.find_child("Hotbar", true, false) != null, "the backpack hotbar is along the bottom")
+	if bp_button != null:
+		bp_button.pressed.emit()
+		await _step(30)
+		var bp_panel := scene.find_child("BackpackPanel", true, false)
+		_check(bp_panel != null and bp_panel.visible and _player.backpack_open, "the backpack icon opens the box panel")
+		await _shot("22_ransel")
+		if bp_panel != null:
+			var bp_right := bp_panel.find_child("PageRight", true, false)
+			if bp_right != null:
+				bp_right.pressed.emit()
+				await _step(10)
+				_check(int(bp_panel.get_parent().get("_page")) == 1, "the right arrow turns the page")
+		bp_button.pressed.emit()
+		await _step(15)
+		_check(bp_panel != null and not bp_panel.visible and not _player.backpack_open, "the backpack panel closes again")
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)

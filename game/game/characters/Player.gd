@@ -65,6 +65,7 @@ var train_walk: Node = null # The train she is walking around inside, or null.
 var _walk_layer := 0
 var wardrobe_open := false
 var settings_open := false # True while the gear settings panel is open.
+var backpack_open := false # True while the backpack box panel is open.
 var look_sensitivity := 1.0 # Set from the settings: how far a drag turns the camera.
 var full_map_open := false
 var _full_map: Control = null
@@ -444,7 +445,7 @@ func set_move_input(value: Vector2) -> void:
 
 # Current keyboard/analog input, before any action lock.
 func _requested_input() -> Vector2:
-	if wardrobe_open or full_map_open or resting_on_bed:
+	if wardrobe_open or full_map_open or backpack_open or resting_on_bed:
 		return Vector2.ZERO
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
@@ -1764,8 +1765,8 @@ func _interact_world() -> bool:
 	return false
 
 func _input(event: InputEvent) -> void:
-	if wardrobe_open or full_map_open or settings_open:
-		if settings_open and stick_touch != -1:
+	if wardrobe_open or full_map_open or settings_open or backpack_open:
+		if (settings_open or backpack_open) and stick_touch != -1:
 			stick_touch = -1
 			set_move_input(Vector2.ZERO)
 		return

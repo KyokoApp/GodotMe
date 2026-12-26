@@ -324,6 +324,7 @@ func _build_hud() -> void:
 	root.add_child(_fps_label)
 
 	_add_wardrobe(root)
+	_add_backpack(root)
 
 # HUD scripts come straight from the packs mounted for this boot. A plain
 # load() would happily hand back a script cached from an earlier boot in the
@@ -332,6 +333,14 @@ func _fresh_script(path: String) -> GDScript:
 	return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as GDScript
 
 # Character customization restored alongside the original mobile HUD.
+func _add_backpack(root: Control) -> void:
+	if _diorama != null:
+		var backpack := Control.new()
+		backpack.name = "BackpackUI"
+		backpack.set_script(_fresh_script("res://game/characters/BackpackUI.gd"))
+		backpack.set("player", _diorama.get("player"))
+		root.add_child(backpack)
+
 func _add_wardrobe(root: Control) -> void:
 	if _diorama != null:
 		var wardrobe := Control.new()
