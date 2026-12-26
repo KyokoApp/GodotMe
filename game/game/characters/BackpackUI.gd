@@ -40,7 +40,7 @@ func _ready() -> void:
 	# The HUD root is sized by hand (no anchors): match its size/offset.
 	var parent := get_parent()
 	if parent is Control:
-		set_anchors_preset(Control.PRESET_NONE)
+		set_anchors_preset(Control.PRESET_TOP_LEFT)
 		size = (parent as Control).size
 		position = (parent as Control).position
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -184,6 +184,10 @@ func _build_hotbar() -> void:
 func _layout_hotbar() -> void:
 	if _bar == null or _slots.is_empty():
 		return
+	var parent := get_parent()
+	if parent is Control:
+		size = (parent as Control).size
+		position = (parent as Control).position
 	var vw := size.x
 	var total_w: float = clampf(vw * 0.35, 340.0, 920.0)
 	# 11 slots + 10 separations of 5 + 2 spacers of 8 + margins of 6 a side.
