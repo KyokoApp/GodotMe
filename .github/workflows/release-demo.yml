@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.79
-      VERSION: 0.5.79
+      TAG: demo-v0.5.80
+      VERSION: 0.5.80
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.7.2
@@ -155,16 +155,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.78 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.79 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # 0.5.79 returns the game to the 0.5.77 content, so the packs that differ
-          # from 0.5.78 carry about 50 MB and the untouched packs are never sent.
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=70000000 | tee /tmp/delta.log
+          # 0.5.80 is the first stage of the UI work on top of the 0.5.77 game, so
+          # the update is measured against what the owner already has, 0.5.79.
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=40000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
@@ -194,7 +194,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.79" --notes "Kembali ke isi persis 0.5.77. Seluruh perubahan tahap pertama dibatalkan dan tidak ikut dirilis: isi permainan, HUD, minimap, panel Pengaturan, kereta, dan daftar karakter sama seperti rilis 0.5.77. Pembaruan ini hanya mengirim berkas yang berbeda dari 0.5.78, jadi pemilik tidak perlu mengunduh ulang dari awal. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.80" --notes "Tahap kedua, UI saja: HUD digambar ulang tepat seperti gambar pemilik (peta bulat, medali, spanduk HP, empat tombol aksi, dua ikon sudut), peta kini berwarna, panel Pengaturan krem dengan aksen emas, dan semua pengaturan tersimpan. Isi permainan, karakter, kereta, rumah, dan efek tidak disentuh. Pembaruan hanya mengirim berkas yang berbeda dari 0.5.79, jadi tidak perlu mengunduh ulang dari awal. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

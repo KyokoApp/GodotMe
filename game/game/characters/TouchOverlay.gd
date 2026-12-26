@@ -38,7 +38,7 @@ const PORTRAIT := "res://game/hud/portrait.webp"
 # the four ascension shards. Nothing else is permanent.
 const MAP_CENTER := Vector2(216, 145) # The minimap (MiniMap.gd draws the map itself).
 const MAP_RADIUS := 126.0
-const MEDAL_BOX := Rect2(46, 8, 76, 76) # Her cut-out, in the corner above the map.
+const MEDAL_BOX := Rect2(51, 11, 76, 76) # Her cut-out, in the corner above the map.
 # The banner plate: it slips out from under the map, stays deep under the
 # portrait and turns shallow on the right, where both bars meet one point.
 const BANNER: Array[Vector2] = [
@@ -62,8 +62,8 @@ const HP_STRIP: Array[Vector2] = [
 const ULT_BAR: Array[Vector2] = [
 	Vector2(598, 68), Vector2(806, 68), Vector2(814, 72), Vector2(806, 76), Vector2(598, 76),
 ]
-const HP_TEXT_AT := Vector2(483, 97)
-const HP_TEXT_SIZE := 19.0
+const HP_TEXT_AT := Vector2(437, 97)
+const HP_TEXT_SIZE := 11.5
 const SHARD_AT := Vector2(360, 122) # The row of stars under the plate's tail.
 const SHARD_STEP := 11.5
 const SHARD_RADIUS := 6.5
