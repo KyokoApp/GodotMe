@@ -46,8 +46,8 @@ func _shot(name: String) -> void:
 	var live := root.get_viewport().get_camera_3d()
 	var skel: Skeleton3D = _player._zhao.skeleton
 	var head: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("Bip001 Head")).origin
-	var body := _player._zhao
-	print("SHOT %s camera=%s player=%s head=%s skel=%s vis=%s self=%s model=%s" % [name, (live.name if live != null else "none"), _player.global_position, head, skel.global_position, _player._visual.global_position, body.global_position, body.get_node("LeviathanModel").global_position])
+	var chain: Node3D = _player._zhao
+	print("SHOT %s camera=%s player=%s head=%s skel=%s vis=%s self=%s model=%s" % [name, (live.name if live != null else "none"), _player.global_position, head, skel.global_position, _player._visual.global_position, chain.global_position, (chain.get_node("LeviathanModel") as Node3D).global_position])
 	root.get_texture().get_image().save_png(_out.path_join(name + ".png"))
 
 
