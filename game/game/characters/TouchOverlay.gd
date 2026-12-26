@@ -38,8 +38,7 @@ const PORTRAIT := "res://game/hud/portrait.webp"
 # the four ascension shards. Nothing else is permanent.
 const MAP_CENTER := Vector2(182, 116) # The minimap (MiniMap.gd draws the map itself).
 const MAP_RADIUS := 111.0
-const MEDAL_CENTER := Vector2(81, 45) # The small round medallion beside the map.
-const MEDAL_RADIUS := 33.0
+const MEDAL_BOX := Rect2(44, 11, 76, 76) # Her cut-out, in the corner above the map.
 # The banner plate: it slips out from under the map, stays deep under the
 # portrait and turns shallow on the right, where both bars meet one point.
 const BANNER: Array[Vector2] = [
@@ -151,7 +150,7 @@ func _ready() -> void:
 	else:
 		push_error("The portrait failed to load")
 	_icons["portrait_path"] = PORTRAIT
-	for art: String in ["glyph_attack", "glyph_ult", "glyph_skill", "glyph_dash", "icon_gear", "icon_character", "disc_action", "disc_stick", "knob", "shard"]:
+	for art: String in ["glyph_attack", "glyph_ult", "glyph_skill", "glyph_dash", "icon_gear", "icon_character", "disc_action", "disc_stick", "knob", "shard", "medal"]:
 		var texture := _art(art)
 		if texture != null:
 			_icons[art] = texture
@@ -255,7 +254,7 @@ func _refresh(artifact: Node) -> void:
 		queue_redraw()
 	_had_marks = marks
 	_parts.status.update(Rect2(_left(0.0, 34.0), _left(846.0, 96.0)), [_shown_health, player.health, player.max_health, _shown_ult, _u, portrait_texture()])
-	_parts.medal.update(Rect2(_left(MEDAL_CENTER.x - MEDAL_RADIUS, MEDAL_CENTER.y - MEDAL_RADIUS), _left(MEDAL_RADIUS * 2.0, MEDAL_RADIUS * 2.0)), [portrait_texture(), _u])
+	_parts.medal.update(Rect2(_left(MEDAL_BOX.position.x, MEDAL_BOX.position.y), MEDAL_BOX.size * _u), [_icons.get("medal", null), _u])
 	var center := _stick_center()
 	_parts.stick.update(Rect2(center, Vector2.ZERO).grow(118.0 * _u), [center, _u])
 	for button: String in ["ult", "evade", "skill", "atk", "interact"]:
@@ -563,23 +562,14 @@ func _draw_status() -> void:
 			_on.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -reach), at + Vector2(reach, 0), at + Vector2(0, reach), at + Vector2(-reach, 0)]), Color(0.55, 0.86, 0.95, 0.95))
 
 
-# The small medallion beside the round map: the character she plays as, in a ring.
+# Her own figure in the corner above the round map, cut out and standing free.
 func _draw_medal() -> void:
-	var center: Vector2 = MEDAL_CENTER * _u
-	var radius: float = MEDAL_RADIUS * _u
-	_on.draw_circle(center + Vector2(0.0, 2.0 * _u), radius * 1.04, Color(0.05, 0.06, 0.07, 0.22), true, -1.0, true)
-	_on.draw_circle(center, radius, Color(0.93, 0.86, 0.70, 0.96), true, -1.0, true)
-	var art := portrait_texture()
-	if art != null:
-		var points := PackedVector2Array()
-		var uvs := PackedVector2Array()
-		var face := _portrait_uv(1.0)
-		for i in 40:
-			var direction := Vector2.from_angle(TAU * float(i) / 40.0)
-			points.append(center + direction * (radius - 3.0 * _u))
-			uvs.append(face.position + Vector2(0.5 + direction.x * 0.5, 0.5 + direction.y * 0.5) * face.size)
-		_on.draw_colored_polygon(points, Color.WHITE, uvs, art)
-	_on.draw_arc(center, radius - 1.0 * _u, 0.0, TAU, 64, Color(0.72, 0.58, 0.30, 0.55), 1.6 * _u, true)
+	var art: Texture2D = _icons.get("medal", null)
+	if art == null:
+		return
+	var box := Rect2((MEDAL_BOX.position + Vector2(1.5, 2.5)) * _u, MEDAL_BOX.size * _u)
+	_on.draw_texture_rect(art, box, false, Color(0.03, 0.04, 0.06, 0.30))
+	_on.draw_texture_rect(art, Rect2(MEDAL_BOX.position * _u, MEDAL_BOX.size * _u), false, Color(1, 1, 1, 0.99))
 
 # Rests at the mockup position; a touch moves it under the thumb.
 func _stick_center() -> Vector2:

@@ -7,18 +7,8 @@ const RADIUS := 111.0 # in pixels of a 1920x1080 screen (the mockup's round map,
 const SIGHT := 26.0 # Metres from her to the ring.
 const EDGE := 64
 const SEA := Color(0.20, 0.42, 0.46) # The water beyond the painted island.
-# The ramp the grey relief is dyed with: soft teal water, olive meadow, sandy
-# shore, pale rock and a cream summit. Readable at a glance under any weather.
-const RAMP := [
-	[0.00, Color(0.20, 0.42, 0.46)],
-	[0.16, Color(0.29, 0.50, 0.51)],
-	[0.30, Color(0.53, 0.53, 0.35)],
-	[0.46, Color(0.42, 0.48, 0.27)],
-	[0.62, Color(0.47, 0.55, 0.31)],
-	[0.78, Color(0.62, 0.66, 0.47)],
-	[0.90, Color(0.76, 0.77, 0.66)],
-	[1.00, Color(0.89, 0.89, 0.83)],
-]
+# The picture was painted with the HUD palette when it was made (teal water,
+# olive meadow, cream roads); it is drawn as it is, under the roads and markers.
 # The path to the station, drawn over the picture.
 const STATION_PATH: Array[Vector2] = [Vector2(40, -8.6), Vector2(40.6, -12.2), Vector2(40.2, -16.6), Vector2(39.8, -20.6), Vector2(41, -25), Vector2(43, -28.2), Vector2(43.6, -31.6)]
 const STYLE := preload("res://game/characters/HudStyle.gd")
@@ -32,8 +22,6 @@ var _railway: Node
 var _line := PackedVector2Array()
 var _tapped := 1.0
 var _shown: Array = []
-var _picture_layer: Node2D
-var _sea_layer: Node2D
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE # Player.gd reads the touches.
@@ -47,38 +35,6 @@ func _ready() -> void:
 	var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/railway/far.json"))
 	_far_world.size = Vector2(far.world[0], far.world[1])
 	_far_world.position = Vector2(far.at[0], far.at[1]) - _far_world.size * 0.5
-	_build_picture_layer()
-
-# The map picture is dyed with hud_map_color.gdshader; it lives in a child drawn
-# behind this one, so the roads, platforms and markers stay crisp on top.
-func _build_picture_layer() -> void:
-	var ramp := Gradient.new()
-	var offsets := PackedFloat32Array()
-	var colors := PackedColorArray()
-	for stop: Array in RAMP:
-		offsets.append(float(stop[0]))
-		colors.append(stop[1])
-	ramp.offsets = offsets
-	ramp.colors = colors
-	var texture := GradientTexture1D.new()
-	texture.gradient = ramp
-	texture.width = 256
-	var paint := ShaderMaterial.new()
-	paint.shader = load("res://game/characters/hud_map_color.gdshader")
-	paint.set_shader_parameter("ramp", texture)
-	# The water of the ring is its own layer, under the dyed picture, so the
-	# colour ramp only ever recolours the island's own painted relief.
-	_sea_layer = Node2D.new()
-	_sea_layer.name = "SeaRing"
-	_sea_layer.z_index = -2
-	_sea_layer.draw.connect(_draw_sea)
-	add_child(_sea_layer)
-	_picture_layer = Node2D.new()
-	_picture_layer.name = "DyePicture"
-	_picture_layer.z_index = -1
-	_picture_layer.material = paint
-	_picture_layer.draw.connect(_draw_picture)
-	add_child(_picture_layer)
 
 func _load_picture(path: String) -> Texture2D:
 	var image := Image.new()
@@ -146,7 +102,7 @@ func _forward() -> Vector2:
 	var dir := visual.global_transform.basis.z
 	return Vector2(dir.x, dir.z).normalized()
 
-# The round picture itself, dyed by the ramp shader, in the child behind.
+# The painted water and island under the roads, her arrow and the rim.
 func _draw_picture() -> void:
 	if not is_instance_valid(player) or size.x <= 0.0:
 		return
@@ -161,25 +117,15 @@ func _draw_picture() -> void:
 		var spoke := Vector2.from_angle(TAU * i / EDGE)
 		disc.append(middle + spoke * radius)
 		uvs.append((_here() + spoke * SIGHT - around.position) / around.size)
+	draw_colored_polygon(disc, SEA)
 	if picture != null:
-		_picture_layer.draw_colored_polygon(disc, Color.WHITE, uvs, picture)
+		draw_colored_polygon(disc, Color.WHITE, uvs, picture)
 
-# The water under the picture: the map is an island ringed by the sea.
-func _draw_sea() -> void:
-	if not is_instance_valid(player) or size.x <= 0.0:
-		return
-	var disc := PackedVector2Array()
-	for i in EDGE:
-		disc.append(size * 0.5 + Vector2.from_angle(TAU * i / EDGE) * size.x * 0.5)
-	_sea_layer.draw_colored_polygon(disc, SEA)
 
 func _draw() -> void:
 	if not is_instance_valid(player):
 		return
-	if _picture_layer != null:
-		_picture_layer.queue_redraw()
-	if _sea_layer != null:
-		_sea_layer.queue_redraw()
+	_draw_picture()
 	var middle := size * 0.5
 	var radius := size.x * 0.5
 	var unit := radius / RADIUS
