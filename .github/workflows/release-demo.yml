@@ -119,7 +119,7 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'UI dikembalikan ke versi sebelumnya yang lembut dan membulat: panel kapsul, potret lingkaran, bar HP/ULT kapsul, tombol lingkaran, minimap lingkaran.',
+              'UI dikembalikan persis seperti screenshot pemilik (versi 0.5.76): panel hitam miring dengan minimap, potret, ZHAO, bar HP/ULT, misi, ikon orang dan tombol Peluncur, tombol lingkaran berlabel ATK/SKILL/ULT/EVADE, joystick.',
               'Pembaruan dari 0.5.81: hanya HUD yang berubah, isi permainan tetap.',
           ]
           for package in manifest['packages']:
@@ -194,7 +194,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.82" --notes "UI dikembalikan ke versi sebelumnya (0.5.79) yang lembut dan membulat, sesuai permintaan pemilik: panel status kapsul dengan potret lingkaran, bar HP dan ULT kapsul, tombol aksi lingkaran, minimap lingkaran, dan dua ikon sudut kanan atas berbentuk disc. Ujung-ujungnya dipoles sedikit agar sepenuhnya membulat: bar musuh dan kilat ULT kini kapsul, tombol karakter menjadi disc seperti gear lama, dan tombol berlabel lebih membulat. Isi permainan, karakter, kereta, rumah, dan efek tidak disentuh. Pembaruan dari 0.5.81 hanya mengirim paket HUD yang berubah (code, patch_hud_art, patch_railway). APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.82" --notes "UI dikembalikan persis seperti screenshot pemilik, dari riwayat versi 0.5.76: panel hitam miring kiri atas yang menyatu dengan minimap lingkaran, potret, nama ZHAO, angka HP 1248/1248, bar HP hijau, bar ULT oranye, daftar misi di bawahnya, ikon orang dan tombol Peluncur di kanan atas, tombol lingkaran berlabel ATK/SKILL/ULT/EVADE di kanan bawah, joystick kiri bawah. Sudut-sudutnya dipoles sedikit agar lembut (panel dan pelat berlabel terpotong halus), bentuk dan posisinya tetap. Isi permainan, karakter, kereta, rumah, dan efek tidak disentuh. Pembaruan dari 0.5.81 hanya mengirim paket HUD yang berubah (code, patch_hud_art, patch_railway). APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

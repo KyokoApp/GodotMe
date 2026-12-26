@@ -11,7 +11,6 @@ const FONT_PATH := "res://game/hud/hud_label.ttf"
 # Line icons in a circle of radius 100. "L" joins its points with straight lines,
 # "C" is a chain of cubic curves: point, two handles, point, two handles, ...
 const ICONS := {
-	"interact": [["L", [0, 46, 0, -40]], ["L", [-36, -6, 0, -44, 36, -6]]], # Up arrow: talk, board, enter.
 	"atk": [
 		["C", [-58, 40, -52, -8, -14, -50, 56, -56, 14, -36, -22, -4, -58, 40]],
 		["C", [-34, 48, -10, 14, 18, -8, 58, -26]],
@@ -77,6 +76,7 @@ static func dress(button: Button, face: Font, font_size := 17) -> void:
 		box.border_color = Color(WHITE, 0.75)
 		box.set_border_width_all(0)
 		box.border_width_bottom = 2
+		box.set_corner_radius_all(5)
 		box.skew = Vector2(0.28, 0.0)
 		box.anti_aliasing = true
 		button.add_theme_stylebox_override(state, box)
@@ -108,7 +108,7 @@ static func dress_rpg(button: Button, face: Font, font_size := 19) -> void:
 			box.bg_color = normal_bg
 			box.border_color = brass
 			box.set_border_width_all(1)
-		box.set_corner_radius_all(18)
+		box.set_corner_radius_all(12)
 		box.content_margin_left = 16.0
 		box.content_margin_right = 16.0
 		box.content_margin_top = 8.0

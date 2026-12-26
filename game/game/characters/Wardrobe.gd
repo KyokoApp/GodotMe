@@ -3,23 +3,12 @@ extends Control
 ## model preview, an explicit equipped choice, and an animated return to play.
 
 const STYLE := preload("res://game/characters/HudStyle.gd")
-const GOLD := Color(0.96, 0.80, 0.36)
 
 class PersonIcon extends Control:
-	# The soft disc the settings gear uses, with the same little figure inside:
-	# the character button is a circle now, not a small black box.
 	func _draw() -> void:
-		var c := size * 0.5
-		var r := minf(size.x, size.y) * 0.5 - 2.0
-		if r <= 4.0:
-			return
-		draw_circle(c + Vector2(1.5, 2.5), r, Color(0.0, 0.0, 0.05, 0.22), true, -1.0, true)
-		draw_circle(c, r, Color(0.10, 0.13, 0.16, 0.42), true, -1.0, true)
-		draw_arc(c, r - 1.0, 0.0, TAU, 64, Color(GOLD, 0.7), 1.6, true)
 		var ink := STYLE.WHITE
-		var thick := maxf(r * 0.09, 1.5)
-		draw_arc(c + Vector2(0.0, -r * 0.28), r * 0.24, 0.0, TAU, 24, ink, thick, true)
-		draw_arc(c + Vector2(0.0, r * 0.08), r * 0.42, PI, TAU, 24, ink, thick, true)
+		draw_arc(Vector2(25, 14), 5.0, 0.0, TAU, 24, ink, 2.0, true)
+		draw_arc(Vector2(25, 32), 9.5, PI, TAU, 24, ink, 2.0, true)
 
 var player: CharacterBody3D
 var _button: Button
@@ -43,19 +32,15 @@ func _ready() -> void:
 	_button.name = "OpenCharacter"
 	_button.tooltip_text = "Karakter"
 	_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_button.offset_left = -223
-	_button.offset_right = -159
-	_button.offset_top = 34
-	_button.offset_bottom = 98
-	_button.flat = true
-	_button.focus_mode = Control.FOCUS_NONE
-	for state in ["normal", "hover", "pressed", "focus"]:
-		_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_button.offset_left = -198
+	_button.offset_right = -148
+	_button.offset_top = 16
+	_button.offset_bottom = 56
+	_style_button(_button)
 	add_child(_button)
 	var icon := PersonIcon.new()
-	icon.name = "CharacterIcon"
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon.size = Vector2(50, 40)
 	_button.add_child(icon)
 	_button.pressed.connect(open_wardrobe)
 
@@ -121,7 +106,7 @@ func _on_plate(label: Label) -> void:
 	label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 func _style_button(button: Button) -> void:
-	STYLE.dress_rpg(button, _face, 18)
+	STYLE.dress(button, _face, 18)
 
 func open_wardrobe() -> void:
 	if _transitioning or _opened or player == null or player.get("ride") != null:

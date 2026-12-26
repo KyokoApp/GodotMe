@@ -19,7 +19,6 @@ const PACK_FILES := {
 			"game/Main.tscn",
 			"game/Main.gd",
 			"game/GameSettings.gd",
-			"game/SettingsPanel.gd",
 			"game/assets/crest.png",
 			"game/assets/PixelifySans-SemiBold.woff2",
 			"game/assets/parchment.png",

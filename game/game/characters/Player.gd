@@ -63,7 +63,7 @@ var _shot_direction := Vector3.FORWARD
 var ride: Node3D # The train while she sits in it.
 var _walk_layer := 0
 var wardrobe_open := false
-var settings_open := false # The settings panel (SettingsPanel.gd) covers the game.
+var settings_open := false # Kept false: the restored HUD has no settings panel.
 var look_sensitivity := 1.0 # Set from the settings: how far a drag turns the camera.
 var full_map_open := false
 var _full_map: Control = null
@@ -1466,43 +1466,38 @@ func select_skill(index: int) -> void:
 	if index >= 0 and index < SKILL_NAMES.size():
 		selected_skill = index
 
-# Pixels of a 1920x1080 screen (the mockup's layout, mockup-ui-layout.png, scaled by 1.2245).
-# Measured from the bottom right corner through _from_corner. The touch targets reach
-# TOUCH_MARGIN past each ring. Artwork and touch targets share these helpers.
-const ATK_RADIUS := 102.0
-const SMALL_RADIUS := 72.0
-const INTERACT_RADIUS := 48.0
+# Pixels of a 1920x1080 screen, so /1.5 in the 1280x720 base. SKILL, ULT and EVADE
+# sit on an arc of 190 px around ATK, 52 degrees apart: every neighbour is about
+# 46 px (3 mm on a phone) away; the touch targets reach 10 px past the rings. Artwork and touch targets share these helpers.
+const ATK_RADIUS := 84.0
+const SMALL_RADIUS := 60.0
 const TOUCH_MARGIN := 10.0
-const ATK_CENTER := Vector2(1605.0, 857.0)
-const SKILL_CENTER := Vector2(1414.0, 950.0)
-const ULT_CENTER := Vector2(1790.0, 960.0)
-const EVADE_CENTER := Vector2(1742.0, 731.0) # DASH on the mockup.
-const INTERACT_CENTER := Vector2(1605.0, 671.0) # Talk, board, enter: what the E key does.
-# Below this height, on the right, the touch belongs to the gear (settings) and the top bar.
+const ATK_CENTER := Vector2(1660.0, 916.0)
+const ARC_RADIUS := 190.0
+# Below this height, on the right, the touch belongs to the top bar.
 const LOOK_TOP := 118.0
 
 func hud_scale(viewport_size: Vector2) -> float:
-	# The owner's layout is drawn on a 1920x1080 canvas; the HUD is that canvas
-	# scaled to the shorter side, so a 1080p phone shows it exactly as drawn.
-	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.6)
+	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
 
 func _from_corner(viewport_size: Vector2, mockup: Vector2) -> Vector2:
 	return viewport_size - (Vector2(1920.0, 1080.0) - mockup) / 1.5 * hud_scale(viewport_size)
+
+# Degrees counter-clockwise from the right of ATK.
+func _on_arc(viewport_size: Vector2, degrees: float) -> Vector2:
+	return _from_corner(viewport_size, ATK_CENTER + Vector2.from_angle(-deg_to_rad(degrees)) * ARC_RADIUS)
 
 func sword_button_center(viewport_size: Vector2) -> Vector2:
 	return _from_corner(viewport_size, ATK_CENTER)
 
 func skill_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, SKILL_CENTER)
+	return _on_arc(viewport_size, 190.0)
 
 func evade_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, EVADE_CENTER)
+	return _on_arc(viewport_size, 86.0)
 
 func ult_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, ULT_CENTER)
-
-func interact_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, INTERACT_CENTER)
+	return _on_arc(viewport_size, 138.0)
 
 func stick_rest(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size) / 1.5
@@ -1519,8 +1514,6 @@ func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:
 		return "evade"
 	if point.distance_to(ult_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "ult"
-	if point.distance_to(interact_button_center(viewport_size)) <= (INTERACT_RADIUS + TOUCH_MARGIN) * scale:
-		return "interact"
 	return ""
 
 func _is_attack(clip: String) -> bool:
@@ -1546,12 +1539,6 @@ func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 			cast_skill(0)
 		"ult":
 			cast_skill(1)
-		"interact":
-			# The same as the E key: the world first, then the train, else the fight at the artifact.
-			if not inside_house and not _interact_world() and not _train_offer():
-				var artifact := get_parent().get_node_or_null("HologramArtifact")
-				if artifact != null:
-					artifact.call("start_fight")
 
 func _physics_process(world_delta: float) -> void:
 	var delta := _own_time(world_delta)

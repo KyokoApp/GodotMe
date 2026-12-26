@@ -1,5 +1,5 @@
 extends SceneTree
-## The HUD: one soft rounded panel at the top left with a round map that follows
+## The HUD: one slanted black panel at the top left with a round map that follows
 ## her, portrait and bars; four buttons with line icons; no spear, no auto aim switch.
 var _player: CharacterBody3D
 var _world: Node3D
@@ -52,9 +52,10 @@ func _run() -> void:
 	_check(scene.find_child("AutoAimButton", true, false) == null, "no auto aim switch")
 	_check(scene.find_children("*", "Label", true, false).filter(func(l): return "lempar" in l.text or "tahan" in l.text.to_lower()).is_empty(), "no throwing hint")
 	_check(scene.find_child("HeldSpear", true, false) == null, "no spear in her hand")
-	_check(_overlay._icons.has("portrait") and _map._picture != null and _overlay._strokes.size() == 5 and _overlay._label.has_char(65), "portrait, map, typeface and line icons loaded")
+	_check(_overlay._icons.has("portrait") and _map._picture != null and _overlay._strokes.size() == 4 and _overlay._label.has_char(65), "portrait, map, typeface and line icons loaded")
 	var panel: Rect2 = _overlay._parts.status._area
-	_check(absf(_map.get_global_rect().get_center().x - 154.0 * _overlay._u) < 40.0 and absf(_map.get_global_rect().get_center().y - 147.0 * _overlay._u) < 40.0, "the minimap sits top left, where the mockup puts it")
+	_check(panel.encloses(_map.get_global_rect()), "the map lies inside the panel")
+	_check(panel.size.x * panel.size.y < 0.6 * 1097.0 * 306.0 * pow(_overlay._u, 2.0), "the panel takes %.0f %% of the old one" % (100.0 * panel.size.x * panel.size.y / (1097.0 * 306.0 * pow(_overlay._u, 2.0))))
 	await _shot("01_rumah")
 	# The map follows her and she stays in its middle.
 	var middle: Vector2 = _map.size * 0.5
@@ -213,21 +214,6 @@ func _run() -> void:
 	wardrobe.close_wardrobe()
 	await _step(60)
 	_check(_overlay.visible and _map.visible and not _player.wardrobe_open, "and closes again")
-	# The mockup's buttons: ATK in the middle of the right cluster, INTERAKSI above it, and the gear.
-	var hud_view: Vector2 = _overlay.size
-	var interact: Vector2 = _player.interact_button_center(view)
-	_check(interact.distance_to(Vector2(1605.0, 671.0) * _overlay._u + hud_view - Vector2(1920.0, 1080.0) * _overlay._u) < 2.0, "INTERAKSI sits where the mockup puts it")
-	_check(_overlay._parts.has("interact") and _overlay._parts.interact.visible, "the interact button is on screen while walking")
-	var settings := scene.find_child("Settings", true, false)
-	_check(settings != null, "the gear and its settings panel are in the HUD")
-	if settings != null:
-		settings.call("open_panel")
-		await _step(20)
-		_check(_player.settings_open and settings._panel.visible, "the gear opens the settings")
-		await _shot("21_pengaturan")
-		settings.call("close_panel")
-		await _step(10)
-		_check(not _player.settings_open and not settings._panel.visible, "and closes again")
 	for wide in [Vector2i(1920, 1080), Vector2i(1440, 1080), Vector2i(2400, 1080)]:
 		if _out.is_empty():
 			break

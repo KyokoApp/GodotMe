@@ -283,3 +283,29 @@ lingkaran, dan dua ikon sudut kanan atas berbentuk disc. Karakter, kereta,
 rumah, efek, dan gameplay tidak disentuh.
 
 Screenshot: `docs/ui-0.5.82-dalam-game.jpg`, `docs/ui-0.5.82-pengaturan.jpg`.
+
+## Koreksi sumber UI 0.5.82: UI persis screenshot pemilik (tag 0.5.76)
+
+Bagian 0.5.82 di atas keliru mengambil HUD lembut 0.5.79. UI yang dimaksud
+pemilik ternyata yang terlihat di screenshot gameplay-nya — masih utuh di
+tag `demo-v0.5.76` (terakhir sebelum transisi 0.5.77): panel hitam miring
+kiri atas yang menyatu dengan minimap lingkaran, potret 80x80, nama ZHAO,
+angka HP, bar HP hijau dan bar ULT oranye miring, daftar misi di bawah
+panel, ikon orang dan tombol "Peluncur" kanan atas, empat tombol lingkaran
+berlabel ATK/SKILL/ULT/EVADE di kanan bawah (SKILL/ULT/EVADE pada busur
+190 px mengelilingi ATK), dan joystick kiri bawah. Berkas yang dikembalikan
+apa adanya dari tag itu: `TouchOverlay.gd`, `HudStyle.gd`, `MiniMap.gd`,
+`Wardrobe.gd`, blok konstanta sentuh `Player.gd` (ATK r84, kecil r60, busur),
+tombol "Peluncur" di `Main.gd`, `hud_review.gd`, dan daftar berkas
+`FixtureBuilder`. `SettingsPanel.gd` (gear era sesudahnya) dihapus dari
+pemakaian; `GameSettings.gd` tetap diterapkan diam-diam oleh `Main.gd`
+seperti sebelumnya.
+
+Poles lembut kecil saja, bentuk/posisi/proporsi tetap: sudut-sudut panel
+dipotong (chamfer 8 px), `FACE_CUT` potret 14 menjadi 22, pelat label tombol,
+pelat misi, bar musuh, dan kilat ULT memakai `_soft_leaning` (jajar genjang
+dengan sudut terpotong), radius `dress()` 0 menjadi 5 dan `dress_rpg()` 6
+menjadi 12. Bar HP/ULT tetap miring seperti screenshot.
+
+Screenshot: `docs/ui-0.5.82-hud.jpg` (berdampingan dengan screenshot
+pemilik), `docs/ui-0.5.82-dalam-game.jpg`, `docs/ui-0.5.82-karakter.jpg`.
