@@ -161,11 +161,22 @@ func _probe_cache() -> void:
 	if not ProjectSettings.load_resource_pack(pack_path, true):
 		print("PACK_CACHE_PROBE unavailable: cannot mount probe pack")
 		return
+	var before := load(path) as GDScript
 	var plain := load(path) as GDScript
 	var fresh := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as GDScript
 	var plain_probe := plain != null and plain.source_code.contains("PACK_CACHE_PROBE_MARKER")
 	var fresh_probe := fresh != null and fresh.source_code.contains("PACK_CACHE_PROBE_MARKER")
 	print("PACK_CACHE_PROBE plain_load_serves_probe=%s replace_load_serves_probe=%s" % [str(plain_probe), str(fresh_probe)])
+	print("PACK_CACHE_PROBE_ID before=%d plain=%d fresh=%d plain_is_before=%s fresh_is_before=%s fresh_is_plain=%s" % [
+		before.get_instance_id() if before != null else -1,
+		plain.get_instance_id() if plain != null else -1,
+		fresh.get_instance_id() if fresh != null else -1,
+		str(plain == before), str(fresh == before), str(fresh == plain)])
+	print("PACK_CACHE_PROBE_LEN before=%d plain=%d fresh=%d probed_bytes=%d" % [
+		before.source_code.length() if before != null else -1,
+		plain.source_code.length() if plain != null else -1,
+		fresh.source_code.length() if fresh != null else -1,
+		probed.size()])
 
 
 func _fail(message: String) -> void:
