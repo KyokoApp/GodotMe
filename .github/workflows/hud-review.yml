@@ -77,7 +77,7 @@ jobs:
           timeout 400 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path launcher \
             --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 \
             --resolution 1280x720 --script res://tests/PackHudAudit.gd -- \
-            /tmp/rel/packs --shot=/tmp/out/pack-hud.png \
+            /tmp/rel/packs --shot=/tmp/out/pack-hud.png --probe-cache \
             --expect-TouchOverlay.gd=$(sha256sum game/game/characters/TouchOverlay.gd | cut -d' ' -f1) \
             --expect-HudLayer.gd=$(sha256sum game/game/characters/HudLayer.gd | cut -d' ' -f1) \
             --expect-HudStyle.gd=$(sha256sum game/game/characters/HudStyle.gd | cut -d' ' -f1) \

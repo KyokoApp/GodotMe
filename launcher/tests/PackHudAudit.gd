@@ -12,8 +12,13 @@ extends SceneTree
 ##
 ## Run:
 ##   godot --path launcher res://tests/PackHudAudit.gd -- \
-##     /abs/packs --shot=/abs/shot.png \
+##     /abs/packs [--shot=/abs/shot.png] [--probe-cache] \
 ##     --expect-TouchOverlay.gd=<sha256> [--expect-HudLayer.gd=<sha256> ...]
+##
+## --probe-cache additionally mounts a one-file probe pack whose TouchOverlay
+## carries a marker comment, then reports whether a plain load() in this same
+## process still serves the previously cached script (the stale-boot hazard)
+## and whether CACHE_MODE_REPLACE serves the probe. Informational only.
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -33,11 +38,14 @@ func _run() -> void:
 		return
 	var packs_dir := String(args[0])
 	var shot := ""
+	var probe_cache := false
 	var expected := {}
 	for arg in args:
 		var a := String(arg)
 		if a.begins_with("--shot="):
 			shot = a.substr("--shot=".length())
+		elif a == "--probe-cache":
+			probe_cache = true
 		elif a.begins_with("--expect-"):
 			var kv := a.substr("--expect-".length()).split("=", true, 1)
 			if kv.size() == 2:
@@ -75,13 +83,12 @@ func _run() -> void:
 	var game := scene.instantiate()
 	root.add_child(game)
 	# Let the loading veil finish like a real boot, then judge the HUD.
-	var screen = game.get("loading_screen")
+	var screen: Variant = game.get("loading_screen")
 	for i in range(60 * 12):
 		await process_frame
-		if screen != null and not bool(screen.get("active")):
+		if screen != null and not bool((screen as Object).get("active")):
 			break
 	await create_timer(0.6).timeout
-	await RenderingServer.frame_post_draw
 
 	var hud := root.find_child("TouchOverlay", true, false)
 	if hud == null:
@@ -107,19 +114,58 @@ func _run() -> void:
 	if hud.get("_label") == ThemeDB.fallback_font:
 		_fail("HUD label font fell back (hud_label.ttf missing from packs)")
 		return
-	print("PACK_HUD player_health=%s max=%s" % [str((game.get("_diorama").get("player") as Node).get("health")), str((game.get("_diorama").get("player") as Node).get("max_health"))])
 
 	if shot != "":
 		await RenderingServer.frame_post_draw
-		var img := get_viewport().get_texture().get_image()
+		var img: Image = root.get_texture().get_image()
 		DirAccess.make_dir_recursive_absolute(shot.get_base_dir())
-		var err := img.save_png(shot)
+		var err: int = img.save_png(shot)
 		print("PACK_HUD shot -> %s (err %d, %dx%d)" % [shot, err, img.get_width(), img.get_height()])
 		if err != OK:
 			_fail("Screenshot save failed")
 			return
+
+	if probe_cache:
+		_probe_cache()
+
 	print("PACK_HUD_AUDIT_OK")
 	quit(0)
+
+
+## Mount a one-file pack whose TouchOverlay.gd differs by a marker comment,
+## then ask a plain load() and a CACHE_MODE_REPLACE load() which script they
+## serve in this same process (TouchOverlay was already loaded by the boot
+## above, exactly like a first boot before an in-process update).
+func _probe_cache() -> void:
+	var path := "res://game/characters/TouchOverlay.gd"
+	var original := FileAccess.get_file_as_bytes(path)
+	if original.is_empty():
+		print("PACK_CACHE_PROBE unavailable: no TouchOverlay bytes")
+		return
+	var probed := original.duplicate()
+	probed.append_array("\n# PACK_CACHE_PROBE_MARKER\n".to_utf8_buffer())
+	var scratch := "/tmp/pack_probe_touch.gd"
+	var f := FileAccess.open(scratch, FileAccess.WRITE)
+	if f == null:
+		print("PACK_CACHE_PROBE unavailable: cannot write scratch")
+		return
+	f.store_buffer(probed)
+	f.flush()
+	f = null
+	var packer := PCKPacker.new()
+	var pack_path := "/tmp/pack_probe.pck"
+	if packer.pck_start(pack_path, 32) != OK or packer.add_file(path, scratch) != OK:
+		print("PACK_CACHE_PROBE unavailable: PCKPacker failed")
+		return
+	packer.flush()
+	if not ProjectSettings.load_resource_pack(pack_path, true):
+		print("PACK_CACHE_PROBE unavailable: cannot mount probe pack")
+		return
+	var plain := load(path) as GDScript
+	var fresh := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as GDScript
+	var plain_probe := plain != null and plain.source_code.contains("PACK_CACHE_PROBE_MARKER")
+	var fresh_probe := fresh != null and fresh.source_code.contains("PACK_CACHE_PROBE_MARKER")
+	print("PACK_CACHE_PROBE plain_load_serves_probe=%s replace_load_serves_probe=%s" % [str(plain_probe), str(fresh_probe)])
 
 
 func _fail(message: String) -> void:

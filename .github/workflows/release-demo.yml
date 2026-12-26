@@ -59,6 +59,15 @@ jobs:
             echo 'Content smoke test logged an error; refusing to publish.' >&2
             exit 1
           fi
+      - name: Audit HUD inside the packs before publishing
+        run: |
+          set -euo pipefail
+          timeout 180 godot --headless --path launcher --script res://tests/PackHudAudit.gd -- /tmp/rel/packs --probe-cache \
+            --expect-TouchOverlay.gd=$(sha256sum game/game/characters/TouchOverlay.gd | cut -d' ' -f1) \
+            --expect-HudLayer.gd=$(sha256sum game/game/characters/HudLayer.gd | cut -d' ' -f1) \
+            --expect-HudStyle.gd=$(sha256sum game/game/characters/HudStyle.gd | cut -d' ' -f1) \
+            --expect-MiniMap.gd=$(sha256sum game/game/world/MiniMap.gd | cut -d' ' -f1) 2>&1 | tee /tmp/pack-hud-audit.log
+          grep -q PACK_HUD_AUDIT_OK /tmp/pack-hud-audit.log
       - name: Build updated calm RPG launcher APK
         run: |
           set -euo pipefail

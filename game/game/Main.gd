@@ -207,7 +207,7 @@ func _build_hud() -> void:
 		root.add_child(minimap)
 
 	# The gear (top right) opens the settings, which also hold the way back to the launcher.
-	_settings = load("res://game/SettingsPanel.gd").new()
+	_settings = _fresh_script("res://game/SettingsPanel.gd").new()
 	_settings.back_requested.connect(_on_back_pressed)
 	root.add_child(_settings)
 	if _diorama != null:
