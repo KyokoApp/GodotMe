@@ -676,7 +676,7 @@ func _build_house() -> void:
 	floor_mat.albedo_texture = WorldArtwork.tex(TEX_DIR + "stone_anime.png")
 	floor_mat.albedo_color = Color(0.94, 0.90, 0.84)
 	floor_mat.roughness = 0.95
-	floor_mat.texture_repeat = BaseMaterial3D.TEXTURE_REPEAT_ENABLED
+	floor_mat.set("texture_repeat", 1) # TEXTURE_REPEAT_ENABLED
 	floor_mat.uv1_scale = Vector3(3.0, 3.0, 1.0)
 	floor_mi.material_override = floor_mat
 	house.add_child(floor_mi)
