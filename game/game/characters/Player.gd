@@ -1104,7 +1104,7 @@ func _zap_at(point: Vector3) -> void:
 	var zap := (ZAP_RED if selected_skill == 1 else ZAP_BLUE).instantiate() as Node3D
 	get_parent().add_child(zap)
 	zap.global_position = Vector3(point.x, global_position.y, point.z)
-	Zap.scale = Vector3.ONE * ZAP_SCALE
+	zap.scale = Vector3.ONE * ZAP_SCALE
 	for node in zap.find_children("*", "GPUParticles3D", true, false):
 		(node as GPUParticles3D).restart()
 	get_tree().create_timer(ZAP_LIFE).timeout.connect(func() -> void:
