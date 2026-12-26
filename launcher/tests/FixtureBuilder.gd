@@ -743,6 +743,20 @@ func _pack(name: String, tag: String, extra_files: Dictionary,
 	return _write_pack(name, tag, spec["files"], int(spec["order"]), extra_files, url_prefix)
 
 
+## The dest_files of a .import file: the res:// paths its imported data lives at.
+static func _import_dests(text: String) -> Array:
+	var out := []
+	var m := RegEx.new()
+	m.compile("dest_files=\\[(.*?)\\]")
+	var r := m.search(text)
+	if r != null:
+		var q := RegEx.new()
+		q.compile("\"([^\"]+)\"")
+		for s in q.search_all(r.get_string(1)):
+			out.append(s.get_string(1))
+	return out
+
+
 func _write_pack(name: String, tag: String, files: Array, order: int,
 		extra_files: Dictionary, url_prefix: String = "packs/") -> Dictionary:
 	var file_name := "%s_%s.pck" % [name, tag]
@@ -757,6 +771,19 @@ func _write_pack(name: String, tag: String, files: Array, order: int,
 			printerr("Hilang: %s" % src)
 			continue
 		pck.add_file("res://" + rel, src)
+		# The Vefects zap materials reference their textures as ext_resources, so
+		# the runtime loader must resolve them: pack the import remap and the
+		# imported .ctex files next to the raw PNGs, like an exported game does.
+		# (Every other packed texture in this game is loaded in code from raw
+		# bytes; the zap scenes are the first to need loader-resolved textures.)
+		if rel.begins_with("Vefects/Zap VFX/VFX/Zap/Textures/") and rel.ends_with(".png"):
+			var import_path := src + ".import"
+			if FileAccess.file_exists(import_path):
+				pck.add_file("res://" + rel + ".import", import_path)
+				for dest in _import_dests(FileAccess.get_file_as_string(import_path)):
+					var dest_file := game_dir.path_join(dest.trim_prefix("res://"))
+					if FileAccess.file_exists(dest_file):
+						pck.add_file(dest, dest_file)
 	for target in extra_files.keys():
 		var data := String(extra_files[target]).to_utf8_buffer()
 		# write a scratch file so add_file can stay the single code path
