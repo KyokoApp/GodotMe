@@ -170,6 +170,45 @@ func _run() -> void:
 	await _step(6)
 	await _shot("12_atk")
 	await _step(40)
+	# The finisher blows call down a zap: the last strike of the combo, and the
+	# closing blow of the charge (hold) attack, each on the enemy it lands on.
+	var zap_enemy: Node3D = null
+	for candidate in get_nodes_in_group("targetable_enemies"):
+		if is_instance_valid(candidate) and not bool(candidate.get("dead")):
+			zap_enemy = candidate
+			break
+	if zap_enemy != null:
+		_teleport(Vector2(zap_enemy.global_position.x - 1.7, zap_enemy.global_position.z))
+		_player.health = _player.max_health
+		var toward := zap_enemy.global_position - _player.global_position
+		_player._visual.rotation.y = atan2(toward.x, toward.z)
+		var zaps := _player.zap_strikes
+		var tries := 0
+		while _player.zap_strikes == zaps and tries < 120:
+			zap_enemy.hp = zap_enemy.max_hp
+			_player.request_sword_attack()
+			await _step(3)
+			tries += 1
+			if tries % 4 == 0:
+				_player.health = _player.max_health
+		_check(_player.zap_strikes > zaps, "zap strikes on the final combo hit")
+		await _shot("14_zap_combo")
+		_teleport(Vector2(zap_enemy.global_position.x - 1.7, zap_enemy.global_position.z))
+		_player.health = _player.max_health
+		toward = zap_enemy.global_position - _player.global_position
+		_player._visual.rotation.y = atan2(toward.x, toward.z)
+		zaps = _player.zap_strikes
+		_player._hold_attack(777)
+		tries = 0
+		while _player.zap_strikes == zaps and tries < 240:
+			await _step(2)
+			tries += 1
+			if tries % 10 == 0:
+				zap_enemy.hp = zap_enemy.max_hp
+				_player.health = _player.max_health
+		_player._let_go_attack(777)
+		_check(_player.zap_strikes > zaps, "zap strikes on the charge attack's closing blow")
+		await _shot("15_zap_charge")
 	# Without the switch her attacks still turn to an enemy beside her.
 	# (Checked without drawing: the drawn run is slow.)
 	for skill in [-1, 0, 1] if _out.is_empty() else []:

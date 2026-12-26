@@ -84,6 +84,7 @@ var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
+const ZAP_FX := preload("res://game/characters/ZapFX.gd")
 const ZHAO_SOUNDS := preload("res://game/characters/ZhaoSounds.gd")
 const GROUND_MARKS := preload("res://game/characters/GroundMarks.gd")
 var _zhao: Node3D
@@ -154,6 +155,8 @@ const CHARGE := ["Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branc
 const CHARGE_LEAVE := [0.30, 0.95, 1.65] # When the next part takes over.
 const CHARGE_ENTER := [0.0, 0.20, 0.04]
 const CHARGE_HITS := [[2.0], [6.0], [2.0, 2.0, 2.0, 2.0, 2.0, 12.0]]
+const ZAP_ICE := Color(0.62, 0.88, 1.0) # The zap of the ice SKILL (selected_skill 0).
+const ZAP_FIRE := Color(1.0, 0.60, 0.30) # The zap of the fire ULT (selected_skill 1).
 const PLANT_RADIUS := 2.8
 const CHARGE_REACH := 0.7 # More than a plain slash: arcs of ice fly off the blade.
 const STRIKE_REACH := 1.75 # From her centre to the enemy's surface.
@@ -200,6 +203,7 @@ var _sword_clip := ""
 var _sword_target: Node3D # Enemy the current swing is locked on to.
 var _sword_trail: MeshInstance3D
 var _sword_vfx: Node3D
+var _zap_fx: Node3D
 var _ground_marks: Node3D
 var _struck := false
 var _skill_beat := 0
@@ -221,6 +225,7 @@ var parries := 0 # These three are for the tests.
 var counters := 0
 var slowmos := 0
 var charges := 0
+var zap_strikes := 0 # Finisher hits that called down a zap, for the tests.
 var impacts := 0
 const MOUSE_HOLD := 100
 const KEY_HOLD := 101
@@ -302,6 +307,8 @@ func _ready() -> void:
 	_sword_vfx = SWORD_VFX.new()
 	_sword_vfx.shattered.connect(func() -> void: _sounds.play(_sounds.SHATTER, -3.0))
 	get_parent().add_child.call_deferred(_sword_vfx)
+	_zap_fx = ZAP_FX.new()
+	get_parent().add_child.call_deferred(_zap_fx)
 	_ground_marks = GROUND_MARKS.new()
 	get_parent().add_child.call_deferred(_ground_marks)
 	_threat_flash = THREAT_FLASH.new()
@@ -1090,6 +1097,13 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, 
 		var cut: Vector3 = _sword_trail.swing_velocity if _sword_trail != null else _visual.global_basis.z
 		_sword_vfx.impact(point, cut, power, contact, global_position.y, finisher, grand)
 
+# A finisher that lands (last combo strike, or the charge attack's closing blow)
+# calls a short zap down on the contact point, in the selected skill's colour.
+func _zap_at(point: Vector3) -> void:
+	zap_strikes += 1
+	if _zap_fx != null:
+		_zap_fx.strike(point, ZAP_FIRE if selected_skill == 1 else ZAP_ICE)
+
 func _strike() -> void:
 	_sword_strikes += 1
 	_struck = true
@@ -1115,7 +1129,10 @@ func _land_sword(beat: int, struck: bool) -> void:
 			_sword_impact(_zhao.sword_tip_position(), power, false, finisher)
 	else:
 		# One burst per swing, on the nearest enemy: a crowd must not stack layers.
-		_sword_impact(_nearest_contact(contacts), power, true, finisher)
+		var point := _nearest_contact(contacts)
+		_sword_impact(point, power, true, finisher)
+		if finisher:
+			_zap_at(point)
 		if _sword_clip == "Attack_Rush" or part >= 0:
 			_sounds.play(_sounds.HIT_RUSH_LAST if last else _sounds.HIT_RUSH)
 		elif counter:

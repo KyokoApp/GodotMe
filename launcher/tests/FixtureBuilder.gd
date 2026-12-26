@@ -135,6 +135,7 @@ const PACK_FILES := {
 			"game/hud/LICENSE-Barlow.txt",
 			"game/hud/island.webp",
 			"game/characters/SwordVfx.gd",
+			"game/characters/ZapFX.gd",
 			"game/characters/ZhaoSounds.gd",
 			"game/characters/ice_mist.gdshader",
 			"game/characters/ice_beam.gdshader",
