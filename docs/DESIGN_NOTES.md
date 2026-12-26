@@ -500,3 +500,33 @@ dan menerapkan save saat boot. Verifikasi di `ContentSmoke`:
 material lantai = stone tiles 256px repeat 3, daun pintu ArrayMesh
 (bukan BoxMesh), jalan masuk lalu keluar rumah dengan gerak asli,
 dan save -> ubah -> muat kembali (posisi/HP/yaw).
+
+## Tahap 9: pulau diperjauh (+110 m) + fix rumput rumah (0.5.91)
+
+Pulau Utara digeser 110 m ke utara secara konsisten: `far.json`
+`at` (62,65|-190 -> -300; semua isi pulau relatif terhadapnya),
+`FarIsland.SOUTH_END` -88 -> -143 dan `_station_at` z -150 -> -260,
+`RailLine.NORTH` -256 -> -366 dan `FAR_STOP_Z` -193,6 -> -303,6
+(loop +220 m, far_stop sekitar 314 m; offset peron-stasiun sama
+persis: dx 39,45 / dz 43,6), destinasi `far_station`/`far_valley`
+dan label di `FullMap`, default `far_at` di shader air. MiniMap dan
+peta penuh membaca `far.json` sehingga otomatis benar; pengumuman
+kereta berbasis waktu (13 detik menuju stop) sehingga tetap
+berbunyi pas mendekati stasiun tanpa perubahan kode. Save lama di
+koordinat pulau lama ter-clamp aman ke pantai terdekat oleh
+`keep_inside` yang sudah ada.
+
+Rumput: akar bugnya patch rumput memang ditanam menimpa footprint
+rumah dan hanya disembunyikan oleh toggle global `suppressed`
+berbasis jarak pemain (apron 2,5 m) — keluar rumah melewati batas
+apron menyalakan lagi semua patch termasuk yang di dalam rumah,
+dan berjalan di sekitar rumah melintasi batas itu berulang-ulang
+membuat rumput berkedip. Perbaikan: `Grass.build` kini menerima
+clearing (pusat + half-size) dan melewati patch yang bertraksi
+dengannya; Diorama mengisinya dengan footprint rumah + 1,2 m.
+Toggle `suppressed` dihapus; tidak ada lagi yang bisa muncul di
+dalam atau berkedip. Verifikasi `ContentSmoke`: kereta sungguhan
+sampai di peron jauh pada loop yang lebih panjang, far_stop/length
+tumbuh, peron sejajar stasiun, rect minimap memuat stasiun jauh,
+destinasi peta pindah, nol patch di clearing rumah, dan
+`suppressed` tak pernah toggle saat teleport mengelilingi rumah.
