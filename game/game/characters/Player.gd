@@ -1733,6 +1733,12 @@ func _physics_process(world_delta: float) -> void:
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var top_speed := SPRINT_SPEED if is_instance_valid(_zhao) and _zhao.sprinting() else SPEED
+	# A body that brings its own measured stride caps how fast it may be moved,
+	# so the ground never slides under feet that cannot keep up. Zhao has no cap.
+	if is_instance_valid(_zhao) and _zhao.has_method("move_speed_cap"):
+		var cap: float = float(_zhao.call("move_speed_cap"))
+		if cap > 0.0:
+			top_speed = minf(top_speed, cap)
 	var target_velocity := direction * top_speed
 	if is_instance_valid(_zhao) and _zhao.holds_feet():
 		target_velocity = Vector3.ZERO

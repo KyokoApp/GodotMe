@@ -48,6 +48,53 @@ func _settle(body) -> void:
 	await _step(4)
 
 
+# Walks or runs her for a stretch of time and reports what her body did against
+# what her own clip says her feet do. A slip near zero means no sliding.
+func _travel(stick: Vector2, frames: int, warmup := 24) -> Dictionary:
+	var last: Vector3 = _player.global_position
+	var distance := 0.0
+	for i in frames + warmup:
+		_player.set_move_input(stick)
+		await _step(1)
+		var now: Vector3 = _player.global_position
+		if i >= warmup:
+			distance += Vector2(now.x - last.x, now.z - last.z).length()
+		last = now
+	var clip: String = _player._zhao.playing_clip()
+	var stride: float = float(_player._zhao._gait.get(clip, [0.0])[0])
+	var pace: float = _player._zhao.native_animator.speed_scale
+	var seconds: float = frames / 60.0
+	var body_speed := distance / maxf(seconds, 0.001)
+	var expected := stride * pace
+	return {"clip": clip, "body": body_speed, "stride": stride, "pace": pace, "expected": expected, "slip": absf(body_speed - expected) / maxf(expected, 0.001), "moved": distance}
+
+
+# Watches the anchor for a stretch of frames: how far its grip ever strays from
+# her right hand, how low its tip ever goes, and whether it ever disappears.
+func _anchor_watch(frames: int) -> Dictionary:
+	var hand := int(-1)
+	if _player._zhao.skeleton != null:
+		hand = _player._zhao.skeleton.find_bone("Bip001 R Hand")
+	var grip_off := 0.0
+	var lowest := 1e9
+	var hidden := 0
+	var ground: float = _player.global_position.y
+	for i in frames:
+		await _step(1)
+		var body = _player._zhao
+		if body.anchor_mesh == null:
+			hidden += 1
+			continue
+		if not body.anchor_mesh.visible:
+			hidden += 1
+		var grip: Vector3 = body.sword_grip_position()
+		if hand >= 0:
+			var palm: Vector3 = body.skeleton.global_transform * body.skeleton.get_bone_global_pose(hand).origin
+			grip_off = maxf(grip_off, grip.distance_to(palm))
+		lowest = minf(lowest, body.sword_tip_position().y - ground)
+	return {"grip": grip_off, "low": lowest, "hidden": hidden}
+
+
 func _hud(on: bool) -> void:
 	var hud := _scene.get_node_or_null("HUD")
 	if hud != null:
@@ -68,7 +115,6 @@ func _run() -> void:
 	var view: Vector2 = root.get_visible_rect().size
 	var zhao_before: String = str(_player.portrait_path())
 	await _step(20)
-	await _shot("30_hud_zhao")
 	# ---------------------------------------------------------------- the switch --
 	var switched: bool = _player.set_character("leviathan")
 	await _step(30)
@@ -84,20 +130,14 @@ func _run() -> void:
 	_check(skeleton != null and skeleton.find_bone("Bip001 Pelvis") >= 0 and skeleton.find_bone("d_102701_Bone002") >= 0, "both the body bones and her own dynamic bones are there")
 	_check(body._clips.size() >= 60, "the authored clips are in memory (%d)" % body._clips.size())
 	_check(not body.playing_clip().is_empty(), "she is playing one of her own clips (%s)" % body.playing_clip())
-	print("PARTS children=%d all=%d node3d=%d meshes=%d" % [body.get_child_count(), body.find_children("*", "", true, false).size(), body.find_children("*", "Node3D", true, false).size(), body.find_children("*", "MeshInstance3D", true, false).size()])
-	for child in body.get_children():
-		print("PARTS top ", child.name, " class=", child.get_class(), " kids=", child.get_child_count())
 	var parts := 0
 	var drawn := 0
 	for mesh in body.find_children("*", "MeshInstance3D", true, false):
-		print("PARTS mesh ", mesh.name, " class=", mesh.get_class(), " visible=", mesh.visible, " parent=", mesh.get_parent().name)
 		if mesh.mesh == null:
 			continue
 		parts += 1
 		if mesh.visible:
 			drawn += 1
-		print("PARTS box ", mesh.mesh.get_aabb().size, " surfaces=", mesh.mesh.get_surface_count())
-	print("PARTS anchor=", body.anchor_mesh, " weapon=", body.weapon)
 	_check(parts >= 3, "body, face, hair and the anchor are drawn (%d parts, %d visible)" % [parts, drawn])
 	_check(body.weapon != null, "the giant anchor is in her hand")
 	var reach: float = body.sword_tip_position().distance_to(body.sword_grip_position())
@@ -119,15 +159,38 @@ func _run() -> void:
 	_hud(false)
 	await _step(30)
 	await _shot("32_leviathan_berdiri")
+	# ------------------------------------------------------------ moving feet ----
+	var rest_watch := await _anchor_watch(30)
+	_check(rest_watch.hidden == 0 and rest_watch.grip < 0.32 and rest_watch.low > -0.02, "standing: the anchor is in her hand and off the ground (grip %.2f m, tip %.2f m)" % [rest_watch.grip, rest_watch.low])
+	var walk := await _travel(Vector2(0.0, -0.42), 78)
+	print("GAIT walk clip=%s body=%.2f stride=%.2f pace=%.2f slip=%.1f%% moved=%.2f" % [walk.clip, walk.body, walk.stride, walk.pace, walk.slip * 100.0, walk.moved])
+	await _shot("41_jalan")
+	var walk_watch := await _anchor_watch(20)
+	_check(walk.clip.begins_with("Walk") and walk.body > 0.4, "a half stick walks her (%s at %.2f m/s)" % [walk.clip, walk.body])
+	_check(walk.slip < 0.16, "walking: her body matches her steps (%.1f%% slip)" % (walk.slip * 100.0))
+	_check(walk_watch.hidden == 0 and walk_watch.grip < 0.32 and walk_watch.low > -0.02, "walking: the anchor stays in her hand (grip %.2f m, tip %.2f m)" % [walk_watch.grip, walk_watch.low])
+	var run := await _travel(Vector2(0.0, -1.0), 96)
+	print("GAIT run clip=%s body=%.2f stride=%.2f pace=%.2f slip=%.1f%% moved=%.2f cap=%.2f" % [run.clip, run.body, run.stride, run.pace, run.slip * 100.0, run.moved, float(_player._zhao.move_speed_cap())])
+	await _shot("42_lari")
+	var run_watch := await _anchor_watch(20)
+	_check(run.clip.begins_with("Run") and run.body > 1.6, "a full stick runs her (%s at %.2f m/s)" % [run.clip, run.body])
+	_check(run.slip < 0.16, "running: her body matches her steps (%.1f%% slip)" % (run.slip * 100.0))
+	_check(run_watch.hidden == 0 and run_watch.grip < 0.32 and run_watch.low > -0.02, "running: the anchor stays in her hand (grip %.2f m, tip %.2f m)" % [run_watch.grip, run_watch.low])
+	_player.set_move_input(Vector2.ZERO)
+	await _settle(body)
 	# ------------------------------------------------------------- her combat -----
 	var clips := {}
 	for i in 3:
 		_player.request_sword_attack()
 		await _step(7)
 		clips[body.playing_clip()] = true
-		await _shot("33_leviathan_serang_%d" % (i + 1))
+		if i == 0:
+			await _shot("43_serang")
 		await _step(26)
 	_check(clips.size() >= 2, "the combo steps through her own attack clips %s" % str(clips.keys()))
+	_player.request_sword_attack()
+	var fight_watch := await _anchor_watch(24)
+	_check(fight_watch.hidden == 0 and fight_watch.grip < 0.32, "striking: the anchor never leaves her hand (grip %.2f m, tip %.2f m)" % [fight_watch.grip, fight_watch.low])
 	# Effects: the ice of her blows is drawn where the anchor meets the air.
 	var fx_before := 0
 	for child in _world.find_children("*", "Node3D", true, false):
@@ -143,7 +206,6 @@ func _run() -> void:
 	while _player.charges == charges_before and held < 150:
 		await _step(1)
 		held += 1
-	await _shot("34_leviathan_charge")
 	_touch(_player.sword_button_center(view), false)
 	await _step(30)
 	print("CHARGE charges %d -> %d after %.2f s" % [charges_before, _player.charges, held / 60.0])
@@ -155,7 +217,6 @@ func _run() -> void:
 	_player.select_skill(0)
 	var shot: bool = _player.cast_skill(0)
 	await _step(24)
-	await _shot("35_leviathan_skill")
 	print("SKILL shot=%s timer=%.2f energy=%.2f clip=%s" % [shot, _player._shot_timer, _player.energy, body.playing_clip()])
 	_check(shot and _player._shot_timer > 0.0, "SKILL leaves her hands")
 	await _step(200)
@@ -165,7 +226,6 @@ func _run() -> void:
 	await _step(10)
 	var ult: bool = _player.cast_skill(1)
 	await _step(26)
-	await _shot("36_leviathan_ult")
 	_check(ult and body.action_clip().contains("SwitchIn"), "ULT plays her switched-in clip (%s)" % body.action_clip())
 	await _settle(body)
 	_player.health = _player.max_health
@@ -187,7 +247,6 @@ func _run() -> void:
 	var wardrobe = _scene.find_child("Wardrobe", true, false)
 	wardrobe.open_wardrobe()
 	await _step(90)
-	await _shot("37_pilih_karakter")
 	var rows: int = wardrobe._cards.get_child_count()
 	_check(wardrobe._panel.visible and rows == 2, "the screen lists both characters (%d)" % rows)
 	# Back to Zhao: the old body is untouched by all of this.
@@ -195,7 +254,6 @@ func _run() -> void:
 	await _step(60)
 	_check(_player.character_id == "zhao" and String(_player._zhao.name) == "ZhaoVisual", "and Zhao comes back")
 	_check(str(_player.portrait_path()).ends_with("hud/portrait.webp"), "with her own portrait again")
-	await _shot("38_kembali_ke_zhao")
 	await _step(40)
 	print("LEVIATHAN_REVIEW_FAILED" if _failed else "LEVIATHAN_REVIEW_OK")
 	quit(1 if _failed else 0)

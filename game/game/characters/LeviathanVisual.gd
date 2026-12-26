@@ -65,14 +65,11 @@ const CLIPS := {
 	"Evade_Front": "avoid", "Evade_Front_01": "avoid1", "Evade_Back": "avoid1",
 	"Hit_Shake": "hit1", "Death": "dead",
 }
-# Ground speed each of her clips was authored for, and the paces she may play at.
-const GAIT := {
-	"Run_Start": [2.6, 1.2, 1.9], "MainCity_Run_Start": [2.6, 1.2, 1.9],
-	"Run_Loop": [3.6, 0.9, 1.9], "MainCity_Run_Loop": [3.6, 0.9, 1.9], "MainCity_Sprint_Loop": [4.6, 0.9, 1.7],
-	"Walk_Start": [1.1, 1.0, 2.0], "MainCity_Walk_Start": [1.1, 1.0, 2.0],
-	"Walk_Loop": [1.1, 0.9, 2.0], "MainCity_Walk_Loop": [1.1, 0.9, 2.0],
-	"MainCity_RunToWalk": [1.4, 1.0, 1.8],
-}
+# The ground speed each of her own clips carries, measured from the clip itself
+# when she is set up (see _measure_gait), and the paces she may be played at.
+# A clip that has not been measured keeps the pose rate the game gave it.
+var _gait := {} # Game clip -> [metres per second at pace 1, slowest pace, fastest pace]
+var _run_stride := 0.0 # What her own running cycle really covers in a second.
 # The textures her materials are painted with, by the name of the mesh part.
 const SKIN := {
 	"body": "body01.png", "face": "face01.png", "hair": "hair01.png",
@@ -170,6 +167,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	for clip in PRELOAD:
 		_prepare(str(clip))
 	set_process(false)
+	_measure_gait()
 	play_original("Idle_Loop", false)
 	_plant_feet()
 	set_sword_visible(true)
@@ -352,6 +350,77 @@ func _shape(clip: String) -> bool:
 	return true
 
 
+# Her feet, not a guessed table, decide how fast she runs. The planted foot
+# travels backwards through her own clip at exactly the speed the ground has to
+# pass under her, so the body moves at the speed her legs actually stride - and
+# the clip is played at pace 1 for it. Nothing slides and nothing lags behind.
+func _measure_gait() -> void:
+	if native_animator == null or _feet.size() < 2:
+		return
+	for clip in ["Run_Loop", "MainCity_Run_Loop", "MainCity_Sprint_Loop", "Walk_Loop", "MainCity_Walk_Loop", "Run_Start", "MainCity_Run_Start", "Walk_Start", "MainCity_Walk_Start", "MainCity_RunToWalk"]:
+		if _native_library == null or not _native_library.has_animation(clip):
+			continue
+		var stride := _stride_speed(clip)
+		if stride < 0.2:
+			continue
+		# A stride is played between just under and a little over its own pace,
+		# so a half stick walks and a full stick runs, both without slipping.
+		_gait[clip] = [stride, 0.55, 1.35]
+		if clip in ["Run_Loop", "MainCity_Run_Loop"] and _run_stride < stride:
+			_run_stride = stride
+
+
+# The planted foot's own speed through the clip, in metres per second.
+func _stride_speed(clip: String) -> float:
+	var animation: Animation = _native_library.get_animation(clip)
+	if animation == null or animation.length <= 0.08:
+		return 0.0
+	var steps := 24
+	var dt: float = animation.length / float(steps)
+	native_animator.play(clip, 0.0)
+	native_animator.speed_scale = 1.0
+	native_animator.seek(0.0, true)
+	var travelled := 0.0
+	var planted := 0.0
+	var previous := Vector3.ZERO
+	var previous_side := -1
+	for i in steps + 1:
+		if i > 0:
+			native_animator.advance(dt)
+		var left := _foot_point(_feet[0])
+		var right := _foot_point(_feet[1])
+		var side := 0 if left.y <= right.y else 1
+		var here := left if side == 0 else right
+		if i > 0 and side == previous_side:
+			travelled += Vector2(here.x - previous.x, here.z - previous.z).length()
+			planted += dt
+		previous = here
+		previous_side = side
+	return travelled / planted if planted > 0.08 else 0.0
+
+
+func _foot_point(bone: int) -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+
+
+# The fastest she may be moved while her legs still keep up with the ground: a
+# little over her own stride, so the run reads as a run and not as a slip.
+func move_speed_cap() -> float:
+	if _run_stride > 0.2:
+		return clampf(_run_stride * 1.25, 2.2, 5.2)
+	return 0.0
+
+
+# Her anchor is carried, never stowed: it stays in her hand while she stands,
+# walks, runs, dashes, strikes, casts and ults. Only lying in a bed puts it away.
+func set_sword_visible(value: bool) -> void:
+	var carried: bool = pose_mode == "none"
+	if is_instance_valid(anchor_mesh):
+		anchor_mesh.visible = carried
+	if is_instance_valid(weapon) and weapon != anchor_mesh:
+		weapon.visible = carried
+
+
 # Her takes were baked for the original rig, and its idle sits lower than the
 # rest pose, which would leave her shins under the ground. Once the idle is
 # playing, her feet are measured in world space and the body is lifted so they
@@ -414,7 +483,10 @@ func _hold_anchor() -> void:
 		along = Vector3.UP
 	# The hand bone's own frame turns "down and forward" into a local direction.
 	var palm := skeleton.get_bone_global_rest(hand).basis.orthonormalized()
-	var hang := (palm.inverse() * Vector3(0.0, -1.0, 0.35)).normalized()
+	# Carried over the shoulder: up and back from the palm. A two metre anchor
+	# hanging straight down would stand in the ground, and lying across her hips
+	# it would drag through it.
+	var hang := (palm.inverse() * Vector3(0.18, 0.86, -0.48)).normalized()
 	var basis := Basis(Quaternion(along, hang))
 	anchor_mesh.transform = Transform3D(basis, -(basis * grip))
 	_anchor_grip_local = grip
@@ -486,8 +558,8 @@ func update_pose(speed: float, input_strength: float, delta := 1.0 / 60.0, turn 
 	if native_animator == null or _native_action or pose_mode != "none":
 		return
 	var clip := playing_clip()
-	if GAIT.has(clip):
-		native_animator.speed_scale = clampf(speed / float(GAIT[clip][0]), GAIT[clip][1], GAIT[clip][2])
+	if _gait.has(clip):
+		native_animator.speed_scale = clampf(speed / float(_gait[clip][0]), float(_gait[clip][1]), float(_gait[clip][2]))
 
 
 # Several of her clips are shorter than the moments the game skips to.
