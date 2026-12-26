@@ -831,6 +831,8 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 			plant.mesh = _detailed[model]
 			plant.transform = at
 			plant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if model.begins_with("CommonTree") or model.begins_with("Pine"):
+				plant.add_to_group("farm_tree")
 			parent.add_child(plant)
 		return
 	var many := MultiMesh.new()

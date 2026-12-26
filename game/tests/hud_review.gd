@@ -320,5 +320,107 @@ func _run() -> void:
 		bp_button.pressed.emit()
 		await _step(15)
 		_check(bp_panel != null and not bp_panel.visible and not _player.backpack_open, "the backpack panel closes again")
+	# Farming: the axe button tight in the top-right row, its counters slide
+	# out, six chops fell a tree (+3 wood each), six blows break a rock (+2).
+	var axe_button := scene.find_child("AxeButton", true, false)
+	var profile_button := scene.find_child("OpenCharacter", true, false)
+	var gear_button := scene.find_child("SettingsButton", true, false)
+	_check(axe_button != null and profile_button != null and gear_button != null, "the axe button joins the top-right row")
+	var farm_ui := scene.find_child("FarmingUI", true, false)
+	var farm := scene.find_child("Farming", true, false)
+	var wood_label := scene.find_child("WoodCount", true, false) as Label
+	var stone_label := scene.find_child("StoneCount", true, false) as Label
+	_check(farm_ui != null and farm != null and wood_label != null and stone_label != null, "the farming logic and counters exist")
+	if axe_button != null and profile_button != null and gear_button != null:
+		var axe_rect: Rect2 = axe_button.get_global_rect()
+		var profile_rect: Rect2 = profile_button.get_global_rect()
+		var gear_rect: Rect2 = gear_button.get_global_rect()
+		_check(axe_rect.position.y == profile_rect.position.y and profile_rect.position.y == gear_rect.position.y, "the top-right buttons share one line")
+		_check(profile_rect.size == Vector2(50, 40) and axe_rect.size == Vector2(48, 48), "button sizes unchanged, the axe matches the gear")
+		_check(gear_rect.position.x - profile_rect.end.x > 0.0 and gear_rect.position.x - profile_rect.end.x <= 12.0 and profile_rect.position.x - axe_rect.end.x > 0.0 and profile_rect.position.x - axe_rect.end.x <= 12.0, "profile tight beside the gear, axe tight beside the profile")
+	if axe_button != null:
+		axe_button.pressed.emit()
+		await _step(45)
+	if farm_ui != null and farm != null:
+		_check(bool(farm_ui.get("_flyout_open")), "the axe button slides the counters out")
+		_check(wood_label.text == str(int(farm.get("wood"))) and stone_label.text == str(int(farm.get("stone"))), "the counters show the gathered amounts")
+		await _shot("23_kapak")
+	var home_v = _world.get("home")
+	var home_pos: Vector3 = home_v if home_v is Vector3 else Vector3.ZERO
+	var trees: Array = get_nodes_in_group("farm_tree")
+	_check(not trees.is_empty(), "trees can be chopped")
+	if farm != null and not trees.is_empty():
+		var tree: Node3D = null
+		var tree_d := 1e9
+		for candidate_v in trees:
+			var candidate := candidate_v as Node3D
+			var d := candidate.global_position.distance_to(home_pos)
+			if d < tree_d:
+				tree_d = d
+				tree = candidate
+		_player.global_position = tree.global_position + Vector3(1.8, 0.0, 1.8)
+		await _step(10)
+		var wood_before: int = int(farm.get("wood"))
+		for hit in 6:
+			_player.request_sword_attack()
+			var guard := 0
+			while int(farm.get("wood")) < wood_before + 3 * (hit + 1) and guard < 300:
+				await _step(1)
+				guard += 1
+				if guard % 45 == 0:
+					_player.request_sword_attack()
+			if hit == 2:
+				await _shot("24_pohon_geter")
+		_check(int(farm.get("wood")) == wood_before + 18, "six chops give 3 wood each")
+		_check(not tree.is_in_group("farm_tree"), "the felled tree leaves the choppable trees")
+		await _step(35)
+		await _shot("25_pohon_tumbang")
+		var guard2 := 0
+		while is_instance_valid(tree) and guard2 < 240:
+			await _step(5)
+			guard2 += 5
+		_check(not is_instance_valid(tree), "the felled tree sinks away gradually")
+	var rock_entries: Array = farm.get("_rocks") if farm != null else []
+	var rock_idx := -1
+	var rock_pos := Vector3.ZERO
+	var rock_d := 1e9
+	for i in rock_entries.size():
+		var entry_v: Dictionary = rock_entries[i]
+		if bool(entry_v.get("dead", false)):
+			continue
+		var b: Transform3D = entry_v["base"]
+		var d := b.origin.distance_to(home_pos)
+		if d < rock_d:
+			rock_d = d
+			rock_idx = i
+			rock_pos = b.origin
+	_check(rock_idx >= 0, "rocks can be broken")
+	if farm != null and rock_idx >= 0:
+		_player.global_position = rock_pos + Vector3(1.5, 0.0, 1.5)
+		await _step(10)
+		var stone_before: int = int(farm.get("stone"))
+		for hit in 6:
+			_player.request_sword_attack()
+			var guard := 0
+			while int(farm.get("stone")) < stone_before + 2 * (hit + 1) and guard < 300:
+				await _step(1)
+				guard += 1
+				if guard % 45 == 0:
+					_player.request_sword_attack()
+			if hit == 2:
+				await _shot("26_batu_geter")
+		_check(int(farm.get("stone")) == stone_before + 12, "six blows give 2 stone each")
+		await _step(30)
+		await _shot("27_batu_pecah")
+		await _step(70)
+		var rock_entry: Dictionary = (farm.get("_rocks") as Array)[rock_idx]
+		var rock_mm := rock_entry["mm"] as MultiMesh
+		var rock_base: Transform3D = rock_entry["base"]
+		var rock_now: Transform3D = rock_mm.get_instance_transform(int(rock_entry["index"]))
+		_check(rock_now.basis.get_scale().length() < rock_base.basis.get_scale().length() * 0.25, "the broken rock crumbles away gradually")
+	if axe_button != null and farm_ui != null:
+		axe_button.pressed.emit()
+		await _step(45)
+		_check(not bool(farm_ui.get("_flyout_open")), "the axe button slides the counters back in")
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)

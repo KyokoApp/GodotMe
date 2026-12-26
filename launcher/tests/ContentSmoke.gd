@@ -563,6 +563,29 @@ func _run() -> void:
 	if backpack_panel.visible or bool(player.get("backpack_open")):
 		_fail("Backpack panel did not close")
 		return
+	# Farming UI: the axe button in the top-right row slides the wood/stone
+	# counters out and back (the chopping itself is covered by hud_review).
+	var axe_button = root.find_child("AxeButton", true, false) as Button
+	var farm_ui = root.find_child("FarmingUI", true, false)
+	if axe_button == null or farm_ui == null:
+		_fail("Farming axe button missing")
+		return
+	axe_button.pressed.emit()
+	for i in range(30):
+		await physics_frame
+		if bool(farm_ui.get("_flyout_open")):
+			break
+	if not bool(farm_ui.get("_flyout_open")) or root.find_child("WoodCount", true, false) == null or root.find_child("StoneCount", true, false) == null:
+		_fail("Axe button did not open the resource counters")
+		return
+	axe_button.pressed.emit()
+	for i in range(30):
+		await physics_frame
+		if not bool(farm_ui.get("_flyout_open")):
+			break
+	if bool(farm_ui.get("_flyout_open")):
+		_fail("Axe button did not close the resource counters")
+		return
 	# Save & load: her progress round-trips through user://savegame.cfg.
 	var save_path := "user://savegame.cfg"
 	if FileAccess.file_exists(save_path):

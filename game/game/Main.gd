@@ -325,6 +325,7 @@ func _build_hud() -> void:
 
 	_add_wardrobe(root)
 	_add_backpack(root)
+	_add_farming(root)
 
 # HUD scripts come straight from the packs mounted for this boot. A plain
 # load() would happily hand back a script cached from an earlier boot in the
@@ -340,6 +341,19 @@ func _add_backpack(root: Control) -> void:
 		backpack.set_script(_fresh_script("res://game/characters/BackpackUI.gd"))
 		backpack.set("player", _diorama.get("player"))
 		root.add_child(backpack)
+
+func _add_farming(root: Control) -> void:
+	if _diorama != null:
+		var farm_world := Node3D.new()
+		farm_world.name = "Farming"
+		farm_world.set_script(_fresh_script("res://game/world/Farming.gd"))
+		farm_world.set("player", _diorama.get("player"))
+		_diorama.add_child(farm_world)
+		var farm_ui := Control.new()
+		farm_ui.name = "FarmingUI"
+		farm_ui.set_script(_fresh_script("res://game/characters/FarmingUI.gd"))
+		farm_ui.set("farm", farm_world)
+		root.add_child(farm_ui)
 
 func _add_wardrobe(root: Control) -> void:
 	if _diorama != null:

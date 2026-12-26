@@ -32,8 +32,8 @@ func _ready() -> void:
 	_button.name = "OpenCharacter"
 	_button.tooltip_text = "Karakter"
 	_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_button.offset_left = -198
-	_button.offset_right = -148
+	_button.offset_left = -130
+	_button.offset_right = -80
 	_button.offset_top = 16
 	_button.offset_bottom = 56
 	_style_button(_button)
