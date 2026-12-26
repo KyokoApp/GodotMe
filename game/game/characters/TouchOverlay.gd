@@ -63,7 +63,7 @@ const ULT_BAR: Array[Vector2] = [
 	Vector2(598, 68), Vector2(806, 68), Vector2(814, 72), Vector2(806, 76), Vector2(598, 76),
 ]
 const HP_TEXT_AT := Vector2(437, 97)
-const HP_TEXT_SIZE := 11.5
+const HP_TEXT_SIZE := 18.0
 const SHARD_AT := Vector2(360, 122) # The row of stars under the plate's tail.
 const SHARD_STEP := 11.5
 const SHARD_RADIUS := 6.5
@@ -544,7 +544,7 @@ func _draw_status() -> void:
 	var trough := Color(0.045, 0.075, 0.03, 0.95)
 	_bar(HP_SLAB, hp, HP_COLOR_LOW, HP_COLOR_HIGH, trough)
 	_bar(HP_STRIP, hp, HP_COLOR_LOW, HP_COLOR_HIGH, trough)
-	_bar(ULT_BAR, _shown_ult, ULT_COLORS[0], ULT_COLORS[1], Color(0.13, 0.08, 0.19, 0.95))
+	_bar(ULT_BAR, _shown_ult, ULT_COLORS[0], ULT_COLORS[1], Color(0.21, 0.14, 0.29, 0.95))
 	# The notch where the charge has reached, like the small red cross in the
 	# owner's image.
 	if _shown_ult > 0.02 and _shown_ult < 0.995:
