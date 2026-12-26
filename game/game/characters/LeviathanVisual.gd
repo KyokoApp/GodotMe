@@ -171,6 +171,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	play_original("Idle_Loop", false)
 	_plant_feet()
 	set_sword_visible(true)
+	_carry_anchor()
 	return true
 
 
@@ -411,6 +412,24 @@ func move_speed_cap() -> float:
 	return 0.0
 
 
+# The anchor is carried, never dragged: every frame its grip is put back in her
+# palm and its shaft is stood up over her shoulder. A two metre prop held in one
+# hand would otherwise stand in the ground whenever the hand turns.
+func _carry_anchor() -> void:
+	if anchor_mesh == null or skeleton == null or pose_mode != "none":
+		return
+	var hand := skeleton.find_bone("Bip001 R Hand")
+	if hand < 0:
+		return
+	var palm: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hand).origin
+	var along: Vector3 = (_anchor_tip_local - _anchor_grip_local).normalized()
+	if along == Vector3.ZERO:
+		return
+	var carry: Vector3 = (global_basis * Vector3(0.18, 1.0, -0.5)).normalized()
+	var basis := Basis(Quaternion(along, carry))
+	anchor_mesh.global_transform = Transform3D(basis, palm - basis * _anchor_grip_local)
+
+
 # Her anchor is carried, never stowed: it stays in her hand while she stands,
 # walks, runs, dashes, strikes, casts and ults. Only lying in a bed puts it away.
 func set_sword_visible(value: bool) -> void:
@@ -560,6 +579,13 @@ func update_pose(speed: float, input_strength: float, delta := 1.0 / 60.0, turn 
 	var clip := playing_clip()
 	if _gait.has(clip):
 		native_animator.speed_scale = clampf(speed / float(_gait[clip][0]), float(_gait[clip][1]), float(_gait[clip][2]))
+
+
+# The anchor follows the same tick as her body.
+func advance_original(delta: float, freeze: bool = false) -> Vector3:
+	var moved := super.advance_original(delta, freeze)
+	_carry_anchor()
+	return moved
 
 
 # Several of her clips are shorter than the moments the game skips to.

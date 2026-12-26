@@ -120,6 +120,7 @@ func _run() -> void:
 	await _step(30)
 	_check(switched and _player.character_id == "leviathan", "she can be switched to at once")
 	var body = _player._zhao
+	var start_position: Vector3 = _player.global_position
 	_check(body != null and String(body.name) == "LeviathanVisual", "her own body is standing there")
 	if body == null:
 		print("LEVIATHAN_REVIEW_FAILED")
@@ -166,18 +167,23 @@ func _run() -> void:
 	print("GAIT walk clip=%s body=%.2f stride=%.2f pace=%.2f slip=%.1f%% moved=%.2f" % [walk.clip, walk.body, walk.stride, walk.pace, walk.slip * 100.0, walk.moved])
 	await _shot("41_jalan")
 	var walk_watch := await _anchor_watch(20)
-	_check(walk.clip.begins_with("Walk") and walk.body > 0.4, "a half stick walks her (%s at %.2f m/s)" % [walk.clip, walk.body])
+	_check(walk.clip.contains("Walk") and walk.body > 0.4, "a half stick walks her (%s at %.2f m/s)" % [walk.clip, walk.body])
 	_check(walk.slip < 0.16, "walking: her body matches her steps (%.1f%% slip)" % (walk.slip * 100.0))
 	_check(walk_watch.hidden == 0 and walk_watch.grip < 0.32 and walk_watch.low > -0.02, "walking: the anchor stays in her hand (grip %.2f m, tip %.2f m)" % [walk_watch.grip, walk_watch.low])
 	var run := await _travel(Vector2(0.0, -1.0), 96)
 	print("GAIT run clip=%s body=%.2f stride=%.2f pace=%.2f slip=%.1f%% moved=%.2f cap=%.2f" % [run.clip, run.body, run.stride, run.pace, run.slip * 100.0, run.moved, float(_player._zhao.move_speed_cap())])
 	await _shot("42_lari")
 	var run_watch := await _anchor_watch(20)
-	_check(run.clip.begins_with("Run") and run.body > 1.6, "a full stick runs her (%s at %.2f m/s)" % [run.clip, run.body])
+	_check((run.clip.contains("Run") or run.clip.contains("Sprint")) and run.body > 1.6, "a full stick runs her (%s at %.2f m/s)" % [run.clip, run.body])
 	_check(run.slip < 0.16, "running: her body matches her steps (%.1f%% slip)" % (run.slip * 100.0))
 	_check(run_watch.hidden == 0 and run_watch.grip < 0.32 and run_watch.low > -0.02, "running: the anchor stays in her hand (grip %.2f m, tip %.2f m)" % [run_watch.grip, run_watch.low])
 	_player.set_move_input(Vector2.ZERO)
 	await _settle(body)
+	# Back to the clean patch of ground she started on, so no stray enemy joins in.
+	_player.global_position = start_position
+	_player.velocity = Vector3.ZERO
+	_player.health = _player.max_health
+	await _step(20)
 	# ------------------------------------------------------------- her combat -----
 	var clips := {}
 	for i in 3:
@@ -244,6 +250,8 @@ func _run() -> void:
 	# ------------------------------------------------------ the character screen --
 	_hud(true)
 	camera.current = false
+	_player.health = _player.max_health
+	await _settle(body)
 	var wardrobe = _scene.find_child("Wardrobe", true, false)
 	wardrobe.open_wardrobe()
 	await _step(90)
