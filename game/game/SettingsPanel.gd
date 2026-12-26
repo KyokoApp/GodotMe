@@ -150,8 +150,8 @@ func _ready() -> void:
 
 # The gear lives at the same place the HUD draws it (TouchOverlay's constants).
 class TouchOverlayGear:
-	const SIZE := 58.0
-	const CENTER := Vector2(1830.0, 52.0) # Same place TouchOverlay gives the gear.
+	const SIZE := 57.0
+	const CENTER := Vector2(1829.0, 53.0) # Same place TouchOverlay gives the gear.
 
 
 func _process(_delta: float) -> void:

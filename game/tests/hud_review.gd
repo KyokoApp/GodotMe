@@ -120,11 +120,17 @@ func _run() -> void:
 	# ------------------------------------------------- the same screen, flat ---
 	# The world is taken away and the clear colour is set to the owner's own
 	# background, so this shot can be laid over his picture and measured.
-	RenderingServer.set_default_clear_color(Color8(176, 187, 198))
-	_world.visible = false
+	var hud_root := scene.find_child("HUDRoot", true, false) as Control
+	if hud_root != null:
+		var card := ColorRect.new()
+		card.name = "FlatCard"
+		card.color = Color8(176, 187, 198)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.size = _overlay.size
+		hud_root.add_child(card)
+		hud_root.move_child(card, 0)
 	await _step(8)
 	await _shot("03_hud_flat")
-	_world.visible = true
 
 	# ------------------------------------------------------- the phone screen ---
 	root.size = Vector2i(2400, 1080)

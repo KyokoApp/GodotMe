@@ -1476,10 +1476,10 @@ const EVADE_RADIUS := 65.0
 const SMALL_RADIUS := 64.0
 const INTERACT_RADIUS := 48.0
 const TOUCH_MARGIN := 0.0 # The drawn circle is the touch area, exactly.
-const ATK_CENTER := Vector2(1609.0, 836.0)
-const SKILL_CENTER := Vector2(1444.0, 990.0)
-const ULT_CENTER := Vector2(1787.0, 655.0) # ULT above DASH, in one straight vertical line.
-const EVADE_CENTER := Vector2(1787.0, 957.0) # DASH, under ULT.
+const ATK_CENTER := Vector2(1601.0, 836.0)
+const SKILL_CENTER := Vector2(1432.0, 990.0)
+const ULT_CENTER := Vector2(1784.0, 655.0) # ULT above DASH, in one straight vertical line.
+const EVADE_CENTER := Vector2(1784.0, 957.0) # DASH, under ULT.
 const INTERACT_CENTER := Vector2(1605.0, 671.0) # Talk, board, enter: what the E key does.
 # Below this height, on the right, the touch belongs to the gear (settings) and the top bar.
 const LOOK_TOP := 118.0
