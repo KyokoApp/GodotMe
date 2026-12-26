@@ -101,21 +101,50 @@ func _run() -> void:
 	await _step(15)
 	_check(_player.global_position.distance_to(_player.home) < 0.6, "teleporting home from the full map lands at home")
 	await _shot("07_pulang")
-	# House interior & bed rest.
-	_player.apply_enter_house()
+	# The GLB front door: she walks in through it (no button, no teleport),
+	# the tile floor and bed are inside, the windows see through, the rain
+	# stays out, and she walks back out the same door.
+	var door_out: Vector3 = _world.call("house_door_pos")
+	var iw: Vector3 = (_world.get("house_interior") as Node3D).global_position
+	_teleport(Vector2(door_out.x, door_out.z + 0.8))
+	await _step(45)
+	_check(float(_world.get("_door_angle")) > 1.2, "the front door swings open as she approaches")
+	await _shot("06d_pintu_terbuka")
+	_player.global_position = iw + Vector3(1.45, 0.1, 2.2)
+	await _step(15)
+	_check(_player.inside_house and bool(_world.get("inside_house")), "walking through the door puts her indoors")
+	await _shot("06e_dalam_rumah")
+	# Face the front window from inside: the glass is see-through now.
+	_player.global_position = iw + Vector3(2.3, 0.1, 2.4)
+	_player._yaw = PI
+	_player._pitch = -0.18
+	_player._update_camera()
 	await _step(25)
-	_check(_player.inside_house and bool(_world.get("inside_house")), "entering the house interior switches cleanly indoors")
-	await _shot("06d_dalam_rumah")
+	await _shot("06f_jendela")
+	# Rain stays out while she is indoors, falls again outside.
+	var weather: Node = _world.get("weather")
+	weather.call("force_shower", 1)
+	await _step(20)
+	var rain_node: Node = weather.get("_rain")
+	_check(not rain_node.is_playing(), "rain stays out of the house")
+	_player.global_position = door_out + Vector3(0.0, 0.1, 0.6)
+	await _step(60)
+	_check(not _player.inside_house and rain_node.is_playing(), "rain falls again once she steps out")
+	weather.call("force_shower", -1)
+	# Bed rest heals, then wake and walk out through the same door.
+	_player.global_position = iw + Vector3(-1.05, 0.1, -1.45)
+	await _step(12)
+	_player.health = 40.0
 	_player.lie_down_on_bed()
 	await _step(45)
 	_check(_player.resting_on_bed and _player.health == _player.max_health, "Zhao lies down on the bed and restores health")
-	await _shot("06e_berbaring")
+	await _shot("06g_berbaring")
 	_player.wake_up_from_bed()
 	await _step(20)
 	_check(not _player.resting_on_bed, "Zhao can wake up from the bed")
-	_player.apply_exit_house()
-	await _step(20)
-	_check(not _player.inside_house and not bool(_world.get("inside_house")), "exiting the house restores the island outdoors")
+	_player.global_position = door_out + Vector3(0.0, 0.1, 0.6)
+	await _step(15)
+	_check(not _player.inside_house and not bool(_world.get("inside_house")), "exiting through the front door restores the outdoors")
 	# Bars.
 	_player.receive_enemy_damage(500.0)
 	await _step(60)
@@ -179,73 +208,6 @@ func _run() -> void:
 	await _step(6)
 	await _shot("12_atk")
 	await _step(40)
-	# The finisher blows call down the original Vefects zap: the last strike of
-	# the combo (ice blue) and the closing blow of the charge (hold) attack
-	# (fire red), each on the enemy it lands on.
-	var zap_enemy: Node3D = null
-	for candidate in get_nodes_in_group("targetable_enemies"):
-		if is_instance_valid(candidate) and not bool(candidate.get("dead")):
-			zap_enemy = candidate
-			break
-	if zap_enemy != null:
-		_teleport(Vector2(zap_enemy.global_position.x - 1.7, zap_enemy.global_position.z))
-		_player.health = _player.max_health
-		var toward := zap_enemy.global_position - _player.global_position
-		_player._visual.rotation.y = atan2(toward.x, toward.z)
-		_player.selected_skill = 0
-		var zaps: int = _player.zap_strikes
-		var tries := 0
-		while _player.zap_strikes == zaps and tries < 120:
-			zap_enemy.hp = zap_enemy.max_hp
-			_player.request_sword_attack()
-			await _step(3)
-			tries += 1
-			if tries % 4 == 0:
-				_player.health = _player.max_health
-		_check(_player.zap_strikes > zaps, "zap strikes on the final combo hit")
-		_check(_world.find_child("VFX_Zap_02_Blue", true, false) != null, "the blue zap stands at the combo hit")
-		await _shot("14_zap_combo")
-		await _shot("14_zap_combo_b")
-		# The zone stays lit and damaging: keep the enemy standing in it with
-		# no attacks from her and watch its health tick down on zap time alone.
-		await _step(30)
-		var zap_at := zap_enemy.global_position
-		zap_enemy.global_position = zap_at
-		var hp_before: float = zap_enemy.hp
-		for i in 24:
-			await _step(3)
-			zap_enemy.global_position = zap_at
-			_player.health = _player.max_health
-			if i == 12:
-				await _shot("14_zap_combo_still")
-		_check(_world.find_child("VFX_Zap_02_Blue", true, false) != null, "the blue zap is still lit seconds later")
-		_check(zap_enemy.hp < hp_before, "the lit zone ticks damage into the enemy standing in it")
-		await _shot("14_zap_combo_still_b")
-		await _step(6)
-		await _shot("14_zap_combo_still_c")
-		_teleport(Vector2(zap_enemy.global_position.x - 1.7, zap_enemy.global_position.z))
-		_player.health = _player.max_health
-		toward = zap_enemy.global_position - _player.global_position
-		_player._visual.rotation.y = atan2(toward.x, toward.z)
-		_player.selected_skill = 1
-		zaps = _player.zap_strikes
-		_player._hold_attack(777)
-		tries = 0
-		while _player.zap_strikes == zaps and tries < 240:
-			await _step(2)
-			tries += 1
-			if tries % 10 == 0:
-				zap_enemy.hp = zap_enemy.max_hp
-				_player.health = _player.max_health
-		_player._let_go_attack(777)
-		_check(_player.zap_strikes > zaps, "zap strikes on the charge attack's closing blow")
-		_check(_world.find_child("VFX_Zap_01_Red", true, false) != null, "the red zap stands at the charge's closing blow")
-		await _shot("15_zap_charge")
-		await _shot("15_zap_charge_b")
-		await _step(55)
-		await _shot("15_zap_charge_still")
-		await _step(6)
-		await _shot("15_zap_charge_still_b")
 	# The stick only exists while a thumb holds it: press low-left, drag,
 	# release. She walks a little while held; the shots show it come and go.
 	var press := Vector2(view.x * 0.27, view.y * 0.78)

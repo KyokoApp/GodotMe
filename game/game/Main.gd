@@ -111,50 +111,6 @@ func request_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 	_transitioning = false
 
 
-func request_enter_house() -> void:
-	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
-		return
-	_transitioning = true
-	var player: Node = _diorama.get("player")
-	if is_instance_valid(player):
-		player.set("velocity", Vector3.ZERO)
-	loading_screen.call("begin", "Rumah", "Menyiapkan interior rumah...", "house", 0.80)
-	await get_tree().create_timer(0.18).timeout
-	if _diorama.has_method("ensure_house_interior"):
-		_diorama.call("ensure_house_interior")
-	loading_screen.call("set_stage", "Menata ruangan dan tempat tidur...", 0.60)
-	await get_tree().process_frame
-	if is_instance_valid(player):
-		player.call("apply_enter_house")
-	loading_screen.call("set_stage", "Di dalam rumah", 0.88)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	loading_screen.call("finish_loading", "Di dalam rumah")
-	if loading_screen.has_signal("finished"):
-		await loading_screen.finished
-	_transitioning = false
-
-
-func request_exit_house() -> void:
-	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
-		return
-	_transitioning = true
-	var player: Node = _diorama.get("player")
-	if is_instance_valid(player):
-		player.set("velocity", Vector3.ZERO)
-	loading_screen.call("begin", "Kembali ke Pulau", "Membuka halaman pulau...", "island", 0.72)
-	await get_tree().create_timer(0.16).timeout
-	if is_instance_valid(player):
-		player.call("apply_exit_house")
-	loading_screen.call("set_stage", "Halaman rumah", 0.85)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	loading_screen.call("finish_loading", "Pulau Pertama")
-	if loading_screen.has_signal("finished"):
-		await loading_screen.finished
-	_transitioning = false
-
-
 # ------------------------------------------------------------------ world ----
 func _build_world() -> void:
 	if ResourceLoader.exists(DIORAMA):

@@ -79,8 +79,8 @@ var inside_house := false
 var house_interior: Node3D
 var _house_pos := Vector2(-57.6, 25.4)
 var _house_scale := 1.35
-var _outdoor_hidden_state: Array[Dictionary] = []
-var _outdoor_col_state: Array[Dictionary] = []
+var _door_pivot: Node3D
+var _door_angle := 0.0
 
 func _ready() -> void:
 	_plan = JSON.parse_string(FileAccess.get_file_as_string(WORLD_DIR + "island.json"))
@@ -116,10 +116,20 @@ func _process(delta: float) -> void:
 	if not inside_house and _diamond != null:
 		_diamond.position.y = 1.75 + 0.12 * sin(_clock * 1.6)
 		_diamond.rotation.y += delta * 0.8
-	elif inside_house and house_interior != null and is_instance_valid(player):
-		var cam := get_viewport().get_camera_3d()
-		if cam != null and house_interior.has_method("update_camera_cutaway"):
-			house_interior.call("update_camera_cutaway", cam.global_position)
+
+func _physics_process(delta: float) -> void:
+	# She is indoors exactly when she stands inside the GLB walls; the front
+	# door swings open as she nears it and eases shut behind her.
+	if is_instance_valid(player):
+		inside_house = is_in_house(player.global_position)
+	if _door_pivot != null and is_instance_valid(_door_pivot):
+		var near := false
+		if is_instance_valid(player):
+			var door_center := _doorway_center()
+			var to_player := Vector2(player.global_position.x, player.global_position.z) - Vector2(door_center.x, door_center.z)
+			near = to_player.length() < 2.7
+		_door_angle = move_toward(_door_angle, 1.85 if near else 0.0, delta * 3.0)
+		_door_pivot.rotation.y = _door_angle
 
 ## Centre of a zone of the plan: home, house, lake, forest, sand or arena.
 func place(zone: String) -> Vector3:
@@ -147,8 +157,8 @@ func lake_distance(point: Vector2) -> float:
 	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
 
 func ground_at(point: Vector2) -> float:
-	if inside_house:
-		return 0.0
+	if _in_house_footprint(point):
+		return 0.01
 	if FarIsland.holds(point):
 		return far.ground_at(point)
 	var bare := bare_ground_at(point)
@@ -156,8 +166,6 @@ func ground_at(point: Vector2) -> float:
 
 ## The same without the station's rise of sand and its platform.
 func bare_ground_at(point: Vector2) -> float:
-	if inside_house:
-		return 0.0
 	if FarIsland.holds(point):
 		return far.bare_ground_at(point)
 	var sea := shore_distance(point)
@@ -169,9 +177,10 @@ func bare_ground_at(point: Vector2) -> float:
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
 func keep_inside(point: Vector2) -> Vector2:
-	if inside_house:
-		var lim := Vector2(HouseInterior.ROOM_HALF_X - 0.55, HouseInterior.ROOM_HALF_Z - 0.55)
-		return point.clamp(-lim, lim)
+	if _in_house_footprint(point):
+		var half := 2.45 * _house_scale
+		var rel := (point - _house_pos).clamp(Vector2(-half, -half), Vector2(half, half))
+		return _house_pos + rel
 	if FarIsland.holds(point):
 		return far.keep_inside(point)
 	var core := _beach_half - Vector2.ONE * _beach_corner
@@ -388,6 +397,127 @@ func _dress(mesh: Mesh) -> void:
 				_materials[key] = original
 		mesh.surface_set_material(surface, _materials[key])
 
+# The GLB door leaf is baked into the WoodTrim/Glass surfaces and the plaster
+# wall behind it already has the doorway hole. Cut the leaf triangles out of
+# the front wall (|x| < 0.62, below the lintel) so a real hinged door can
+# stand in the opening. The Glass surfaces become see-through here, before
+# _dress keeps them as-is.
+func _cut_house_doorway(mesh: Mesh) -> Mesh:
+	var source := mesh as ArrayMesh
+	if source == null:
+		return mesh
+	var result := ArrayMesh.new()
+	var cut_any := false
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			indices = arrays[Mesh.ARRAY_INDEX]
+		var indexed := not indices.is_empty()
+		var normals := PackedVector3Array()
+		if arrays[Mesh.ARRAY_NORMAL] != null:
+			normals = arrays[Mesh.ARRAY_NORMAL]
+		var tangents := PackedFloat32Array()
+		if arrays[Mesh.ARRAY_TANGENT] != null:
+			tangents = arrays[Mesh.ARRAY_TANGENT]
+		var colors := PackedColorArray()
+		if arrays[Mesh.ARRAY_COLOR] != null:
+			colors = arrays[Mesh.ARRAY_COLOR]
+		var uvs := PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV] != null:
+			uvs = arrays[Mesh.ARRAY_TEX_UV]
+		var uv2s := PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV2] != null:
+			uv2s = arrays[Mesh.ARRAY_TEX_UV2]
+		var tri_count := (indices.size() / 3) if indexed else (verts.size() / 3)
+		var nv := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var nt := PackedFloat32Array()
+		var nc := PackedColorArray()
+		var nu := PackedVector2Array()
+		var nu2 := PackedVector2Array()
+		var ni := PackedInt32Array()
+		for t in tri_count:
+			var i0: int = indices[t * 3] if indexed else t * 3
+			var i1: int = indices[t * 3 + 1] if indexed else t * 3 + 1
+			var i2: int = indices[t * 3 + 2] if indexed else t * 3 + 2
+			var cen := (verts[i0] + verts[i1] + verts[i2]) / 3.0
+			if cen.z > 2.55 and absf(cen.x) < 0.62 and cen.y < 2.18:
+				cut_any = true
+				continue
+			for vi in [i0, i1, i2]:
+				ni.append(nv.size())
+				nv.append(verts[vi])
+				if not normals.is_empty():
+					nn.append(normals[vi])
+				if not tangents.is_empty():
+					for k in 4:
+						nt.append(tangents[vi * 4 + k])
+				if not colors.is_empty():
+					nc.append(colors[vi])
+				if not uvs.is_empty():
+					nu.append(uvs[vi])
+				if not uv2s.is_empty():
+					nu2.append(uv2s[vi])
+		var out_arrays: Array = []
+		out_arrays.resize(Mesh.ARRAY_MAX)
+		out_arrays[Mesh.ARRAY_VERTEX] = nv
+		out_arrays[Mesh.ARRAY_INDEX] = ni
+		if not nn.is_empty():
+			out_arrays[Mesh.ARRAY_NORMAL] = nn
+		if not nt.is_empty():
+			out_arrays[Mesh.ARRAY_TANGENT] = nt
+		if not nc.is_empty():
+			out_arrays[Mesh.ARRAY_COLOR] = nc
+		if not nu.is_empty():
+			out_arrays[Mesh.ARRAY_TEX_UV] = nu
+		if not nu2.is_empty():
+			out_arrays[Mesh.ARRAY_TEX_UV2] = nu2
+		var mat := source.surface_get_material(surface)
+		if mat is BaseMaterial3D and (mat as BaseMaterial3D).resource_name == "Glass":
+			var see := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+			see.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			var tint := see.albedo_color
+			tint.a = 0.25
+			see.albedo_color = tint
+			mat = see
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
+		result.surface_set_material(result.get_surface_count() - 1, mat)
+		result.surface_set_name(result.get_surface_count() - 1, source.surface_get_name(surface))
+	return result if cut_any else mesh
+
+func _add_wall_box(parent: Node3D, box_name: String, size: Vector3, pos: Vector3) -> void:
+	var shape := CollisionShape3D.new()
+	shape.name = box_name
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = pos
+	parent.add_child(shape)
+
+# Collision follows the GLB walls, with a real gap at the front door (the
+# swinging leaf carries its own collision) and a tile floor slab inside.
+# On the ground's layer, so the camera also stays outside the walls.
+func _house_walls(house: Node3D, s: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = "HouseCollision"
+	body.position = house.position
+	add_child(body)
+	var half := 3.02 * s
+	var thick := 0.38
+	var height := 4.5
+	var door_half := 0.62 * s
+	_add_wall_box(body, "WallNorth", Vector3(2.0 * half + thick, height, thick), Vector3(0.0, height * 0.5, -half))
+	_add_wall_box(body, "WallEast", Vector3(thick, height, 2.0 * half + thick), Vector3(half, height * 0.5, 0.0))
+	_add_wall_box(body, "WallWest", Vector3(thick, height, 2.0 * half + thick), Vector3(-half, height * 0.5, 0.0))
+	var seg_len := half + thick * 0.5 - door_half
+	_add_wall_box(body, "WallSouthL", Vector3(seg_len, height, thick), Vector3(-(door_half + seg_len * 0.5), height * 0.5, half))
+	_add_wall_box(body, "WallSouthR", Vector3(seg_len, height, thick), Vector3(door_half + seg_len * 0.5, height * 0.5, half))
+	var lintel_base := 2.18 * s
+	_add_wall_box(body, "WallLintel", Vector3(2.0 * door_half, height - lintel_base, thick), Vector3(0.0, (height + lintel_base) * 0.5, half))
+	_add_wall_box(body, "HouseFloor", Vector3(2.0 * half, 0.1, 2.0 * half), Vector3(0.0, -0.045, 0.0))
+
 func _build_house() -> void:
 	var house := _load_model("models/house.glb")
 	if house == null:
@@ -396,21 +526,94 @@ func _build_house() -> void:
 	house.position = place("house")
 	var scale_up: float = _plan.house[2]
 	house.scale = Vector3.ONE * scale_up
+	# The house's own materials, kept for the door leaf, its pane and the floor.
+	var wood_mat: BaseMaterial3D = null
+	var tile_mat: BaseMaterial3D = null
+	var glass_mat: BaseMaterial3D = null
+	for part0: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
+		if part0.mesh == null:
+			continue
+		for si in part0.mesh.get_surface_count():
+			var mm := part0.mesh.surface_get_material(si) as BaseMaterial3D
+			if mm == null:
+				continue
+			if mm.resource_name == "WoodTrim" and wood_mat == null:
+				wood_mat = mm
+			elif mm.resource_name == "RoundTiles" and tile_mat == null:
+				tile_mat = mm
+			elif mm.resource_name == "Glass" and glass_mat == null:
+				glass_mat = mm
 	for part: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
+		part.mesh = _cut_house_doorway(part.mesh)
 		_dress(part.mesh)
 		part.mesh = WorldArtwork.with_lods(part.mesh)
 	add_child(house)
-	# On the ground's layer, so the camera also stays outside the walls.
-	var body := StaticBody3D.new()
-	body.name = "HouseCollision"
-	body.position = house.position
-	var collision := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(6.3, 4.4, 6.3) * scale_up
-	collision.shape = box
-	collision.position.y = box.size.y * 0.5
-	body.add_child(collision)
-	add_child(body)
+	_house_walls(house, scale_up)
+	# The shell has no floor: the house's own round tiles, laid inside.
+	var floor_mi := MeshInstance3D.new()
+	floor_mi.name = "HouseTileFloor"
+	var floor_box := BoxMesh.new()
+	floor_box.size = Vector3(6.04, 0.05, 6.04)
+	floor_mi.mesh = floor_box
+	floor_mi.position = Vector3(0.0, -0.02, 0.0)
+	if tile_mat != null:
+		var floor_mat := tile_mat.duplicate() as BaseMaterial3D
+		floor_mat.uv1_scale = Vector3(9.0, 9.0, 9.0)
+		floor_mi.material_override = floor_mat
+	house.add_child(floor_mi)
+	# The real front door: a hinged leaf standing in the cut opening, swung
+	# by _physics_process as she nears. Unscaled pivot so its collision
+	# box rotates cleanly with it.
+	_door_pivot = Node3D.new()
+	_door_pivot.name = "FrontDoorPivot"
+	_door_pivot.position = Vector3(_house_pos.x - 0.62 * scale_up, 0.0, _house_pos.y + 2.96 * scale_up)
+	add_child(_door_pivot)
+	var leaf := MeshInstance3D.new()
+	leaf.name = "FrontDoorLeaf"
+	var leaf_box := BoxMesh.new()
+	leaf_box.size = Vector3(1.24, 2.12, 0.07) * scale_up
+	leaf.mesh = leaf_box
+	leaf.position = Vector3(0.62, 1.06, 0.0) * scale_up
+	if wood_mat != null:
+		leaf.material_override = wood_mat
+	_door_pivot.add_child(leaf)
+	var pane := MeshInstance3D.new()
+	pane.name = "FrontDoorPane"
+	var pane_box := BoxMesh.new()
+	pane_box.size = Vector3(0.46, 0.42, 0.09) * scale_up
+	pane.mesh = pane_box
+	pane.position = Vector3(0.62, 1.52, 0.0) * scale_up
+	if glass_mat != null:
+		var pane_mat := glass_mat.duplicate() as BaseMaterial3D
+		pane_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var pane_tint := pane_mat.albedo_color
+		pane_tint.a = 0.25
+		pane_mat.albedo_color = pane_tint
+		pane.material_override = pane_mat
+	_door_pivot.add_child(pane)
+	var knob := MeshInstance3D.new()
+	knob.name = "FrontDoorKnob"
+	var knob_mesh := SphereMesh.new()
+	knob_mesh.radius = 0.045 * scale_up
+	knob_mesh.height = 0.09 * scale_up
+	knob.mesh = knob_mesh
+	knob.position = Vector3(1.13, 1.02, -0.08) * scale_up
+	var knob_mat := StandardMaterial3D.new()
+	knob_mat.albedo_color = Color(0.74, 0.63, 0.44)
+	knob_mat.roughness = 0.5
+	knob.material_override = knob_mat
+	_door_pivot.add_child(knob)
+	var door_body := StaticBody3D.new()
+	door_body.name = "FrontDoorCollision"
+	door_body.collision_layer = 1
+	door_body.collision_mask = 0
+	var door_shape := CollisionShape3D.new()
+	var door_box := BoxShape3D.new()
+	door_box.size = Vector3(1.24, 2.12, 0.14) * scale_up
+	door_shape.shape = door_box
+	door_shape.position = Vector3(0.62, 1.06, 0.0) * scale_up
+	door_body.add_child(door_shape)
+	_door_pivot.add_child(door_body)
 	# Calm stone doorstep right outside the +Z front door so the entrance is clear and inviting.
 	var step := MeshInstance3D.new()
 	step.name = "HouseDoorstep"
@@ -424,6 +627,8 @@ func _build_house() -> void:
 	var door_out := house_door_pos()
 	step.position = Vector3(door_out.x, ground_at(Vector2(door_out.x, door_out.z)) + 0.05, door_out.z - 0.55)
 	add_child(step)
+	# The bed and furniture stand inside the GLB walls from the start.
+	ensure_house_interior()
 
 ## Walkable spot directly in front of the house's +Z wooden front door.
 func house_door_pos() -> Vector3:
@@ -432,63 +637,36 @@ func house_door_pos() -> Vector3:
 	return Vector3(_house_pos.x, y, z_door)
 
 ## Lazily builds the calm house interior during the loading screen.
+func _doorway_center() -> Vector3:
+	return Vector3(_house_pos.x, 0.0, _house_pos.y + 3.0 * _house_scale)
+
+func _in_house_footprint(point: Vector2) -> bool:
+	var d := point - _house_pos
+	var half := 3.02 * _house_scale
+	return absf(d.x) < half and absf(d.y) < half
+
+## Inside the GLB walls (the tile floor within): she walks in through the
+## real front door, so indoors is purely a place, not a swapped scene.
+func is_in_house(pos: Vector3) -> bool:
+	var d := pos - Vector3(_house_pos.x, 0.0, _house_pos.y)
+	var half := 2.98 * _house_scale
+	return absf(d.x) < half and absf(d.z) < half
+
 func ensure_house_interior() -> void:
 	if house_interior == null or not is_instance_valid(house_interior):
 		house_interior = HouseInterior.new()
 		house_interior.name = "HouseInterior"
-		house_interior.visible = false
+		house_interior.position = Vector3(_house_pos.x, 0.0, _house_pos.y)
 		add_child(house_interior)
 	if not bool(house_interior.get("built")):
 		house_interior.call("ensure_built")
-	_set_collision_subtree(house_interior, 0)
-
+	house_interior.visible = true
+	_set_collision_subtree(house_interior, 1)
 
 func set_inside_house(value: bool) -> void:
-	if value == inside_house:
-		return
+	# Kept for callers: indoors is derived from her position every physics
+	# tick now (she walks through the real door), so this only records it.
 	inside_house = value
-	if value:
-		ensure_house_interior()
-		_outdoor_hidden_state.clear()
-		_outdoor_col_state.clear()
-		for child in get_children():
-			if child == player or child == house_interior:
-				continue
-			if child is Node3D:
-				var n3 := child as Node3D
-				_outdoor_hidden_state.append({"node": n3, "vis": n3.visible})
-				if child.name == "Grass":
-					child.set("suppressed", true)
-				n3.visible = false
-				_collect_and_disable_collision(n3, _outdoor_col_state)
-		house_interior.visible = true
-		_set_collision_subtree(house_interior, 1)
-	else:
-		if house_interior != null and is_instance_valid(house_interior):
-			house_interior.visible = false
-			_set_collision_subtree(house_interior, 0)
-		for entry in _outdoor_hidden_state:
-			var n3: Node3D = entry.node
-			if is_instance_valid(n3):
-				if n3.name == "Grass":
-					n3.set("suppressed", false)
-				n3.visible = bool(entry.vis)
-		_outdoor_hidden_state.clear()
-		for entry in _outdoor_col_state:
-			var obj: Object = entry.node
-			if is_instance_valid(obj):
-				obj.set("collision_layer", int(entry.layer))
-		_outdoor_col_state.clear()
-
-
-func _collect_and_disable_collision(node: Node, out_list: Array[Dictionary]) -> void:
-	if node is CollisionObject3D:
-		var co := node as CollisionObject3D
-		out_list.append({"node": co, "layer": co.collision_layer})
-		co.collision_layer = 0
-	for child in node.get_children():
-		_collect_and_disable_collision(child, out_list)
-
 
 func _set_collision_subtree(node: Node, layer: int) -> void:
 	if node is CollisionObject3D:

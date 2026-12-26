@@ -215,8 +215,8 @@ func _draw_full() -> void:
 # Contextual RPG action buttons:
 # - Outside near open train door: ONLY "Masuk Kereta" (never "Jalan" from outside).
 # - Inside train: "Jalan", "Duduk"/"Berdiri", "Turun".
-# - Outside near house door: "Masuk Rumah".
-# - Inside house: "Berbaring" near bed, "Bangun" while lying on bed, "Keluar Rumah".
+# - The house front door is walked through (no offer): it swings open.
+# - Inside house: "Berbaring" near bed, "Bangun" while lying on bed.
 func _update_train() -> void:
 	var full_map: bool = bool(player.get("full_map_open"))
 	var wardrobe: bool = bool(player.get("wardrobe_open"))

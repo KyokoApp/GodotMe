@@ -84,8 +84,6 @@ var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
-const ZAP_BLUE := preload("res://Vefects/Zap VFX/VFX/Zap/Particles/VFX_Zap_02_Blue.tscn") # Ice SKILL (selected_skill 0).
-const ZAP_RED := preload("res://Vefects/Zap VFX/VFX/Zap/Particles/VFX_Zap_01_Red.tscn") # Fire ULT (selected_skill 1).
 const ZHAO_SOUNDS := preload("res://game/characters/ZhaoSounds.gd")
 const GROUND_MARKS := preload("res://game/characters/GroundMarks.gd")
 var _zhao: Node3D
@@ -156,13 +154,6 @@ const CHARGE := ["Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branc
 const CHARGE_LEAVE := [0.30, 0.95, 1.65] # When the next part takes over.
 const CHARGE_ENTER := [0.0, 0.20, 0.04]
 const CHARGE_HITS := [[2.0], [6.0], [2.0, 2.0, 2.0, 2.0, 2.0, 12.0]]
-const ZAP_WIDE := 0.5 # The stock quads are 2x10 m: stretched wide and kept low, the bolt reads thick without towering.
-const ZAP_TALL := 0.38
-const ZAP_ACTIVE := 3.2 # Seconds the strike zone stays lit and damaging (the scorch rests about as long).
-const ZAP_REPLAY := 0.22 # How often the stock burst replays inside the zone (its bolts live about as long).
-const ZAP_TICK_TIME := 0.45 # How often the zone ticks its damage.
-const ZAP_RADIUS := 1.7 # Ground radius that keeps taking the tick.
-const ZAP_TICK := 2.0 # Damage per replay tick, a quarter of a sword strike.
 const PLANT_RADIUS := 2.8
 const CHARGE_REACH := 0.7 # More than a plain slash: arcs of ice fly off the blade.
 const STRIKE_REACH := 1.75 # From her centre to the enemy's surface.
@@ -209,7 +200,6 @@ var _sword_clip := ""
 var _sword_target: Node3D # Enemy the current swing is locked on to.
 var _sword_trail: MeshInstance3D
 var _sword_vfx: Node3D
-var _zaps: Array = [] # Live zap zones: {node, point, left, beat}.
 var _ground_marks: Node3D
 var _struck := false
 var _skill_beat := 0
@@ -231,7 +221,6 @@ var parries := 0 # These three are for the tests.
 var counters := 0
 var slowmos := 0
 var charges := 0
-var zap_strikes := 0 # Finisher hits that called down a zap, for the tests.
 var impacts := 0
 const MOUSE_HOLD := 100
 const KEY_HOLD := 101
@@ -1101,88 +1090,6 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, 
 		var cut: Vector3 = _sword_trail.swing_velocity if _sword_trail != null else _visual.global_basis.z
 		_sword_vfx.impact(point, cut, power, contact, global_position.y, finisher, grand)
 
-# A finisher that lands (last combo strike, or the charge attack's closing blow)
-# calls a Vefects zap down on the enemy it struck, in the selected skill's colour:
-# the blue strike for the ice SKILL, the red one for the fire ULT. The zone stays
-# lit for a few seconds: the stock burst replays inside it, and whoever is still
-# standing in it takes a tick of damage on every replay.
-func _zap_at(point: Vector3) -> void:
-	zap_strikes += 1
-	var zap := (ZAP_RED if selected_skill == 1 else ZAP_BLUE).instantiate() as Node3D
-	_zap_strip_bg(zap)
-	get_parent().add_child(zap)
-	var ground := Vector3(point.x, global_position.y, point.z)
-	zap.global_position = ground
-	zap.scale = Vector3(ZAP_WIDE, ZAP_TALL, ZAP_WIDE)
-	for node in zap.find_children("*", "GPUParticles3D", true, false):
-		(node as GPUParticles3D).restart()
-	while _zaps.size() >= 3:
-		var old: Dictionary = _zaps.pop_front()
-		if is_instance_valid(old["node"]):
-			(old["node"] as Node3D).queue_free()
-	_zaps.append({"node": zap, "point": ground, "left": ZAP_ACTIVE, "beat": ZAP_REPLAY, "tick": ZAP_TICK_TIME})
-
-# The stock background glow is a tall pale slab with hard edges; against the
-# sky it read as a pole pasted behind the bolt. The strike keeps its bolt,
-# flare, floor sparks, scorch and light flash without it.
-func _zap_strip_bg(zap: Node3D) -> void:
-	var bg := zap.get_node_or_null("Zap BG")
-	if bg != null:
-		zap.remove_child(bg)
-		bg.free()
-
-# Ages every live zone: replay the stock burst on its beat (the scorch mark
-# rests; it already faded in on the first strike) and tick whatever is still
-# standing in the zone on the slower damage beat.
-func _update_zaps(delta: float) -> void:
-	for zap in _zaps.duplicate():
-		if not is_instance_valid(zap["node"]):
-			_zaps.erase(zap)
-			continue
-		zap["left"] = float(zap["left"]) - delta
-		zap["beat"] = float(zap["beat"]) - delta
-		zap["tick"] = float(zap["tick"]) - delta
-		if float(zap["left"]) <= 0.0:
-			_zaps.erase(zap)
-			(zap["node"] as Node3D).queue_free()
-			continue
-		if float(zap["beat"]) <= 0.0:
-			zap["beat"] = float(zap["beat"]) + ZAP_REPLAY
-			_zap_replay(zap["node"] as Node3D)
-		if float(zap["tick"]) <= 0.0:
-			zap["tick"] = float(zap["tick"]) + ZAP_TICK_TIME
-			_zap_tick(zap["point"] as Vector3)
-
-func _zap_replay(zap: Node3D) -> void:
-	for name in ["Zap", "Zap LUT", "Zap Add", "Zap Add Floor", "Flare"]:
-		var node := zap.get_node_or_null(name) as GPUParticles3D
-		if node != null:
-			node.restart()
-
-func _zap_tick(point: Vector3) -> void:
-	var facing := _visual.global_basis.z
-	facing.y = 0.0
-	if facing.length_squared() < 0.001:
-		facing = Vector3.FORWARD
-	facing = facing.normalized()
-	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
-		if not _is_target(enemy) or not enemy.has_method("receive_fireball_hit") or bool(enemy.get("dead")):
-			continue
-		var to_enemy: Vector3 = enemy.global_position - point
-		to_enemy.y = 0.0
-		if to_enemy.length() > ZAP_RADIUS + _girth(enemy):
-			continue
-		var hit: Vector3 = enemy.global_position - to_enemy.normalized() * minf(to_enemy.length(), _girth(enemy))
-		hit.y = clampf(point.y + 0.8, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
-		enemy.call("receive_fireball_hit", ZAP_TICK, self, hit, facing)
-		_gain_energy(ZAP_TICK)
-
-func _strike() -> void:
-	_sword_strikes += 1
-	_struck = true
-	_land_sword(_sword_strikes - 1, true)
-
-# `struck` is the strike itself; otherwise the blade reached someone just after it.
 func _land_sword(beat: int, struck: bool) -> void:
 	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
 	var last := beat == strikes.size() - 1
@@ -1204,8 +1111,6 @@ func _land_sword(beat: int, struck: bool) -> void:
 		# One burst per swing, on the nearest enemy: a crowd must not stack layers.
 		var point := _nearest_contact(contacts)
 		_sword_impact(point, power, true, finisher)
-		if finisher:
-			_zap_at(point)
 		if _sword_clip == "Attack_Rush" or part >= 0:
 			_sounds.play(_sounds.HIT_RUSH_LAST if last else _sounds.HIT_RUSH)
 		elif counter:
@@ -1347,14 +1252,9 @@ func _on_map_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 func teleport_to_world_pos(world_pos: Vector2, dest_id: String = "") -> void:
 	if ride != null:
 		ride.call("let_go", Vector3(world_pos.x, 0.0, world_pos.y))
-	if inside_house:
+	if resting_on_bed:
 		resting_on_bed = false
-		if is_instance_valid(_zhao):
-			_zhao.call("set_pose_mode", "none")
-		inside_house = false
-		var parent_in := get_parent()
-		if parent_in != null and parent_in.has_method("set_inside_house"):
-			parent_in.call("set_inside_house", false)
+		collision_layer = _walk_layer
 	full_map_open = false
 	Engine.time_scale = 1.0
 	_stand_down()
@@ -1387,20 +1287,10 @@ func teleport_to_world_pos(world_pos: Vector2, dest_id: String = "") -> void:
 	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
 
 # ---------------------------------------------------------- House Interior & Bed --
+# The front door is walked through in world space, so there is no
+# enter offer (and no exit offer below) any more.
 func world_offers() -> Array:
-	if inside_house or resting_on_bed or ride != null or wardrobe_open or full_map_open or _death_timer > 0.0:
-		return []
-	var world := get_parent()
-	if world == null or not world.has_method("house_door_pos"):
-		return []
-	var artifact := world.get_node_or_null("HologramArtifact")
-	if artifact != null and artifact.get("state") != "idle":
-		return []
-	var door_pos: Vector3 = world.call("house_door_pos")
-	if global_position.distance_to(door_pos) <= 3.2:
-		return [["Masuk Rumah", enter_house]]
 	return []
-
 func house_offers() -> Array:
 	if not inside_house or full_map_open or wardrobe_open:
 		return []
@@ -1414,81 +1304,7 @@ func house_offers() -> Array:
 		var bed_reach := float(interior.get("BED_REACH"))
 		if bed_d <= bed_reach:
 			opts.append(["Berbaring", lie_down_on_bed])
-	opts.append(["Keluar Rumah", exit_house])
 	return opts
-
-func enter_house() -> void:
-	if inside_house or ride != null or _death_timer > 0.0:
-		return
-	var host := _transition_host("request_enter_house")
-	if host != null:
-		host.call("request_enter_house")
-	else:
-		apply_enter_house()
-
-func apply_enter_house() -> void:
-	_stand_down()
-	resting_on_bed = false
-	_bed_lerp = 0.0
-	inside_house = true
-	var world := get_parent()
-	if world != null and world.has_method("set_inside_house"):
-		world.call("set_inside_house", true)
-	var spawn := Vector3(1.35, 0.02, 1.55)
-	if world != null and world.get("house_interior") != null:
-		spawn = world.house_interior.get("DOOR_SPAWN") + Vector3(0.0, 0.02, 0.0)
-	global_position = spawn
-	velocity = Vector3.ZERO
-	_yaw = 0.0
-	_pitch = -0.24
-	_visual.position = Vector3.ZERO
-	_visual.rotation = Vector3(0.0, PI * 0.85, 0.0)
-	_turn_target = _visual.rotation.y
-	_pivot.visible = true
-	_update_camera()
-	_pivot.global_position = _camera_anchor()
-	if is_instance_valid(_zhao):
-		_zhao.set("exploring", true)
-		_zhao.call("set_pose_mode", "none")
-		_zhao.call("release_action")
-		_zhao.set_sword_visible(false)
-	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
-
-func exit_house() -> void:
-	if not inside_house:
-		return
-	var host := _transition_host("request_exit_house")
-	if host != null:
-		host.call("request_exit_house")
-	else:
-		apply_exit_house()
-
-func apply_exit_house() -> void:
-	resting_on_bed = false
-	_bed_lerp = 0.0
-	if is_instance_valid(_zhao):
-		_zhao.call("set_pose_mode", "none")
-	inside_house = false
-	var world := get_parent()
-	if world != null and world.has_method("set_inside_house"):
-		world.call("set_inside_house", false)
-	var door_out := Vector3(-57.6, 0.08, 31.1)
-	if world != null and world.has_method("house_door_pos"):
-		door_out = world.call("house_door_pos") + Vector3(0.0, 0.08, 0.45)
-	global_position = door_out
-	velocity = Vector3.ZERO
-	_yaw = 0.0
-	_pitch = -0.22
-	_visual.position = Vector3.ZERO
-	_visual.rotation = Vector3(0.0, PI, 0.0)
-	_turn_target = _visual.rotation.y
-	_pivot.visible = true
-	_update_camera()
-	_pivot.global_position = _camera_anchor()
-	if is_instance_valid(_zhao):
-		_zhao.set("exploring", true)
-		_zhao.call("release_action")
-	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
 
 func lie_down_on_bed() -> void:
 	if not inside_house or resting_on_bed:
@@ -1507,8 +1323,8 @@ func lie_down_on_bed() -> void:
 	health = max_health
 	# Disable capsule collision while lying flat on the bed mattress.
 	collision_layer = 0
-	var bed_center: Vector3 = interior.get("BED_CENTER")
-	var mattress_y: float = float(interior.get("BED_MATTRESS_Y"))
+	var bed_center: Vector3 = interior.get("BED_CENTER") + interior.global_position
+	var mattress_y: float = float(interior.get("BED_MATTRESS_Y")) + interior.global_position.y
 	_visual.rotation = Vector3.ZERO
 	_visual.position = Vector3.ZERO
 	if is_instance_valid(_zhao):
@@ -1536,7 +1352,7 @@ func wake_up_from_bed() -> void:
 	var interior: Node3D = world.get("house_interior") if world != null else null
 	var wake_pos := Vector3(-0.95, 0.02, -1.35)
 	if interior != null:
-		wake_pos = interior.get("BED_WAKE_POS") + Vector3(0.0, 0.02, 0.0)
+		wake_pos = interior.global_position + interior.get("BED_WAKE_POS") + Vector3(0.0, 0.02, 0.0)
 	global_position = wake_pos
 	velocity = Vector3.ZERO
 	_yaw = -0.65
@@ -1633,7 +1449,9 @@ func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 func _physics_process(world_delta: float) -> void:
 	var delta := _own_time(world_delta)
 	_attack_quiet += delta
-	_update_zaps(delta)
+	var host_world := get_parent()
+	if host_world != null and host_world.has_method("is_in_house"):
+		inside_house = bool(host_world.call("is_in_house", global_position))
 	if full_map_open:
 		velocity = Vector3.ZERO
 		return
@@ -1648,8 +1466,8 @@ func _physics_process(world_delta: float) -> void:
 				var world := get_parent()
 				var interior: Node3D = world.get("house_interior") if world != null else null
 				if interior != null:
-					var bed_center: Vector3 = interior.get("BED_CENTER")
-					var mattress_y: float = float(interior.get("BED_MATTRESS_Y"))
+					var bed_center: Vector3 = interior.get("BED_CENTER") + interior.global_position
+					var mattress_y: float = float(interior.get("BED_MATTRESS_Y")) + interior.global_position.y
 					var back_y := clampf(float(_zhao.call("lie_back_offset")), -0.20, 0.25)
 					var head_z := clampf(float(_zhao.call("lie_head_z_offset")), -1.20, 0.20)
 					global_position = Vector3(bed_center.x, mattress_y - back_y + 0.02, bed_center.z - 0.52 - head_z)
@@ -2198,7 +2016,7 @@ func _update_bed_camera(delta: float) -> void:
 	var target_anchor := Vector3(-2.35, 0.92, -1.62)
 	if interior != null:
 		var bc: Vector3 = interior.get("BED_CENTER")
-		target_anchor = Vector3(bc.x + 0.15, 0.94, bc.z + 0.05)
+		target_anchor = interior.global_position + Vector3(bc.x + 0.15, 0.94, bc.z + 0.05)
 	_bed_lerp = minf(1.0, _bed_lerp + delta * 2.2)
 	var w := smoothstep(0.0, 1.0, _bed_lerp)
 	_pivot.global_position = _pivot.global_position.lerp(target_anchor, 1.0 - exp(-delta * 8.0))

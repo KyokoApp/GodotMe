@@ -144,7 +144,7 @@ func _run() -> void:
 	if root.find_child("LoadingScreen", true, false) == null:
 		_fail("RPG LoadingScreen missing")
 		return
-	# Verify Full Map and House Interior (enter, lie on bed, wake, exit) load and run from the packs.
+	# Verify Full Map and the house (door swings open, walk in, bed heal, walk out) from the packs.
 	player.open_full_map()
 	await process_frame
 	if not player.full_map_open or player.get_full_map().get_destinations().size() != 8:
@@ -154,26 +154,41 @@ func _run() -> void:
 	if player.full_map_open:
 		_fail("FullMap did not close")
 		return
-	player.apply_enter_house()
-	await physics_frame
-	if not player.inside_house or not bool(world.get("inside_house")):
-		_fail("House interior failed to enter")
+	# The GLB front door swings open as she nears it; she walks through it.
+	var interior_node: Node3D = world.get("house_interior")
+	var door_out: Vector3 = world.call("house_door_pos")
+	player.global_position = door_out + Vector3(0.0, 0.1, 0.4)
+	player.velocity = Vector3.ZERO
+	for i in range(45):
+		await physics_frame
+	if float(world.get("_door_angle")) < 1.2:
+		_fail("Front door did not swing open at the doorstep")
 		return
+	player.global_position = interior_node.global_position + Vector3(1.45, 0.1, 2.2)
+	player.velocity = Vector3.ZERO
+	for i in range(10):
+		await physics_frame
+	if not player.inside_house or not bool(world.get("inside_house")):
+		_fail("Walking through the front door did not put her indoors")
+		return
+	player.health = 10.0
 	player.lie_down_on_bed()
 	for i in range(25):
 		await physics_frame
-	if not player.resting_on_bed or player._zhao.pose_mode != "lie":
-		_fail("Zhao failed to lie on bed inside house")
+	if not player.resting_on_bed or player._zhao.pose_mode != "lie" or player.health < player.max_health:
+		_fail("Zhao failed to lie on bed inside house and restore health")
 		return
 	player.wake_up_from_bed()
 	await physics_frame
 	if player.resting_on_bed or player._zhao.pose_mode != "none":
 		_fail("Zhao failed to wake up from bed")
 		return
-	player.apply_exit_house()
-	await physics_frame
+	player.global_position = door_out + Vector3(0.0, 0.1, 0.4)
+	player.velocity = Vector3.ZERO
+	for i in range(10):
+		await physics_frame
 	if player.inside_house or bool(world.get("inside_house")):
-		_fail("House interior failed to exit cleanly")
+		_fail("Stepping back out the front door did not take her outdoors")
 		return
 	player.global_position = original_position
 	player.velocity = Vector3.ZERO
