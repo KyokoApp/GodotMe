@@ -138,8 +138,9 @@ func _run() -> void:
 	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 5:
 		_fail("HUD portrait, typeface or icons missing")
 		return
-	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("MiniMap", true, false)._map_badge == null or root.find_child("AutoAimButton", true, false) != null:
-		_fail("Round map missing, badge missing, or the auto aim switch is back")
+	var minimap := root.find_child("MiniMap", true, false)
+	if minimap == null or minimap._picture == null or not hud._parts.has("medal") or root.find_child("AutoAimButton", true, false) != null:
+		_fail("Round map missing, medallion missing, or the auto aim switch is back")
 		return
 	if root.find_child("LoadingScreen", true, false) == null:
 		_fail("RPG LoadingScreen missing")
