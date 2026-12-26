@@ -89,6 +89,7 @@ var _anchor_grip_local := Vector3.ZERO
 var _model: Node3D # The FBX instance; her clips carry authored node travel that she must not keep.
 var _model_home := Vector3.ZERO
 var _skeleton_home := Vector3.ZERO
+var _self_home := Vector3.ZERO
 
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
@@ -178,6 +179,7 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 		_model_home = _model.position
 	if skeleton != null:
 		_skeleton_home = skeleton.position
+	_self_home = position
 	_carry_anchor()
 	return true
 
@@ -596,6 +598,8 @@ func advance_original(delta: float, freeze: bool = false) -> Vector3:
 		_model.position = _model_home
 	if skeleton != null:
 		skeleton.position = _skeleton_home
+	if pose_mode == "none":
+		position = _self_home
 	_carry_anchor()
 	return moved
 
