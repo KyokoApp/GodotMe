@@ -44,8 +44,9 @@ func _shot(name: String) -> void:
 	_camera.make_current()
 	await RenderingServer.frame_post_draw
 	var live := root.get_viewport().get_camera_3d()
-	var head := _player._zhao.skeleton.global_transform * _player._zhao.skeleton.get_bone_global_pose(_player._zhao.skeleton.find_bone("Bip001 Head")).origin
-	print("SHOT %s camera=%s player=%s head=%s model=%s" % [name, (live.name if live != null else "none"), _player.global_position, head, _player._zhao.skeleton.global_position])
+	var skel: Skeleton3D = _player._zhao.skeleton
+	var head: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("Bip001 Head")).origin
+	print("SHOT %s camera=%s player=%s head=%s model=%s" % [name, (live.name if live != null else "none"), _player.global_position, head, skel.global_position])
 	root.get_texture().get_image().save_png(_out.path_join(name + ".png"))
 
 
