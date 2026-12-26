@@ -86,6 +86,8 @@ var _root_travel := {} # Source clip name -> the authored root track, kept aside
 var anchor_mesh: MeshInstance3D
 var _anchor_tip_local := Vector3.ZERO
 var _anchor_grip_local := Vector3.ZERO
+var _model: Node3D # The FBX instance; her clips carry authored node travel that she must not keep.
+var _model_home := Vector3.ZERO
 
 
 func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
@@ -171,6 +173,8 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	play_original("Idle_Loop", false)
 	_plant_feet()
 	set_sword_visible(true)
+	if _model != null:
+		_model_home = _model.position
 	_carry_anchor()
 	return true
 
@@ -453,6 +457,7 @@ func _plant_feet() -> void:
 	var model := get_node_or_null("LeviathanModel") as Node3D
 	if model == null:
 		return
+	_model = model
 	native_animator.advance(0.016)
 	var posed := INF
 	var rest := -INF
@@ -579,9 +584,13 @@ func update_pose(speed: float, input_strength: float, delta := 1.0 / 60.0, turn 
 		native_animator.speed_scale = clampf(speed / float(_gait[clip][0]), float(_gait[clip][1]), float(_gait[clip][2]))
 
 
-# The anchor follows the same tick as her body.
+# Her clips carry authored node travel from the Unity rig. The game moves her by
+# her own measured stride instead, so that travel is cancelled here or the body
+# would walk twice as far as her collision and slide out from under the camera.
 func advance_original(delta: float, freeze: bool = false) -> Vector3:
 	var moved := super.advance_original(delta, freeze)
+	if _model != null:
+		_model.position = _model_home
 	_carry_anchor()
 	return moved
 

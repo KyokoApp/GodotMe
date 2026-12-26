@@ -39,9 +39,9 @@ func _shot(name: String) -> void:
 	if _camera != null:
 		_frame_camera()
 		_camera.make_current()
-	await _step(2)
-	_frame_camera()
-	_camera.make_current()
+		await _step(2)
+		_frame_camera()
+		_camera.make_current()
 	await RenderingServer.frame_post_draw
 	var live := root.get_viewport().get_camera_3d()
 	var skel: Skeleton3D = _player._zhao.skeleton
