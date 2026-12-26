@@ -166,7 +166,7 @@ func _build_walkway() -> void:
 	_box(Vector3(2.5, 2.0, 0.15), Vector3(0.0, 1.6, -3.42), "WallEndB")
 	for sign: float in [-1.0, 1.0]:
 		_door_walls.append(_box(Vector3(0.15, 2.0, 2.62), Vector3(0.0, 1.6, sign * 2.11), "WallDoor"))
-	_ramp_shape = _box(Vector3(2.2, 0.10, 1.9), Vector3(0.0, 0.72, 0.0), "Ramp")
+	_ramp_shape = _box(Vector3(2.2, 0.10, 1.9), Vector3(0.0, 0.50, 0.0), "Ramp")
 
 func _box(size: Vector3, at: Vector3, box_name: String) -> CollisionShape3D:
 	var shape := CollisionShape3D.new()
@@ -561,8 +561,10 @@ func _place() -> void:
 	for door_wall in _door_walls:
 		door_wall.position.x = side * 1.18
 	if _ramp_shape != null:
-		_ramp_shape.position = Vector3(side * 2.2, 0.72, 0.0)
-		_ramp_shape.rotation = Vector3(0.0, 0.0, side * 0.153)
+		# Top of the ramp runs from the coach floor (local 0.60) down to the
+		# platform deck at its outer edge (local ~0.51): flush at both ends.
+		_ramp_shape.position = Vector3(side * 2.2, 0.50, 0.0)
+		_ramp_shape.rotation = Vector3(0.0, 0.0, -side * 0.043)
 	_smoke.emitting = speed > 0.5 or state == CALLING
 	_stir()
 
