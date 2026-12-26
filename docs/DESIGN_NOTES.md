@@ -422,3 +422,37 @@ tanpa menyentuh isi game:
 Timeout capture diturunkan 3000 → 1500 detik. Pipeline rilis tidak
 diubah selain bump versi: prove-step delta tetap (terbukti menangkap
 error nyata di tahap 3) dan hanya menelan ±0,7 menit.
+
+## Tahap 6: zap dihapus + pintu rumah sungguhan (0.5.88)
+
+Zap dicabut total dari `Player.gd`: const/preload, zona `_zaps`,
+`_zap_at/_zap_strip_bg/_update_zaps/_zap_replay/_zap_tick`, dan
+panggilannya di `_land_sword`/`_physics_process` hilang; serangan
+kembali persis seperti sebelum tahap 3 (finisher tetap memicu
+hitstop/VFX pedang biasa). Aset Vefects tetap terpaket tapi tidak
+pernah di-spawn lagi (pack tidak berubah). Check zap di
+`hud_review.gd` diganti check rumah.
+
+Rumah: GLB `house.glb` adalah satu mesh (WoodTrim/Plaster/Brick/
+Glass/RockTrim/RoundTiles) — daun pintu aslinya terpanggang di
+permukaan. `_cut_house_doorway` memotong segitiga daun pintu dari
+dinding depan (plaster di belakangnya memang sudah berlubang),
+surface Glass dibuat transparan (alpha 0,25) sebelum `_dress`.
+Daun pintu berengsel sungguhan (pivot + BoxMesh bermaterial
+WoodTrim rumah sendiri, pane kaca, knob, collision sendiri)
+berayun membuka 106° saat pemain < 2,7 m dari ambang dan menutup
+pelan di belakangnya. Kolisi rumah diganti dinding bersegmen
+dengan celah pintu asli + lintel; lantai dalam memakai material
+RoundTiles rumah sendiri (+ tanjakan ambang 4°). Interior kode lama
+(swap scene + teleport + tombol Masuk/Keluar) diganti: furnitur
+`HouseInterior` (tempat tidur/meja/bangku/lampu) kini berdiri di
+dalam shell GLB; `inside_house` mengikuti posisi (pintu masuk/
+keluar jalan kaki), hujan mati lewat `_indoors()` Weather yang
+sudah ada, rumput ditekan di dalam rumah dan apron halamannya,
+tempat tidur tetap memulihkan HP penuh. Verifikasi: `hud_review`
+35 check + `ContentSmoke` (pintu berayun, masuk, hujan, heal,
+keluar) — screenshot `docs/house-0.5.88-{door,interior,window}.jpg`.
+
+Catatan proses: pemotongan blok zap sempat ikut menghapus
+`_strike()` dan `bed_distance()` (slice berlebih) — terdeteksi
+parse/symbol error di CI cepat, keduanya dikembalikan utuh.
