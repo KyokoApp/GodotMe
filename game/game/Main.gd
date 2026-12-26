@@ -32,7 +32,6 @@ var loading_screen: Control
 var _settings # The gear and its panel (SettingsPanel.gd).
 const GameSettings := preload("res://game/GameSettings.gd")
 var _transitioning := false
-var _character_ready := false
 
 
 func _ready() -> void:
@@ -256,14 +255,6 @@ func _report_healthy_boot() -> void:
 func _maybe_capture_or_quit() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var a := String(arg)
-		if a.begins_with("--character=") and not _character_ready:
-			# Reviews and screenshots ask for a body before they act.
-			_character_ready = true
-			if _diorama != null and is_instance_valid(_diorama.get("player")):
-				_diorama.get("player").call("set_character", a.substr("--character=".length()))
-				await get_tree().process_frame
-				await get_tree().create_timer(0.5).timeout
-			continue
 		if a.begins_with("--capture-fireimpact="):
 			await _capture_fire_impact(a.substr("--capture-fireimpact=".length()))
 			get_tree().quit()

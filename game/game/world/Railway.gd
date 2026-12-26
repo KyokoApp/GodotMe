@@ -55,7 +55,7 @@ func build(world: Node3D) -> void:
 	_build_edge(world)
 	train = Train.new()
 	add_child(train)
-	train.build(world, line, null, self)
+	train.build(world, line, model, self)
 	model.free()
 
 func _build_track(model: Node3D, timber: Material) -> void:

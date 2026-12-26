@@ -138,9 +138,8 @@ func _run() -> void:
 	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 5:
 		_fail("HUD portrait, typeface or icons missing")
 		return
-	var minimap := root.find_child("MiniMap", true, false)
-	if minimap == null or minimap._picture == null or not hud._parts.has("medal") or root.find_child("AutoAimButton", true, false) != null:
-		_fail("Round map missing, medallion missing, or the auto aim switch is back")
+	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("MiniMap", true, false)._map_badge == null or root.find_child("AutoAimButton", true, false) != null:
+		_fail("Round map missing, badge missing, or the auto aim switch is back")
 		return
 	if root.find_child("LoadingScreen", true, false) == null:
 		_fail("RPG LoadingScreen missing")
@@ -218,12 +217,8 @@ func _run() -> void:
 			_fail("Missing requested UAL clip " + clip)
 			return
 	var wardrobe := root.find_child("Wardrobe", true, false)
-	if wardrobe.find_child("Skin_male", true, false) != null or wardrobe.find_child("Skin_female", true, false) != null or wardrobe.find_child("Outfit_body", true, false) != null:
+	if wardrobe.find_child("MannequinOnly", true, false) == null or wardrobe.find_child("Skin_male", true, false) != null or wardrobe.find_child("Skin_female", true, false) != null or wardrobe.find_child("Outfit_body", true, false) != null:
 		_fail("Removed character or outfit controls are still present")
-		return
-	# The screen is the character list now: one card for each of her two bodies.
-	if wardrobe._cards == null or player.CHARACTERS.size() != 2:
-		_fail("Character list does not hold exactly her two bodies")
 		return
 	if player.skill_count() != 2 or player.skill_name(0) != "Api Klasik" or player.skill_name(1) != "MagicThunder":
 		_fail("Unexpected skill list")
