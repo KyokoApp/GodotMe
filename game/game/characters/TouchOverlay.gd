@@ -38,7 +38,7 @@ const PORTRAIT := "res://game/hud/portrait.webp"
 # the four ascension shards. Nothing else is permanent.
 const MAP_CENTER := Vector2(182, 116) # The minimap (MiniMap.gd draws the map itself).
 const MAP_RADIUS := 111.0
-const MEDAL_BOX := Rect2(44, 11, 76, 76) # Her cut-out, in the corner above the map.
+const MEDAL_BOX := Rect2(47, 11, 76, 76) # Her cut-out, in the corner above the map.
 # The banner plate: it slips out from under the map, stays deep under the
 # portrait and turns shallow on the right, where both bars meet one point.
 const BANNER: Array[Vector2] = [
@@ -68,10 +68,10 @@ const SHARD_AT := Vector2(298, 106)
 const SHARD_STEP := 15.0
 const SHARD_RADIUS := 8.0
 const SHARDS := 4
-const GEAR_CENTER := Vector2(1830, 52) # Settings; drawn by SettingsPanel.gd.
-const GEAR_SIZE := 58.0
-const CHARACTER_CENTER := Vector2(1716, 50) # Character screen; Wardrobe.gd.
-const CHARACTER_SIZE := 64.0
+const GEAR_CENTER := Vector2(1876, 50) # Settings; drawn by SettingsPanel.gd.
+const GEAR_SIZE := 52.0 # The glyph fills 91% of its box; this is 47 px of ink.
+const CHARACTER_CENTER := Vector2(1760, 46) # Character screen; Wardrobe.gd.
+const CHARACTER_SIZE := 74.0 # Its glyph fills 73% of the box; 74 gives 54 px of ink.
 const GOLD := Color(0.96, 0.80, 0.36)
 const HP_COLOR_LOW := Color(0.62, 0.86, 0.24) # The HP bar's gradient, left to right.
 const HP_COLOR_HIGH := Color(0.76, 0.93, 0.34)
@@ -241,6 +241,8 @@ func _part(part: String, paint: Callable) -> void:
 			paint.call()
 		_on = self)
 	layer.name = part.capitalize() + "Part"
+	if part == "medal":
+		layer.z_index = 1 # Her figure stands in front of the round map.
 	add_child(layer)
 	_parts[part] = layer
 
@@ -565,7 +567,7 @@ func _draw_status() -> void:
 # Her own figure in the corner above the round map, cut out and standing free.
 func _draw_medal() -> void:
 	var art: Texture2D = _icons.get("medal", null)
-	if art == null:
+	if art == null or bool(player.get("full_map_open")):
 		return
 	var box := Rect2((MEDAL_BOX.position + Vector2(1.5, 2.5)) * _u, MEDAL_BOX.size * _u)
 	_on.draw_texture_rect(art, box, false, Color(0.03, 0.04, 0.06, 0.30))

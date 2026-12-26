@@ -117,9 +117,18 @@ func _run() -> void:
 		await _step(16)
 		_check(not _player.settings_open and not _settings._panel.visible, "and closes again")
 
+	# ------------------------------------------------- the same screen, flat ---
+	# The world is taken away and the clear colour is set to the owner's own
+	# background, so this shot can be laid over his picture and measured.
+	RenderingServer.set_default_clear_color(Color8(176, 187, 198))
+	_world.visible = false
+	await _step(8)
+	await _shot("03_hud_flat")
+	_world.visible = true
+
 	# ------------------------------------------------------- the phone screen ---
 	root.size = Vector2i(2400, 1080)
 	await _step(16)
-	await _shot("03_hud_2400x1080")
+	await _shot("04_hud_2400x1080")
 	print("UI_REVIEW_FAILED" if _failed else "UI_REVIEW_OK")
 	quit(1 if _failed else 0)

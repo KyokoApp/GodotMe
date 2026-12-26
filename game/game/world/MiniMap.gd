@@ -4,7 +4,7 @@ extends Control
 ## to the diamond near the house.
 const CENTER := Vector2(182.0, 116.0) # Middle and radius of the ring's opening,
 const RADIUS := 111.0 # in pixels of a 1920x1080 screen (the mockup's round map, top left).
-const SIGHT := 26.0 # Metres from her to the ring.
+const SIGHT := 92.0 # Metres from her to the ring: the island at a glance, as drawn.
 const EDGE := 64
 const SEA := Color(0.20, 0.42, 0.46) # The water beyond the painted island.
 # The picture was painted with the HUD palette when it was made (teal water,
@@ -152,9 +152,11 @@ func _draw() -> void:
 	var forward := _forward()
 	var side := Vector2(-forward.y, forward.x)
 	_hero(middle, [forward * 14.0, side * 9.0 - forward * 10.0, -forward * 5.0, side * -9.0 - forward * 10.0], unit)
-	# A soft cream rim, the way the picture's edge is finished in the final HUD.
-	draw_arc(middle, radius - 0.5 * unit, 0.0, TAU, 96, Color(0.09, 0.13, 0.14, 0.55), 5.0 * unit, true)
-	draw_arc(middle, radius - 1.0 * unit, 0.0, TAU, 96, Color(0.97, 0.95, 0.88, 0.92), 2.4 * unit, true)
+	# A soft cream rim, the way the picture's edge is finished in the final HUD:
+	# a faint halo outside, a thin shadow inside, one bright line between them.
+	draw_arc(middle, radius + 1.0 * unit, 0.0, TAU, 128, Color(0.98, 0.97, 0.94, 0.13), 7.0 * unit, true)
+	draw_arc(middle, radius - 1.2 * unit, 0.0, TAU, 128, Color(0.09, 0.13, 0.14, 0.42), 2.6 * unit, true)
+	draw_arc(middle, radius - 1.4 * unit, 0.0, TAU, 128, Color(0.98, 0.97, 0.92, 0.96), 1.5 * unit, true)
 
 # A line on the ground, cut off at the ring.
 func _trail(points: Variant, color: Color, width: float) -> void:

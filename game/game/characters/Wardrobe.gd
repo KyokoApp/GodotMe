@@ -5,8 +5,8 @@ extends Control
 const STYLE := preload("res://game/characters/HudStyle.gd")
 # The character icon in the top right corner, drawn where the HUD layout says.
 const CHARACTER_ART := "res://game/hud/icons/icon_character.png"
-const ICON_CENTER := Vector2(1716.0, 50.0)
-const ICON_SIZE := 64.0
+const ICON_CENTER := Vector2(1760.0, 46.0)
+const ICON_SIZE := 74.0
 
 class PersonIcon extends Control:
 	func _draw() -> void:
