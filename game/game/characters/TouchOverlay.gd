@@ -36,14 +36,14 @@ const PORTRAIT := "res://game/hud/portrait.webp"
 # medallion beside it; the HP banner grows out of the map's edge and is one
 # piece with it - portrait, a green HP bar, a violet ULT bar, the numbers and
 # the four ascension shards. Nothing else is permanent.
-const MAP_CENTER := Vector2(182, 116) # The minimap (MiniMap.gd draws the map itself).
-const MAP_RADIUS := 111.0
+const MAP_CENTER := Vector2(216, 145) # The minimap (MiniMap.gd draws the map itself).
+const MAP_RADIUS := 126.0
 const MEDAL_BOX := Rect2(46, 8, 76, 76) # Her cut-out, in the corner above the map.
 # The banner plate: it slips out from under the map, stays deep under the
 # portrait and turns shallow on the right, where both bars meet one point.
 const BANNER: Array[Vector2] = [
-	Vector2(294, 45), Vector2(790, 45), Vector2(808, 66), Vector2(786, 84),
-	Vector2(590, 84), Vector2(557, 105), Vector2(341, 106),
+	Vector2(294, 44), Vector2(827, 44), Vector2(837, 60), Vector2(827, 84),
+	Vector2(576, 84), Vector2(564, 104), Vector2(300, 104),
 ]
 # The portrait fills the deep part of the plate; its left edge is cut on the
 # same slant as the plate so the two read as one piece.
@@ -54,23 +54,23 @@ const PORTRAIT_FRAME: Array[Vector2] = [
 # The HP bar starts as a tall slab beside the portrait and runs on as a thin
 # strip; the violet ULT bar lies under that strip, both ending in a point.
 const HP_SLAB: Array[Vector2] = [
-	Vector2(494, 52), Vector2(566, 52), Vector2(566, 78), Vector2(470, 78),
+	Vector2(495, 52), Vector2(586, 52), Vector2(586, 80), Vector2(483, 80),
 ]
 const HP_STRIP: Array[Vector2] = [
-	Vector2(566, 52), Vector2(797, 52), Vector2(806, 57), Vector2(797, 62), Vector2(566, 62),
+	Vector2(486, 52), Vector2(824, 52), Vector2(833, 58), Vector2(824, 62), Vector2(586, 62), Vector2(486, 62),
 ]
 const ULT_BAR: Array[Vector2] = [
-	Vector2(566, 68), Vector2(792, 68), Vector2(800, 72), Vector2(792, 76), Vector2(566, 76),
+	Vector2(598, 68), Vector2(814, 68), Vector2(822, 72), Vector2(814, 76), Vector2(598, 76),
 ]
-const HP_TEXT_AT := Vector2(465, 100)
-const HP_TEXT_SIZE := 24.0
-const SHARD_AT := Vector2(298, 106)
-const SHARD_STEP := 15.0
-const SHARD_RADIUS := 8.0
+const HP_TEXT_AT := Vector2(483, 97)
+const HP_TEXT_SIZE := 19.0
+const SHARD_AT := Vector2(360, 122) # The row of stars under the plate's tail.
+const SHARD_STEP := 11.5
+const SHARD_RADIUS := 6.5
 const SHARDS := 4
 const GEAR_CENTER := Vector2(1829, 53) # Settings; drawn by SettingsPanel.gd.
 const GEAR_SIZE := 57.0 # The glyph fills 91% of its box; this is 47 px of ink.
-const CHARACTER_CENTER := Vector2(1712, 50) # Character screen; Wardrobe.gd.
+const CHARACTER_CENTER := Vector2(1710, 44) # Character screen; Wardrobe.gd.
 const CHARACTER_SIZE := 74.0 # Its glyph fills 73% of the box; 74 gives 54 px of ink.
 const GOLD := Color(0.96, 0.80, 0.36)
 const HP_COLOR_LOW := Color(0.62, 0.86, 0.24) # The HP bar's gradient, left to right.
@@ -558,8 +558,9 @@ func _draw_status() -> void:
 	for i in SHARDS:
 		var at: Vector2 = (SHARD_AT + Vector2(SHARD_STEP * i, 1.5 if i % 2 == 1 else 0.0)) * _u
 		var reach := SHARD_RADIUS * _u
+		_on.draw_circle(at, reach, Color(0.06, 0.20, 0.26, 0.85), true, -1.0, true)
 		if shard != null:
-			_on.draw_texture_rect(shard, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0), false, Color(0.55, 0.86, 0.95, 0.95))
+			_on.draw_texture_rect(shard, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0), false, Color(1.0, 1.0, 1.0, 0.97))
 		else:
 			_on.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -reach), at + Vector2(reach, 0), at + Vector2(0, reach), at + Vector2(-reach, 0)]), Color(0.55, 0.86, 0.95, 0.95))
 

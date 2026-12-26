@@ -89,6 +89,7 @@ func _run() -> void:
 	_check(_player.hud_button_at(atk, view) == "atk" and _player.hud_button_at(skill, view) == "skill", "the drawn circle is the touch area (attack, skill)")
 	_check(_player.hud_button_at(dash, view) == "evade" and _player.hud_button_at(ult, view) == "ult", "the drawn circle is the touch area (dash, ult)")
 	var gear: Control = scene.find_child("SettingsGear", true, false)
+	print("GEAR_RECT ", gear.get_global_rect(), " size ", gear.size, " unit_size ", gear.custom_minimum_size)
 	_check(gear != null and gear.get_global_rect().get_center().x > view.x - 200.0, "the gear sits in the top right corner")
 	var top: Control = scene.find_child("OpenCharacter", true, false)
 	_check(top != null and top.get_global_rect().get_center().x < gear.get_global_rect().get_center().x, "the character icon sits left of the gear")

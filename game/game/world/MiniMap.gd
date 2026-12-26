@@ -2,8 +2,8 @@ extends Control
 ## The ground around her in greys, north up and moving with her, in a ring on the
 ## HUD panel (TouchOverlay.gd draws the panel below it). A tap brings her back
 ## to the diamond near the house.
-const CENTER := Vector2(182.0, 116.0) # Middle and radius of the ring's opening,
-const RADIUS := 111.0 # in pixels of a 1920x1080 screen (the mockup's round map, top left).
+const CENTER := Vector2(216.0, 145.0) # Middle and radius of the ring's opening,
+const RADIUS := 126.0 # in pixels of a 1920x1080 screen (the mockup's round map, top left).
 const SIGHT := 92.0 # Metres from her to the ring: the island at a glance, as drawn.
 const EDGE := 64
 const SEA := Color(0.20, 0.42, 0.46) # The water beyond the painted island.
