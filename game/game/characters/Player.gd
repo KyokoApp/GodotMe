@@ -156,8 +156,12 @@ const CHARGE := ["Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branc
 const CHARGE_LEAVE := [0.30, 0.95, 1.65] # When the next part takes over.
 const CHARGE_ENTER := [0.0, 0.20, 0.04]
 const CHARGE_HITS := [[2.0], [6.0], [2.0, 2.0, 2.0, 2.0, 2.0, 12.0]]
-const ZAP_SCALE := 0.3 # The stock strike stands about ten metres tall; at this scale it tops the enemy.
-const ZAP_LIFE := 3.3 # The bolt is gone within a second; its scorch mark fades over three.
+const ZAP_WIDE := 0.5 # The stock quads are 2x10 m: stretched wide and kept low, the bolt reads thick without towering.
+const ZAP_TALL := 0.38
+const ZAP_ACTIVE := 3.2 # Seconds the strike zone stays lit and damaging (the scorch rests about as long).
+const ZAP_REPLAY := 0.45 # How often the stock burst replays inside the zone.
+const ZAP_RADIUS := 1.7 # Ground radius that keeps taking the tick.
+const ZAP_TICK := 2.0 # Damage per replay tick, a quarter of a sword strike.
 const PLANT_RADIUS := 2.8
 const CHARGE_REACH := 0.7 # More than a plain slash: arcs of ice fly off the blade.
 const STRIKE_REACH := 1.75 # From her centre to the enemy's surface.
@@ -204,6 +208,7 @@ var _sword_clip := ""
 var _sword_target: Node3D # Enemy the current swing is locked on to.
 var _sword_trail: MeshInstance3D
 var _sword_vfx: Node3D
+var _zaps: Array = [] # Live zap zones: {node, point, left, beat}.
 var _ground_marks: Node3D
 var _struck := false
 var _skill_beat := 0
@@ -1097,19 +1102,80 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, 
 
 # A finisher that lands (last combo strike, or the charge attack's closing blow)
 # calls a Vefects zap down on the enemy it struck, in the selected skill's colour:
-# the blue strike for the ice SKILL, the red one for the fire ULT. The effect is
-# the stock scene, only scaled down and stood on the ground under the contact.
+# the blue strike for the ice SKILL, the red one for the fire ULT. The zone stays
+# lit for a few seconds: the stock burst replays inside it, and whoever is still
+# standing in it takes a tick of damage on every replay.
 func _zap_at(point: Vector3) -> void:
 	zap_strikes += 1
 	var zap := (ZAP_RED if selected_skill == 1 else ZAP_BLUE).instantiate() as Node3D
 	get_parent().add_child(zap)
-	zap.global_position = Vector3(point.x, global_position.y, point.z)
-	zap.scale = Vector3.ONE * ZAP_SCALE
+	var ground := Vector3(point.x, global_position.y, point.z)
+	zap.global_position = ground
+	zap.scale = Vector3(ZAP_WIDE, ZAP_TALL, ZAP_WIDE)
+	_zap_tame_bg(zap)
 	for node in zap.find_children("*", "GPUParticles3D", true, false):
 		(node as GPUParticles3D).restart()
-	get_tree().create_timer(ZAP_LIFE).timeout.connect(func() -> void:
-		if is_instance_valid(zap):
-			zap.queue_free())
+	while _zaps.size() >= 3:
+		var old: Dictionary = _zaps.pop_front()
+		if is_instance_valid(old["node"]):
+			(old["node"] as Node3D).queue_free()
+	_zaps.append({"node": zap, "point": ground, "left": ZAP_ACTIVE, "beat": ZAP_REPLAY})
+
+# The stock background glow is a tall pale slab behind the bolt; dimmed and
+# squashed it hugs the hit instead of standing like a pole behind it.
+func _zap_tame_bg(zap: Node3D) -> void:
+	var bg := zap.get_node_or_null("Zap BG") as GPUParticles3D
+	if bg == null:
+		return
+	bg.scale = Vector3(0.8, 0.55, 0.8)
+	var mat := bg.material_override as ShaderMaterial
+	if mat != null:
+		var dim := mat.duplicate() as ShaderMaterial
+		dim.set_shader_parameter("emissive_intensity", 0.4)
+		bg.material_override = dim
+
+# Ages every live zone: replay the stock burst on its beat (the background glow
+# and the scorch mark rest; they already faded in on the first strike) and tick
+# whatever is still standing in the zone.
+func _update_zaps(delta: float) -> void:
+	for zap in _zaps.duplicate():
+		if not is_instance_valid(zap["node"]):
+			_zaps.erase(zap)
+			continue
+		zap["left"] = float(zap["left"]) - delta
+		zap["beat"] = float(zap["beat"]) - delta
+		if float(zap["left"]) <= 0.0:
+			_zaps.erase(zap)
+			(zap["node"] as Node3D).queue_free()
+			continue
+		if float(zap["beat"]) <= 0.0:
+			zap["beat"] = float(zap["beat"]) + ZAP_REPLAY
+			_zap_replay(zap["node"] as Node3D)
+			_zap_tick(zap["point"] as Vector3)
+
+func _zap_replay(zap: Node3D) -> void:
+	for name in ["Zap", "Zap LUT", "Zap Add", "Zap Add Floor", "Flare"]:
+		var node := zap.get_node_or_null(name) as GPUParticles3D
+		if node != null:
+			node.restart()
+
+func _zap_tick(point: Vector3) -> void:
+	var facing := _visual.global_basis.z
+	facing.y = 0.0
+	if facing.length_squared() < 0.001:
+		facing = Vector3.FORWARD
+	facing = facing.normalized()
+	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
+		if not _is_target(enemy) or not enemy.has_method("receive_fireball_hit") or bool(enemy.get("dead")):
+			continue
+		var to_enemy := enemy.global_position - point
+		to_enemy.y = 0.0
+		if to_enemy.length() > ZAP_RADIUS + _girth(enemy):
+			continue
+		var hit: Vector3 = enemy.global_position - to_enemy.normalized() * minf(to_enemy.length(), _girth(enemy))
+		hit.y = clampf(point.y + 0.8, enemy.global_position.y + 0.35, enemy.global_position.y + 1.3)
+		enemy.call("receive_fireball_hit", ZAP_TICK, self, hit, facing)
+		_gain_energy(ZAP_TICK)
 
 func _strike() -> void:
 	_sword_strikes += 1
@@ -1567,6 +1633,7 @@ func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 func _physics_process(world_delta: float) -> void:
 	var delta := _own_time(world_delta)
 	_attack_quiet += delta
+	_update_zaps(delta)
 	if full_map_open:
 		velocity = Vector3.ZERO
 		return

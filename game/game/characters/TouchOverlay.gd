@@ -432,6 +432,8 @@ func _stick_center() -> Vector2:
 	return player.stick_center if player.stick_touch != -1 else player.stick_rest(size)
 
 func _draw_stick() -> void:
+	if player.stick_touch == -1:
+		return # The stick only exists while a thumb holds it, at the touch point.
 	var center := _stick_center()
 	_on.draw_circle(center, 112.0 * _u, Color(STYLE.BLACK, 0.45), true, -1.0, true)
 	_on.draw_arc(center, 111.0 * _u, 0.0, TAU, 96, Color(STYLE.WHITE, 0.60), 2.0 * _u, true)
@@ -441,7 +443,9 @@ func _draw_stick() -> void:
 
 # The knob under the thumb.
 func _draw_live() -> void:
-	var knob: Vector2 = player.stick_knob if player.stick_touch != -1 else _stick_center()
+	if player.stick_touch == -1:
+		return
+	var knob: Vector2 = player.stick_knob
 	_on.draw_circle(knob, 43.0 * _u, Color(0.23, 0.15, 0.11, 0.88), true, -1.0, true)
 	_on.draw_arc(knob, 42.0 * _u, 0.0, TAU, 72, Color(STYLE.WHITE, 0.80), 2.0 * _u, true)
 

@@ -197,6 +197,20 @@ func _run() -> void:
 		_check(_world.find_child("VFX_Zap_02_Blue", true, false) != null, "the blue zap stands at the combo hit")
 		await _shot("14_zap_combo")
 		await _shot("14_zap_combo_b")
+		# The zone stays lit and damaging: keep the enemy standing in it with
+		# no attacks from her and watch its health tick down on zap time alone.
+		await _step(30)
+		var zap_at := zap_enemy.global_position
+		zap_enemy.global_position = zap_at
+		var hp_before: float = zap_enemy.hp
+		for i in 24:
+			await _step(3)
+			zap_enemy.global_position = zap_at
+			_player.health = _player.max_health
+			if i == 12:
+				await _shot("14_zap_combo_still")
+		_check(_world.find_child("VFX_Zap_02_Blue", true, false) != null, "the blue zap is still lit seconds later")
+		_check(zap_enemy.hp < hp_before, "the lit zone ticks damage into the enemy standing in it")
 		_teleport(Vector2(zap_enemy.global_position.x - 1.7, zap_enemy.global_position.z))
 		_player.health = _player.max_health
 		toward = zap_enemy.global_position - _player.global_position
@@ -216,6 +230,25 @@ func _run() -> void:
 		_check(_world.find_child("VFX_Zap_01_Red", true, false) != null, "the red zap stands at the charge's closing blow")
 		await _shot("15_zap_charge")
 		await _shot("15_zap_charge_b")
+		await _step(55)
+		await _shot("15_zap_charge_still")
+	# The stick only exists while a thumb holds it: press low-left, drag,
+	# release. She walks a little while held; the shots show it come and go.
+	var press := Vector2(view.x * 0.27, view.y * 0.78)
+	_touch(press, true)
+	await _step(3)
+	_check(_player.stick_touch != -1, "the stick appears under the thumb")
+	var drag := InputEventScreenDrag.new()
+	drag.index = 3
+	drag.position = press + Vector2(34, -26)
+	drag.relative = Vector2(34, -26)
+	root.push_input(drag, true)
+	await _step(3)
+	await _shot("16_stick_held")
+	_touch(drag.position, false)
+	await _step(3)
+	_check(_player.stick_touch == -1, "the stick is gone on release")
+	await _shot("17_stick_released")
 	# Without the switch her attacks still turn to an enemy beside her.
 	# (Checked without drawing: the drawn run is slow.)
 	for skill in [-1, 0, 1] if _out.is_empty() else []:
