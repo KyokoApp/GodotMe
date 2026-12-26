@@ -215,11 +215,17 @@ func _build_hud() -> void:
 
 	_add_wardrobe(root)
 
+# HUD scripts come straight from the packs mounted for this boot. A plain
+# load() would happily hand back a script cached from an earlier boot in the
+# same process, which is how an updated install can keep drawing the old HUD.
+func _fresh_script(path: String) -> GDScript:
+	return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as GDScript
+
 # Character customization restored alongside the original mobile HUD.
 func _add_wardrobe(root: Control) -> void:
 	if _diorama != null:
 		var wardrobe := Control.new()
-		wardrobe.set_script(load("res://game/characters/Wardrobe.gd"))
+		wardrobe.set_script(_fresh_script("res://game/characters/Wardrobe.gd"))
 		wardrobe.set("player", _diorama.get("player"))
 		root.add_child(wardrobe)
 

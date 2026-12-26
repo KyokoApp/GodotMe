@@ -11,8 +11,19 @@ const ICON_SIZE := 74.0
 class PersonIcon extends Control:
 	func _draw() -> void:
 		var ink := STYLE.WHITE
-		draw_arc(Vector2(25, 14), 5.0, 0.0, TAU, 24, ink, 2.0, true)
-		draw_arc(Vector2(25, 32), 9.5, PI, TAU, 24, ink, 2.0, true)
+		var mid := size * 0.5
+		var unit := minf(size.x, size.y)
+		draw_arc(mid + Vector2(0, -unit * 0.22), unit * 0.11, 0.0, TAU, 24, ink, maxf(unit * 0.04, 1.5), true)
+		draw_arc(mid + Vector2(0, unit * 0.05), unit * 0.21, PI, TAU, 24, ink, maxf(unit * 0.04, 1.5), true)
+
+static func _load_art(path: String) -> Texture2D:
+	if not FileAccess.file_exists(path):
+		return null
+	var image := Image.new()
+	if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		return null
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 var player: CharacterBody3D
 var _button: Button
@@ -43,21 +54,32 @@ func _ready() -> void:
 	for state in ["normal", "hover", "pressed"]:
 		_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	add_child(_button)
-	var art: Texture2D = null
-	if ResourceLoader.exists(CHARACTER_ART):
-		art = load(CHARACTER_ART) as Texture2D
+	# Packed raw PNGs load from their bytes, like every other HUD picture: the
+	# resource loader only knows them where the editor imported them, which the
+	# phone's packages never were. The drawn figure remains as the fallback.
+	var art: Texture2D = _load_art(CHARACTER_ART)
 	for layer in [["CharacterShadow", Color(0.05, 0.06, 0.08, 0.38), Vector2(2.0, 3.0)], ["CharacterIcon", Color(1.0, 1.0, 1.0, 0.97), Vector2.ZERO]]:
-		var icon := TextureRect.new()
-		icon.name = String(layer[0])
-		icon.texture = art
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		icon.offset_left = (layer[2] as Vector2).x
-		icon.offset_top = (layer[2] as Vector2).y
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.modulate = layer[1]
-		_button.add_child(icon)
+		if art != null:
+			var icon := TextureRect.new()
+			icon.name = String(layer[0])
+			icon.texture = art
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			icon.offset_left = (layer[2] as Vector2).x
+			icon.offset_top = (layer[2] as Vector2).y
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon.modulate = layer[1]
+			_button.add_child(icon)
+		else:
+			var figure := PersonIcon.new()
+			figure.name = String(layer[0])
+			figure.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			figure.offset_left = (layer[2] as Vector2).x
+			figure.offset_top = (layer[2] as Vector2).y
+			figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			figure.modulate = layer[1]
+			_button.add_child(figure)
 	_place_button()
 	_button.pressed.connect(open_wardrobe)
 

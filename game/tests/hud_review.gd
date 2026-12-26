@@ -1,9 +1,9 @@
 extends SceneTree
 ## The final UI, exactly as the owner drew it: one small medallion in the corner,
 ## the round map, the HP banner that grows out of the map's edge (portrait, green
-## HP slab and strip, violet ULT bar, the numbers, the four shards), the four dark
-## round action buttons with white glyphs and no outline, two icons in the top
-## right corner, and the cream settings panel.
+## HP slab and strip, violet ULT bar, the numbers, the four shards), the four grey
+## round action buttons with white glyphs lifted from the picture and no outline,
+## the bag and round emblem in the top right corner, and the cream settings panel.
 ##
 ## Only the shots that matter are captured: the finished HUD and the panel.
 ##   godot --path game --fixed-fps 60 --script res://tests/hud_review.gd -- OUT

@@ -213,3 +213,40 @@ direntangkan ke layar, jadi satu satuan gambar = 1,007 satuan HUD.
 
 Screenshot pembanding: `docs/ui-0.5.80-hud.jpg` (gambar pemilik di atas, hasil di bawah),
 `docs/ui-0.5.80-dalam-game.jpg`, `docs/ui-0.5.80-pengaturan.jpg`.
+
+## Koreksi HUD 0.5.81 (dari keluhan HP pemilik atas 0.5.80)
+
+Isi rilis 0.5.80 terbukti memuat HUD baru (`code_100.pck` dan `patch_hud_art_100.pck`
+berubah dari 0.5.79; catatan `base_packs.json` tidak menentukan isi kode, karena kode
+selalu dikemas ulang utuh). Yang salah adalah rupa hasil rendernya dibanding gambar
+final, dan satu pemuat ikon yang hanya bekerja dari impor editor:
+
+- Disc tombol hasil ekstraksi 0.5.80 setengah transparan dan gelap (diukur
+  (83,90,98) di screenshot repo, gambar final (118,130,133)). Kini `disc_action.png`,
+  `disc_stick.png`, `knob.png` opaque dengan gradien abu final.
+- Glyph diangkat langsung dari gambar final pemilik: kanvas tiap glyph = garis tengah
+  disc-nya, tinta digambar sebesar disc, jadi ukuran dan tempat tinta ikut persis
+  (pedang + bayangannya, panah silang ULT, api SKILL, pelari DASH). Versi 0.5.80
+  memakai hasil turunan yang salah untuk DASH (`>>>`) dan terlalu kecil untuk lain.
+- Sudut kanan atas gambar final adalah tas (1710,44, kotak 74) dan lambang bulat
+  (1829,53, kotak 66), bukan orang dan roda gigi generik. `icon_character.png` dan
+  `icon_gear.png` kini hasil angkatan dari gambar itu, pada nama berkas yang sama.
+- Angka HP: dari (437,97) yang tenggelam di rambut potret menjadi (358,103) dengan
+  outline tipis, terbaca di ekor pelat hitam seperti gambar final.
+- Bintang: dari r6.5 langkah 11.5 menjadi r11 langkah 24, dicat biru; bintang final
+  membentang x338-394, y112-137.
+- Potret: pita gambar selebar 0,62 tinggi yang berjangkar di wajah (0,24 lebar),
+  menggantikan pembacaan tengah yang membuat wajah kecil di sudut kiri.
+- `Wardrobe.gd` memuat ikonnya dengan `ResourceLoader.load`, satu-satunya art HUD
+  yang tidak memakai pola baca-byte dari paket; di build terekspor dari paket mentah
+  hasilnya bukan Texture2D. Kini memakai pola yang sama (`_load_art`), dengan
+  `PersonIcon` sebagai cadangan yang benar-benar terpasang.
+- Peluncur: `PackLoader` melepas paket versi sebelumnya di proses yang sama dan
+  memuat scene utama dengan `CACHE_MODE_REPLACE_DEEP`; `Main.gd` memuat script HUD
+  dengan `CACHE_MODE_REPLACE`, supaya boot lama di proses yang sama tidak dapat
+  menahan HUD lama sesudah update terpasang.
+- `ContentSmoke` kini memeriksa semua art HUD ada di paket terpasang, disc opaque,
+  dan tekstur kedua ikon sudut tidak kosong, sebelum rilis boleh terbit.
+
+Screenshot: `docs/ui-0.5.81-hud.jpg`, `docs/ui-0.5.81-dalam-game.jpg`,
+`docs/ui-0.5.81-pengaturan.jpg`.
