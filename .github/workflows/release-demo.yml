@@ -13,7 +13,7 @@ concurrency:
 jobs:
   release-content:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: demo-v0.5.78
