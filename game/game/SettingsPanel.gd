@@ -106,7 +106,7 @@ func _ready() -> void:
 	_gear.name = "SettingsGear"
 	_gear.flat = true
 	_gear.focus_mode = Control.FOCUS_NONE
-	_gear.custom_minimum_size = Vector2(TouchOverlayGear.SIZE, TouchOverlayGear.SIZE)
+	_gear.custom_minimum_size = Vector2.ZERO # The offsets below set its size.
 	_gear.anchor_left = 0.0
 	_gear.anchor_right = 0.0
 	var shade := TextureRect.new()

@@ -4,7 +4,7 @@ extends Control
 ## to the diamond near the house.
 const CENTER := Vector2(216.0, 145.0) # Middle and radius of the ring's opening,
 const RADIUS := 126.0 # in pixels of a 1920x1080 screen (the mockup's round map, top left).
-const SIGHT := 92.0 # Metres from her to the ring: the island at a glance, as drawn.
+const SIGHT := 60.0 # Metres from her to the ring: the land fills the ring, as drawn.
 const EDGE := 64
 const SEA := Color(0.20, 0.42, 0.46) # The water beyond the painted island.
 # The picture was painted with the HUD palette when it was made (teal water,
