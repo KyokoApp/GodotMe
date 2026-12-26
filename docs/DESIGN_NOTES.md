@@ -560,3 +560,61 @@ rumput di luar dinding tumbuh normal, dan tetap tidak ada toggle
 runtime sehingga tak ada kedip. Smoke memeriksa parameter clearing
 tepat di dinding, patch di luar rumah tetap ada, dan `suppressed`
 tak pernah toggle mengelilingi rumah.
+
+## Tahap ini: jalan masuk kereta + hujan bergantian + panel gear (0.5.93)
+
+Kereta: di HP 0.5.92 karakter tetap tidak bisa masuk — tombol
+`Masuk Kereta` memang bekerja, tetapi pintu kereta sebenarnya
+terhalang dinding tak terlihat: `Railway._build_edge` membangun
+"LineEdge" di sisi darat sepanjang pantai termasuk tepat di depan
+pintu gerbong yang berhenti, 1,05 m dari tengah rel. Kini edge itu
+punya celah di kedua peron (sekitar titik berhenti), tombol
+`Masuk Kereta` dan teleport `board()` dihapus, dan gerbong membawa
+collision sungguhan saat berdiri terbuka di peron: lantai, dinding
+dengan celah pintu, dinding ujung, dan ramp ambang dari dek peron
+ke lantai gerbong (satu body anak Coach, layer aktif hanya saat
+state OPEN; ramp dan dinding sisi peron diputar mengikuti sisi
+peron). Masuk dan keluar murni berjalan memakai joystick.
+Deteksi "di dalam gerbong" dari posisi lokal coach
+(`walker_local` + box interior); selama berjalan di dalam,
+offer `Jalan`/`Duduk`/`Keluar` muncul dengan kamera pemain sendiri.
+`Duduk` memasang mount bangku (rider, kamera interior, seperti
+semula); `Berdiri` dari bangku kini mengembalikan kaki dan kamera
+pemain di dalam gerbong (`_dismount_to_walk`) sehingga bisa jalan
+keluar sendiri; `Keluar` tetap jalan pintas balik ke peron.
+Interior kereta tidak diubah. ContentSmoke dan rail_review kini
+membuktikan jalan masuk/keluar lewat gerakan, bukan tombol.
+
+Hujan: penyebab "selalu hujan" — musim hujan (1 Des–1 Mar)
+ditentukan dari kalender perangkat, dan fase shower dihitung dari
+`_clock` yang selalu mulai 0 di tiap boot (fase turun pertama
+200 s). Di tanggal perangkat mana pun pada musim hujan, sesi
+selalu mulai dan sering berada dalam hujan. Kini spell mengikuti
+jam dalam game: tiap blok enam jam membawa satu hujan
+70–120 menit game (detik nyata) yang posisinya pseudo-random per
+blok tetapi tetap selama hari itu (`spell_falling`); blok yang
+memuat 09:00 mulai di fase 0 sehingga pagi selalu kering; hujan
+sekitar seperempat waktu, bergantian cerah/hujan di semua tanggal
+perangkat. Musik mengikuti spell yang sama (`wet_gain` mengganti
+gain musiman): trek hujan hanya selama spell turun, suara hujan
+hanya saat hujan turun, dan keduanya mati di dalam rumah dan
+saat berjalan di dalam gerbong (`train_walk` dihitung indoors).
+`season_gains` dipertahankan untuk music_check.
+
+Pengaturan: tombol `Peluncur` kanan atas diganti tombol gear 48×48
+(`SettingsButton`) dengan ikon gerigi yang digambar sendiri
+(`GearIcon` di Main.gd, krem HUD) dibalut `dress_rpg` yang sama —
+sisi membulat, oranye pudar. Panel `SettingsPanel.gd` (dimuat fresh
+seperti Wardrobe) berisi: Bayangan Mati/Rendah/Tinggi (mematikan
+shadow matahari / jarak 16 m blur lunak / jarak penuh 35 m seperti
+semula), Kualitas (skala render 0.7/0.85/1.0), Batas FPS (30/60/
+tanpa batas), slider Musik dan Efek Suara (bus yang sudah ada),
+Sensitivitas Kamera (menulis `look_sensitivity` yang memang sudah
+dipakai Player tetapi sebelumnya tak pernah disambungkan), dan
+saklar Tampilkan FPS (label FPS baru di kiri atas). Setiap
+perubahan langsung diterapkan lewat `GameSettings.apply`/
+`apply_shadows` dan disimpan ke `user://settings.cfg`; saat boot,
+Main menerapkan nilai tersimpan (termasuk sensitivitas dan
+bayangan) setelah dunia dibangun. Tombol kembali ke peluncur
+pindah ke dalam panel. Panel membuka menutup input pemain lewat
+`settings_open` yang memang sudah menunggu di Player.

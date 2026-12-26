@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.92
-      VERSION: 0.5.92
+      TAG: demo-v0.5.93
+      VERSION: 0.5.93
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,9 +134,10 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Kereta kini benar-benar bisa dimasuki: tombol Masuk Kereta di pintu bekerja lewat sentuhan sungguhan — karakter masuk ke dalam gerbong (bangku hijau tua, pegangan gantung, dinding krem, lantai cokelat, dan pemandangan laut tetap seperti semula), lalu tombol Jalan, Duduk, dan Keluar muncul dan berfungsi.',
-              'Rumput di sekitar rumah kembali seperti semula: area bersih kini hanya tepat di dalam dinding rumah, jadi rumput di luar rumah tetap tumbuh normal tanpa petak kosong besar, tidak ada rumput di dalam rumah, dan tidak ada lagi kedip muncul-hilang di area rumah.',
-              'Pembaruan dari 0.5.91: hanya masuk kereta dan rumput rumah yang diperbaiki; isi lain tetap.',
+              'Kereta kini bisa dimasuki dengan berjalan sendiri lewat pintu yang terbuka memakai joystick — tidak ada lagi tombol Masuk Kereta yang memindahkan karakter. Dinding tak terlihat di mulut pintu (tepi rel sisi darat) kini punya celah di kedua peron, dan gerbong memakai collision lantai, dinding, dan ramp ambang yang asli saat berhenti: jalan masuk, jalan keluar lagi lewat pintu yang sama. Di dalam, tombol Jalan, Duduk/Berdiri, dan Keluar tetap ada dan berfungsi; interior kereta tidak berubah.',
+              'Hujan tidak lagi terus-menerus: musim mengikuti kalender perangkat (Desember–Februari selalu hujan, dan tiap sesi mulai di dalam hujan). Sekarang spell cerah dan hujan bergantian mengikuti jam dalam game — satu hujan 70–120 menit game di tiap blok enam jam, mulai pukul 09:00 selalu kering, hujan sekitar seperempat waktu. Suara hujan hanya terdengar saat hujan turun dan tetap mati di dalam rumah dan di dalam gerbong.',
+              'Tombol Peluncur di kanan atas diganti ikon gear (gerigi digambar, gaya oranye pudar yang sama) yang membuka panel Pengaturan: bayangan Mati/Rendah/Tinggi, kualitas grafis, batas FPS, volume musik dan efek suara, sensitivitas kamera, dan penghitung FPS. Semua benar-benar berlaku dan tersimpan — tetap setelah game dibuka ulang. Tombol kembali ke peluncur kini ada di dalam panel itu.',
+              'Pembaruan dari 0.5.92: hanya jalan masuk kereta, hujan bergantian, dan panel pengaturan gear yang ditambah; isi lain tetap.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -176,15 +177,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.91 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.92 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # The owner already has 0.5.91, so the update is measured against it:
-          # only the train boarding and the house grass may differ.
+          # The owner already has 0.5.92, so the update is measured against it:
+          # only the walk-in train, alternating weather and the gear panel may differ.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=10000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -215,7 +216,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.92" --notes "Tahap terakhir: kereta bisa dimasuki dan rumput di luar rumah dikembalikan. Tombol Masuk Kereta di pintu kereta kini benar-benar bekerja lewat sentuhan — karakter masuk ke gerbong dengan interior semula (bangku panjang hijau tua, pegangan gantung, dinding krem, lantai cokelat, pemandangan laut), dan tombol Jalan, Duduk/Berdiri, serta Keluar muncul dan berfungsi di dalam. Clearing rumput rumah yang semula membuang 9 patch sekaligus (petak kosong besar di sekitar rumah) kini diterapkan per helai akar rumput hanya di dalam dinding rumah: rumput di luar rumah tumbuh normal seperti semula, tidak ada rumput di dalam rumah, dan tidak ada lagi kedip muncul-hilang. Hal lain tidak disentuh. Pembaruan dari 0.5.91 hanya mengirim pack yang berubah untuk tahap ini. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.93" --notes "Tahap ini: kereta bisa dimasuki dengan jalan sendiri, hujan bergantian, dan tombol gear pengaturan. (1) Kereta: tombol Masuk Kereta dihapus — karakter kini jalan masuk lewat pintu yang terbuka memakai joystick, tanpa mentok dinding tak terlihat di mulut pintu (celah pada tepi rel di kedua peron) dan tanpa teleport; jalan keluar lagi lewat pintu yang sama juga bisa. Di dalam tetap ada tombol Jalan, Duduk/Berdiri, dan Keluar, dan interior kereta tidak berubah. (2) Hujan: sebelumnya musim mengikuti kalender perangkat (Desember–Februari selalu musim hujan, dan setiap sesi mulai di dalam hujan), sekarang spell cerah dan hujan bergantian mengikuti jam dalam game — pagi selalu kering, hujan turun sebentar-sebentar sekitar seperempat waktu. Suara hujan hanya saat hujan turun dan tetap mati di dalam rumah/gerbong. (3) Pengaturan: tombol Peluncur di kanan atas diganti ikon gear gaya oranye pudar yang sama; panelnya berisi bayangan Mati/Rendah/Tinggi, kualitas, batas FPS, volume musik/efek, sensitivitas kamera, dan penghitung FPS — semua benar-benar berlaku dan tersimpan setelah game dibuka ulang. Hal lain tidak disentuh. Pembaruan dari 0.5.92 hanya mengirim pack yang berubah untuk tahap ini. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
