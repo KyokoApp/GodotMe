@@ -5,7 +5,7 @@ on:
     branches: ["arena/634416f8-godotme", "arena/b0b8b8b9-godotme", "arena/aba97a1a-godotme"]
     paths: [".github/workflows/hud-review.yml", "game/tests/hud_review.gd", "game/game/**", "launcher/tests/PackHudAudit.gd"]
 concurrency:
-  group: hud-review
+  group: hud-review-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
