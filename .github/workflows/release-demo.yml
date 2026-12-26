@@ -2,6 +2,10 @@ name: Re Traveller content update
 
 on:
   workflow_dispatch:
+  # A marker file, so the release can also be started by a plain push: the
+  # integration that pushes here may not hold actions:write.
+  push:
+    paths: [".release/trigger"]
 
 permissions:
   contents: write
