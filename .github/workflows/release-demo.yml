@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.88
-      VERSION: 0.5.88
+      TAG: demo-v0.5.89
+      VERSION: 0.5.89
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,9 +134,9 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Efek zap dihapus: serangan kembali seperti sebelum zap ditambah — tanpa sambaran petir dan tanpa damage cicil di area hantaman. Combat lain tidak berubah.',
-              'Rumah kini dimasuki sungguhan lewat pintu depan yang terbuka saat didekati: jalan masuk dan keluar lewat pintu yang sama, tanpa tombol dan tanpa teleport. Interior dan lantai ubin rumah terlihat dari pintu, jendela tembus pandang, hujan berhenti di dalam rumah, dan tempat tidur memulihkan HP.',
-              'Pembaruan dari 0.5.87: hanya penghapusan zap dan pintu rumah yang berubah; isi lain tetap.',
+              'Pengumuman kereta: saat kereta mendekati stasiun berikutnya, pengumuman pemberhentian berbunyi di dalam kereta — satu dari enam versi suara perempuan, dipilih acak dan tidak pernah sama dua kali berturut-turut. Bunyi ting-tong sudah ada di dalam rekaman.',
+              'Musik latar turun sebentar selama pengumuman lalu kembali normal; suara hujan dan bunyi kereta tetap berjalan. Pengumuman hanya terdengar di dalam kereta yang sedang berjalan.',
+              'Pembaruan dari 0.5.88: hanya pengumuman kereta yang berubah; isi lain tetap.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -176,15 +176,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.87 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.88 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # The owner already has 0.5.87, so the update is measured against it:
-          # only the zap removal and the working front door may differ (code_100).
+          # The owner already has 0.5.88, so the update is measured against it:
+          # only the station announcement may differ (code_100).
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=10000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -215,7 +215,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.88" --notes "Tahap zap dihapus + pintu rumah sungguhan: efek petir Vefects dicabut seluruhnya dari pukulan terakhir combo dan hantaman penutup charge — serangan kembali persis seperti sebelum zap ditambah, termasuk tanpa area damage cicil. Rumah: pintu depan GLB kini benar-benar terbuka saat didekati (daun pintu berengsel dengan material kayu rumah sendiri) dan Zhao berjalan masuk-keluar lewat pintu yang sama tanpa tombol dan tanpa teleport; interior dan lantai ubin RoundTiles rumah terlihat dari pintu, jendela menjadi tembus pandang, hujan berhenti saat di dalam rumah, dan tempat tidur tetap memulihkan HP hingga penuh. Hal lain tidak disentuh. Pembaruan dari 0.5.87 hanya mengirim code_100.pck. APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.89" --notes "Tahap pengumuman kereta: saat kereta mendekati stasiun berikutnya, pengumuman pemberhentian berbunyi di dalam kereta — satu dari enam versi suara perempuan yang disetujui, dipilih acak dan tidak pernah sama dua kali berturut-turut; bunyi ting-tong sudah termasuk di dalam rekaman. Musik latar diturunkan sebentar selama pengumuman lalu kembali normal, suara hujan dan bunyi kereta tetap berjalan, dan pengumuman hanya terdengar saat kereta sedang berjalan dengan pemain di dalamnya. Hal lain tidak disentuh. Pembaruan dari 0.5.88 hanya mengirim code_100.pck. APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

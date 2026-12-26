@@ -456,3 +456,22 @@ keluar) — screenshot `docs/house-0.5.88-{door,interior,window}.jpg`.
 Catatan proses: pemotongan blok zap sempat ikut menghapus
 `_strike()` dan `bed_distance()` (slice berlebih) — terdeteksi
 parse/symbol error di CI cepat, keduanya dikembalikan utuh.
+
+## Tahap 7: pengumuman kereta di dalam kereta (0.5.89)
+
+Enam versi suara perempuan `pemberhentian-v1..v6.ogg` dari pemilik
+dipakai sebagai pengumuman pemberhentian. Godot tidak bisa memutar
+Opus, jadi keenam file di-encode ulang Opus ke Vorbis (q5, 48 kHz
+mono) tanpa mengubah isi, tempo, pitch, atau loudness (durasi beda
+<10 ms, mean/peak sama; totalnya sekitar 498 KB). Dipicu di
+`Train._process` saat RUNNING, 13 detik menuju stop, hanya bila ada
+rider dan kereta masih bergerak — selesai sebelum berhenti dan
+tidak pernah terdengar di luar. Versi dipilih acak tanpa
+pengulangan berturut-turut (`_pick_announcement`); ting-tong sudah
+ada di dalam rekaman. Musik latar turun ke 0,22 lewat
+`Music.set_duck` selama pengumuman lalu kembali; `rain_sound`
+dikecualikan supaya hujan tetap berbunyi. `let_go` menghentikan
+pengumuman bila pemain turun di tengah jalan. Verifikasi cepat di
+`ContentSmoke`: 6 versi termuat (9-12 detik), 60x pick tanpa
+repeat, board+drive sungguhan lalu trigger saat mendekati stasiun,
+musik duck lalu kembali, dan senyap tanpa penumpang.
