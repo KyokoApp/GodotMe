@@ -66,7 +66,7 @@ const HP_TEXT_AT := Vector2(358, 103)
 const HP_TEXT_SIZE := 18.0
 const SHARD_AT := Vector2(350, 124) # The row of stars under the plate's tail.
 const SHARD_STEP := 24.0
-const SHARD_RADIUS := 11.0
+const SHARD_RADIUS := 13.0
 const SHARDS := 4
 const GEAR_CENTER := Vector2(1829, 53) # Settings; drawn by SettingsPanel.gd.
 const GEAR_SIZE := 66.0 # The emblem's ink is 60 px tall in the picture; 91% of its box.
@@ -512,7 +512,7 @@ func _portrait_uv(box_aspect: float) -> Rect2:
 		var band_h := 0.62
 		var band_w: float = band_h * box_aspect / wide
 		var band_x: float = clampf(0.24 - band_w * 0.34, 0.0, maxf(1.0 - band_w, 0.0))
-		return Rect2(band_x, 0.19, band_w, band_h)
+		return Rect2(band_x, 0.34, band_w, band_h)
 	var h: float = wide / box_aspect
 	# A square portrait is read across the middle of the face; a full-body one
 	# from the head down, where the face sits, never from the middle of the body.
@@ -562,7 +562,6 @@ func _draw_status() -> void:
 	for i in SHARDS:
 		var at: Vector2 = (SHARD_AT + Vector2(SHARD_STEP * i, 0.0)) * _u
 		var reach := SHARD_RADIUS * _u
-		_on.draw_circle(at + Vector2(1.0, 1.5) * _u, reach * 1.12, Color(0.04, 0.10, 0.14, 0.85), true, -1.0, true)
 		if shard != null:
 			_on.draw_texture_rect(shard, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0), false, Color(0.62, 0.92, 1.0, 0.97))
 		else:
