@@ -371,6 +371,7 @@ func _run() -> void:
 					_player.request_sword_attack()
 			if hit == 2:
 				await _shot("24_pohon_geter")
+		print("FARMDBG test tree at ", tree.global_position, " player at ", _player.global_position, " wood=", int(farm.get("wood")), " in_group=", tree.is_in_group("farm_tree"))
 		_check(int(farm.get("wood")) == wood_before + 18, "six chops give 3 wood each")
 		_check(not tree.is_in_group("farm_tree"), "the felled tree leaves the choppable trees")
 		await _step(35)
