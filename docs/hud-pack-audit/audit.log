@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
+
+SCRIPT ERROR: Parse Error: Function "get_viewport()" not found in base self.
+          at: GDScript::reload (res://tests/PackHudAudit.gd:114)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "img" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://tests/PackHudAudit.gd:114)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "err" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://tests/PackHudAudit.gd:116)
+ERROR: Failed to load script "res://tests/PackHudAudit.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3607101620>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)

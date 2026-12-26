@@ -1,0 +1,28 @@
+base release: demo-v0.5.50
+477cda56677c3265031a5c254fb712ea3c68cca2d062454c1a364a97656f0b93  /tmp/rel/packs/code_100.pck
+30dd524cb8217f8220ff07c0ae7f63bc92165343be17d0cd75ace4d42d7cca94  /tmp/rel/packs/patch_hud_art_100.pck
+code_100.pck rebuilt=477cda56677c3265031a5c254fb712ea3c68cca2d062454c1a364a97656f0b93 published_demo-v0.5.80=477cda56677c3265031a5c254fb712ea3c68cca2d062454c1a364a97656f0b93 MATCH
+patch_hud_art_100.pck rebuilt=30dd524cb8217f8220ff07c0ae7f63bc92165343be17d0cd75ace4d42d7cca94 published_demo-v0.5.80=30dd524cb8217f8220ff07c0ae7f63bc92165343be17d0cd75ace4d42d7cca94 MATCH
+MANIFEST  10 core                   d4d9a2b602ba 45248
+MANIFEST  20 characters             53a11e610529 106255736
+MANIFEST  30 enemies                e618e98f71be 1782260
+MANIFEST  40 world                  3299405760f0 7058120
+MANIFEST  50 ui                     f45c8937cdf2 26540
+MANIFEST  60 audio                  309e75d44847 75872
+MANIFEST 100 code                   477cda56677c 710528
+MANIFEST 110 patch_animations       59ffce20e130 7442360
+MANIFEST 130 patch_enemy_art        816e01ce6b34 4875120
+MANIFEST 140 patch_world_art        d9f29f928fd8 1364096
+MANIFEST 150 patch_ui_art           26b65f37cc79 528348
+MANIFEST 160 patch_sounds           111d70244235 7389676
+MANIFEST 170 patch_dullahan         45e5b8a31c75 2585332
+MANIFEST 180 patch_monster_sounds   3259c18c7044 1326332
+MANIFEST 190 patch_hud_art          30dd524cb821 448160
+MANIFEST 200 patch_counter          3bd0f959a566 3016144
+MANIFEST 210 patch_ultimate         5a252eab2bdf 4514200
+MANIFEST 220 patch_water_monster    7a730f0592f7 654408
+MANIFEST 230 patch_station          03694f6276b8 2067252
+MANIFEST 240 patch_railway          d8f3888fdd98 4209212
+audit exit=1
+no screenshot produced
+AUDIT_RESULT FAIL
