@@ -134,9 +134,9 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Hotbar backpack diperkecil sesuai mockup: kini kecil di bawah tengah layar (sekitar seperempat sampai sepertiga lebar layar, mengikuti ukuran layar), slot-slotnya kecil, dan ikon backpack kecil rapi di dalam slot paling kanan — tidak lagi raksasa menutupi langit.'
-              'Panel backpack kini terbuka tepat di tengah layar dengan panah halaman di sisinya; cara membuka dan menutupnya tetap sama seperti 0.5.94.'
-              'Pembaruan dari 0.5.94: hanya ukuran dan posisi UI backpack yang diperbaiki; desain, isi panel, dan semua hal lain tetap.'
+              'Hotbar backpack diperkecil sesuai mockup: kini kecil di bawah tengah layar (sekitar seperempat sampai sepertiga lebar layar, mengikuti ukuran layar), slot-slotnya kecil, dan ikon backpack kecil rapi di dalam slot paling kanan — tidak lagi raksasa menutupi langit.',
+              'Panel backpack kini terbuka tepat di tengah layar dengan panah halaman di sisinya; cara membuka dan menutupnya tetap sama seperti 0.5.94.',
+              'Pembaruan dari 0.5.94: hanya ukuran dan posisi UI backpack yang diperbaiki; desain, isi panel, dan semua hal lain tetap.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
