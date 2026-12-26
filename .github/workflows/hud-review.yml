@@ -32,13 +32,17 @@ jobs:
           path: game/.godot
           key: godot-import-${{ hashFiles('game/game/**', 'game/project.godot') }}
           restore-keys: godot-import-
+      # The capture only needs to be legible for a human glance: 720p at
+      # fixed-fps 30 renders a fraction of the pixels/frames of 1088p60
+      # under software GL, and _step pauses drawing while waiting.
+      # Every check still runs; only the rendering cost changed.
       - name: Capture the final UI and the settings panel
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/out
           timeout 300 godot --headless --path game --import > /tmp/out/import.log 2>&1
-          timeout 3000 xvfb-run -a -s '-screen 0 2048x1152x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1984x1088 --script res://tests/hud_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1 || true
+          timeout 1500 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/hud_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1 || true
           grep -cE '^CHECK ok' /tmp/out/visual.log || true
           grep -q UI_REVIEW_OK /tmp/out/visual.log && ! grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|ERROR:' /tmp/out/visual.log | grep -vE 'leaked|still in use|RID allocations|ObjectDB instances'
       - name: Hand review files over

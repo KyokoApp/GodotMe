@@ -16,8 +16,14 @@ func _check(ok: bool, label: String) -> void:
 	_failed = _failed or not ok
 
 func _step(count := 1) -> void:
+	# CI renders on software GL (no GPU), so drawing every waiting frame was
+	# most of the review's wall time. The checks only read physics state, so
+	# the viewport stops drawing while waiting (physics is unaffected) and
+	# _shot turns it back on for the capture.
+	root.render_target_update_mode = Viewport.UPDATE_DISABLED
 	for i in count:
 		await physics_frame
+	root.render_target_update_mode = Viewport.UPDATE_ALWAYS
 
 func _teleport(at: Vector2) -> void:
 	_player.global_position = Vector3(at.x, _world.ground_at(at) + 0.05, at.y)
@@ -27,6 +33,7 @@ func _teleport(at: Vector2) -> void:
 func _shot(label: String) -> void:
 	if _out.is_empty():
 		return
+	root.render_target_update_mode = Viewport.UPDATE_ALWAYS
 	for i in 2:
 		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg(_out.path_join(label + ".jpg"), 0.92)
