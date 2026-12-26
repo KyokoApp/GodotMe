@@ -4,11 +4,11 @@ extends RefCounted
 ## the first platform from the east. `s` is metres along it from the first stop.
 
 const WEST := -26.0
-const NORTH := -256.0
+const NORTH := -366.0
 const EAST := 165.0
 const SOUTH := -39.45
 const STOP_X := 43.6 # Where the middle of the first wagon stands at the first platform,
-const FAR_STOP_Z := -193.6 # and at the far one.
+const FAR_STOP_Z := -303.6 # and at the far one.
 # Each corner starts and ends this far from where the straights would meet.
 const BENDS: Array[float] = [46.0, 44.0, 50.0, 90.0]
 const STEP := 0.5

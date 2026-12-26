@@ -81,7 +81,6 @@ var _house_pos := Vector2(-57.6, 25.4)
 var _house_scale := 1.35
 var _door_pivot: Node3D
 var _door_angle := 0.0
-var _was_inside_house := false
 
 func _ready() -> void:
 	_plan = JSON.parse_string(FileAccess.get_file_as_string(WORLD_DIR + "island.json"))
@@ -123,16 +122,8 @@ func _physics_process(delta: float) -> void:
 	# door swings open as she nears it and eases shut behind her.
 	if is_instance_valid(player):
 		inside_house = is_in_house(player.global_position)
-	# Grass blades root under the tile floor; keep them out of the house
-	# and its doorstep apron so none poke through the doorway.
-	var grass_off := false
-	if is_instance_valid(player):
-		grass_off = _in_house_footprint(Vector2(player.global_position.x, player.global_position.z), 2.5)
-	if grass_off != _was_inside_house:
-		_was_inside_house = grass_off
-		var grass := get_node_or_null("Grass")
-		if grass != null:
-			grass.set("suppressed", grass_off)
+	# Grass never roots in the house clearing (Grass.build skips it), so
+	# there is nothing to hide indoors and nothing to toggle outside.
 	if _door_pivot != null and is_instance_valid(_door_pivot):
 		var near := false
 		if is_instance_valid(player):
@@ -869,7 +860,7 @@ func _build_grass() -> void:
 	grass.name = "Grass"
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half)
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 1.2)
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:

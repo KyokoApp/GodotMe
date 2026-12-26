@@ -5,7 +5,7 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // The same outline as Diorama.lake_distance().
 uniform vec4 lake = vec4(3.4, -21.6, 16.4, 9.2);
 // The far island, everything north of the middle of the sea.
-uniform vec2 far_at = vec2(62.65, -190.0);
+uniform vec2 far_at = vec2(62.65, -300.0);
 uniform vec2 far_half = vec2(90.0, 54.0);
 uniform float far_corner = 42.0;
 uniform vec3 horizon : source_color = vec3(0.8, 0.9, 0.95);

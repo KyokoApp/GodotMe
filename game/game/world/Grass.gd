@@ -19,8 +19,9 @@ var _reach := Vector2.ZERO # Half the size of the meadow, around this node.
 var _asleep := false
 var suppressed := false
 
-## `mask` is ground.png: R sand, G path, A 1 - enemy ground.
-func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2) -> void:
+## `mask` is ground.png: R sand, G path, A 1 - enemy ground. The clearing
+## (centre + half-size) never grows a patch: the house yard stays bare.
+func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2, clear_at := Vector2(99999.0, 99999.0), clear_half := 0.0) -> void:
 	material.set_shader_parameter("reach", REACH)
 	material.set_shader_parameter("thinning", THINNING)
 	_reach = half
@@ -32,6 +33,8 @@ func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2)
 		for x in range(-count.x, count.x):
 			var middle := (Vector2(x, z) + Vector2.ONE * 0.5) * PATCH
 			if not _grows(mask, middle / world + Vector2.ONE * 0.5, Vector2.ONE * PATCH / world):
+				continue
+			if absf(middle.x - clear_at.x) < clear_half + PATCH * 0.5 and absf(middle.y - clear_at.y) < clear_half + PATCH * 0.5:
 				continue
 			var patch := MeshInstance3D.new()
 			patch.position = Vector3(middle.x, 0.0, middle.y)

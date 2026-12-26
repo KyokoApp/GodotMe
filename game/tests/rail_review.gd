@@ -136,7 +136,7 @@ func _logic() -> void:
 		deepest = minf(deepest, _world.shore_distance(_line.at(i)))
 	_check(1.0 / sharpest > 20.0, "its tightest bend has a radius of %.0f m" % (1.0 / sharpest))
 	_check(deepest > -2.2, "it never crosses the land (%.1f m)" % deepest)
-	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.far_stop).distance_to(Vector2(-26.0, -193.6)) < 0.1, "both stops are at their platform's gate (%.2v)" % _line.at(_line.far_stop))
+	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.far_stop).distance_to(Vector2(-26.0, -303.6)) < 0.1, "both stops are at their platform's gate (%.2v)" % _line.at(_line.far_stop))
 	for enemy in get_nodes_in_group("targetable_enemies"):
 		enemy.set_physics_process(true)
 	# Boarding.
@@ -170,7 +170,7 @@ func _logic() -> void:
 	_check(_player.ride == null and _player._visual.visible and _player.global_position.y > 0.55 and _player.is_on_floor(), "she stands on the far platform (%.2v, %.2f)" % [_flat(), _player.global_position.y])
 	await _step(40)
 	var a: Vector2 = _world.far.at
-	await _go([Vector2(-20.0, -193.6), Vector2(-18.0, -193.6), Vector2(-13.0, -193.4), a + Vector2(-69, -1), a + Vector2(-60, 4.5), a + Vector2(-50, 7), a + Vector2(-40, 5), a + Vector2(-31, -1), a + Vector2(-22, -7.5), a + Vector2(-13, -10), a + Vector2(-6.5, -9)], "down the steps and through the valley")
+	await _go([Vector2(-20.0, -303.6), Vector2(-18.0, -303.6), Vector2(-13.0, -303.4), a + Vector2(-69, -1), a + Vector2(-60, 4.5), a + Vector2(-50, 7), a + Vector2(-40, 5), a + Vector2(-31, -1), a + Vector2(-22, -7.5), a + Vector2(-13, -10), a + Vector2(-6.5, -9)], "down the steps and through the valley")
 	# The mountain, the sea and the ground hold her.
 	for i in 16:
 		var way := Vector2.from_angle(TAU * i / 16.0)
@@ -204,7 +204,7 @@ func _logic() -> void:
 	await _ride("whistle", "bell", "out2")
 	_train.get_off()
 	await _step(40)
-	_check(_player.ride == null and _flat().distance_to(Vector2(-23.85, -193.6)) < 1.5, "she arrives back at the far platform (%.2v)" % _flat())
+	_check(_player.ride == null and _flat().distance_to(Vector2(-23.85, -303.6)) < 1.5, "she arrives back at the far platform (%.2v)" % _flat())
 	# Now home by train on the eastern line from the far platform.
 	_train.board()
 	await _step(20)
@@ -308,7 +308,7 @@ func _pictures() -> void:
 	_train.s = _line.far_stop
 	_train.door = 1.0
 	_train.speed = 0.0
-	for view: Array in [["20_stasiun_pulau_jauh", Vector2(-13.5, -188.0), 1.2], ["21_peron_jauh", Vector2(-23.2, -190.2), 0.3], ["22_gunung_dari_stasiun", Vector2(-19.6, -193.6), -1.57], ["23_lembah", a + Vector2(-50, 7), -1.45], ["24_lembah_ke_barat", a + Vector2(-12, -9), 1.6], ["25_kaki_gunung", a + Vector2(2.0, -8.0), -1.5], ["26_kaki_gunung_selatan", a + Vector2(12, 34), -0.9], ["27_pantai_selatan", a + Vector2(-26, 46), 3.1], ["28_pantai_utara", a + Vector2(-20, -49), -1.3], ["29_hutan", a + Vector2(-44, -24), 0.9]]:
+	for view: Array in [["20_stasiun_pulau_jauh", Vector2(-13.5, -298.0), 1.2], ["21_peron_jauh", Vector2(-23.2, -300.2), 0.3], ["22_gunung_dari_stasiun", Vector2(-19.6, -303.6), -1.57], ["23_lembah", a + Vector2(-50, 7), -1.45], ["24_lembah_ke_barat", a + Vector2(-12, -9), 1.6], ["25_kaki_gunung", a + Vector2(2.0, -8.0), -1.5], ["26_kaki_gunung_selatan", a + Vector2(12, 34), -0.9], ["27_pantai_selatan", a + Vector2(-26, 46), 3.1], ["28_pantai_utara", a + Vector2(-20, -49), -1.3], ["29_hutan", a + Vector2(-44, -24), 0.9]]:
 		_put(view[1], view[2])
 		if String(view[0]).begins_with("21") or String(view[0]).begins_with("22"):
 			_player.global_position.y = 0.7

@@ -73,7 +73,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"id": "far_station",
 		"name": "Stasiun Utara",
 		"note": "Peron kereta di Pulau Utara",
-		"pos": Vector2(-22.2, -193.6),
+		"pos": Vector2(-22.2, -303.6),
 		"icon": "station",
 		"island": "Pulau Utara",
 		"lbl_side": "tl",
@@ -82,7 +82,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"id": "far_valley",
 		"name": "Lembah Utara",
 		"note": "Padang tenang di kaki bukit utara",
-		"pos": Vector2(15.0, -194.0),
+		"pos": Vector2(15.0, -304.0),
 		"icon": "island",
 		"island": "Pulau Utara",
 		"lbl_side": "br",
@@ -477,7 +477,7 @@ func _draw_map_canvas(box: Rect2, s: float, a: float) -> void:
 	# Calm island titles
 	var lbl_sz := maxi(11, roundi(15.0 * s))
 	var first_label_pos := _world_to_map(Vector2(-2.0, 45.0))
-	var far_label_pos := _world_to_map(Vector2(62.65, -132.0))
+	var far_label_pos := _world_to_map(Vector2(62.65, -242.0))
 	_draw_centered_shadowed("Pulau Pertama", first_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
 	_draw_centered_shadowed("Pulau Utara", far_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
 

@@ -5,7 +5,7 @@ extends Node3D
 
 const DIR := "res://game/world/railway/"
 const StationPlace = preload("res://game/world/Station.gd")
-const SOUTH_END := -88.0 # Half way over the sea; whatever lies north of it is here.
+const SOUTH_END := -143.0 # Half way over the sea; whatever lies north of it is here.
 const CELL := 1.6
 const FOOT := 0.5 # The ground climbs this much to meet the mountain,
 const FOOT_WIDTH := 6.0 # over so many metres.
@@ -33,7 +33,7 @@ var _trees: Array[Array] = [] # Node, the batch of light ones, its number there.
 var _batches := [] # Each batch of light trees with how many stand in it.
 var _next_tree := 0
 # The station is the first one's, turned to face west.
-var _station_at := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(13.45, 0.0, -150.0))
+var _station_at := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(13.45, 0.0, -260.0))
 
 func _init() -> void:
 	name = "FarIsland"
