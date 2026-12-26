@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.84
-      VERSION: 0.5.84
+      TAG: demo-v0.5.85
+      VERSION: 0.5.85
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,8 +134,8 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Warna UI kini oren pudar yang lembut: panel, bar HP/ULT, tombol, dan jejak peta memakai keluarga terakota-aprikot yang senada. Bentuk, posisi, dan isinya persis sebelumnya.',
-              'Pembaruan dari 0.5.83: hanya pewarnaan HUD yang berubah, isi permainan tetap.',
+              'Serangan terkeras kini memanggil sambaran petir Vefects Zap VFX asli di titik kena musuh: biru untuk SKILL es, merah untuk ULT api — pada pukulan terakhir kombo dan pukulan penutup serangan charge (tahan ATK). Sambaran singkat, tidak menutupi Zhao maupun musuh.',
+              'Pembaruan dari 0.5.84: hanya efek zap pada dua pukulan terkeras yang berubah; UI, gameplay, karakter, kereta, rumah, dan efek lain tetap.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -155,6 +155,7 @@ jobs:
           mkdir -p /tmp/changed /tmp/rel2
           cp -r game/game /tmp/changed/game
           cp -r game/addons /tmp/changed/addons
+          cp -r game/Vefects /tmp/changed/Vefects
           printf 'x' >> /tmp/changed/game/characters/zhao/animations/Hit_Shake.res
           timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir=/tmp/changed --out=/tmp/rel2 --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
           python3 - <<'PY'
@@ -170,7 +171,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.83 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.84 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -210,7 +211,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.84" --notes "Tahap pewarnaan: seluruh UI memakai oren pudar yang lembut dan senada — panel cokelat-kakao hangat, garis dan teks krem, bar HP aprikot, bar ULT pasir-terakota-russet, tombol terakota dengan rim pasir, dan jejak peta yang dihangatkan. Bentuk, posisi, proporsi, dan isi UI persis seperti 0.5.83; teks dan angka HP tetap terbaca jelas di latar terang maupun gelap. Isi permainan, karakter, kereta, rumah, dan efek tidak disentuh. Pembaruan dari 0.5.83 hanya mengirim code_100.pck. APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.85" --notes "Tahap zap: efek petir Vefects Zap VFX (v1.0.4) asli dipasang pada dua pukulan terkeras — pukulan terakhir kombo dan pukulan penutup serangan charge (tahan ATK) — hanya ketika benar-benar mengenai musuh. Warna mengikuti skill terpilih: biru untuk SKILL es, merah untuk ULT api. Sambaran asli dari paket (bolt, glow, flare, sparks, scorch, kilat cahaya), diskalakan kecil dan singkat agar tidak menutupi Zhao maupun musuh dan tidak memberatkan FPS. UI, gameplay lain, karakter, kereta, rumah, dan efek lain tidak disentuh. Pembaruan dari 0.5.84 mengirim code_100.pck dan patch_character_art_100.pck (material+tekstur zap). APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
