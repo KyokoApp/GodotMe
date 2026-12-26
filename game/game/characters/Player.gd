@@ -1168,7 +1168,7 @@ func _zap_tick(point: Vector3) -> void:
 	for enemy in get_tree().get_nodes_in_group("targetable_enemies"):
 		if not _is_target(enemy) or not enemy.has_method("receive_fireball_hit") or bool(enemy.get("dead")):
 			continue
-		var to_enemy := enemy.global_position - point
+		var to_enemy: Vector3 = enemy.global_position - point
 		to_enemy.y = 0.0
 		if to_enemy.length() > ZAP_RADIUS + _girth(enemy):
 			continue
