@@ -400,3 +400,25 @@ beberapa detik, musuh yang ditahan di zona kehilangan HP dari cicilan
 saja, stick muncul di bawah jempol dan hilang saat lepas. Screenshot:
 `docs/zap-0.5.86-combo.jpg`, `docs/zap-0.5.86-charge.jpg`,
 `docs/stick-0.5.86-held.jpg`, `docs/stick-0.5.86-released.jpg`.
+
+## Tahap 5: optimasi CI (0.5.87, isi game identik)
+
+Bottleneck CI ternyata bukan import atau build rilis (±4 menit saja),
+melainkan render software-GL (llvmpipe, tanpa GPU) pada HUD review:
+step capture 43,1 menit untuk skenario simulasi ±16 detik. Tiga
+pemotongan biaya render, tanpa mengurangi satu pun dari 38 check dan
+tanpa menyentuh isi game:
+
+- Resolusi capture 1984×1088 → 1280×720 dan `--fixed-fps` 60 → 30
+  (step capture: 43,1 → 19,2 menit).
+- `hud_review._step()` kini menjeda redraw viewport lewat
+  `RenderingServer.viewport_set_update_mode` selama menunggu physics
+  (check hanya membaca state physics); `_shot()` menyalakan lagi
+  sebelum menangkap frame. Property `render_target_update_mode` pada
+  root Window ditolak Godot 4.7, maka dipakai API RenderingServer.
+- Step capture: **2,7 menit** (total job ±2,9 menit), 38/38 check
+  lolos, 0 error, screenshot tetap benar (zap menyala, stick tampil).
+
+Timeout capture diturunkan 3000 → 1500 detik. Pipeline rilis tidak
+diubah selain bump versi: prove-step delta tetap (terbukti menangkap
+error nyata di tahap 3) dan hanya menelan ±0,7 menit.

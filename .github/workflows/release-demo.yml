@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.86
-      VERSION: 0.5.86
+      TAG: demo-v0.5.87
+      VERSION: 0.5.87
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,9 +134,8 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Sambaran petir pada pukulan terkeras kini lebih tebal dan tetap menyala beberapa detik di area hantaman — burst VFX asli diputar ulang selama zona aktif, dan musuh yang masih berdiri di area itu kena damage cicil. Lapisan glow latar yang terlihat seperti tiang dilepas; warna tetap mengikuti skill.',
-              'Joystick sentuh sekarang hanya muncul saat disentuh, tepat di titik sentuh, dan hilang saat dilepas. Kecepatan gerak tetap sama.',
-              'Pembaruan dari 0.5.85: hanya perbaikan zap dan perilaku muncul-hilang joystick yang berubah; isi lain tetap.',
+              'Tahap optimasi CI: verifikasi dipercepat besar — capture HUD review kini 720p dengan render dijeda saat skenario tes menunggu, dari ±43 menit menjadi ±3 menit. Semua check penting tetap berjalan penuh.',
+              'Pembaruan dari 0.5.86: isi game identik, tidak ada pack yang berubah — unduhan pembaruan hanya version.json.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -176,15 +175,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.85 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.86 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # The owner already has 0.5.85, so the update is measured against it:
-          # only the zap zone and the stick visibility may differ (code_100).
+          # The owner already has 0.5.86, so the update is measured against it:
+          # this stage changed only CI/test files, so no pack may differ.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=10000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -215,7 +214,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.86" --notes "Tahap perbaikan zap + joystick: petir Vefects pada pukulan terakhir kombo dan pukulan penutup charge kini lebih tebal, tetap menyala beberapa detik di area hantaman (animasi VFX asli diputar ulang), dan musuh yang masih berdiri di area itu menerima damage cicil selama zona aktif. Lapisan glow latar yang terlihat seperti tiang tempelan dilepas dari scene; warna tetap mengikuti skill (biru es / merah api). Joystick sentuh kini hanya muncul ketika disentuh, tepat di titik sentuh, dan hilang saat dilepas — kecepatan gerak tetap sama. Hal lain tidak disentuh. Pembaruan dari 0.5.85 hanya mengirim code_100.pck. APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.87" --notes "Tahap optimasi CI (tanpa perubahan isi game): pipeline verifikasi dipercepat besar — resolusi capture HUD review diturunkan ke 720p, capture berjalan di 30 fps tetap, dan rendering dijeda selama skenario tes menunggu physics; waktu capture turun dari ±43 menit menjadi ±3 menit dengan seluruh 38 check tetap berjalan. Isi permainan identik dengan 0.5.86: tidak ada pack yang berubah pada pembaruan ini (hanya version.json). APK baru juga disertakan. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
