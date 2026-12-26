@@ -296,12 +296,12 @@ func _run() -> void:
 	for i in range(10):
 		await physics_frame
 	for leg in range(2):
-		var target := inside_pt if leg == 0 else door_out3 + Vector3(0.0, 0.1, 2.2)
+		var target: Vector3 = inside_pt if leg == 0 else door_out3 + Vector3(0.0, 0.1, 2.2)
 		var reached := false
 		for i in range(420):
-			var to_target := target - player.global_position
+			var to_target: Vector3 = target - player.global_position
 			to_target.y = 0.0
-			var local := Basis(Vector3.UP, -player._yaw) * to_target.normalized()
+			var local: Vector3 = Basis(Vector3.UP, -float(player._yaw)) * to_target.normalized()
 			player.set_move_input(Vector2(local.x, local.z) * 0.55)
 			await physics_frame
 			if leg == 0 and player.inside_house:
