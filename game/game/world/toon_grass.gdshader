@@ -8,6 +8,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled, world_vert
 #include "res://game/world/ground_color.gdshaderinc"
 uniform vec3 arena = vec3(0.0, 0.0, 1.0); // Centre x, centre z, radius.
 uniform vec2 home = vec2(0.0); // The teleport disc stays clear.
+uniform vec4 house_clear = vec4(0.0, 0.0, -1.0, -1.0); // House centre x,z + half-size; a negative half disables.
 uniform float reach = 26.0; // No blade beyond this many metres.
 uniform float thinning = 1.6; // How fast they get sparser on the way there.
 uniform float blade_height = 0.40;
@@ -34,6 +35,10 @@ void vertex() {
 	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + COLOR.b * 0.34, zones.g));
 	grow *= smoothstep(1.7, 2.3, distance(root - island_at, home));
 	grow *= smoothstep(0.55, 0.85, zones.a) * smoothstep(0.0, 0.7, distance(root - island_at, arena.xy) - arena.z - 0.1);
+	// Blades rooted under the house floor and walls never grow; every blade
+	// outside the walls is untouched, patch by patch and blade by blade.
+	float in_house = (1.0 - step(house_clear.z, abs(root.x - house_clear.x))) * (1.0 - step(house_clear.w, abs(root.y - house_clear.y)));
+	grow *= 1.0 - in_house;
 	float broad = noise2(root * 0.06);
 	float medium = noise2(root * 0.35);
 	float gust = smoothstep(0.42, 0.80, noise2((root - wind * TIME * 3.6) * 0.11));

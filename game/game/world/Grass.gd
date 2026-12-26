@@ -20,10 +20,12 @@ var _asleep := false
 var suppressed := false
 
 ## `mask` is ground.png: R sand, G path, A 1 - enemy ground. The clearing
-## (centre + half-size) never grows a patch: the house yard stays bare.
+## (centre + half-size) is applied per blade root in the shader: the patches
+## around the house are still planted, only blades rooted under it are out.
 func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2, clear_at := Vector2(99999.0, 99999.0), clear_half := 0.0) -> void:
 	material.set_shader_parameter("reach", REACH)
 	material.set_shader_parameter("thinning", THINNING)
+	material.set_shader_parameter("house_clear", Vector4(clear_at.x, clear_at.y, clear_half, clear_half))
 	_reach = half
 	_make_meshes(material)
 	var random := RandomNumberGenerator.new()
@@ -33,8 +35,6 @@ func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2,
 		for x in range(-count.x, count.x):
 			var middle := (Vector2(x, z) + Vector2.ONE * 0.5) * PATCH
 			if not _grows(mask, middle / world + Vector2.ONE * 0.5, Vector2.ONE * PATCH / world):
-				continue
-			if absf(middle.x - clear_at.x) < clear_half + PATCH * 0.5 and absf(middle.y - clear_at.y) < clear_half + PATCH * 0.5:
 				continue
 			var patch := MeshInstance3D.new()
 			patch.position = Vector3(middle.x, 0.0, middle.y)

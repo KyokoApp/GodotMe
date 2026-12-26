@@ -122,8 +122,9 @@ func _physics_process(delta: float) -> void:
 	# door swings open as she nears it and eases shut behind her.
 	if is_instance_valid(player):
 		inside_house = is_in_house(player.global_position)
-	# Grass never roots in the house clearing (Grass.build skips it), so
-	# there is nothing to hide indoors and nothing to toggle outside.
+	# Grass blades never root under the house (the grass shader keeps them
+	# out blade by blade), so there is nothing to hide indoors, nothing to
+	# toggle outside, and the meadow around the walls stays as it was.
 	if _door_pivot != null and is_instance_valid(_door_pivot):
 		var near := false
 		if is_instance_valid(player):
@@ -860,7 +861,7 @@ func _build_grass() -> void:
 	grass.name = "Grass"
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 1.2)
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19)
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:

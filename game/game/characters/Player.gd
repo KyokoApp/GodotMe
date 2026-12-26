@@ -1705,6 +1705,12 @@ func _train_offer() -> bool:
 	(offers[0][1] as Callable).call()
 	return true
 
+# A tap on a visible offer button (above all "Masuk Kereta" at the train
+# door) belongs to that offer, not to looking around.
+func _tap_offer(point: Vector2) -> bool:
+	var hud := get_tree().get_first_node_in_group("combat_hud")
+	return hud != null and hud.has_method("offer_at") and bool(hud.call("offer_at", point))
+
 # In the train there is only looking around, the small map and getting off.
 func _ride_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -1712,6 +1718,9 @@ func _ride_input(event: InputEvent) -> void:
 		if touch.pressed:
 			if _tap_map(touch.position):
 				get_viewport().set_input_as_handled()
+			elif _tap_offer(touch.position):
+				get_viewport().set_input_as_handled()
+				return
 			elif look_touch == -1:
 				look_touch = touch.index
 		elif touch.index == look_touch:
@@ -1795,6 +1804,9 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if _tap_map(touch.position):
+				get_viewport().set_input_as_handled()
+				return
+			if not inside_house and _tap_offer(touch.position):
 				get_viewport().set_input_as_handled()
 				return
 			if touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:

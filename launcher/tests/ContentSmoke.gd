@@ -220,15 +220,83 @@ func _run() -> void:
 	var before_pick := int(train.get("_announce_last"))
 	player.global_position = train.call("platform_spot") + Vector3(0.0, 0.2, 0.0)
 	player.velocity = Vector3.ZERO
-	for i in range(4):
+	# Boarding goes through the HUD button itself: a real touch on
+	# "Masuk Kereta" must put her inside the coach, standing there with the
+	# interior camera, and the inside offers (Jalan / Duduk / Keluar) must
+	# answer touches too.
+	var overlay_node = root.find_child("TouchOverlay", true, false)
+	var board_button: Button = null
+	if overlay_node != null:
+		board_button = overlay_node.find_child("TrainButton0", true, false) as Button
+	for i in range(60):
 		await physics_frame
-	train.call("board")
+		if board_button != null and board_button.visible and board_button.text == "Masuk Kereta":
+			break
+	if board_button == null or not board_button.visible or board_button.text != "Masuk Kereta":
+		_fail("Masuk Kereta button not offered at the door")
+		return
+	var offer_tap := InputEventScreenTouch.new()
+	offer_tap.index = 7
+	var offer_release := InputEventScreenTouch.new()
+	offer_release.index = 7
+	offer_tap.position = board_button.get_global_rect().get_center()
+	offer_tap.pressed = true
+	root.push_input(offer_tap, true)
+	offer_release.position = offer_tap.position
+	offer_release.pressed = false
+	root.push_input(offer_release, true)
 	for i in range(90):
 		await physics_frame
 		if train.get("rider") != null:
 			break
 	if train.get("rider") == null:
-		_fail("Could not board the train for the announcement check")
+		_fail("Touching Masuk Kereta did not board the train")
+		return
+	for i in range(60):
+		await physics_frame
+		if not bool(train.get("_busy")) and (train.call("offers") as Array).size() == 3:
+			break
+	var ride_offers: Array = train.call("offers")
+	var ride_labels: Array = []
+	for offer in ride_offers:
+		ride_labels.append(String(offer[0]))
+	if ride_labels != ["Jalan", "Duduk", "Keluar"]:
+		_fail("Inside offers wrong after boarding: %s" % ride_labels)
+		return
+	var coach_node: Node3D = (train.get("_cars") as Dictionary)["Coach"]
+	var eye_cam: Camera3D = train.get("eye")
+	if player.global_position.distance_to(coach_node.global_position) > 1.8 or eye_cam == null or not eye_cam.current:
+		_fail("She is not inside the coach after boarding (player=%s coach=%s)" % [player.global_position, coach_node.global_position])
+		return
+	var sit_button: Button = overlay_node.find_child("TrainButton1", true, false) as Button
+	if sit_button == null:
+		_fail("Inside train buttons missing")
+		return
+	offer_tap.position = sit_button.get_global_rect().get_center()
+	offer_tap.pressed = true
+	root.push_input(offer_tap, true)
+	offer_release.position = offer_tap.position
+	offer_release.pressed = false
+	root.push_input(offer_release, true)
+	for i in range(30):
+		await physics_frame
+		if bool(train.get("seated")):
+			break
+	if not bool(train.get("seated")):
+		_fail("Touching Duduk did not sit her down")
+		return
+	offer_tap.position = sit_button.get_global_rect().get_center()
+	offer_tap.pressed = true
+	root.push_input(offer_tap, true)
+	offer_release.position = offer_tap.position
+	offer_release.pressed = false
+	root.push_input(offer_release, true)
+	for i in range(30):
+		await physics_frame
+		if not bool(train.get("seated")):
+			break
+	if bool(train.get("seated")):
+		_fail("Touching Berdiri did not stand her up")
 		return
 	train.call("drive_train")
 	for i in range(40):
@@ -376,19 +444,35 @@ func _run() -> void:
 	if not far_rect.has_point(Vector2(far_station_node.global_position.x, far_station_node.global_position.z)):
 		_fail("Mini map far island rect missed the far station")
 		return
-	# Grass: no patch roots in the house clearing, and walking the house
-	# perimeter never toggles suppression (no flicker, nothing indoors).
+	# Grass: the shader clearing covers exactly the house walls (blades
+	# rooted under the floor/walls stay out), patches just outside the house
+	# are still planted, and walking the perimeter never toggles suppression.
 	var grass_node = root.find_child("Grass", true, false)
 	var patches: Array = grass_node.get("_patches")
 	if patches.is_empty():
 		_fail("Grass patches missing")
 		return
+	var house_c: Vector2 = world.get("_house_pos")
+	var grass_meshes: Array = grass_node.get("_meshes")
+	var grass_mat: ShaderMaterial = null
+	if not grass_meshes.is_empty():
+		grass_mat = (grass_meshes[0] as ArrayMesh).surface_get_material(0) as ShaderMaterial
+	var clearing: Vector4 = Vector4.ZERO
+	if grass_mat != null:
+		clearing = grass_mat.get_shader_parameter("house_clear")
+	if grass_mat == null or absf(clearing.x - house_c.x) > 0.01 or absf(clearing.y - house_c.y) > 0.01 or clearing.z < 4.0 or clearing.z > 4.4 or clearing.w < 4.0 or clearing.w > 4.4:
+		_fail("House grass clearing is not just the house walls: %s" % clearing)
+		return
+	var near_outside := false
 	for patch in patches:
 		var gp: Vector3 = patch.global_position
-		if bool(world.call("_in_house_footprint", Vector2(gp.x, gp.z), 1.2)):
-			_fail("Grass roots inside the house clearing")
-			return
-	var house_c: Vector2 = world.get("_house_pos")
+		var at := Vector2(gp.x, gp.z)
+		if at.distance_to(house_c) < 10.0 and not bool(world.call("_in_house_footprint", at)):
+			near_outside = true
+			break
+	if not near_outside:
+		_fail("Grass patches just outside the house were cleared away")
+		return
 	for k in range(8):
 		var ang := TAU * float(k) / 8.0
 		var ring: Vector2 = house_c + Vector2(cos(ang), sin(ang)) * 9.0

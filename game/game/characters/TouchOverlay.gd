@@ -95,10 +95,10 @@ func _ready() -> void:
 		ticket.name = "TrainButton%d" % i
 		ticket.custom_minimum_size = Vector2(152, 44)
 		ticket.visible = false
+		ticket.mouse_filter = Control.MOUSE_FILTER_STOP
+		ticket.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		STYLE.dress_rpg(ticket, _label, 18)
-		ticket.pressed.connect(func() -> void:
-			if i < _offers.size():
-				(_offers[i][1] as Callable).call())
+		ticket.pressed.connect(_press_offer.bind(i))
 		add_child(ticket)
 		_train.append(ticket)
 	var image := Image.new()
@@ -214,7 +214,7 @@ func _draw_full() -> void:
 
 # Contextual RPG action buttons:
 # - Outside near open train door: ONLY "Masuk Kereta" (never "Jalan" from outside).
-# - Inside train: "Jalan", "Duduk"/"Berdiri", "Turun".
+# - Inside train: "Jalan", "Duduk"/"Berdiri", "Keluar".
 # - The house front door is walked through (no offer): it swings open.
 # - Inside house: "Berbaring" near bed, "Bangun" while lying on bed.
 func _update_train() -> void:
@@ -270,6 +270,25 @@ func _update_train() -> void:
 
 func _artifact() -> Node:
 	return player.get_parent().get_node_or_null("HologramArtifact")
+
+# One offer button, by the index bound when it was created: the tap on
+# "Masuk Kereta" must reach that offer itself, never a neighbour.
+func _press_offer(index: int) -> void:
+	if index >= 0 and index < _offers.size():
+		(_offers[index][1] as Callable).call()
+
+## A real touch landing on a visible offer button. Player.gd reads touches
+## for the stick and the look before the GUI sees them, so it spends a tap
+## here first; true when the tap belonged to an offer button.
+func offer_at(point: Vector2) -> bool:
+	if _offers.is_empty():
+		return false
+	for i in mini(_offers.size(), _train.size()):
+		var b: Button = _train[i]
+		if b.visible and b.get_global_rect().has_point(point):
+			_press_offer(i)
+			return true
+	return false
 
 func _start_fight() -> void:
 	if is_instance_valid(player) and _artifact() != null:

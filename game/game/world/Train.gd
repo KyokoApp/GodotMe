@@ -157,7 +157,7 @@ func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform
 # ------------------------------------------------------------------- the ride --
 ## What she can do here now: [label, what to call], for the HUD.
 ## Outside the train: ONLY "Masuk Kereta" (never "Jalan" or "Duduk").
-## Inside the train (stopped & open): "Jalan", "Duduk" / "Berdiri", and "Turun".
+## Inside the train (stopped & open): "Jalan", "Duduk" / "Berdiri", and "Keluar".
 func offers() -> Array:
 	if _busy or not is_instance_valid(_world.player):
 		return []
@@ -165,7 +165,7 @@ func offers() -> Array:
 		if state != OPEN:
 			return []
 		var sit_label := "Berdiri" if seated else "Duduk"
-		return [["Jalan", drive_train], [sit_label, toggle_sit], ["Turun", get_off]]
+		return [["Jalan", drive_train], [sit_label, toggle_sit], ["Keluar", get_off]]
 	if state != OPEN:
 		return []
 	var player: Node3D = _world.player
