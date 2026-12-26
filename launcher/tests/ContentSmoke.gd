@@ -269,8 +269,12 @@ func _run() -> void:
 		_fail("She is not inside the coach after boarding (player=%s coach=%s)" % [player.global_position, coach_node.global_position])
 		return
 	var sit_button: Button = overlay_node.find_child("TrainButton1", true, false) as Button
-	if sit_button == null:
-		_fail("Inside train buttons missing")
+	for i in range(60):
+		await physics_frame
+		if sit_button != null and sit_button.visible and sit_button.text == "Duduk":
+			break
+	if sit_button == null or not sit_button.visible or sit_button.text != "Duduk":
+		_fail("Duduk button not shown inside the train")
 		return
 	offer_tap.position = sit_button.get_global_rect().get_center()
 	offer_tap.pressed = true
@@ -284,6 +288,13 @@ func _run() -> void:
 			break
 	if not bool(train.get("seated")):
 		_fail("Touching Duduk did not sit her down")
+		return
+	for i in range(60):
+		await physics_frame
+		if sit_button.visible and sit_button.text == "Berdiri":
+			break
+	if not sit_button.visible or sit_button.text != "Berdiri":
+		_fail("Berdiri button not shown after sitting")
 		return
 	offer_tap.position = sit_button.get_global_rect().get_center()
 	offer_tap.pressed = true
