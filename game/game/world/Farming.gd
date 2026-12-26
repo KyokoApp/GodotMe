@@ -76,6 +76,9 @@ func _land_hit() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var from := player.global_position
+	# A target already under her blows keeps them: chained slashes step and
+	# turn her around, and the nearest tree must not steal the chop she is
+	# midway through. Only an untouched target is chosen by distance alone.
 	var best_tree: Dictionary = {}
 	var best_tree_d := TREE_RANGE
 	for entry_v in _trees:
@@ -84,7 +87,9 @@ func _land_hit() -> void:
 			continue
 		var node := entry["node"] as Node3D
 		var d := _xz_dist(from, node.global_position)
-		if d < best_tree_d:
+		if d > TREE_RANGE:
+			continue
+		if _better(best_tree, entry, d, best_tree_d):
 			best_tree_d = d
 			best_tree = entry
 	var best_rock: Dictionary = {}
@@ -95,18 +100,35 @@ func _land_hit() -> void:
 			continue
 		var base: Transform3D = entry["base"]
 		var d := _xz_dist(from, base.origin)
-		if d < best_rock_d:
+		if d > ROCK_RANGE:
+			continue
+		if _better(best_rock, entry, d, best_rock_d):
 			best_rock_d = d
 			best_rock = entry
 	if best_tree.is_empty() and best_rock.is_empty():
 		return
-	if not best_rock.is_empty() and (best_tree.is_empty() or best_rock_d < best_tree_d):
+	var tree_engaged := not best_tree.is_empty() and int(best_tree["hits"]) > 0
+	var rock_engaged := not best_rock.is_empty() and int(best_rock["hits"]) > 0
+	if not best_rock.is_empty() and (best_tree.is_empty() or (rock_engaged and not tree_engaged)
+			or (rock_engaged == tree_engaged and best_rock_d < best_tree_d)):
 		_hit_rock(best_rock)
 	else:
 		_hit_tree(best_tree)
 
 
+func _better(best: Dictionary, entry: Dictionary, d: float, best_d: float) -> bool:
+	if best.is_empty():
+		return true
+	var engaged := int(entry["hits"]) > 0
+	var best_engaged := int(best["hits"]) > 0
+	if engaged != best_engaged:
+		return engaged
+	return d < best_d
+
+
 func _hit_tree(entry: Dictionary) -> void:
+	if bool(entry["busy"]):
+		return
 	entry["hits"] = int(entry["hits"]) + 1
 	wood += 3
 	_save_counts()
@@ -119,6 +141,8 @@ func _hit_tree(entry: Dictionary) -> void:
 
 
 func _hit_rock(entry: Dictionary) -> void:
+	if bool(entry["busy"]):
+		return
 	entry["hits"] = int(entry["hits"]) + 1
 	stone += 2
 	_save_counts()
