@@ -156,6 +156,10 @@ jobs:
           cp -r game/game /tmp/changed/game
           cp -r game/addons /tmp/changed/addons
           cp -r game/Vefects /tmp/changed/Vefects
+          # The zap textures pack their imported .ctex too; stage those so the
+          # proof rebuild packs byte-identical files to the real build.
+          mkdir -p /tmp/changed/.godot/imported
+          cp game/.godot/imported/T_VFX* /tmp/changed/.godot/imported/
           printf 'x' >> /tmp/changed/game/characters/zhao/animations/Hit_Shake.res
           timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir=/tmp/changed --out=/tmp/rel2 --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
           python3 - <<'PY'
