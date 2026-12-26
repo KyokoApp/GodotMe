@@ -530,3 +530,33 @@ sampai di peron jauh pada loop yang lebih panjang, far_stop/length
 tumbuh, peron sejajar stasiun, rect minimap memuat stasiun jauh,
 destinasi peta pindah, nol patch di clearing rumah, dan
 `suppressed` tak pernah toggle saat teleport mengelilingi rumah.
+
+## Tahap terakhir: kereta bisa dimasuki + rumput rumah dipersempit (0.5.92)
+
+Masuk kereta: tombol offer HUD (`Masuk Kereta`, `Jalan`, `Duduk`,
+`Keluar`) sebelumnya hanya mengandalkan signal GUI `pressed`, padahal
+Player.gd membaca sentuhan layar lebih dulu untuk stick/look — tap di
+pintu kereta tidak pernah sampai menjadi boarding di HP (di desktop
+tes memanggil `board()` langsung sehingga tak terlihat). Sekarang
+offer button membawa indeksnya sendiri (`_press_offer.bind(i)`, fire
+on press), dan Player membelanjakan sentuhan sungguhan pada tombol
+offer yang terlihat sebelum sentuhan look/stick (`offer_at` di
+TouchOverlay, dipakai di jalur luar dan di dalam kereta) — pola yang
+sama dengan minimap dan tombol combat yang memang dibaca Player.
+Label keluar diganti `Turun` -> `Keluar`. Interior kereta tidak
+disentuh. Verifikasi ContentSmoke kini menyentuh tombol sungguhan:
+`Masuk Kereta` -> rider berdiri di dalam coach dengan kamera
+interior, offer Jalan/Duduk/Keluar muncul, tap Duduk/Berdiri bekerja,
+lalu pengumuman tetap terpicu pada perjalanan berikutnya.
+
+Rumput: clearing Tahap 9 bekerja per-patch — patch yang pusatnya
+dalam radius clearing+3 m dibuang, dan dengan half 5,28 m itu berarti
+kotak kosong ±16,5 m di sekitar rumah (9 patch hilang). Kini clearing
+diterapkan di shader `toon_grass` per akar helai (`house_clear`:
+pusat rumah, half = dinding luar 3,02*scale+0,19 ≈ 4,27 m) lewat
+faktor `grow` yang sudah ada; semua patch ditanam lagi seperti
+semula. Tidak ada helai yang berakar di dalam lantai/dinding rumah,
+rumput di luar dinding tumbuh normal, dan tetap tidak ada toggle
+runtime sehingga tak ada kedip. Smoke memeriksa parameter clearing
+tepat di dinding, patch di luar rumah tetap ada, dan `suppressed`
+tak pernah toggle mengelilingi rumah.
