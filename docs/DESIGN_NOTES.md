@@ -336,3 +336,31 @@ tetap krem terang di atas panel cokelat yang cukup gelap untuk latar terang
 maupun gelap. Warna efek tempur (angka kerusakan, COUNTER es) tidak
 disentuh. Screenshot: `docs/ui-0.5.84-hud.jpg` (0.5.83 di atas, 0.5.84 di
 bawah).
+
+## Tahap 3: zap Vefects pada pukulan terkeras (0.5.85)
+
+Efek petir memakai paket asli **Vefects Zap VFX** v1.0.4 (lisensi:
+`game/Vefects/Zap VFX/LICENSE.txt`), disalin ke `game/Vefects/Zap VFX/`
+pada jalur persis seperti referensi internal paketnya. Hanya closure yang
+dibutuhkan yang ikut: scene `VFX_Zap_01_Red` dan `VFX_Zap_02_Blue`,
+material-materialnya, tekstur Opti + LUT, dan shader partisikelnya
+(`SH_VFX_Particles_Shuriken`, `SH_Vefects_Zap_URP(+Add)`,
+`SH_Vefects_Extra_Particles_URP(+Add)` beserta include-nya).
+Demo, audio, dan varian warna lain tidak ikut.
+
+Zap hanya muncul pada dua pukulan terkeras yang benar-benar mengenai
+musuh — `_land_sword` sudah menghitung titik itu sebagai `finisher`:
+pukulan terakhir kombo dan pukulan penutup serangan charge (tahan ATK).
+`Player._zap_at` menginstance scene asli, menempatkannya di tanah pada
+titik kontak, diskalakan 0.3 (sambaran stok ±10 m; pada skala ini ujinya
+setinggi musuh), memutar ulang semua `GPUParticles3D`, lalu membebaskannya
+setelah 3,3 detik (bolt hilang di bawah satu detik; bekas scorch memudar
+selama tiga detik). Warna mengikuti skill terpilih: SKILL es
+(`selected_skill` 0) memakai strike biru, ULT api (1) memakai yang merah.
+Tidak ada perubahan pada UI, gameplay lain, karakter, kereta, rumah, atau
+efek lain. Shader paket memakai render mode unshaded/blend yang ramah
+renderer Compatibility; tidak ada code path Forward+ khusus.
+
+Verifikasi: `hud_review.gd` melaporkan dua check per pukulan (counter
+`zap_strikes` naik + node efek asli ada di tree) dan screenshot
+`14_zap_combo*` / `15_zap_charge*` diambil sesaat sesudah pukulan mendarat.

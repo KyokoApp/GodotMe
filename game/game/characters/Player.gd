@@ -84,7 +84,8 @@ var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
-const ZAP_FX := preload("res://game/characters/ZapFX.gd")
+const ZAP_BLUE := preload("res://Vefects/Zap VFX/VFX/Zap/Particles/VFX_Zap_02_Blue.tscn") # Ice SKILL (selected_skill 0).
+const ZAP_RED := preload("res://Vefects/Zap VFX/VFX/Zap/Particles/VFX_Zap_01_Red.tscn") # Fire ULT (selected_skill 1).
 const ZHAO_SOUNDS := preload("res://game/characters/ZhaoSounds.gd")
 const GROUND_MARKS := preload("res://game/characters/GroundMarks.gd")
 var _zhao: Node3D
@@ -155,8 +156,8 @@ const CHARGE := ["Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branc
 const CHARGE_LEAVE := [0.30, 0.95, 1.65] # When the next part takes over.
 const CHARGE_ENTER := [0.0, 0.20, 0.04]
 const CHARGE_HITS := [[2.0], [6.0], [2.0, 2.0, 2.0, 2.0, 2.0, 12.0]]
-const ZAP_ICE := Color(0.62, 0.88, 1.0) # The zap of the ice SKILL (selected_skill 0).
-const ZAP_FIRE := Color(1.0, 0.60, 0.30) # The zap of the fire ULT (selected_skill 1).
+const ZAP_SCALE := 0.3 # The stock strike stands about ten metres tall; at this scale it tops the enemy.
+const ZAP_LIFE := 3.3 # The bolt is gone within a second; its scorch mark fades over three.
 const PLANT_RADIUS := 2.8
 const CHARGE_REACH := 0.7 # More than a plain slash: arcs of ice fly off the blade.
 const STRIKE_REACH := 1.75 # From her centre to the enemy's surface.
@@ -203,7 +204,6 @@ var _sword_clip := ""
 var _sword_target: Node3D # Enemy the current swing is locked on to.
 var _sword_trail: MeshInstance3D
 var _sword_vfx: Node3D
-var _zap_fx: Node3D
 var _ground_marks: Node3D
 var _struck := false
 var _skill_beat := 0
@@ -307,8 +307,6 @@ func _ready() -> void:
 	_sword_vfx = SWORD_VFX.new()
 	_sword_vfx.shattered.connect(func() -> void: _sounds.play(_sounds.SHATTER, -3.0))
 	get_parent().add_child.call_deferred(_sword_vfx)
-	_zap_fx = ZAP_FX.new()
-	get_parent().add_child.call_deferred(_zap_fx)
 	_ground_marks = GROUND_MARKS.new()
 	get_parent().add_child.call_deferred(_ground_marks)
 	_threat_flash = THREAT_FLASH.new()
@@ -1098,11 +1096,20 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, 
 		_sword_vfx.impact(point, cut, power, contact, global_position.y, finisher, grand)
 
 # A finisher that lands (last combo strike, or the charge attack's closing blow)
-# calls a short zap down on the contact point, in the selected skill's colour.
+# calls a Vefects zap down on the enemy it struck, in the selected skill's colour:
+# the blue strike for the ice SKILL, the red one for the fire ULT. The effect is
+# the stock scene, only scaled down and stood on the ground under the contact.
 func _zap_at(point: Vector3) -> void:
 	zap_strikes += 1
-	if _zap_fx != null:
-		_zap_fx.strike(point, ZAP_FIRE if selected_skill == 1 else ZAP_ICE)
+	var zap := (ZAP_RED if selected_skill == 1 else ZAP_BLUE).instantiate() as Node3D
+	zap.global_position = Vector3(point.x, global_position.y, point.z)
+	zap.scale = Vector3.ONE * ZAP_SCALE
+	get_parent().add_child(zap)
+	for node in zap.find_children("*", "GPUParticles3D", true, false):
+		(node as GPUParticles3D).restart()
+	get_tree().create_timer(ZAP_LIFE).timeout.connect(func() -> void:
+		if is_instance_valid(zap):
+			zap.queue_free())
 
 func _strike() -> void:
 	_sword_strikes += 1
