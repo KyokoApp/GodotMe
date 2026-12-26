@@ -618,3 +618,32 @@ Main menerapkan nilai tersimpan (termasuk sensitivitas dan
 bayangan) setelah dunia dibangun. Tombol kembali ke peluncur
 pindah ke dalam panel. Panel membuka menutup input pemain lewat
 `settings_open` yang memang sudah menunggu di Player.
+
+## Tahap ini: UI backpack (hotbar + panel kotak berpaging) (0.5.94)
+
+Dari tiga gambar desain pengguna, persis strukturnya, warnanya
+diselaraskan ke keluarga oranye pudar HudStyle yang sudah ada:
+ikon ransel cokelat (digambar pengguna) dipotong checkerboard-nya
+(kunci saturasi/kecerahan + erosi tepi), lalu dipetakan ulang per
+luminans ke palet UI (BLACK → terracotta → brass → ivory, 75%
+palet + 25% piksel asli agar gesper tetap hangat), dipadatkan ke
+canvas 256×256: `game/ui/icons/icon_backpack.png`, terdaftar di
+pack ui FixtureBuilder seperti ikon lain.
+
+Hotbar bawah (`BackpackUI.gd`, dimuat fresh seperti Wardrobe dari
+Main._build_hud): PanelContainer kulit gelap berborder brass di
+tengah bawah berisi slot F terpisah, sembilan slot krem bernomor
+1–9, dan slot backpack (`BackpackButton`, ikon + label E) — sama
+seperti strip bawah gambar ketiga; ikon hati/makanan dan baris
+atasnya tidak dibuat. Slot pemain lain kosong (item menyusul).
+
+Panel kotak (gambar kedua): dim + panel tengah berborder tan,
+tab "BACKPACK" menumpu di tepi atas tengah, inset gelap berisi
+panah segitiga kiri-kanan (`ArrowIcon` digambar sendiri) dan kisi
+7×3 slot (`Slot0..20`). Tiga halaman kosong (`PAGES=3`); panah
+menonaktifkan diri di ujung dan meredup (modulate 0.35).
+Buka-tutup: ikon backpack, klik dim di luar panel, Escape.
+Selama terbuka `backpack_open` menahan input pemain (pola
+settings_open). content smoke memeriksa hotbar ada, ikon membuka
+panel, panah berpindah halaman dan mentok di ujung; hud_review
+menambah cek yang sama plus screenshot 22_ransel.
