@@ -109,7 +109,6 @@ func _land_hit() -> void:
 		return
 	var tree_engaged := not best_tree.is_empty() and int(best_tree["hits"]) > 0
 	var rock_engaged := not best_rock.is_empty() and int(best_rock["hits"]) > 0
-	print("FARMDBG hit from ", from, " tree=", best_tree_d if not best_tree.is_empty() else -1.0, " treehits=", int(best_tree.get("hits", -1)) if not best_tree.is_empty() else -1, " rock=", best_rock_d if not best_rock.is_empty() else -1.0, " rockhits=", int(best_rock.get("hits", -1)) if not best_rock.is_empty() else -1)
 	if not best_rock.is_empty() and (best_tree.is_empty() or (rock_engaged and not tree_engaged)
 			or (rock_engaged == tree_engaged and best_rock_d < best_tree_d)):
 		_hit_rock(best_rock)
@@ -181,7 +180,6 @@ func _fall_tree(entry: Dictionary) -> void:
 	var node := entry["node"] as MeshInstance3D
 	if node == null or not is_instance_valid(node):
 		return
-	print("FARMDBG falling tree at ", node.global_position)
 	node.remove_from_group("farm_tree")
 	_disable_solid_at(node.global_position)
 	var parent := node.get_parent()

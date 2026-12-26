@@ -350,15 +350,30 @@ func _run() -> void:
 	var trees: Array = get_nodes_in_group("farm_tree")
 	_check(not trees.is_empty(), "trees can be chopped")
 	if farm != null and not trees.is_empty():
+		# Pick a tree no enemy can steal her slashes from: within assist
+		# range her blows dash to the enemy instead of landing here.
+		var foes: Array = get_nodes_in_group("targetable_enemies")
 		var tree: Node3D = null
 		var tree_d := 1e9
+		var fallback: Node3D = null
+		var fallback_clear := -1.0
 		for candidate_v in trees:
 			var candidate := candidate_v as Node3D
-			var d := candidate.global_position.distance_to(home_pos)
-			if d < tree_d:
-				tree_d = d
-				tree = candidate
-		_player.global_position = tree.global_position + Vector3(1.8, 0.0, 1.8)
+			var clear := 1e9
+			for foe_v in foes:
+				clear = minf(clear, candidate.global_position.distance_to((foe_v as Node3D).global_position))
+			if clear > fallback_clear:
+				fallback_clear = clear
+				fallback = candidate
+			if clear > 8.0:
+				var d := candidate.global_position.distance_to(home_pos)
+				if d < tree_d:
+					tree_d = d
+					tree = candidate
+		if tree == null:
+			tree = fallback
+		_player.velocity = Vector3.ZERO
+		_player.global_position = tree.global_position + Vector3(1.3, 0.0, 1.3)
 		await _step(10)
 		var wood_before: int = int(farm.get("wood"))
 		for hit in 6:
@@ -371,7 +386,6 @@ func _run() -> void:
 					_player.request_sword_attack()
 			if hit == 2:
 				await _shot("24_pohon_geter")
-		print("FARMDBG test tree at ", tree.global_position, " player at ", _player.global_position, " wood=", int(farm.get("wood")), " in_group=", tree.is_in_group("farm_tree"))
 		_check(int(farm.get("wood")) == wood_before + 18, "six chops give 3 wood each")
 		_check(not tree.is_in_group("farm_tree"), "the felled tree leaves the choppable trees")
 		await _step(35)
@@ -385,19 +399,33 @@ func _run() -> void:
 	var rock_idx := -1
 	var rock_pos := Vector3.ZERO
 	var rock_d := 1e9
+	var rock_fallback := -1
+	var rock_fallback_clear := -1.0
 	for i in rock_entries.size():
 		var entry_v: Dictionary = rock_entries[i]
 		if bool(entry_v.get("dead", false)):
 			continue
 		var b: Transform3D = entry_v["base"]
-		var d := b.origin.distance_to(home_pos)
-		if d < rock_d:
-			rock_d = d
-			rock_idx = i
-			rock_pos = b.origin
+		var clear_r := 1e9
+		for foe_v in get_nodes_in_group("targetable_enemies"):
+			clear_r = minf(clear_r, b.origin.distance_to((foe_v as Node3D).global_position))
+		if clear_r > rock_fallback_clear:
+			rock_fallback_clear = clear_r
+			rock_fallback = i
+		if clear_r > 8.0:
+			var d := b.origin.distance_to(home_pos)
+			if d < rock_d:
+				rock_d = d
+				rock_idx = i
+				rock_pos = b.origin
+	if rock_idx < 0 and rock_fallback >= 0:
+		rock_idx = rock_fallback
+		var fb: Transform3D = (rock_entries[rock_idx] as Dictionary)["base"]
+		rock_pos = fb.origin
 	_check(rock_idx >= 0, "rocks can be broken")
 	if farm != null and rock_idx >= 0:
-		_player.global_position = rock_pos + Vector3(1.5, 0.0, 1.5)
+		_player.velocity = Vector3.ZERO
+		_player.global_position = rock_pos + Vector3(1.2, 0.0, 1.2)
 		await _step(10)
 		var stone_before: int = int(farm.get("stone"))
 		for hit in 6:
