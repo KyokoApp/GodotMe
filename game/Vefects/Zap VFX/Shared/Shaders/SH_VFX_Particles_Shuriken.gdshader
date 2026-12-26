@@ -362,13 +362,13 @@ group_uniforms;
 // (x in the lowest byte), so colours round-trip bit for bit.
 uint vefects_pack_unorm4x8(vec4 v) {
 	return uint(clamp(v.x, 0.0, 1.0) * 255.0 + 0.5)
-		| (uint(clamp(v.y, 0.0, 1.0) * 255.0 + 0.5) << 8)
-		| (uint(clamp(v.z, 0.0, 1.0) * 255.0 + 0.5) << 16)
-		| (uint(clamp(v.w, 0.0, 1.0) * 255.0 + 0.5) << 24);
+		| (uint(clamp(v.y, 0.0, 1.0) * 255.0 + 0.5) << 8u)
+		| (uint(clamp(v.z, 0.0, 1.0) * 255.0 + 0.5) << 16u)
+		| (uint(clamp(v.w, 0.0, 1.0) * 255.0 + 0.5) << 24u);
 }
 
 vec4 vefects_unpack_unorm4x8(uint p) {
-	return vec4(float(p & 255u), float((p >> 8) & 255u), float((p >> 16) & 255u), float((p >> 24) & 255u)) / 255.0;
+	return vec4(float(p & 255u), float((p >> 8u) & 255u), float((p >> 16u) & 255u), float((p >> 24u) & 255u)) / 255.0;
 }
 
 uint hash(uint x) {
