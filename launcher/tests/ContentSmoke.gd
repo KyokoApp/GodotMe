@@ -195,6 +195,84 @@ func _run() -> void:
 	player._yaw = 0.0
 	player._visual.rotation = Vector3(0.0, PI, 0.0)
 	player._turn_target = PI
+	# The station announcement: six voice versions loaded, a random pick that never
+	# repeats back to back, the music ducking while it speaks and coming back after,
+	# and silence when nobody is aboard.
+	var train = root.find_child("Train", true, false)
+	var music = root.find_child("Music", true, false)
+	var announce_player = train.get("_announce_player") if train != null else null
+	var announce_streams: Array = (train.get("_announce_streams") if train != null else [])
+	if train == null or music == null or announce_player == null or announce_streams.size() != 6:
+		_fail("Station announcement versions missing")
+		return
+	for stream in announce_streams:
+		var length := float(stream.get_length())
+		if length < 9.0 or length > 12.0:
+			_fail("Station announcement length off: %.2f" % length)
+			return
+	var last_pick := -1
+	for i in range(60):
+		var pick := int(train.call("_pick_announcement"))
+		if pick == last_pick or pick < 0 or pick > 5:
+			_fail("Announcement version repeated or out of range")
+			return
+		last_pick = pick
+	var before_pick := int(train.get("_announce_last"))
+	player.global_position = train.call("platform_spot") + Vector3(0.0, 0.2, 0.0)
+	player.velocity = Vector3.ZERO
+	for i in range(4):
+		await physics_frame
+	train.call("board")
+	for i in range(90):
+		await physics_frame
+		if train.get("rider") != null:
+			break
+	if train.get("rider") == null:
+		_fail("Could not board the train for the announcement check")
+		return
+	train.call("drive_train")
+	for i in range(40):
+		train.set("_clock", 99.0)
+		await physics_frame
+		if int(train.get("state")) == 3: # RUNNING
+			break
+	train.set("_clock", float(train.get("ride_time")) - 5.0)
+	for i in range(10):
+		await physics_frame
+		if announce_player.playing:
+			break
+	if not announce_player.playing:
+		_fail("Announcement did not trigger as the train neared the station")
+		return
+	if int(train.get("_announce_last")) == before_pick:
+		_fail("Announcement repeated the previous version")
+		return
+	if float(music.get("_duck_target")) > 0.99:
+		_fail("Music did not duck under the announcement")
+		return
+	announce_player.stop()
+	announce_player.finished.emit()
+	await physics_frame
+	if float(music.get("_duck_target")) < 0.99:
+		_fail("Music did not come back after the announcement")
+		return
+	train.call("let_go", player.global_position)
+	var run: Dictionary = train.get("_run")
+	run.erase("announced")
+	train.set("_run", run)
+	train.set("_clock", float(train.get("ride_time")) - 5.0)
+	for i in range(6):
+		await physics_frame
+	if announce_player.playing:
+		_fail("Announcement sounded with nobody aboard")
+		return
+	train.set("state", 0) # OPEN again, parked where the check left it.
+	train.set("_clock", 0.0)
+	player.global_position = original_position
+	player.velocity = Vector3.ZERO
+	player._yaw = 0.0
+	player._visual.rotation = Vector3(0.0, PI, 0.0)
+	player._turn_target = PI
 	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
 		_fail("Throw clip or right hand rig missing")
 		return

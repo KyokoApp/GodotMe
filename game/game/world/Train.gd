@@ -22,6 +22,9 @@ const SHUTTING := 3.3 # Doors, then the whistle or bell,
 const CALL := 1.9 # then the wheels.
 const OPENING := 2.5
 const REACH := 2.7 # Metres from the door at which she can board.
+const ANNOUNCE_COUNT := 6 # Voice versions of the station announcement (pemberhentian-v1..v6).
+const ANNOUNCE_LEAD := 13.0 # Seconds before the stop at which it starts, so it ends as she arrives.
+const ANNOUNCE_DB := 2.0
 
 # Carriage interior geometry (measured from train.glb CoachInside)
 const COACH_FLOOR_Y := 0.60
@@ -60,6 +63,9 @@ var _wake: MeshInstance3D
 var _ribbon := ImmediateMesh.new()
 var _smoke: CPUParticles3D
 var _sounds := {}
+var _announce_player: AudioStreamPlayer
+var _announce_streams: Array = []
+var _announce_last := -1
 
 func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = null) -> void:
 	name = "Train"
@@ -112,6 +118,23 @@ func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = nul
 		(player.stream as AudioStreamOggVorbis).loop = file in ["rails", "wind"]
 		add_child(player)
 		_sounds[file] = player
+	# The station announcement versions. The ting-tong chime is already inside each
+	# file. Ogg Vorbis, because Godot cannot decode Opus.
+	for i in ANNOUNCE_COUNT:
+		var bytes := FileAccess.get_file_as_bytes(SOUND_DIR + "pemberhentian-v%d.ogg" % (i + 1))
+		if bytes.is_empty():
+			push_error("Missing train announcement: v%d" % (i + 1))
+			continue
+		var stream := AudioStreamOggVorbis.load_from_buffer(bytes)
+		if stream == null:
+			push_error("Announcement v%d is not Ogg Vorbis" % (i + 1))
+			continue
+		_announce_streams.append(stream)
+	_announce_player = AudioStreamPlayer.new()
+	_announce_player.name = "Sound_pemberhentian"
+	_announce_player.volume_db = ANNOUNCE_DB
+	add_child(_announce_player)
+	_announce_player.finished.connect(_announce_done)
 	_place()
 
 func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform3D) -> void:
@@ -265,6 +288,9 @@ func let_go(at: Vector3) -> void:
 	rider = null
 	seated = false
 	_busy = false
+	if _announce_player != null and _announce_player.playing:
+		_announce_player.stop()
+		_duck_music(false)
 	if _curtain != null:
 		_curtain.visible = false
 		_curtain.color.a = 0.0
@@ -364,6 +390,10 @@ func _process(delta: float) -> void:
 			if braking and not _run.has("braked"):
 				_run["braked"] = true
 				_play("brakes", -9.0)
+			# As the station nears, the announcement speaks — only with a rider aboard.
+			if rider != null and speed > 1.0 and not _run.has("announced") and ride_time - _clock <= ANNOUNCE_LEAD:
+				_run["announced"] = true
+				_announce()
 			if speed <= 0.0:
 				if not at_far:
 					s = 0.0
@@ -570,6 +600,42 @@ func _play(sound: String, loud: float, from := 0.0) -> void:
 	player.set_meta("loud", loud)
 	player.volume_db = loud + linear_to_db(maxf(_nearness(), 0.0001))
 	player.play(from)
+
+# The station announcement: one of the six voice versions at random, never the
+# same one twice in a row. The music ducks while it speaks (Music.gd); the rain
+# and the train's own sounds keep playing. Called only from RUNNING with a rider
+# aboard, timed to end before the stop, so it is never heard out on the platform.
+func _pick_announcement() -> int:
+	if _announce_streams.is_empty():
+		return -1
+	if _announce_streams.size() == 1:
+		_announce_last = 0
+		return 0
+	var pick := randi() % _announce_streams.size()
+	while pick == _announce_last:
+		pick = randi() % _announce_streams.size()
+	_announce_last = pick
+	return pick
+
+func _announce() -> void:
+	if _announce_player == null:
+		return
+	var pick := _pick_announcement()
+	if pick < 0:
+		return
+	_duck_music(true)
+	_announce_player.stream = _announce_streams[pick]
+	_announce_player.play()
+
+func _announce_done() -> void:
+	_duck_music(false)
+
+func _duck_music(on: bool) -> void:
+	if _world == null:
+		return
+	var music := _world.get_node_or_null("Music")
+	if music != null and music.has_method("set_duck"):
+		music.call("set_duck", on)
 
 func _sound(_delta: float) -> void:
 	var near := _nearness()
