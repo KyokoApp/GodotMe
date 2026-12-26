@@ -112,6 +112,7 @@ const PACK_FILES := {
 			"game/characters/zhao/Textures/XiaoZhao_Weapon_M.png",
 			"game/characters/zhao/Textures/XiaoZhao_Weapon_N.png",
 			"game/characters/Wardrobe.gd",
+			"game/characters/SettingsPanel.gd",
 			"game/characters/vfx/hover_wind/wind_ring.gdshader",
 			"game/characters/Fireball.gd",
 			"game/characters/EffekseerSkill.gd",
