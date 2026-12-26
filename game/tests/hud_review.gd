@@ -372,11 +372,18 @@ func _run() -> void:
 					tree = candidate
 		if tree == null:
 			tree = fallback
-		_player.velocity = Vector3.ZERO
-		_player.global_position = tree.global_position + Vector3(1.3, 0.0, 1.3)
-		await _step(10)
 		var wood_before: int = int(farm.get("wood"))
 		for hit in 6:
+			# Her combos rush forward, so stand her in front of the tree
+			# again before each blow, as a player steering would.
+			var fwd := -_player.global_transform.basis.z
+			fwd.y = 0.0
+			fwd = fwd.normalized()
+			if fwd.length() < 0.1:
+				fwd = Vector3.FORWARD
+			_player.velocity = Vector3.ZERO
+			_player.global_position = tree.global_position - fwd * 1.6
+			await _step(4)
 			_player.request_sword_attack()
 			var guard := 0
 			while int(farm.get("wood")) < wood_before + 3 * (hit + 1) and guard < 300:
@@ -424,11 +431,16 @@ func _run() -> void:
 		rock_pos = fb.origin
 	_check(rock_idx >= 0, "rocks can be broken")
 	if farm != null and rock_idx >= 0:
-		_player.velocity = Vector3.ZERO
-		_player.global_position = rock_pos + Vector3(1.2, 0.0, 1.2)
-		await _step(10)
 		var stone_before: int = int(farm.get("stone"))
 		for hit in 6:
+			var fwd_r := -_player.global_transform.basis.z
+			fwd_r.y = 0.0
+			fwd_r = fwd_r.normalized()
+			if fwd_r.length() < 0.1:
+				fwd_r = Vector3.FORWARD
+			_player.velocity = Vector3.ZERO
+			_player.global_position = rock_pos - fwd_r * 1.5
+			await _step(4)
 			_player.request_sword_attack()
 			var guard := 0
 			while int(farm.get("stone")) < stone_before + 2 * (hit + 1) and guard < 300:
