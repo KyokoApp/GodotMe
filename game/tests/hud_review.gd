@@ -7,6 +7,10 @@ var _map: Control
 var _overlay: Control
 var _out := ""
 var _failed := false
+# Viewport.UpdateMode values (the named constants do not resolve in
+# this Godot build, so the stable integers are used directly).
+const _VP_DISABLED := 0 # UPDATE_DISABLED
+const _VP_ALWAYS := 4 # UPDATE_ALWAYS
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -20,10 +24,10 @@ func _step(count := 1) -> void:
 	# most of the review's wall time. The checks only read physics state, so
 	# the viewport stops drawing while waiting (physics is unaffected) and
 	# _shot turns it back on for the capture.
-	root.render_target_update_mode = Viewport.UPDATE_DISABLED
+	root.render_target_update_mode = _VP_DISABLED
 	for i in count:
 		await physics_frame
-	root.render_target_update_mode = Viewport.UPDATE_ALWAYS
+	root.render_target_update_mode = _VP_ALWAYS
 
 func _teleport(at: Vector2) -> void:
 	_player.global_position = Vector3(at.x, _world.ground_at(at) + 0.05, at.y)
@@ -33,7 +37,7 @@ func _teleport(at: Vector2) -> void:
 func _shot(label: String) -> void:
 	if _out.is_empty():
 		return
-	root.render_target_update_mode = Viewport.UPDATE_ALWAYS
+	root.render_target_update_mode = _VP_ALWAYS
 	for i in 2:
 		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg(_out.path_join(label + ".jpg"), 0.92)
