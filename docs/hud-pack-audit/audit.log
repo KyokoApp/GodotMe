@@ -13,6 +13,8 @@ PACK_HUD parts=["status", "medal", "stick", "ult", "evade", "skill", "atk", "int
 PACK_HUD icons=["portrait", "portrait_path", "glyph_attack", "glyph_ult", "glyph_skill", "glyph_dash", "icon_gear", "icon_character", "disc_action", "disc_stick", "knob", "shard", "medal"]
 PACK_HUD shot -> /tmp/out/pack-hud.png (err 0, 1280x720)
 PACK_CACHE_PROBE plain_load_serves_probe=false replace_load_serves_probe=false
+PACK_CACHE_PROBE_ID before=-9223371194571407079 plain=-9223371194571407079 fresh=-9223371194571407079 plain_is_before=true fresh_is_before=true fresh_is_plain=true
+PACK_CACHE_PROBE_LEN before=32570 plain=32570 fresh=32570 probed_bytes=32597
 PACK_HUD_AUDIT_OK
 WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
    at: cleanup (core/object/object.cpp:2536)
