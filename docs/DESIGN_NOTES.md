@@ -309,3 +309,14 @@ menjadi 12. Bar HP/ULT tetap miring seperti screenshot.
 
 Screenshot: `docs/ui-0.5.82-hud.jpg` (berdampingan dengan screenshot
 pemilik), `docs/ui-0.5.82-dalam-game.jpg`, `docs/ui-0.5.82-karakter.jpg`.
+
+## Tahap 1: cache impor aset CI (0.5.83)
+
+Workflow rilis kini memasang cache impor `game/.godot` dengan kunci dan
+restore-keys yang sama persis dengan `hud-review.yml`, sehingga kedua
+workflow berbagi entri cache; `launcher/.godot` mendapat cache sendiri.
+`godot --import` sesudah restore hanya melengkapi aset yang berubah.
+Tidak ada berkas permainan yang diubah di tahap ini: paket 0.5.83 identik
+dengan 0.5.82, update dari 0.5.82 hanya membawa `version.json` baru.
+Bukti cache terpakai dan waktu sebelum/sesudah dicatat dari run CI tahap
+ini di laporan rilis.
