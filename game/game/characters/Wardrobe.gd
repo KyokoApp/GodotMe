@@ -43,9 +43,9 @@ func _ready() -> void:
 	for state in ["normal", "hover", "pressed"]:
 		_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	add_child(_button)
-	var art := Texture2D()
+	var art: Texture2D = null
 	if ResourceLoader.exists(CHARACTER_ART):
-		art = load(CHARACTER_ART)
+		art = load(CHARACTER_ART) as Texture2D
 	for layer in [["CharacterShadow", Color(0.05, 0.06, 0.08, 0.38), Vector2(2.0, 3.0)], ["CharacterIcon", Color(1.0, 1.0, 1.0, 0.97), Vector2.ZERO]]:
 		var icon := TextureRect.new()
 		icon.name = String(layer[0])
@@ -130,7 +130,7 @@ func _place_button() -> void:
 	var scale := 1.0
 	if is_instance_valid(player) and player.has_method("hud_scale"):
 		scale = float(player.call("hud_scale", view))
-	var unit: float = clampf(scale, 0.45, 1.0) / 1.5
+	var unit: float = scale / 1.5
 	var reach: float = ICON_SIZE * unit * 0.5
 	var center := Vector2(view.x - (1920.0 - ICON_CENTER.x) * unit, ICON_CENTER.y * unit)
 	_button.offset_left = center.x - reach

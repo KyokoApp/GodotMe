@@ -165,7 +165,10 @@ func _place_gear() -> void:
 	if _gear == null:
 		return
 	var view := get_viewport_rect().size
-	var unit: float = clampf(minf(view.x / 1280.0, view.y / 720.0), 0.45, 1.0) / 1.5
+	var scale := 1.0
+	if is_instance_valid(player) and player.has_method("hud_scale"):
+		scale = float(player.call("hud_scale", view))
+	var unit: float = scale / 1.5
 	var reach: float = TouchOverlayGear.SIZE * unit * 0.5
 	var center := Vector2(
 		view.x - (1920.0 - TouchOverlayGear.CENTER.x) * unit,

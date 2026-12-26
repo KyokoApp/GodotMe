@@ -1485,7 +1485,9 @@ const INTERACT_CENTER := Vector2(1605.0, 671.0) # Talk, board, enter: what the E
 const LOOK_TOP := 118.0
 
 func hud_scale(viewport_size: Vector2) -> float:
-	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
+	# The owner's layout is drawn on a 1920x1080 canvas; the HUD is that canvas
+	# scaled to the shorter side, so a 1080p phone shows it exactly as drawn.
+	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.6)
 
 func _from_corner(viewport_size: Vector2, mockup: Vector2) -> Vector2:
 	return viewport_size - (Vector2(1920.0, 1080.0) - mockup) / 1.5 * hud_scale(viewport_size)
