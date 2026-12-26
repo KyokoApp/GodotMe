@@ -425,7 +425,7 @@ func _carry_anchor() -> void:
 	var along: Vector3 = (_anchor_tip_local - _anchor_grip_local).normalized()
 	if along == Vector3.ZERO:
 		return
-	var carry: Vector3 = (global_basis * Vector3(0.18, 1.0, -0.5)).normalized()
+	var carry: Vector3 = (global_basis * Vector3(0.7, 1.0, -0.4)).normalized()
 	# Her FBX is authored tiny; the model carries the scale, so it is restated
 	# here or the anchor would be carried at the size of a toy.
 	var unit: float = skeleton.global_transform.basis.get_scale().x

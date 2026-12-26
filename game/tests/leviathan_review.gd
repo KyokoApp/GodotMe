@@ -3,6 +3,7 @@ extends SceneTree
 ## on the HUD banner, and the whole combat suite on her - then back to Zhao.
 ## godot --path game --fixed-fps 60 --script res://tests/leviathan_review.gd -- OUTDIR
 var _out := ""
+var _camera: Camera3D
 var _failed := false
 var _player
 var _world: Node3D
@@ -24,9 +25,21 @@ func _step(count := 1) -> void:
 		await physics_frame
 
 
+# Frames her whole body, anchor and all, from her front right.
+func _frame_camera() -> void:
+	if _camera == null or _player == null:
+		return
+	_camera.global_position = _player.global_position + Vector3(2.5, 1.9, -4.0)
+	_camera.look_at(_player.global_position + Vector3(0.0, 1.05, 0.0), Vector3.UP)
+
+
 func _shot(name: String) -> void:
 	if _out.is_empty():
 		return
+	if _camera != null:
+		_frame_camera()
+		_camera.make_current()
+	await _step(2)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(_out.path_join(name + ".png"))
 
@@ -150,13 +163,12 @@ func _run() -> void:
 	_check(face != null and face.get_width() == 368, "her portrait texture was read (%s)" % (str(face.get_size()) if face != null else "none"))
 	await _shot("31_hud_leviathan")
 	# ------------------------------------------------------------- seen up close --
-	var camera := Camera3D.new()
-	camera.fov = 34.0
-	camera.near = 0.05
-	_player.add_child(camera)
-	camera.global_position = _player.global_position + Vector3(2.1, 1.55, -3.3)
-	camera.look_at(_player.global_position + Vector3(0.0, 0.92, 0.0), Vector3.UP)
-	camera.current = true
+	_camera = Camera3D.new()
+	_camera.fov = 42.0
+	_camera.near = 0.05
+	_world.add_child(_camera)
+	_frame_camera()
+	_camera.current = true
 	_hud(false)
 	await _step(30)
 	await _shot("32_leviathan_berdiri")
@@ -249,7 +261,7 @@ func _run() -> void:
 	await _step(60)
 	# ------------------------------------------------------ the character screen --
 	_hud(true)
-	camera.current = false
+	_camera.current = false
 	_player.health = _player.max_health
 	await _settle(body)
 	var wardrobe = _scene.find_child("Wardrobe", true, false)
