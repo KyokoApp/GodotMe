@@ -1,8 +1,9 @@
 name: HUD review
 on:
+  workflow_dispatch:
   push:
-    branches: ["arena/634416f8-godotme"]
-    paths: [".github/workflows/hud-review.yml", "game/tests/hud_review.gd", "game/game/**"]
+    branches: ["arena/634416f8-godotme", "arena/aba97a1a-godotme"]
+    paths: [".github/workflows/hud-review.yml", "game/tests/hud_review.gd", "game/game/**", "launcher/tests/PackHudAudit.gd"]
 concurrency:
   group: hud-review
   cancel-in-progress: true
@@ -40,6 +41,66 @@ jobs:
           timeout 900 xvfb-run -a -s '-screen 0 2048x1152x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1984x1088 --script res://tests/hud_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1 || true
           grep -cE '^CHECK ok' /tmp/out/visual.log || true
           grep -q UI_REVIEW_OK /tmp/out/visual.log && ! grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|ERROR:' /tmp/out/visual.log | grep -vE 'leaked|still in use|RID allocations|ObjectDB instances'
+      # Pack audit: rebuild the differential packs exactly like the release,
+      # compare digests with the published demo-v0.5.80 assets, then mount the
+      # packs on the launcher project (which has no loose game/ folder, so
+      # res://game/* can only come from the packs) and capture the HUD there.
+      - name: Audit HUD served by the mounted packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_CODE_SHA256: 477cda56677c3265031a5c254fb712ea3c68cca2d062454c1a364a97656f0b93
+          EXPECTED_HUD_ART_SHA256: 30dd524cb8217f8220ff07c0ae7f63bc92165343be17d0cd75ace4d42d7cca94
+        run: |
+          set +e
+          mkdir -p /tmp/rel /tmp/base /tmp/out docs/hud-pack-audit
+          timeout 300 godot --headless --path launcher --import > /tmp/out/launcher-import.log 2>&1
+          base=$(python3 -c 'import json; print(json.load(open("release/base_packs.json"))["release"])')
+          gh release download "$base" --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
+          echo "fixture exit=$?"
+          {
+            echo "base release: $base"
+            sha256sum /tmp/rel/packs/code_100.pck /tmp/rel/packs/patch_hud_art_100.pck
+            python3 - <<'PY'
+          import hashlib, json, os
+          def sha(p):
+              return hashlib.sha256(open(p, 'rb').read()).hexdigest()
+          for name, want in [("code_100.pck", os.environ["EXPECTED_CODE_SHA256"]), ("patch_hud_art_100.pck", os.environ["EXPECTED_HUD_ART_SHA256"])]:
+              got = sha("/tmp/rel/packs/" + name)
+              print("%s rebuilt=%s published_demo-v0.5.80=%s %s" % (name, got, want, "MATCH" if got == want else "MISMATCH"))
+          manifest = json.load(open("/tmp/rel/v100.json"))
+          for pkg in sorted(manifest["packages"], key=lambda p: p["load_order"]):
+              print("MANIFEST %3d %-22s %s %d" % (pkg["load_order"], pkg["name"], pkg["sha256"][:12], pkg["size"]))
+          PY
+          } > docs/hud-pack-audit/digests.txt 2>&1
+          cat docs/hud-pack-audit/digests.txt
+          timeout 400 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path launcher \
+            --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 \
+            --resolution 1280x720 --script res://tests/PackHudAudit.gd -- \
+            /tmp/rel/packs --shot=/tmp/out/pack-hud.png \
+            --expect-TouchOverlay.gd=$(sha256sum game/game/characters/TouchOverlay.gd | cut -d' ' -f1) \
+            --expect-HudLayer.gd=$(sha256sum game/game/characters/HudLayer.gd | cut -d' ' -f1) \
+            --expect-HudStyle.gd=$(sha256sum game/game/characters/HudStyle.gd | cut -d' ' -f1) \
+            --expect-MiniMap.gd=$(sha256sum game/game/world/MiniMap.gd | cut -d' ' -f1) \
+            > /tmp/out/audit.log 2>&1
+          echo "audit exit=$?" >> docs/hud-pack-audit/digests.txt
+          cat /tmp/out/audit.log
+          cp /tmp/out/audit.log docs/hud-pack-audit/audit.log
+          cp /tmp/out/pack-hud.png docs/hud-pack-audit/pack-hud.png 2>/dev/null || echo "no screenshot produced" >> docs/hud-pack-audit/digests.txt
+          grep -q PACK_HUD_AUDIT_OK /tmp/out/audit.log && echo "AUDIT_RESULT OK" >> docs/hud-pack-audit/digests.txt || echo "AUDIT_RESULT FAIL" >> docs/hud-pack-audit/digests.txt
+      - name: Commit pack audit evidence to this branch
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/hud-pack-audit
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "audit: HUD evidence from the mounted packs [skip ci]"
+          git push origin "HEAD:$GITHUB_REF_NAME"
       - name: Hand review files over
         if: always()
         env:
