@@ -182,7 +182,7 @@ func _run() -> void:
 		_player.health = _player.max_health
 		var toward := zap_enemy.global_position - _player.global_position
 		_player._visual.rotation.y = atan2(toward.x, toward.z)
-		var zaps := _player.zap_strikes
+		var zaps: int = _player.zap_strikes
 		var tries := 0
 		while _player.zap_strikes == zaps and tries < 120:
 			zap_enemy.hp = zap_enemy.max_hp
