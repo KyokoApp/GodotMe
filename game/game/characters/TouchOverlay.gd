@@ -57,10 +57,10 @@ const HP_SLAB: Array[Vector2] = [
 	Vector2(495, 52), Vector2(586, 52), Vector2(586, 80), Vector2(483, 80),
 ]
 const HP_STRIP: Array[Vector2] = [
-	Vector2(486, 52), Vector2(824, 52), Vector2(833, 58), Vector2(824, 62), Vector2(586, 62), Vector2(486, 62),
+	Vector2(486, 52), Vector2(816, 52), Vector2(824, 58), Vector2(816, 62), Vector2(586, 62), Vector2(486, 62),
 ]
 const ULT_BAR: Array[Vector2] = [
-	Vector2(598, 68), Vector2(814, 68), Vector2(822, 72), Vector2(814, 76), Vector2(598, 76),
+	Vector2(598, 68), Vector2(806, 68), Vector2(814, 72), Vector2(806, 76), Vector2(598, 76),
 ]
 const HP_TEXT_AT := Vector2(483, 97)
 const HP_TEXT_SIZE := 19.0

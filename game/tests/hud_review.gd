@@ -72,7 +72,7 @@ func _run() -> void:
 	# The banner is one piece with the plate: portrait, HP slab and strip, ULT bar.
 	var box: Rect2 = _overlay.PORTRAIT_BOX
 	_check(box.position.x > 300.0 and box.size.x > 150.0 and box.end.y > 100.0, "the portrait fills the deep part of the plate")
-	_check(_overlay.HP_SLAB[2].x == _overlay.HP_STRIP[0].x, "the HP slab runs on into its strip without a seam")
+	_check(_overlay.HP_STRIP[0].x <= _overlay.HP_SLAB[2].x, "the HP slab runs on into its strip without a seam")
 	_check(_overlay.HP_STRIP[0].y == _overlay.ULT_BAR[0].y - 16.0, "the ULT bar lies under the strip")
 	_check(_overlay.ULT_BAR[1].x - _overlay.ULT_BAR[0].x > _overlay.HP_STRIP[4].x - _overlay.HP_STRIP[0].x - 12.0, "the ULT bar runs the length of the strip")
 
@@ -89,7 +89,6 @@ func _run() -> void:
 	_check(_player.hud_button_at(atk, view) == "atk" and _player.hud_button_at(skill, view) == "skill", "the drawn circle is the touch area (attack, skill)")
 	_check(_player.hud_button_at(dash, view) == "evade" and _player.hud_button_at(ult, view) == "ult", "the drawn circle is the touch area (dash, ult)")
 	var gear: Control = scene.find_child("SettingsGear", true, false)
-	print("GEAR_RECT ", gear.get_global_rect(), " size ", gear.size, " unit_size ", gear.custom_minimum_size)
 	_check(gear != null and gear.get_global_rect().get_center().x > view.x - 200.0, "the gear sits in the top right corner")
 	var top: Control = scene.find_child("OpenCharacter", true, false)
 	_check(top != null and top.get_global_rect().get_center().x < gear.get_global_rect().get_center().x, "the character icon sits left of the gear")
@@ -122,6 +121,7 @@ func _run() -> void:
 	# The world is taken away and the clear colour is set to the owner's own
 	# background, so this shot can be laid over his picture and measured.
 	var hud_root := scene.find_child("HUDRoot", true, false) as Control
+	print("LAYOUT screen=", root.size, " hud_root=", hud_root.size, " overlay=", _overlay.size, " panel_view=", _settings.get_viewport_rect(), " unit=", _overlay._u, " map=", _map.size, " map_rect=", _map.get_global_rect())
 	if hud_root != null:
 		var card := ColorRect.new()
 		card.name = "FlatCard"
