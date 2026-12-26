@@ -115,7 +115,11 @@ func _make_backpack_slot() -> Button:
 	var icon := TextureRect.new()
 	icon.name = "BackpackIcon"
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.texture = load(ICON_PATH) as Texture2D
+	# Packed textures are loaded from raw bytes in this game (there is no
+	# import remap inside the packs for ResourceLoader to resolve).
+	var icon_img := Image.new()
+	if icon_img.load_png_from_buffer(FileAccess.get_file_as_bytes(ICON_PATH)) == OK:
+		icon.texture = ImageTexture.create_from_image(icon_img)
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 	icon.offset_left = 7.0
