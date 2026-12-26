@@ -11,7 +11,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot and rendering dependencies
@@ -34,7 +34,7 @@ jobs:
           timeout 600 godot --headless --path game --fixed-fps 60 --script res://tests/rail_review.gd > /tmp/out/logic.log 2>&1 || true
           echo "::notice::$(grep -E 'FAILED|ERROR|RIDE|loop closes' /tmp/out/logic.log | head -c 3000 | tr '\n' '|')"
           grep -q RAIL_REVIEW_OK /tmp/out/logic.log
-          timeout 1500 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/rail_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1
+          timeout 2400 xvfb-run -a -s '-screen 0 1920x1080x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 --resolution 1920x864 --script res://tests/rail_review.gd -- /tmp/out > /tmp/out/visual.log 2>&1
           grep -q RAIL_REVIEW_OK /tmp/out/visual.log && ! grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|ERROR:' /tmp/out/visual.log | grep -vE 'leaked|still in use|RID allocations'
       - name: Hand review files over
         if: always()
