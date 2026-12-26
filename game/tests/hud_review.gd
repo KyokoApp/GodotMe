@@ -282,14 +282,14 @@ func _run() -> void:
 	if gear != null:
 		gear.pressed.emit()
 		await _step(30)
-		var panel := scene.find_child("SettingsPanel", true, false)
-		_check(panel != null and panel.visible and _player.settings_open, "the gear opens the settings panel")
+		var settings_panel := scene.find_child("SettingsPanel", true, false)
+		_check(settings_panel != null and settings_panel.visible and _player.settings_open, "the gear opens the settings panel")
 		await _shot("21_pengaturan")
-		if panel != null:
-			var close_b := panel.find_child("CloseSettings", true, false)
+		if settings_panel != null:
+			var close_b := settings_panel.find_child("CloseSettings", true, false)
 			if close_b != null:
 				close_b.pressed.emit()
 			await _step(20)
-			_check(not panel.visible and not _player.settings_open, "the settings panel closes")
+			_check(not settings_panel.visible and not _player.settings_open, "the settings panel closes")
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)
