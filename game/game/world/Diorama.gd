@@ -123,11 +123,16 @@ func _physics_process(delta: float) -> void:
 	# door swings open as she nears it and eases shut behind her.
 	if is_instance_valid(player):
 		inside_house = is_in_house(player.global_position)
-	if inside_house != _was_inside_house:
-		_was_inside_house = inside_house
+	# Grass blades root under the tile floor; keep them out of the house
+	# and its doorstep apron so none poke through the doorway.
+	var grass_off := false
+	if is_instance_valid(player):
+		grass_off = _in_house_footprint(Vector2(player.global_position.x, player.global_position.z), 2.5)
+	if grass_off != _was_inside_house:
+		_was_inside_house = grass_off
 		var grass := get_node_or_null("Grass")
 		if grass != null:
-			grass.set("suppressed", inside_house)
+			grass.set("suppressed", grass_off)
 	if _door_pivot != null and is_instance_valid(_door_pivot):
 		var near := false
 		if is_instance_valid(player):
@@ -665,9 +670,9 @@ func house_door_pos() -> Vector3:
 func _doorway_center() -> Vector3:
 	return Vector3(_house_pos.x, 0.0, _house_pos.y + 3.0 * _house_scale)
 
-func _in_house_footprint(point: Vector2) -> bool:
+func _in_house_footprint(point: Vector2, margin := 0.0) -> bool:
 	var d := point - _house_pos
-	var half := 3.02 * _house_scale
+	var half := 3.02 * _house_scale + margin
 	return absf(d.x) < half and absf(d.y) < half
 
 ## Inside the GLB walls (the tile floor within): she walks in through the
