@@ -53,6 +53,24 @@ func _go(points: Array, label: String) -> bool:
 	_check(_player.is_on_floor(), "%s (%.1f s, height %.2f)" % [label, ticks / 60.0, _player.global_position.y])
 	return true
 
+## Onto the platform in front of the open door, then walking in herself.
+func _board_by_walking() -> void:
+	var spot: Vector3 = _train.platform_spot()
+	var coach: Node3D = (_train.get("_cars") as Dictionary)["Coach"]
+	var out := Vector2(spot.x - coach.global_position.x, spot.z - coach.global_position.z).normalized()
+	_put(Vector2(spot.x + out.x * 1.6, spot.z + out.y * 1.6))
+	await _step(10)
+	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.9)
+	var target := Vector2(target3.x, target3.z)
+	for i in range(600):
+		_player._yaw = 0.0
+		_player.set_move_input((target - _flat()).normalized() * 0.7)
+		await _step()
+		if _train.walker != null:
+			break
+	_player.set_move_input(Vector2.ZERO)
+	await _step(8)
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
@@ -145,22 +163,18 @@ func _logic() -> void:
 	_check(_train.offers().is_empty(), "nothing to board from the beach")
 	await _go([Vector2(43.6, -31.0), Vector2(43.6, -34.0), Vector2(43.6, -37.2)], "to the open door")
 	_player.set_move_input(Vector2(0, -1))
-	await _step(60)
+	await _step(150)
 	_player.set_move_input(Vector2.ZERO)
-	_check(_player.global_position.z > -38.4 and _player.global_position.y > 0.5, "she does not fall under the train (%.2v, %.2f)" % [_flat(), _player.global_position.y])
-	_check(_train.offers().size() == 1, "BOARD TRAIN is offered")
+	_check(_train.walker == _player and _player.global_position.y > 0.1, "she walks through the open door and does not fall under the train (%.2v, %.2f)" % [_flat(), _player.global_position.y])
+	_check(_train.offers().size() == 3, "JALAN, DUDUK and KELUAR are offered once she is inside")
 	var before: float = _player.health
-	_train.board()
+	_train._walk_sit()
 	await _step(20)
-	_check(_player.ride == _train and _train.eye.current and _player._visual.visible and not _train.seated, "she stands visibly inside the wagon")
-	_check(_train.offers().size() == 3, "JALAN, DUDUK and TURUN are offered inside the train")
-	_train.sit_down()
-	await _step(20)
-	_check(_train.seated and _player._zhao.pose_mode == "sit", "she can sit down inside the train")
+	_check(_player.ride == _train and _train.eye.current and _player._visual.visible and _train.seated and _player._zhao.pose_mode == "sit", "she can sit down inside the train")
 	_train.stand_up()
 	await _step(20)
-	_check(not _train.seated and _player._zhao.pose_mode == "none", "she can stand back up inside the train")
-	_train.drive_train()
+	_check(not _train.seated and _player._zhao.pose_mode == "none" and _player.ride == null and _train.walker == _player, "she stands back up on her own feet inside the train")
+	_train._walk_drive()
 	_player.request_evade()
 	await _ride("whistle", "bell", "out")
 	_check(_player.health == before, "nothing hurts her on the way")
@@ -197,18 +211,16 @@ func _logic() -> void:
 	_put(Vector2(43.6, -37.3))
 	_player.global_position.y = 0.7
 	await _step(10)
-	_train.board()
-	await _step(20)
-	_train.drive_train()
+	await _board_by_walking()
+	_train._walk_drive()
 	await _step(2)
 	await _ride("whistle", "bell", "out2")
 	_train.get_off()
 	await _step(40)
 	_check(_player.ride == null and _flat().distance_to(Vector2(-23.85, -303.6)) < 1.5, "she arrives back at the far platform (%.2v)" % _flat())
 	# Now home by train on the eastern line from the far platform.
-	_train.board()
-	await _step(20)
-	_train.drive_train()
+	await _board_by_walking()
+	_train._walk_drive()
 	await _step(2)
 	await _ride("bell", "whistle", "home")
 	_train.get_off()
@@ -216,9 +228,8 @@ func _logic() -> void:
 	_check(_player.ride == null and _flat().distance_to(Vector2(43.6, -37.3)) < 0.4, "she is back on the first platform (%.2v)" % _flat())
 	# Home by the small map in the middle of the sea.
 	await _until_open(40.0)
-	_train.board()
-	await _step(20)
-	_train.drive_train()
+	await _board_by_walking()
+	_train._walk_drive()
 	await _step(1000)
 	_check(_player.ride == _train and _train.speed > 5.0, "under way once more")
 	_check(_player.return_home(), "the small map takes her out of the moving train")
@@ -263,13 +274,14 @@ func _pictures() -> void:
 	_put(Vector2(43.6, -37.3))
 	_player.global_position.y = 0.7
 	await _step(10)
-	_train.board()
-	await _step(90)
+	await _board_by_walking()
+	await _step(30)
 	await _shot("03_di_dalam_gerbong")
-	_train.sit_down()
+	_train._walk_sit()
 	await _step(45)
 	await _shot("03b_di_dalam_gerbong_duduk")
-	_train.stand_up()
+	_train.set("seated", false)
+	_train._mount_rider_visual(false)
 	await _step(20)
 	for look: Array in [["04_dalam_ke_depan", Vector2(0.0, -0.08)], ["05_dalam_ke_belakang", Vector2(PI, -0.05)], ["05b_dalam_kiri", Vector2(2.0, -0.10)]]:
 		_train._look = look[1]

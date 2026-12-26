@@ -213,7 +213,7 @@ func _draw_full() -> void:
 	_on.draw_colored_polygon(_soft_leaning(ULT_BAR.position * _u, ULT_BAR.size * _u), Color(1.0, 0.93, 0.82, 0.55 * beat))
 
 # Contextual RPG action buttons:
-# - Outside near open train door: ONLY "Masuk Kereta" (never "Jalan" from outside).
+# - Outside near the train: nothing (she walks through the open door herself).
 # - Inside train: "Jalan", "Duduk"/"Berdiri", "Keluar".
 # - The house front door is walked through (no offer): it swings open.
 # - Inside house: "Berbaring" near bed, "Bangun" while lying on bed.
@@ -271,8 +271,8 @@ func _update_train() -> void:
 func _artifact() -> Node:
 	return player.get_parent().get_node_or_null("HologramArtifact")
 
-# One offer button, by the index bound when it was created: the tap on
-# "Masuk Kereta" must reach that offer itself, never a neighbour.
+# One offer button, by the index bound when it was created: the tap must
+# reach that offer itself, never a neighbour.
 func _press_offer(index: int) -> void:
 	if index >= 0 and index < _offers.size():
 		(_offers[index][1] as Callable).call()

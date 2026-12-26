@@ -1,7 +1,10 @@
 extends Node3D
 ## The train on the loop (Railway.gd): it waits at a platform with open doors.
-## Zhao must board/enter the train first; only while inside the carriage are the
-## "Jalan" (drive/run) and "Duduk" (sit) actions offered. No drive button from outside.
+## Zhao walks in herself through the open door (no boarding button): the
+## doorway is a real gap in the coach wall collision, with a ramp at the
+## sill. While she is walking inside, "Jalan"/"Duduk"/"Keluar" are offered;
+## "Duduk" mounts her on the bench, "Jalan" drives, "Keluar" steps back out
+## to the platform. No drive button from outside.
 
 const SOUND_DIR := "res://game/world/railway/sound/"
 const RAIL := 0.435 # Top of the rails above the ground (added to lowered track_y_at(s)).
@@ -21,7 +24,10 @@ const UNSEEN := 105.0 # Metres from her at which it may leave one place for anot
 const SHUTTING := 3.3 # Doors, then the whistle or bell,
 const CALL := 1.9 # then the wheels.
 const OPENING := 2.5
-const REACH := 2.7 # Metres from the door at which she can board.
+const WALK_HX := 1.10 # Half width of the coach interior she can walk in.
+const WALK_HZ := 3.30 # Half length of the coach interior.
+const DOOR_HALF := 0.80 # Half width of the open doorway gap in the wall.
+const WALK_LAYER := 9 # Terrain + solid bits, like the station's own shapes.
 const ANNOUNCE_COUNT := 6 # Voice versions of the station announcement (pemberhentian-v1..v6).
 const ANNOUNCE_LEAD := 13.0 # Seconds before the stop at which it starts, so it ends as she arrives.
 const ANNOUNCE_DB := 2.0
@@ -42,6 +48,7 @@ var state := OPEN
 var s := 0.0 # Metres along the line of the first wagon's middle.
 var speed := 0.0
 var rider: Node3D
+var walker: Node3D # Zhao walking inside the stopped coach, not yet mounted.
 var seated := false # True only when Zhao chooses "Duduk" inside the train.
 var at_far := false # The platform it stands at, or heads for while running.
 var eye: Camera3D
@@ -55,6 +62,10 @@ var _run := {}
 var _cars := {}
 var _wheels: Array[Array] = [] # Node, radius, its place on the car.
 var _leaves: Array[Array] = [] # Node, side, direction it slides.
+var _walk_body: StaticBody3D # Floor, walls and ramp she walks in on.
+var _door_walls: Array[CollisionShape3D] = [] # Platform-side wall segments at the door.
+var _far_wall: CollisionShape3D
+var _ramp_shape: CollisionShape3D
 var _look := Vector2.ZERO
 var _eye_base := EYE_STANDING
 var _curtain: ColorRect
@@ -104,6 +115,7 @@ func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = nul
 	eye.fov = 62.0
 	eye.position = EYE_STANDING
 	(_cars.Coach as Node3D).add_child(eye)
+	_build_walkway()
 	_build_wake(world)
 	_build_smoke(world)
 	_build_curtain()
@@ -137,6 +149,35 @@ func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = nul
 	_announce_player.finished.connect(_announce_done)
 	_place()
 
+## Real collision for walking in: floor slab, wall segments with a gap at the
+## open door, end walls and a ramp at the sill from the platform. One body on
+## the coach, solid only while the train stands open at a platform; the rest
+## of the time it lets the train pass through the world as before.
+func _build_walkway() -> void:
+	var coach := _cars.Coach as Node3D
+	_walk_body = StaticBody3D.new()
+	_walk_body.name = "WalkCollision"
+	_walk_body.collision_layer = 0
+	_walk_body.collision_mask = 0
+	coach.add_child(_walk_body)
+	_box(Vector3(2.6, 0.12, 6.9), Vector3(0.0, 0.54, 0.0), "Floor")
+	_far_wall = _box(Vector3(0.15, 2.0, 6.9), Vector3(0.0, 1.6, 0.0), "WallFar")
+	_box(Vector3(2.5, 2.0, 0.15), Vector3(0.0, 1.6, 3.42), "WallEndA")
+	_box(Vector3(2.5, 2.0, 0.15), Vector3(0.0, 1.6, -3.42), "WallEndB")
+	for sign: float in [-1.0, 1.0]:
+		_door_walls.append(_box(Vector3(0.15, 2.0, 2.62), Vector3(0.0, 1.6, sign * 2.11), "WallDoor"))
+	_ramp_shape = _box(Vector3(2.2, 0.10, 1.9), Vector3(0.0, 0.72, 0.0), "Ramp")
+
+func _box(size: Vector3, at: Vector3, box_name: String) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	shape.name = box_name
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	_walk_body.add_child(shape)
+	return shape
+
 func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform3D) -> void:
 	var copy := MeshInstance3D.new()
 	copy.name = part.name
@@ -156,8 +197,9 @@ func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform
 
 # ------------------------------------------------------------------- the ride --
 ## What she can do here now: [label, what to call], for the HUD.
-## Outside the train: ONLY "Masuk Kereta" (never "Jalan" or "Duduk").
-## Inside the train (stopped & open): "Jalan", "Duduk" / "Berdiri", and "Keluar".
+## Outside the train: nothing — she walks in herself through the open door.
+## Walking inside (stopped & open): "Jalan", "Duduk" and "Keluar".
+## Mounted on the bench: "Jalan", "Berdiri" and "Keluar".
 func offers() -> Array:
 	if _busy or not is_instance_valid(_world.player):
 		return []
@@ -166,12 +208,9 @@ func offers() -> Array:
 			return []
 		var sit_label := "Berdiri" if seated else "Duduk"
 		return [["Jalan", drive_train], [sit_label, toggle_sit], ["Keluar", get_off]]
-	if state != OPEN:
-		return []
-	var player: Node3D = _world.player
-	if not player.call("can_ride") or player.global_position.y < 0.4 or player.global_position.distance_to(platform_spot()) > REACH:
-		return []
-	return [["Masuk Kereta", board]]
+	if walker != null and state == OPEN:
+		return [["Jalan", _walk_drive], ["Duduk", _walk_sit], ["Keluar", _walk_get_off]]
+	return []
 
 ## Where she stands on the platform in front of the open door.
 func platform_spot() -> Vector3:
@@ -183,27 +222,65 @@ func platform_spot() -> Vector3:
 func stop_at(far: bool) -> float:
 	return _line.far_stop if far else 0.0
 
-## Zhao enters the train FIRST (standing inside the carriage, doors stay open,
-## train does NOT auto-sit or auto-drive).
-func board() -> void:
-	if rider != null or _busy or state != OPEN or not is_instance_valid(_world.player):
+## Her position in the coach's own frame: x across, z along, y up from the
+## coach origin. The doorway is at x = side * LEAF_X, centred on z = 0.
+func walker_local(world_pos: Vector3) -> Vector3:
+	var coach := _cars.Coach as Node3D
+	return coach.global_transform.affine_inverse() * world_pos
+
+## She has walked through the open door into the coach (or back out of it):
+## keep the walking-aboard state and her flag in step. The wall collision
+## keeps her to the doorway, so this only fires on a real walk in/out.
+func _track_walker() -> void:
+	if rider != null or not is_instance_valid(_world.player):
 		return
 	var player: Node3D = _world.player
-	if not player.call("can_ride"):
+	var aboard_now := false
+	if state == OPEN and door > 0.8:
+		var lp := walker_local(player.global_position)
+		aboard_now = absf(lp.x) <= WALK_HX + 0.12 and absf(lp.z) <= WALK_HZ + 0.1 and lp.y > -0.4 and lp.y < 2.4
+	if aboard_now and walker == null:
+		walker = player
+		player.set("train_walk", self)
+	elif not aboard_now and walker != null:
+		_end_walk()
+
+func _end_walk() -> void:
+	if walker != null and is_instance_valid(walker) and walker.get("train_walk") == self:
+		walker.set("train_walk", null)
+	walker = null
+
+## From walking inside: sit on the bench (mounts her, interior camera).
+func _walk_sit() -> void:
+	if walker == null or rider != null or state != OPEN or _busy:
 		return
+	var player := walker
+	_end_walk()
+	rider = player
+	player.call("enter_train", self)
+	sit_down()
+
+## From walking inside: sit, then shut the doors and run.
+func _walk_drive() -> void:
+	if walker == null or rider != null or state != OPEN:
+		return
+	_walk_sit()
+	if rider != null:
+		drive_train()
+
+## From walking inside: step back out to the platform behind the curtain.
+func _walk_get_off() -> void:
+	if walker == null or state != OPEN or _busy:
+		return
+	var player := walker
 	_behind_curtain(func() -> void:
-		if not is_instance_valid(player) or not player.call("can_ride") or state != OPEN:
-			return
-		rider = player
-		seated = false
-		_look = Vector2.ZERO
-		player.call("enter_train", self)
-		_mount_rider_visual(false)
-		_update_interior_camera(1.0)
-		_aim()
-		eye.make_current()
-		_carry()
-		# Doors stay OPEN and train remains calmly parked until she chooses "Jalan".
+		if is_instance_valid(player):
+			if player.get("train_walk") == self:
+				player.set("train_walk", null)
+			walker = null
+			player.global_position = platform_spot()
+			player.set("velocity", Vector3.ZERO)
+			player.call("set_move_input", Vector2.ZERO)
 	)
 
 func _mount_rider_visual(as_seated: bool) -> void:
@@ -259,9 +336,31 @@ func stand_up() -> void:
 		return
 	seated = false
 	_look = Vector2.ZERO
-	_mount_rider_visual(false)
-	_update_interior_camera(1.0)
-	_aim()
+	_dismount_to_walk()
+
+## Off the bench and back on her feet inside the coach: her own camera and
+## legs again, so she can walk out of the door herself.
+func _dismount_to_walk() -> void:
+	var player := rider
+	rider = null
+	if not is_instance_valid(player):
+		return
+	var vis: Node3D = player.get("_visual")
+	if vis != null:
+		var zhao: Node3D = player.get("_zhao")
+		if zhao != null:
+			zhao.call("set_pose_mode", "none")
+		if vis.get_parent() != player:
+			vis.reparent(player, false)
+		vis.position = Vector3.ZERO
+		vis.rotation = Vector3(0.0, PI, 0.0)
+		vis.visible = true
+	var coach := _cars.Coach as Node3D
+	var at: Vector3 = coach.global_transform * STANDING_SPOT
+	var out: Vector3 = coach.global_transform.basis.x * _side()
+	player.call("leave_train", at, atan2(-out.x, -out.z))
+	walker = player
+	player.set("train_walk", self)
 
 ## Called ONLY from inside the train ("Jalan"): seats Zhao comfortably if needed, closes doors, and runs the train.
 func drive_train() -> void:
@@ -287,6 +386,7 @@ func let_go(at: Vector3) -> void:
 	var player := rider
 	rider = null
 	seated = false
+	_end_walk()
 	_busy = false
 	if _announce_player != null and _announce_player.playing:
 		_announce_player.stop()
@@ -410,13 +510,14 @@ func _process(delta: float) -> void:
 	_fetch()
 	_place()
 	_carry()
+	_track_walker()
 	_sound(delta)
 
 # The empty train never strands her: out of her sight it changes places and rolls
 # in at the island she is on.
 func _fetch() -> void:
 	var player: Node3D = _world.player
-	if rider != null or _busy or not is_instance_valid(player):
+	if rider != null or walker != null or _busy or not is_instance_valid(player):
 		return
 	var on_far: bool = _world.FarIsland.holds(Vector2(player.global_position.x, player.global_position.z))
 	var away: Vector2 = _line.at(s) - Vector2(player.global_position.x, player.global_position.z)
@@ -452,6 +553,16 @@ func _place() -> void:
 	for leaf in _leaves:
 		var open := door if leaf[1] == _side() else 0.0
 		(leaf[0] as Node3D).position = Vector3(float(leaf[1]) * LEAF_X, 0.0, float(leaf[2]) * lerpf(DOOR_SHUT, DOOR_WIDE, open))
+	if _walk_body != null:
+		_walk_body.collision_layer = WALK_LAYER if state == OPEN else 0
+	var side := _side()
+	if _far_wall != null:
+		_far_wall.position.x = -side * 1.18
+	for door_wall in _door_walls:
+		door_wall.position.x = side * 1.18
+	if _ramp_shape != null:
+		_ramp_shape.position = Vector3(side * 2.2, 0.72, 0.0)
+		_ramp_shape.rotation = Vector3(0.0, 0.0, side * 0.153)
 	_smoke.emitting = speed > 0.5 or state == CALLING
 	_stir()
 

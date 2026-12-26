@@ -61,9 +61,10 @@ var hud_pressed := {}
 var _shot_skill := 0
 var _shot_direction := Vector3.FORWARD
 var ride: Node3D # The train while she sits in it.
+var train_walk: Node = null # The train she is walking around inside, or null.
 var _walk_layer := 0
 var wardrobe_open := false
-var settings_open := false # Kept false: the restored HUD has no settings panel.
+var settings_open := false # True while the gear settings panel is open.
 var look_sensitivity := 1.0 # Set from the settings: how far a drag turns the camera.
 var full_map_open := false
 var _full_map: Control = null
@@ -1258,6 +1259,9 @@ func _on_map_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 func teleport_to_world_pos(world_pos: Vector2, dest_id: String = "") -> void:
 	if ride != null:
 		ride.call("let_go", Vector3(world_pos.x, 0.0, world_pos.y))
+	if train_walk != null:
+		train_walk.set("walker", null)
+		train_walk = null
 	if resting_on_bed:
 		resting_on_bed = false
 		collision_layer = _walk_layer
@@ -1705,8 +1709,8 @@ func _train_offer() -> bool:
 	(offers[0][1] as Callable).call()
 	return true
 
-# A tap on a visible offer button (above all "Masuk Kereta" at the train
-# door) belongs to that offer, not to looking around.
+# A tap on a visible offer button (the train's Jalan/Duduk/Keluar inside
+# the coach) belongs to that offer, not to looking around.
 func _tap_offer(point: Vector2) -> bool:
 	var hud := get_tree().get_first_node_in_group("combat_hud")
 	return hud != null and hud.has_method("offer_at") and bool(hud.call("offer_at", point))

@@ -218,56 +218,79 @@ func _run() -> void:
 			return
 		last_pick = pick
 	var before_pick := int(train.get("_announce_last"))
-	player.global_position = train.call("platform_spot") + Vector3(0.0, 0.2, 0.0)
-	player.velocity = Vector3.ZERO
-	# Boarding goes through the HUD button itself: a real touch on
-	# "Masuk Kereta" must put her inside the coach, standing there with the
-	# interior camera, and the inside offers (Jalan / Duduk / Keluar) must
-	# answer touches too.
-	var overlay_node = root.find_child("TouchOverlay", true, false)
-	var board_button: Button = null
-	if overlay_node != null:
-		board_button = overlay_node.find_child("TrainButton0", true, false) as Button
-	for i in range(60):
-		await physics_frame
-		if board_button != null and board_button.visible and board_button.text == "Masuk Kereta":
-			break
-	if board_button == null or not board_button.visible or board_button.text != "Masuk Kereta":
-		_fail("Masuk Kereta button not offered at the door")
-		return
-	var offer_tap := InputEventScreenTouch.new()
-	offer_tap.index = 7
-	var offer_release := InputEventScreenTouch.new()
-	offer_release.index = 7
-	offer_tap.position = board_button.get_global_rect().get_center()
-	offer_tap.pressed = true
-	root.push_input(offer_tap, true)
-	offer_release.position = offer_tap.position
-	offer_release.pressed = false
-	root.push_input(offer_release, true)
-	for i in range(90):
-		await physics_frame
-		if train.get("rider") != null:
-			break
-	if train.get("rider") == null:
-		_fail("Touching Masuk Kereta did not board the train")
-		return
-	for i in range(60):
-		await physics_frame
-		if not bool(train.get("_busy")) and (train.call("offers") as Array).size() == 3:
-			break
-	var ride_offers: Array = train.call("offers")
-	var ride_labels: Array = []
-	for offer in ride_offers:
-		ride_labels.append(String(offer[0]))
-	if ride_labels != ["Jalan", "Duduk", "Keluar"]:
-		_fail("Inside offers wrong after boarding: %s" % ride_labels)
-		return
+	# Walking in: she crosses the platform, down the sill ramp and through
+	# the open door on her own legs — there is no boarding button any more.
+	# The offers appear once she is walking inside the coach, and walking
+	# back out the same door must work too.
 	var coach_node: Node3D = (train.get("_cars") as Dictionary)["Coach"]
 	var eye_cam: Camera3D = train.get("eye")
-	if player.global_position.distance_to(coach_node.global_position) > 1.8 or eye_cam == null or not eye_cam.current:
-		_fail("She is not inside the coach after boarding (player=%s coach=%s)" % [player.global_position, coach_node.global_position])
+	var platform_at: Vector3 = train.call("platform_spot")
+	var out_dir := Vector2(platform_at.x - coach_node.global_position.x, platform_at.z - coach_node.global_position.z).normalized()
+	player.global_position = platform_at + Vector3(out_dir.x, 0.3, out_dir.y) * 1.6
+	player.velocity = Vector3.ZERO
+	player._yaw = atan2(-(coach_node.global_position.x - player.global_position.x), -(coach_node.global_position.z - player.global_position.z))
+	for i in range(10):
+		await physics_frame
+	if not (train.call("offers") as Array).is_empty():
+		_fail("Buttons are offered outside the train (walking in is her job now)")
 		return
+	var door_target: Vector3 = coach_node.global_transform * Vector3(0.0, 0.6, 0.9)
+	var walked_in := false
+	for i in range(600):
+		var to_door: Vector3 = door_target - player.global_position
+		to_door.y = 0.0
+		var local_dir: Vector3 = Basis(Vector3.UP, -float(player._yaw)) * to_door.normalized()
+		player.set_move_input(Vector2(local_dir.x, local_dir.z) * 0.7)
+		await physics_frame
+		if train.get("walker") != null:
+			walked_in = true
+			break
+	player.set_move_input(Vector2.ZERO)
+	if not walked_in:
+		_fail("Walking through the coach door failed (pos=%s coach=%s)" % [player.global_position, coach_node.global_position])
+		return
+	var walk_labels: Array = []
+	for offer in train.call("offers"):
+		walk_labels.append(String(offer[0]))
+	if walk_labels != ["Jalan", "Duduk", "Keluar"]:
+		_fail("Inside offers wrong while walking aboard: %s" % walk_labels)
+		return
+	if eye_cam != null and eye_cam.current:
+		_fail("The interior camera took over while she is still walking inside")
+		return
+	# Back out through the same door on her own legs.
+	var out_target: Vector3 = platform_at + Vector3(out_dir.x, 0.0, out_dir.y) * 2.2
+	var walked_out := false
+	for i in range(600):
+		var to_out: Vector3 = out_target - player.global_position
+		to_out.y = 0.0
+		var local_out: Vector3 = Basis(Vector3.UP, -float(player._yaw)) * to_out.normalized()
+		player.set_move_input(Vector2(local_out.x, local_out.z) * 0.7)
+		await physics_frame
+		if train.get("walker") == null and player.global_position.distance_to(out_target) < 1.2:
+			walked_out = true
+			break
+	player.set_move_input(Vector2.ZERO)
+	if not walked_out or player.global_position.y < 0.3:
+		_fail("Walking back out of the coach door failed (pos=%s)" % player.global_position)
+		return
+	# In again, then the inside buttons by real touch: Duduk mounts her on
+	# the bench, Berdiri puts her back on her own feet inside the coach.
+	walked_in = false
+	for i in range(600):
+		var to_door2: Vector3 = door_target - player.global_position
+		to_door2.y = 0.0
+		var local_dir2: Vector3 = Basis(Vector3.UP, -float(player._yaw)) * to_door2.normalized()
+		player.set_move_input(Vector2(local_dir2.x, local_dir2.z) * 0.7)
+		await physics_frame
+		if train.get("walker") != null:
+			walked_in = true
+			break
+	player.set_move_input(Vector2.ZERO)
+	if not walked_in:
+		_fail("Walking back into the coach failed")
+		return
+	var overlay_node = root.find_child("TouchOverlay", true, false)
 	var sit_button: Button = overlay_node.find_child("TrainButton1", true, false) as Button
 	for i in range(60):
 		await physics_frame
@@ -276,6 +299,10 @@ func _run() -> void:
 	if sit_button == null or not sit_button.visible or sit_button.text != "Duduk":
 		_fail("Duduk button not shown inside the train")
 		return
+	var offer_tap := InputEventScreenTouch.new()
+	offer_tap.index = 7
+	var offer_release := InputEventScreenTouch.new()
+	offer_release.index = 7
 	offer_tap.position = sit_button.get_global_rect().get_center()
 	offer_tap.pressed = true
 	root.push_input(offer_tap, true)
@@ -306,10 +333,24 @@ func _run() -> void:
 		await physics_frame
 		if not bool(train.get("seated")):
 			break
-	if bool(train.get("seated")):
-		_fail("Touching Berdiri did not stand her up")
+	if bool(train.get("seated")) or train.get("walker") == null or train.get("rider") != null:
+		_fail("Touching Berdiri did not put her back on her own feet inside")
 		return
-	train.call("drive_train")
+	# Jalan by touch, from walking aboard: she sits, doors shut, train runs.
+	var drive_button: Button = overlay_node.find_child("TrainButton0", true, false) as Button
+	for i in range(60):
+		await physics_frame
+		if drive_button != null and drive_button.visible and drive_button.text == "Jalan":
+			break
+	if drive_button == null or not drive_button.visible or drive_button.text != "Jalan":
+		_fail("Jalan button not shown while walking aboard")
+		return
+	offer_tap.position = drive_button.get_global_rect().get_center()
+	offer_tap.pressed = true
+	root.push_input(offer_tap, true)
+	offer_release.position = offer_tap.position
+	offer_release.pressed = false
+	root.push_input(offer_release, true)
 	for i in range(40):
 		train.set("_clock", 99.0)
 		await physics_frame
@@ -400,6 +441,88 @@ func _run() -> void:
 		if not reached:
 			_fail("Walking through the front door failed (leg %d)" % leg)
 			return
+	# Weather spells: sunny and rain alternate on the in-game clock on every
+	# device date, starting dry at 09:00, never one endless rain.
+	var weather_script = load("res://game/world/Weather.gd")
+	var wet_count := 0
+	var longest_run := 0
+	var run_now := 0
+	var saw_dry := false
+	var saw_wet := false
+	for m in range(0, 2880, 5):
+		var falls: bool = bool(weather_script.spell_falling(float(m)))
+		if falls:
+			saw_wet = true
+			wet_count += 1
+			run_now += 5
+			longest_run = maxi(longest_run, run_now)
+		else:
+			saw_dry = true
+			run_now = 0
+	var wet_share := float(wet_count) / 576.0
+	if bool(weather_script.spell_falling(540.0)) or not saw_dry or not saw_wet or wet_share < 0.08 or wet_share > 0.45 or longest_run > 240:
+		_fail("Sunny/rain spells do not alternate sanely (wet=%.2f longest=%d)" % [wet_share, longest_run])
+		return
+	# Settings gear: in place of the old launcher button, opens the panel,
+	# and a change applies now and survives a reopen (read back from
+	# user://settings.cfg exactly as at boot).
+	var gear_button = root.find_child("SettingsButton", true, false)
+	if gear_button == null:
+		_fail("Settings gear button missing")
+		return
+	var peluncur_left := false
+	for b in root.find_children("*", "Button", true, false):
+		if (b as Button).text == "Peluncur":
+			peluncur_left = true
+	if peluncur_left:
+		_fail("The Peluncur button is still on the HUD")
+		return
+	gear_button.pressed.emit()
+	for i in range(30):
+		await physics_frame
+		if bool(player.get("settings_open")):
+			break
+	var panel = root.find_child("SettingsPanel", true, false)
+	if panel == null or not panel.visible or not bool(player.get("settings_open")):
+		_fail("Gear did not open the settings panel")
+		return
+	var sun_node = root.find_child("Sunlight", true, false) as DirectionalLight3D
+	var shadow_off = panel.find_child("ShadowOff", true, false) as Button
+	if sun_node == null or shadow_off == null:
+		_fail("Sun or shadow control missing")
+		return
+	shadow_off.pressed.emit()
+	for i in range(10):
+		await physics_frame
+	if sun_node.shadow_enabled:
+		_fail("Shadow off did not take effect")
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load("user://settings.cfg") != OK or int(cfg.get_value("game", "shadow", 2)) != 0:
+		_fail("Shadow choice was not saved")
+		return
+	var gs_script = load("res://game/GameSettings.gd")
+	var reopened: Dictionary = gs_script.load_values()
+	var fresh_sun := DirectionalLight3D.new()
+	gs_script.apply_shadows(reopened, fresh_sun)
+	if fresh_sun.shadow_enabled or int(reopened.get("shadow", 2)) != 0:
+		_fail("Shadow choice did not survive reopening")
+		return
+	fresh_sun.free()
+	var shadow_high = panel.find_child("ShadowHigh", true, false) as Button
+	shadow_high.pressed.emit()
+	for i in range(10):
+		await physics_frame
+	if not sun_node.shadow_enabled or sun_node.directional_shadow_max_distance < 34.0:
+		_fail("Shadow high did not come back")
+		return
+	var close_button = panel.find_child("CloseSettings", true, false) as Button
+	close_button.pressed.emit()
+	for i in range(10):
+		await physics_frame
+	if panel.visible or bool(player.get("settings_open")):
+		_fail("Settings panel did not close")
+		return
 	# Save & load: her progress round-trips through user://savegame.cfg.
 	var save_path := "user://savegame.cfg"
 	if FileAccess.file_exists(save_path):

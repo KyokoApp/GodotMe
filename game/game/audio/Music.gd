@@ -3,10 +3,9 @@ extends Node
 ## Indoors, in the house and on its bed: the lullaby, and the rain on the roof.
 ## Outdoors: the guzheng on the main island, the orchestra on the far island and
 ## around the fight areas, and the sunny track at the station and on the train.
-## In the rain season the rain track plays everywhere outdoors. Weather decides when
-## it really rains: the rain sound plays only while it falls, and it is the same rain
-## the eyes see.
-const Weather = preload("res://game/world/Weather.gd")
+## While a rain spell falls, the rain track plays everywhere outdoors. Weather
+## decides when it really rains: the rain sound plays only while it falls, and
+## it is the same rain the eyes see.
 const FOLDER := "res://game/audio/music/"
 const FILES := {
 	"guzheng": "guzheng",
@@ -65,15 +64,15 @@ func _process(delta: float) -> void:
 	var targets := {}
 	for key: String in _players:
 		targets[key] = 0.0
-	var season: Dictionary = Weather.season_gains(weather.call("season_day"))
+	var wet_gain: float = clampf(float(weather.call("wet_gain")), 0.0, 1.0)
 	var falling: float = float(weather.get("rain_intensity"))
 	if _indoors():
 		targets.lullaby = 1.0
 		targets.rain_sound = falling * INDOOR_RAIN
 	else:
 		var place := _sunny_place()
-		targets[place] = float(targets.get(place, 0.0)) + float(season.sunny)
-		targets.rain = season.rain
+		targets[place] = float(targets.get(place, 0.0)) + (1.0 - wet_gain)
+		targets.rain = wet_gain
 		targets.rain_sound = falling
 	_duck = move_toward(_duck, _duck_target, delta * 2.5)
 	for key: String in _players:
@@ -94,7 +93,7 @@ func _apply(key: String) -> void:
 		track.stop()
 
 func _indoors() -> bool:
-	return bool(player.get("inside_house")) or bool(player.get("resting_on_bed"))
+	return bool(player.get("inside_house")) or bool(player.get("resting_on_bed")) or player.get("train_walk") != null
 
 # Under clear skies, the track of the place she is in.
 func _sunny_place() -> String:

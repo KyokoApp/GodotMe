@@ -29,7 +29,11 @@ var _hud: CanvasLayer
 var _diorama: Node3D
 var _loading_layer: CanvasLayer
 var loading_screen: Control
-var _back_button: Button # "Peluncur", top right, as in the restored HUD.
+var _hud_root: Control
+var _gear_button: Button # Gear icon, top right: opens the settings panel.
+var _settings_panel: Control
+var _fps_label: Label
+var _fps_clock := 0.0
 const GameSettings := preload("res://game/GameSettings.gd")
 const SaveGame := preload("res://game/SaveGame.gd")
 var _transitioning := false
@@ -37,6 +41,30 @@ var _save_clock := 0.0
 var _saved_at := Vector3.INF
 var _saved_health := -1.0
 
+
+## A cog drawn in the HUD's cream, for the settings button.
+class GearIcon:
+	extends Control
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r_out := minf(size.x, size.y) * 0.46
+		var r_root := r_out * 0.72
+		var col := Color(0.98, 0.93, 0.85)
+		for i in 8:
+			var a := TAU * float(i) / 8.0 + 0.196
+			var dir := Vector2(cos(a), sin(a))
+			var side := Vector2(-dir.y, dir.x)
+			var w0 := r_out * 0.17
+			var w1 := r_out * 0.115
+			draw_colored_polygon(PackedVector2Array([
+				c + dir * r_root + side * w0,
+				c + dir * r_out + side * w1,
+				c + dir * r_out - side * w1,
+				c + dir * r_root - side * w0]), col)
+		draw_arc(c, r_root, 0.0, TAU, 48, col, r_out * 0.30, true)
+		draw_circle(c, r_out * 0.34, col)
+		draw_circle(c, r_out * 0.17, Color(0.40, 0.26, 0.18))
 
 func _ready() -> void:
 	if FileAccess.file_exists("res://game/FAIL_BOOT"):
@@ -47,7 +75,8 @@ func _ready() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_2X
 	# Settings first, so the world is built with the saved quality, and sounds are routed.
 	GameSettings.ensure_buses()
-	GameSettings.apply(GameSettings.load_values(), get_viewport())
+	var boot_values := GameSettings.load_values()
+	GameSettings.apply(boot_values, get_viewport())
 	get_tree().node_added.connect(GameSettings.route_sfx)
 	GameSettings.route_tree(get_tree().root)
 	_font_body = _font(FONT_BODY, 1)
@@ -59,6 +88,7 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	_apply_save()
+	_apply_boot_settings(boot_values)
 	_report_healthy_boot()
 	loading_screen.call("begin", "RE - TRAVELLER", "Menyiapkan dunia...", "island", 0.42)
 	_boot_staged()
@@ -69,6 +99,24 @@ func _process(delta: float) -> void:
 	if _save_clock >= 5.0:
 		_save_clock = 0.0
 		_maybe_save()
+	if _fps_label != null and _fps_label.visible:
+		_fps_clock += delta
+		if _fps_clock >= 0.25:
+			_fps_clock = 0.0
+			_fps_label.text = "FPS %d" % Engine.get_frames_per_second()
+
+## The saved settings that only take hold once the world and HUD exist:
+## camera sensitivity, the sun's shadows and the FPS counter.
+func _apply_boot_settings(values: Dictionary) -> void:
+	if _diorama == null:
+		return
+	var boot_player: Node = _diorama.get("player")
+	if boot_player != null:
+		boot_player.set("look_sensitivity", float(values.get("sensitivity", 1.0)))
+	var sun := _diorama.get_node_or_null("Sunlight") as DirectionalLight3D
+	GameSettings.apply_shadows(values, sun)
+	if _fps_label != null:
+		_fps_label.visible = bool(values.get("show_fps", false))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -202,6 +250,7 @@ func _build_hud() -> void:
 
 	var root := Control.new()
 	root.name = "HUDRoot"
+	_hud_root = root
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
 	# CanvasLayer has no Control parent to size against: use the viewport,
@@ -230,21 +279,49 @@ func _build_hud() -> void:
 		minimap.set("player", _diorama.get("player"))
 		root.add_child(minimap)
 
-	# --- back to the launcher, top right
-	_back_button = Button.new()
-	_back_button.text = "Peluncur"
-	STYLE.dress_rpg(_back_button, STYLE.font(), 17)
-	_back_button.custom_minimum_size = Vector2(112, 38)
-	_back_button.anchor_left = 1.0
-	_back_button.anchor_right = 1.0
-	_back_button.anchor_top = 0.0
-	_back_button.anchor_bottom = 0.0
-	_back_button.offset_left = -136.0
-	_back_button.offset_right = -24.0
-	_back_button.offset_top = 16.0
-	_back_button.offset_bottom = 54.0
-	_back_button.pressed.connect(_on_back_pressed)
-	root.add_child(_back_button)
+	# --- gear icon, top right: opens the settings panel (the way back to
+	# the launcher now lives inside that panel)
+	_gear_button = Button.new()
+	_gear_button.name = "SettingsButton"
+	_gear_button.tooltip_text = "Pengaturan"
+	_gear_button.focus_mode = Control.FOCUS_NONE
+	STYLE.dress_rpg(_gear_button, STYLE.font(), 17)
+	_gear_button.custom_minimum_size = Vector2(48, 48)
+	_gear_button.anchor_left = 1.0
+	_gear_button.anchor_right = 1.0
+	_gear_button.anchor_top = 0.0
+	_gear_button.anchor_bottom = 0.0
+	_gear_button.offset_left = -72.0
+	_gear_button.offset_right = -24.0
+	_gear_button.offset_top = 16.0
+	_gear_button.offset_bottom = 64.0
+	_gear_button.pressed.connect(_toggle_settings)
+	root.add_child(_gear_button)
+	var gear_icon := GearIcon.new()
+	gear_icon.name = "GearIcon"
+	gear_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gear_icon.anchor_left = 0.5
+	gear_icon.anchor_right = 0.5
+	gear_icon.anchor_top = 0.5
+	gear_icon.anchor_bottom = 0.5
+	gear_icon.offset_left = -14.0
+	gear_icon.offset_right = 14.0
+	gear_icon.offset_top = -14.0
+	gear_icon.offset_bottom = 14.0
+	_gear_button.add_child(gear_icon)
+
+	# FPS counter, shown only when the setting asks for it.
+	_fps_label = Label.new()
+	_fps_label.name = "FpsLabel"
+	_fps_label.position = Vector2(16, 14)
+	_fps_label.add_theme_font_override("font", STYLE.font())
+	_fps_label.add_theme_font_size_override("font_size", 16)
+	_fps_label.add_theme_color_override("font_color", Color(0.98, 0.93, 0.85))
+	_fps_label.add_theme_color_override("font_shadow_color", Color(0.10, 0.07, 0.05, 0.8))
+	_fps_label.add_theme_constant_override("shadow_offset_x", 1)
+	_fps_label.add_theme_constant_override("shadow_offset_y", 1)
+	_fps_label.visible = false
+	root.add_child(_fps_label)
 
 	_add_wardrobe(root)
 
@@ -261,6 +338,28 @@ func _add_wardrobe(root: Control) -> void:
 		wardrobe.set_script(_fresh_script("res://game/characters/Wardrobe.gd"))
 		wardrobe.set("player", _diorama.get("player"))
 		root.add_child(wardrobe)
+
+func _toggle_settings() -> void:
+	_ensure_settings_panel()
+	if _settings_panel.visible:
+		_settings_panel.call("close_panel")
+	else:
+		_settings_panel.call("open_panel")
+
+func _ensure_settings_panel() -> void:
+	if _settings_panel != null:
+		return
+	_settings_panel = Control.new()
+	_settings_panel.name = "SettingsPanel"
+	_settings_panel.set_script(_fresh_script("res://game/characters/SettingsPanel.gd"))
+	if _diorama != null:
+		_settings_panel.set("player", _diorama.get("player"))
+	_hud_root.add_child(_settings_panel)
+	_settings_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_panel.connect("back_to_launcher", _on_back_pressed)
+	_settings_panel.connect("fps_toggled", func(on: bool) -> void:
+		if _fps_label != null:
+			_fps_label.visible = on)
 
 func _on_back_pressed() -> void:
 	var tree := get_tree()

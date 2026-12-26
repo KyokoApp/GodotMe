@@ -7,7 +7,7 @@ const PATH := "user://settings.cfg"
 const SECTION := "game"
 const SCALES := [0.7, 0.85, 1.0] # Share of the screen's pixels the 3D scene is drawn at.
 const FPS_LIMITS := [30, 60, 0] # 0 means no limit.
-const DEFAULTS := {"quality": 1, "sensitivity": 1.0, "music": 0.8, "sfx": 1.0, "fps": 1, "show_fps": false}
+const DEFAULTS := {"quality": 1, "sensitivity": 1.0, "music": 0.8, "sfx": 1.0, "fps": 1, "show_fps": false, "shadow": 2} # shadow: 0 off, 1 low, 2 high.
 
 static func load_values() -> Dictionary:
 	var values := DEFAULTS.duplicate()
@@ -30,6 +30,26 @@ static func ensure_buses() -> void:
 			var index := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(index, bus_name)
 			AudioServer.set_bus_send(index, "Master")
+
+## Shadow reach of the sun: off, low (near and soft), or high (the full
+## reach the island was built with). Applied at boot and whenever the
+## settings panel changes it, so the choice sticks.
+static func apply_shadows(values: Dictionary, sun: DirectionalLight3D) -> void:
+	if sun == null:
+		return
+	match clampi(int(values.get("shadow", 2)), 0, 2):
+		0:
+			sun.shadow_enabled = false
+		1:
+			sun.shadow_enabled = true
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			sun.directional_shadow_max_distance = 16.0
+			sun.shadow_blur = 2.4
+		_:
+			sun.shadow_enabled = true
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			sun.directional_shadow_max_distance = 35.0
+			sun.shadow_blur = 1.4
 
 static func apply(values: Dictionary, viewport: Viewport) -> void:
 	viewport.scaling_3d_scale = SCALES[clampi(int(values.quality), 0, 2)]

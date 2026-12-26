@@ -2,8 +2,9 @@ extends Node
 ## One clock and one weather for the whole island.
 ## A game day lasts 24 real minutes: one real second is one game minute, so dawn is
 ## at 06:00, noon at 12:00, dusk at 18:00 and midnight at 00:00, with 12 minutes of
-## day and 12 of night. Two seasons only: sunny, and rain from December to February
-## (device calendar), blending for a few days either side. Rain comes in showers from
+## day and 12 of night. Sunny and rainy spells alternate through the day on the in-game clock (see
+## spell_falling), on every device date alike: a dry morning, a shower of a
+## minute or two, dry spells between. Rain comes in showers from
 ## the NIMBLUX Lite rain (MIT, gennai), which stays out of the house. Afterwards the
 ## ground keeps its puddles and lets them go slowly. The sun, the sky, the light, the
 ## music and the weather all read from here, so they always agree.
@@ -11,8 +12,6 @@ extends Node
 const SUN_YAW := -102.0 # The sun's turn, as in Diorama.gd.
 const DAY_MINUTES := 1440.0
 const START_HOUR := 9.0
-const SHOWER_CYCLE := 540.0 # Real seconds from one shower to the next: nine minutes.
-const SHOWER_ON := 200.0 # Of which it falls for this long.
 const SHOWER_UP := 0.16667 # Builds up in about six seconds...
 const SHOWER_DOWN := 0.05 # ...and eases off in about twenty.
 const WET_UP := 0.05 # Puddles gather within about twenty seconds of the rain...
@@ -37,7 +36,7 @@ const SUN_NOON := Color(1.0, 0.84, 0.64)
 const SUN_LOW := Color(1.0, 0.64, 0.42)
 
 var player: Node3D
-var rain_intensity := 0.0 # 0 dry, 1 falling. Only ever above 0 in the rain season.
+var rain_intensity := 0.0 # 0 dry, 1 falling, while a rain spell is on.
 var wet := 0.0 # How much of the ground lies under puddles.
 var daylight := 1.0
 var ground_at: Callable # The island's ground height, from Diorama (for the ripples).
@@ -116,17 +115,33 @@ func force_shower(on: int) -> void:
 	_forced_shower = on
 	_snap = true
 
+## Smoothed wet-spell share (1 while a spell falls), for the music crossfade.
+func wet_gain() -> float:
+	return _shower
+
+## Whether a rain spell is on at this minute of the day. Six-hour blocks of
+## the clock each carry one shower of 70-120 game minutes (real seconds),
+## placed pseudo-randomly per block but fixed for the day: the 09:00 start
+## is always dry, and wet/dry hours alternate on every device date.
+static func spell_falling(minutes: float) -> bool:
+	var phase := fposmod(minutes + 180.0, 360.0)
+	var block := int(floor((minutes + 180.0) / 360.0))
+	var n := sin(float(block) * 12.9898 + 78.233) * 43758.5453
+	var r := n - floor(n)
+	var start := 140.0 + r * 50.0
+	var length := 70.0 + (1.0 - r) * 50.0
+	return phase >= start and phase < start + length
+
 func _process(delta: float) -> void:
 	_clock += delta
 	_minutes = fposmod(_minutes + delta, DAY_MINUTES)
 	var fast := _snap
 	_snap = false
-	var season: Dictionary = season_gains(season_day())
-	var falling := fposmod(_clock, SHOWER_CYCLE) < SHOWER_ON
+	var falling := spell_falling(_minutes)
 	if _forced_shower >= 0:
 		falling = _forced_shower == 1
 	_shower = _toward(_shower, 1.0 if falling else 0.0, delta, SHOWER_UP, SHOWER_DOWN, fast)
-	rain_intensity = float(season.rain) * _shower
+	rain_intensity = _shower
 	wet = _toward(wet, rain_intensity, delta, WET_UP, WET_DOWN, fast)
 	var s := sin((_minutes / 60.0 - 6.0) / 24.0 * TAU)
 	daylight = smoothstep(-0.12, 0.14, s)
@@ -191,10 +206,11 @@ func _show() -> void:
 
 # Under the roof the rain is not heard or seen; the Lite rain has no roof of its own.
 func _indoors() -> bool:
-	return is_instance_valid(player) and (bool(player.get("inside_house")) or bool(player.get("resting_on_bed")))
+	return is_instance_valid(player) and (bool(player.get("inside_house")) or bool(player.get("resting_on_bed")) or player.get("train_walk") != null)
 
-## Share of each season at a day of the year: {rain, sunny}, adding up to one.
-## Rain runs from 1 December to 1 March and blends for BLEND days at each end.
+## Share of each calendar season at a day of the year: {rain, sunny}, adding
+## up to one. Kept for the music check; the rain that falls now follows the
+## in-game spells above, not the device's calendar.
 static func season_gains(day: float) -> Dictionary:
 	var d := fposmod(day, 365.0)
 	var from_start := fposmod(d - RAIN_FROM + 182.5, 365.0) - 182.5 # Days since 1 Dec, signed.

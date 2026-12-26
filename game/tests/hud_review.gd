@@ -275,5 +275,21 @@ func _run() -> void:
 		root.size = wide
 		await _step(12)
 		await _shot("20_layar_%dx%d" % [wide.x, wide.y])
+	# The gear where the launcher button used to be opens the settings.
+	var gear := scene.find_child("SettingsButton", true, false)
+	_check(gear != null, "the settings gear is on the HUD")
+	_check(scene.find_children("*", "Button", true, false).filter(func(b): return b.text == "Peluncur").is_empty(), "the Peluncur button is gone")
+	if gear != null:
+		gear.pressed.emit()
+		await _step(30)
+		var panel := scene.find_child("SettingsPanel", true, false)
+		_check(panel != null and panel.visible and _player.settings_open, "the gear opens the settings panel")
+		await _shot("21_pengaturan")
+		if panel != null:
+			var close_b := panel.find_child("CloseSettings", true, false)
+			if close_b != null:
+				close_b.pressed.emit()
+			await _step(20)
+			_check(not panel.visible and not _player.settings_open, "the settings panel closes")
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)
