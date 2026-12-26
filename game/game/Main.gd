@@ -31,7 +31,11 @@ var _loading_layer: CanvasLayer
 var loading_screen: Control
 var _back_button: Button # "Peluncur", top right, as in the restored HUD.
 const GameSettings := preload("res://game/GameSettings.gd")
+const SaveGame := preload("res://game/SaveGame.gd")
 var _transitioning := false
+var _save_clock := 0.0
+var _saved_at := Vector3.INF
+var _saved_health := -1.0
 
 
 func _ready() -> void:
@@ -54,13 +58,21 @@ func _ready() -> void:
 	# Diorama and actors on frame 0 while the loading screen stages calmly.
 	_build_world()
 	_build_hud()
+	_apply_save()
 	_report_healthy_boot()
 	loading_screen.call("begin", "RE - TRAVELLER", "Menyiapkan dunia...", "island", 0.42)
 	_boot_staged()
 
 
-func _process(_delta: float) -> void:
-	pass
+func _process(delta: float) -> void:
+	_save_clock += delta
+	if _save_clock >= 5.0:
+		_save_clock = 0.0
+		_maybe_save()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_progress()
 
 
 func _build_loading_screen() -> void:
@@ -119,6 +131,67 @@ func _build_world() -> void:
 	else:
 		# A missing world pack must not look like a crash: say it plainly.
 		_diorama = null
+
+# ------------------------------------------------------------ save progress --
+# Her place, health, facing and the world's clock, so reopening the game
+# continues where she left off. Autosaved every few seconds while anything
+# important moves and whenever the app is backgrounded; a death never
+# overwrites the last good save.
+
+func save_progress() -> void:
+	if _diorama == null or not is_instance_valid(_diorama):
+		return
+	var player: Node = _diorama.get("player")
+	if not is_instance_valid(player):
+		return
+	var health := float(player.get("health"))
+	if health <= 0.0:
+		return
+	var pos := (player as Node3D).global_position
+	var weather: Node = _diorama.get("weather")
+	SaveGame.save_values({
+		"pos_x": pos.x,
+		"pos_y": pos.y,
+		"pos_z": pos.z,
+		"health": health,
+		"yaw": float(player.get("_yaw")),
+		"minutes": float(weather.get("_minutes")) if is_instance_valid(weather) else -1.0,
+	})
+	_saved_at = pos
+	_saved_health = health
+
+func _maybe_save() -> void:
+	if _diorama == null or not is_instance_valid(_diorama):
+		return
+	var player: Node = _diorama.get("player")
+	if not is_instance_valid(player):
+		return
+	var pos := (player as Node3D).global_position
+	if pos.distance_to(_saved_at) > 0.75 or absf(float(player.get("health")) - _saved_health) > 0.5:
+		save_progress()
+
+func _apply_save() -> void:
+	if _diorama == null or not is_instance_valid(_diorama) or not SaveGame.has_save():
+		return
+	var values := SaveGame.load_values()
+	if values.is_empty():
+		return
+	var player: Node = _diorama.get("player")
+	if not is_instance_valid(player):
+		return
+	var at := Vector3(float(values.get("pos_x", 0.0)), float(values.get("pos_y", 0.0)), float(values.get("pos_z", 0.0)))
+	(player as Node3D).global_position = at
+	player.set("velocity", Vector3.ZERO)
+	player.set("health", clampf(float(values.get("health", 1.0)), 1.0, float(player.get("max_health"))))
+	var yaw := float(values.get("yaw", 0.0))
+	player.set("_yaw", yaw)
+	player.set("_turn_target", PI + yaw)
+	_saved_at = at
+	_saved_health = float(player.get("health"))
+	var weather: Node = _diorama.get("weather")
+	var minutes := float(values.get("minutes", -1.0))
+	if minutes >= 0.0 and is_instance_valid(weather):
+		weather.set("_minutes", minutes)
 
 # -------------------------------------------------------------------- hud ----
 func _build_hud() -> void:

@@ -138,7 +138,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(player):
 			var door_center := _doorway_center()
 			var to_player := Vector2(player.global_position.x, player.global_position.z) - Vector2(door_center.x, door_center.z)
-			near = to_player.length() < 2.7
+			near = to_player.length() < 3.4
 		_door_angle = move_toward(_door_angle, 1.85 if near else 0.0, delta * 3.0)
 		_door_pivot.rotation.y = _door_angle
 
@@ -190,8 +190,13 @@ func bare_ground_at(point: Vector2) -> float:
 func keep_inside(point: Vector2) -> Vector2:
 	if _in_house_footprint(point):
 		var half := 2.45 * _house_scale
-		var rel := (point - _house_pos).clamp(Vector2(-half, -half), Vector2(half, half))
-		return _house_pos + rel
+		var rel := point - _house_pos
+		# The doorway corridor stays open: clamping the front wall band would
+		# seal her inside, door or no door. In the gap she walks straight out.
+		if rel.y > 1.6 * _house_scale and absf(rel.x) < 0.62 * _house_scale:
+			rel.x = clampf(rel.x, -half, half)
+			return _house_pos + rel
+		return _house_pos + rel.clamp(Vector2(-half, -half), Vector2(half, half))
 	if FarIsland.holds(point):
 		return far.keep_inside(point)
 	var core := _beach_half - Vector2.ONE * _beach_corner
@@ -498,6 +503,99 @@ func _cut_house_doorway(mesh: Mesh) -> Mesh:
 		result.surface_set_name(result.get_surface_count() - 1, source.surface_get_name(surface))
 	return result if cut_any else mesh
 
+# The other half of the cut: the leaf triangles themselves (WoodTrim frame
+# and Glass pane) become the hinged door, vertices moved so the left jamb
+# is the origin. Same opening test as _cut_house_doorway.
+func _extract_house_door_leaf(mesh: Mesh) -> ArrayMesh:
+	var source := mesh as ArrayMesh
+	if source == null:
+		return null
+	var hinge := Vector3(-0.62, 0.0, 2.96)
+	var result := ArrayMesh.new()
+	var found := false
+	for surface in source.get_surface_count():
+		var mat := source.surface_get_material(surface) as BaseMaterial3D
+		if mat == null or not (mat.resource_name in ["WoodTrim", "Glass"]):
+			continue
+		var arrays := source.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			indices = arrays[Mesh.ARRAY_INDEX]
+		var indexed := not indices.is_empty()
+		var normals := PackedVector3Array()
+		if arrays[Mesh.ARRAY_NORMAL] != null:
+			normals = arrays[Mesh.ARRAY_NORMAL]
+		var tangents := PackedFloat32Array()
+		if arrays[Mesh.ARRAY_TANGENT] != null:
+			tangents = arrays[Mesh.ARRAY_TANGENT]
+		var colors := PackedColorArray()
+		if arrays[Mesh.ARRAY_COLOR] != null:
+			colors = arrays[Mesh.ARRAY_COLOR]
+		var uvs := PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV] != null:
+			uvs = arrays[Mesh.ARRAY_TEX_UV]
+		var uv2s := PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV2] != null:
+			uv2s = arrays[Mesh.ARRAY_TEX_UV2]
+		var tri_count := (indices.size() / 3) if indexed else (verts.size() / 3)
+		var nv := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var nt := PackedFloat32Array()
+		var nc := PackedColorArray()
+		var nu := PackedVector2Array()
+		var nu2 := PackedVector2Array()
+		var ni := PackedInt32Array()
+		for t in tri_count:
+			var i0: int = indices[t * 3] if indexed else t * 3
+			var i1: int = indices[t * 3 + 1] if indexed else t * 3 + 1
+			var i2: int = indices[t * 3 + 2] if indexed else t * 3 + 2
+			var cen := (verts[i0] + verts[i1] + verts[i2]) / 3.0
+			if not (cen.z > 2.55 and absf(cen.x) < 0.62 and cen.y < 2.18):
+				continue
+			found = true
+			for vi in [i0, i1, i2]:
+				ni.append(nv.size())
+				nv.append(verts[vi] - hinge)
+				if not normals.is_empty():
+					nn.append(normals[vi])
+				if not tangents.is_empty():
+					for k in 4:
+						nt.append(tangents[vi * 4 + k])
+				if not colors.is_empty():
+					nc.append(colors[vi])
+				if not uvs.is_empty():
+					nu.append(uvs[vi])
+				if not uv2s.is_empty():
+					nu2.append(uv2s[vi])
+		if ni.is_empty():
+			continue
+		var out_arrays: Array = []
+		out_arrays.resize(Mesh.ARRAY_MAX)
+		out_arrays[Mesh.ARRAY_VERTEX] = nv
+		out_arrays[Mesh.ARRAY_INDEX] = ni
+		if not nn.is_empty():
+			out_arrays[Mesh.ARRAY_NORMAL] = nn
+		if not nt.is_empty():
+			out_arrays[Mesh.ARRAY_TANGENT] = nt
+		if not nc.is_empty():
+			out_arrays[Mesh.ARRAY_COLOR] = nc
+		if not nu.is_empty():
+			out_arrays[Mesh.ARRAY_TEX_UV] = nu
+		if not nu2.is_empty():
+			out_arrays[Mesh.ARRAY_TEX_UV2] = nu2
+		if mat.resource_name == "Glass":
+			var see := mat.duplicate() as BaseMaterial3D
+			see.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			var tint := see.albedo_color
+			tint.a = 0.25
+			see.albedo_color = tint
+			mat = see
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
+		result.surface_set_material(result.get_surface_count() - 1, mat)
+		result.surface_set_name(result.get_surface_count() - 1, source.surface_get_name(surface))
+	return result if found else null
+
 func _add_wall_box(parent: Node3D, box_name: String, size: Vector3, pos: Vector3) -> void:
 	var shape := CollisionShape3D.new()
 	shape.name = box_name
@@ -546,40 +644,41 @@ func _build_house() -> void:
 	house.position = place("house")
 	var scale_up: float = _plan.house[2]
 	house.scale = Vector3.ONE * scale_up
-	# The house's own materials, kept for the door leaf, its pane and the floor.
+	# The house's own wood, kept only if the cut-out leaf ever fails to appear.
 	var wood_mat: BaseMaterial3D = null
-	var tile_mat: BaseMaterial3D = null
-	var glass_mat: BaseMaterial3D = null
+	var leaf_mesh: ArrayMesh = null
 	for part0: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
 		if part0.mesh == null:
 			continue
+		if leaf_mesh == null:
+			leaf_mesh = _extract_house_door_leaf(part0.mesh)
 		for si in part0.mesh.get_surface_count():
 			var mm := part0.mesh.surface_get_material(si) as BaseMaterial3D
 			if mm == null:
 				continue
 			if mm.resource_name == "WoodTrim" and wood_mat == null:
 				wood_mat = mm
-			elif mm.resource_name == "RoundTiles" and tile_mat == null:
-				tile_mat = mm
-			elif mm.resource_name == "Glass" and glass_mat == null:
-				glass_mat = mm
 	for part: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
 		part.mesh = _cut_house_doorway(part.mesh)
 		_dress(part.mesh)
 		part.mesh = WorldArtwork.with_lods(part.mesh)
 	add_child(house)
 	_house_walls(house, scale_up)
-	# The shell has no floor: the house's own round tiles, laid inside.
+	# The shell has no floor: the project's MegaKit flagstone tiles
+	# (stone_anime.png, already packed) laid inside, doorstep ramp included.
 	var floor_mi := MeshInstance3D.new()
 	floor_mi.name = "HouseTileFloor"
 	var floor_box := BoxMesh.new()
 	floor_box.size = Vector3(6.04, 0.05, 6.04)
 	floor_mi.mesh = floor_box
 	floor_mi.position = Vector3(0.0, 0.034, 0.0)
-	if tile_mat != null:
-		var floor_mat := tile_mat.duplicate() as BaseMaterial3D
-		floor_mat.uv1_scale = Vector3(9.0, 9.0, 9.0)
-		floor_mi.material_override = floor_mat
+	var floor_mat := StandardMaterial3D.new()
+	floor_mat.albedo_texture = WorldArtwork.tex(TEX_DIR + "stone_anime.png")
+	floor_mat.albedo_color = Color(0.94, 0.90, 0.84)
+	floor_mat.roughness = 0.95
+	floor_mat.texture_repeat = BaseMaterial3D.TEXTURE_REPEAT_ENABLED
+	floor_mat.uv1_scale = Vector3(3.0, 3.0, 1.0)
+	floor_mi.material_override = floor_mat
 	house.add_child(floor_mi)
 	var ramp_mi := MeshInstance3D.new()
 	ramp_mi.name = "HouseDoorRamp"
@@ -588,51 +687,30 @@ func _build_house() -> void:
 	ramp_mi.mesh = ramp_box
 	ramp_mi.position = Vector3(0.0, 0.014, 3.42)
 	ramp_mi.rotation_degrees = Vector3(3.9, 0.0, 0.0)
-	if tile_mat != null:
-		ramp_mi.material_override = floor_mi.material_override
+	ramp_mi.material_override = floor_mat
 	house.add_child(ramp_mi)
-	# The real front door: a hinged leaf standing in the cut opening, swung
-	# by _physics_process as she nears. Unscaled pivot so its collision
-	# box rotates cleanly with it.
+	# The real front door: the GLB's own leaf (cut out above, frame and pane
+	# included) hinged at the left jamb, swung by _physics_process as she
+	# nears. Unscaled pivot so its collision box rotates cleanly with it.
 	_door_pivot = Node3D.new()
 	_door_pivot.name = "FrontDoorPivot"
 	_door_pivot.position = Vector3(_house_pos.x - 0.62 * scale_up, 0.08, _house_pos.y + 2.96 * scale_up)
 	add_child(_door_pivot)
 	var leaf := MeshInstance3D.new()
 	leaf.name = "FrontDoorLeaf"
-	var leaf_box := BoxMesh.new()
-	leaf_box.size = Vector3(1.24, 2.12, 0.07) * scale_up
-	leaf.mesh = leaf_box
-	leaf.position = Vector3(0.62, 1.06, 0.0) * scale_up
-	if wood_mat != null:
-		leaf.material_override = wood_mat
+	if leaf_mesh != null:
+		# The GLB's own leaf (frame, pane and knob), hinge at its left edge.
+		leaf.mesh = leaf_mesh
+		leaf.scale = Vector3.ONE * scale_up
+	else:
+		push_error("House door leaf missing from the GLB; falling back to a plain leaf")
+		var leaf_box := BoxMesh.new()
+		leaf_box.size = Vector3(1.24, 2.12, 0.07) * scale_up
+		leaf.mesh = leaf_box
+		leaf.position = Vector3(0.62, 1.06, 0.0) * scale_up
+		if wood_mat != null:
+			leaf.material_override = wood_mat
 	_door_pivot.add_child(leaf)
-	var pane := MeshInstance3D.new()
-	pane.name = "FrontDoorPane"
-	var pane_box := BoxMesh.new()
-	pane_box.size = Vector3(0.46, 0.42, 0.09) * scale_up
-	pane.mesh = pane_box
-	pane.position = Vector3(0.62, 1.52, 0.0) * scale_up
-	if glass_mat != null:
-		var pane_mat := glass_mat.duplicate() as BaseMaterial3D
-		pane_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var pane_tint := pane_mat.albedo_color
-		pane_tint.a = 0.25
-		pane_mat.albedo_color = pane_tint
-		pane.material_override = pane_mat
-	_door_pivot.add_child(pane)
-	var knob := MeshInstance3D.new()
-	knob.name = "FrontDoorKnob"
-	var knob_mesh := SphereMesh.new()
-	knob_mesh.radius = 0.045 * scale_up
-	knob_mesh.height = 0.09 * scale_up
-	knob.mesh = knob_mesh
-	knob.position = Vector3(1.13, 1.02, -0.08) * scale_up
-	var knob_mat := StandardMaterial3D.new()
-	knob_mat.albedo_color = Color(0.74, 0.63, 0.44)
-	knob_mat.roughness = 0.5
-	knob.material_override = knob_mat
-	_door_pivot.add_child(knob)
 	var door_body := StaticBody3D.new()
 	door_body.name = "FrontDoorCollision"
 	door_body.collision_layer = 1

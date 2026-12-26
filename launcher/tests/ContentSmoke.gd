@@ -273,6 +273,78 @@ func _run() -> void:
 	player._yaw = 0.0
 	player._visual.rotation = Vector3(0.0, PI, 0.0)
 	player._turn_target = PI
+	# House fixes: the floor wears the project's MegaKit flagstones, the door
+	# leaf is the GLB's own geometry, and she walks in AND back out by movement
+	# through the same doorway (never stuck inside).
+	var floor_mi = root.find_child("HouseTileFloor", true, false)
+	var floor_mat = floor_mi.get("material_override") if floor_mi != null else null
+	if floor_mat == null or floor_mat.get("albedo_texture") == null or int(floor_mat.get("uv1_scale").x) != 3:
+		_fail("House floor is not the MegaKit tile asset")
+		return
+	if floor_mat.get("albedo_texture").get_width() != 256:
+		_fail("House floor texture is not the packed stone tiles")
+		return
+	var door_leaf = root.find_child("FrontDoorLeaf", true, false)
+	if door_leaf == null or not (door_leaf.get("mesh") is ArrayMesh):
+		_fail("Front door leaf is not the GLB's own geometry")
+		return
+	var door_out3: Vector3 = world.call("house_door_pos")
+	var inside_pt: Vector3 = world.call("place", "house") + Vector3(0.0, 0.1, 0.3)
+	player.global_position = door_out3 + Vector3(0.0, 0.2, 1.6)
+	player.velocity = Vector3.ZERO
+	player._yaw = atan2(-(inside_pt.x - player.global_position.x), -(inside_pt.z - player.global_position.z))
+	for i in range(10):
+		await physics_frame
+	for leg in range(2):
+		var target := inside_pt if leg == 0 else door_out3 + Vector3(0.0, 0.1, 2.2)
+		var reached := false
+		for i in range(420):
+			var to_target := target - player.global_position
+			to_target.y = 0.0
+			var local := Basis(Vector3.UP, -player._yaw) * to_target.normalized()
+			player.set_move_input(Vector2(local.x, local.z) * 0.55)
+			await physics_frame
+			if leg == 0 and player.inside_house:
+				reached = true
+				break
+			if leg == 1 and not player.inside_house and player.global_position.z > door_out3.z + 1.0:
+				reached = true
+				break
+		player.set_move_input(Vector2.ZERO)
+		if not reached:
+			_fail("Walking through the front door failed (leg %d)" % leg)
+			return
+	# Save & load: her progress round-trips through user://savegame.cfg.
+	var save_path := "user://savegame.cfg"
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	var saved_pos := original_position + Vector3(3.0, 0.0, 2.0)
+	player.global_position = saved_pos
+	player.health = 37.5
+	player._yaw = 0.7
+	for i in range(4):
+		await physics_frame
+	game.call("save_progress")
+	if not FileAccess.file_exists(save_path):
+		_fail("Progress was not saved")
+		return
+	player.global_position = original_position
+	player.health = player.max_health
+	player._yaw = 0.0
+	game.call("_apply_save")
+	for i in range(6):
+		await physics_frame
+	var back_at := Vector2(player.global_position.x, player.global_position.z)
+	if back_at.distance_to(Vector2(saved_pos.x, saved_pos.z)) > 0.75 or absf(player.health - 37.5) > 0.01 or absf(player._yaw - 0.7) > 0.01:
+		_fail("Saved progress did not come back (pos=%s hp=%s yaw=%s)" % [player.global_position, player.health, player._yaw])
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	player.global_position = original_position
+	player.velocity = Vector3.ZERO
+	player.health = player.max_health
+	player._yaw = 0.0
+	player._visual.rotation = Vector3(0.0, PI, 0.0)
+	player._turn_target = PI
 	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
 		_fail("Throw clip or right hand rig missing")
 		return
