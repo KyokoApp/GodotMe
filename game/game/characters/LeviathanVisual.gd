@@ -426,7 +426,10 @@ func _carry_anchor() -> void:
 	if along == Vector3.ZERO:
 		return
 	var carry: Vector3 = (global_basis * Vector3(0.18, 1.0, -0.5)).normalized()
-	var basis := Basis(Quaternion(along, carry))
+	# Her FBX is authored tiny; the model carries the scale, so it is restated
+	# here or the anchor would be carried at the size of a toy.
+	var unit: float = skeleton.global_transform.basis.get_scale().x
+	var basis := Basis(Quaternion(along, carry)).scaled(Vector3.ONE * unit)
 	anchor_mesh.global_transform = Transform3D(basis, palm - basis * _anchor_grip_local)
 
 
