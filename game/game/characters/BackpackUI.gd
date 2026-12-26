@@ -37,7 +37,12 @@ class ArrowIcon:
 			Color(0.84, 0.66, 0.50))
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# The HUD root is sized by hand (no anchors): match its size/offset.
+	var parent := get_parent()
+	if parent is Control:
+		set_anchors_preset(Control.PRESET_NONE)
+		size = (parent as Control).size
+		position = (parent as Control).position
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = STYLE.font()
 	_build_hotbar()
@@ -179,7 +184,7 @@ func _build_hotbar() -> void:
 func _layout_hotbar() -> void:
 	if _bar == null or _slots.is_empty():
 		return
-	var vw := get_viewport().get_visible_rect().size.x
+	var vw := size.x
 	var total_w: float = clampf(vw * 0.35, 340.0, 920.0)
 	# 11 slots + 10 separations of 5 + 2 spacers of 8 + margins of 6 a side.
 	var slot_w: float = clampf((total_w - 78.0) / 11.0, 26.0, 56.0)
