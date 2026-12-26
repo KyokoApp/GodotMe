@@ -1090,6 +1090,12 @@ func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, 
 		var cut: Vector3 = _sword_trail.swing_velocity if _sword_trail != null else _visual.global_basis.z
 		_sword_vfx.impact(point, cut, power, contact, global_position.y, finisher, grand)
 
+func _strike() -> void:
+	_sword_strikes += 1
+	_struck = true
+	_land_sword(_sword_strikes - 1, true)
+
+# `struck` is the strike itself; otherwise the blade reached someone just after it.
 func _land_sword(beat: int, struck: bool) -> void:
 	var strikes: Array = ATTACK_TIMING[_sword_clip].strikes
 	var last := beat == strikes.size() - 1
