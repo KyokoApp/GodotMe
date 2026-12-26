@@ -299,7 +299,7 @@ func _run() -> void:
 		var bp_rect: Rect2 = bp_bar.get_global_rect()
 		_check(bp_rect.size.x < root.size.x * 0.42 and bp_rect.size.y < 72.0, "the hotbar is small like the mockup (%.0fx%.0f of %.0f)" % [bp_rect.size.x, bp_rect.size.y, root.size.x])
 		var backpacks_at: Array = []
-		for c in find_children("BackpackIcon", "TextureRect", true, false):
+		for c in scene.find_children("BackpackIcon", "TextureRect", true, false):
 			backpacks_at.append("%dx%d@%d,%d" % [c.get_rect().size.x, c.get_rect().size.y, c.get_rect().position.x, c.get_rect().position.y])
 		_check(not backpacks_at.is_empty(), "backpack icons drawn at (%s)" % ", ".join(backpacks_at))
 		var bp_icon := bp_button.find_child("BackpackIcon", true, false) as TextureRect
