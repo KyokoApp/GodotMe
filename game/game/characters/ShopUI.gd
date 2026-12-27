@@ -366,6 +366,7 @@ func _build_panel() -> void:
 	inset_box.content_margin_bottom = 12.0
 	inset_box.anti_aliasing = true
 	inset.add_theme_stylebox_override("panel", inset_box)
+	inset.clip_contents = true
 	inset.set_anchors_preset(Control.PRESET_FULL_RECT)
 	inset.offset_left = 16.0
 	inset.offset_right = -16.0
