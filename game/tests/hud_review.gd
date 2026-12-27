@@ -725,6 +725,9 @@ func _run() -> void:
 		await _step(10)
 		placement.call("cancel")
 		await _step(10)
+		_player.velocity = Vector3.ZERO
+		_player.global_position += Vector3(10.0, 0.0, 0.0)
+		await _step(20)
 		_check(bool(placement.call("begin", "roof_roundtiles_4x4")), "placing a roof starts")
 		await _step(20)
 		_check(bool(placement.call("is_valid")), "the roof spot is free")
