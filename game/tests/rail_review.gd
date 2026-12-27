@@ -58,7 +58,7 @@ func _board_by_walking() -> void:
 	var spot: Vector3 = _train.platform_spot()
 	var coach: Node3D = (_train.get("_cars") as Dictionary)["Coach"]
 	var out := Vector2(spot.x - coach.global_position.x, spot.z - coach.global_position.z).normalized()
-	_put(Vector2(spot.x + out.x * 1.6, spot.z + out.y * 1.6))
+	_put(Vector2(spot.x + out.x * 0.55, spot.z + out.y * 0.55))
 	await _step(10)
 	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.9)
 	var target := Vector2(target3.x, target3.z)
@@ -198,7 +198,7 @@ func _logic() -> void:
 	await _step(40)
 	var a: Vector2 = _world.far.at
 	# A walk on the cliff plateau to the south viewpoint.
-	await _go([Vector2(-66.0, -753.0), Vector2(-74.0, -766.0), Vector2(-78.0, -772.0)], "across the cliff station's pad to the viewpoint")
+	await _go([Vector2(-52.0, -748.0), Vector2(-60.0, -752.0), Vector2(-70.0, -760.0), Vector2(-76.0, -768.0), Vector2(-78.0, -772.0)], "across the cliff station's pad to the viewpoint")
 	# The peaks' foot holds her on the cliff island too.
 	_put(_world.cliff._peak + Vector2(0.0, 70.0))
 	_player.set_move_input(Vector2(0, -1))

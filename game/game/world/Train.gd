@@ -326,6 +326,8 @@ func sit_down() -> void:
 	if rider == null or state != OPEN:
 		return
 	seated = true
+	if eye != null and is_instance_valid(eye):
+		eye.make_current()
 	_look = Vector2.ZERO
 	_mount_rider_visual(true)
 	_update_interior_camera(1.0)
