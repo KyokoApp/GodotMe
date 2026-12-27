@@ -174,6 +174,12 @@ func ground_at(point: Vector2) -> float:
 	var bare := bare_ground_at(point)
 	return StationPlace.height_at(point, bare) if StationPlace.covers(point) else bare
 
+## True inside the west waterway cut, where nothing is planted or posted.
+func _in_waterway(at: Vector2) -> bool:
+	var ab := CANAL_B - CANAL_A
+	var t: float = clampf((at - CANAL_A).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return (at - (CANAL_A + ab * t)).length() < CANAL_HALF_W + 1.2
+
 ## The same without the station's rise of sand and its platform.
 func bare_ground_at(point: Vector2) -> float:
 	if FarIsland.holds(point):
@@ -809,7 +815,7 @@ func _build_nature() -> void:
 		var blocks := {}
 		for prop in _plan.props[model]:
 			var at := Vector2(prop[0], prop[1])
-			if StationPlace.in_the_way(at):
+			if StationPlace.in_the_way(at) or _in_waterway(at):
 				continue
 			var block := Vector2i((at / PROP_CELL).floor())
 			if not blocks.has(block):
@@ -822,7 +828,7 @@ func _build_nature() -> void:
 	body.collision_layer = SOLID_LAYER
 	body.collision_mask = 0
 	for solid in _plan.solids:
-		if StationPlace.in_the_way(Vector2(solid[0], solid[1])):
+		if StationPlace.in_the_way(Vector2(solid[0], solid[1])) or _in_waterway(Vector2(solid[0], solid[1])):
 			continue
 		var collision := CollisionShape3D.new()
 		var post := CylinderShape3D.new()
