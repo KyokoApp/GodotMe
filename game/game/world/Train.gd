@@ -514,7 +514,7 @@ func _process(delta: float) -> void:
 					_play("whistle", -7.0)
 		CALLING:
 			if _clock >= CALL:
-				var next := (stop_index + 1) % _line.stops.size()
+				var next: int = (stop_index + 1) % _line.stops.size()
 				var to_s: float = _line.length if next == 0 else float(_line.stops[next])
 				_start_run(float(_line.stops[stop_index]), to_s, HOME if next == 0 else OUT)
 				stop_index = next

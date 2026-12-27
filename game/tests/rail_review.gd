@@ -279,7 +279,7 @@ func _drawn() -> Vector2i:
 # The train set to a moment of its run to a platform, as if it had come there
 # by itself. Stops: 0 first island, 1 far.
 func _during_to(to_i: int, share: float) -> void:
-	var from_i := (to_i + _line.stops.size() - 1) % _line.stops.size()
+	var from_i: int = (to_i + _line.stops.size() - 1) % _line.stops.size()
 	_train.stop_index = from_i
 	var to_s: float = _line.length if to_i == 0 else float(_line.stops[to_i])
 	_train._start_run(float(_line.stops[from_i]), to_s, _train.OUT if to_i != 0 else _train.HOME)
