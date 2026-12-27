@@ -61,7 +61,7 @@ const PATH_FLOWERS: Array[Vector2] = [
 var player: CharacterBody3D
 var home := Vector3.ZERO # Where she starts, returns and revives.
 var station: Node3D
-var shop_house: ShopHouse
+var shop_house: Node3D # Toko Lavender; loaded by path (packs have no class cache).
 var far: FarIsland
 var cliff: CliffIsland
 var railway: Node3D
@@ -103,7 +103,7 @@ func _ready() -> void:
 	_build_environment()
 	var sand := _build_terrain()
 	_build_house()
-	shop_house = ShopHouse.new()
+	shop_house = load(WORLD_DIR + "ShopHouse.gd").new() as Node3D
 	add_child(shop_house)
 	shop_house.call("build", self)
 	_build_nature()
