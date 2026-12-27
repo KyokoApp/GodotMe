@@ -176,6 +176,10 @@ func _run() -> void:
 		waited += 1
 	await _step(20)
 	_check(waited > 100 and Engine.time_scale == 1.0 and not _player.cast_skill(1), "and cannot be cast again without new energy")
+	# The ULT leap may have carried her indoors through the open door; the
+	# SKILL button is ignored inside, so stand in the open before casting.
+	_teleport(Vector2(-25.0, 15.0))
+	await _step(10)
 	# Ensure Zhao is healthy, grounded, and free of lingering actions before casting SKILL.
 	var prep_skill := 0
 	while (bool(_player._zhao._native_action) or float(_player._shot_timer) > 0.0 or float(_player._sword_time) > 0.0 or not _player.is_on_floor()) and prep_skill < 180:

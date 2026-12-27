@@ -417,13 +417,13 @@ func _run() -> void:
 		return
 	var door_out3: Vector3 = world.call("house_door_pos")
 	var inside_pt: Vector3 = world.call("place", "house") + Vector3(0.0, 0.1, 0.3)
-	player.global_position = door_out3 + Vector3(0.0, 0.2, 1.6)
+	player.global_position = door_out3 + Vector3(-1.6, 0.2, 0.0)
 	player.velocity = Vector3.ZERO
 	player._yaw = atan2(-(inside_pt.x - player.global_position.x), -(inside_pt.z - player.global_position.z))
 	for i in range(10):
 		await physics_frame
 	for leg in range(2):
-		var target: Vector3 = inside_pt if leg == 0 else door_out3 + Vector3(0.0, 0.1, 2.2)
+		var target: Vector3 = inside_pt if leg == 0 else door_out3 + Vector3(-2.2, 0.1, 0.0)
 		var reached := false
 		for i in range(420):
 			var to_target: Vector3 = target - player.global_position
@@ -434,12 +434,12 @@ func _run() -> void:
 			if leg == 0 and player.inside_house:
 				reached = true
 				break
-			if leg == 1 and not player.inside_house and player.global_position.z > door_out3.z + 1.0:
+			if leg == 1 and not player.inside_house and player.global_position.x < door_out3.x - 1.0:
 				reached = true
 				break
 		player.set_move_input(Vector2.ZERO)
 		if not reached:
-			_fail("Walking through the front door failed (leg %d)" % leg)
+			_fail("Walking through the front door failed (leg %d, pos=%s inside=%s door=%.2f)" % [leg, player.global_position, player.inside_house, float(world.get("_door_angle"))])
 			return
 	# Weather spells: sunny and rain alternate on the in-game clock on every
 	# device date, starting dry at 09:00, never one endless rain.
