@@ -10,7 +10,11 @@ const ICON_PATH := "res://game/ui/icons/icon_backpack.png"
 const SLOT := Vector2(50, 44)
 const GRID_COLS := 7
 const SLOTS_PER_PAGE := 21
-const PAGES := 3 # Empty for now; items come later.
+const PAGES := 3
+const ITEM_ART := preload("res://game/characters/ItemArt.gd")
+const SAVE_PATH := "user://backpack.cfg"
+# Owned pieces fill the box in the shop's order, one slot per kind.
+const ITEM_ORDER := ["fence", "wood_wall", "gate", "stone_wall", "lantern", "barrel", "crate", "torch"]
 
 var player: Node3D
 var _font: Font
@@ -20,6 +24,8 @@ var _page_left: Button
 var _page_right: Button
 var _bar: PanelContainer
 var _slots: Array[Control] = []
+var _items: Dictionary = {} # Bought pieces, item id -> count.
+var _panel_slots: Array = []
 
 ## A small filled triangle, point left or right, in the HUD's brass.
 class ArrowIcon:
@@ -45,10 +51,12 @@ func _ready() -> void:
 		position = (parent as Control).position
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = STYLE.font()
+	_load_items()
 	_build_hotbar()
 	_layout_hotbar()
 	get_viewport().size_changed.connect(_layout_hotbar)
 	_build_panel()
+	_refresh_items()
 	_panel_root.visible = false
 
 func toggle_panel() -> void:
@@ -76,6 +84,7 @@ func _refresh_page() -> void:
 	if _page_right != null:
 		_page_right.disabled = _page >= PAGES - 1
 		_page_right.modulate.a = 0.35 if _page_right.disabled else 1.0
+	_refresh_items()
 
 # --------------------------------------------------------------- the hotbar --
 func _slot_style(bg: Color) -> StyleBoxFlat:
@@ -326,9 +335,76 @@ func _build_panel() -> void:
 		slot.custom_minimum_size = Vector2(54, 54)
 		slot.add_theme_stylebox_override("panel", _slot_style(Color(0.38, 0.25, 0.17)))
 		grid.add_child(slot)
+		_panel_slots.append(slot)
 	_page_right = _make_arrow(true)
 	row.add_child(_page_right)
 	_refresh_page()
+
+# ------------------------------------------------------------------- items --
+func add_item(item_id: String) -> void:
+	_items[item_id] = int(_items.get(item_id, 0)) + 1
+	_save_items()
+	_refresh_items()
+
+
+func item_count(item_id: String) -> int:
+	return int(_items.get(item_id, 0))
+
+
+func _load_items() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		for key in cfg.get_section_keys("items"):
+			_items[key] = int(cfg.get_value("items", key, 0))
+
+
+func _save_items() -> void:
+	var cfg := ConfigFile.new()
+	for key in _items.keys():
+		cfg.set_value("items", key, int(_items[key]))
+	cfg.save(SAVE_PATH)
+
+
+func _refresh_items() -> void:
+	for slot in _panel_slots:
+		for child in slot.get_children():
+			slot.remove_child(child)
+			child.queue_free()
+	var start := _page * SLOTS_PER_PAGE
+	for i in ITEM_ORDER.size():
+		var slot_no := i - start
+		if slot_no < 0 or slot_no >= _panel_slots.size():
+			continue
+		var count := item_count(ITEM_ORDER[i])
+		if count <= 0:
+			continue
+		var slot := _panel_slots[slot_no] as Control
+		var icon = ITEM_ART.new()
+		icon.set("item_id", ITEM_ORDER[i])
+		icon.name = "ItemIcon"
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon.offset_left = 6.0
+		icon.offset_right = -6.0
+		icon.offset_top = 6.0
+		icon.offset_bottom = -6.0
+		slot.add_child(icon)
+		if count > 1:
+			var badge := Label.new()
+			badge.name = "ItemCount"
+			badge.text = "x%d" % count
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge.add_theme_font_override("font", _font)
+			badge.add_theme_font_size_override("font_size", 14)
+			badge.add_theme_color_override("font_color", Color(0.98, 0.93, 0.85))
+			badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			badge.offset_left = -34.0
+			badge.offset_right = -4.0
+			badge.offset_top = -22.0
+			badge.offset_bottom = -3.0
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			slot.add_child(badge)
+
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if _panel_root.visible and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:

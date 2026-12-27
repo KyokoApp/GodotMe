@@ -7,8 +7,8 @@ const STYLE := preload("res://game/characters/HudStyle.gd")
 class PersonIcon extends Control:
 	func _draw() -> void:
 		var ink := STYLE.WHITE
-		draw_arc(Vector2(25, 14), 5.0, 0.0, TAU, 24, ink, 2.0, true)
-		draw_arc(Vector2(25, 32), 9.5, PI, TAU, 24, ink, 2.0, true)
+		draw_arc(Vector2(25, 14), 5.0, 0.0, TAU, 24, ink, 2.5, true)
+		draw_arc(Vector2(25, 32), 9.5, PI, TAU, 24, ink, 2.5, true)
 
 var player: CharacterBody3D
 var _button: Button
@@ -32,15 +32,25 @@ func _ready() -> void:
 	_button.name = "OpenCharacter"
 	_button.tooltip_text = "Karakter"
 	_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_button.offset_left = -130
+	_button.custom_minimum_size = Vector2(48, 48)
+	_button.offset_left = -128
 	_button.offset_right = -80
 	_button.offset_top = 16
-	_button.offset_bottom = 56
-	_style_button(_button)
+	_button.offset_bottom = 64
+	# Dressed like the gear and axe buttons beside it: same terracotta
+	# plate, same 48 x 48 size, so the row reads as one family.
+	STYLE.dress_rpg(_button, _face, 17)
 	add_child(_button)
 	var icon := PersonIcon.new()
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.size = Vector2(50, 40)
+	icon.anchor_left = 0.5
+	icon.anchor_right = 0.5
+	icon.anchor_top = 0.5
+	icon.anchor_bottom = 0.5
+	icon.offset_left = -25.0
+	icon.offset_right = 25.0
+	icon.offset_top = -20.0
+	icon.offset_bottom = 20.0
 	_button.add_child(icon)
 	_button.pressed.connect(open_wardrobe)
 

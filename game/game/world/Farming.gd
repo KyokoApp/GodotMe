@@ -474,3 +474,14 @@ func _save_counts() -> void:
 	cfg.set_value("farm", "wood", wood)
 	cfg.set_value("farm", "stone", stone)
 	cfg.save(SAVE_PATH)
+
+
+## The shop spends gathered resources; false when she cannot cover the price.
+func spend(wood_cost: int, stone_cost: int) -> bool:
+	if wood < wood_cost or stone < stone_cost:
+		return false
+	wood -= wood_cost
+	stone -= stone_cost
+	_save_counts()
+	counts_changed.emit(wood, stone, "")
+	return true

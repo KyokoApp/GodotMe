@@ -115,6 +115,8 @@ const PACK_FILES := {
 			"game/characters/SettingsPanel.gd",
 			"game/characters/BackpackUI.gd",
 			"game/characters/FarmingUI.gd",
+			"game/characters/ShopUI.gd",
+			"game/characters/ItemArt.gd",
 			"game/characters/vfx/hover_wind/wind_ring.gdshader",
 			"game/characters/Fireball.gd",
 			"game/characters/EffekseerSkill.gd",

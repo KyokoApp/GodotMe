@@ -3,7 +3,9 @@
     python tools/build_island.py [CHECK_IMAGE]        (Pillow and numpy)
 
 Every position below is a pixel of the plan (1080x855, north up); one pixel is
-0.2 m. Writes to game/game/world/:
+0.2 m. The plan is drawn with DX=432 spare pixels on each side: metres()
+adds DX so the old island keeps its exact metre positions while the world
+grows by one old island to the west and east (same shore, same meadow). Writes to game/game/world/:
   island.json             zones, props and solid bodies in metres, x east, z south
   station/ground.png      R sand, G path, B light left by baked shade, A 1 - enemy ground
   textures/map.png        the small map
@@ -15,10 +17,13 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "game", "world")
 METRES = 0.2
-CENTRE = (540, 297)
-WATER = (108, 33, 972, 561)  # the part of the plan that is world
-BEACH = (142, 93, 938, 501)
-GRASS = (166, 117, 914, 477)
+DX = 432  # spare plan pixels each side; metres() adds this to x
+CENTRE = (972, 297)
+WATER = (108 - DX, 33, 972 + DX, 561)  # the part of the plan that is world
+BEACH = (142 - DX, 93, 938 + DX, 501)
+GRASS = (166 - DX, 117, 914 + DX, 477)
+GRASS_OLD = (166, 117, 914, 477)  # the original island's meadow, for its own scatters
+BEACH_OLD = (142, 93, 938, 501)
 CORNER = 105
 LAKE = (557, 189, 82, 46)
 HOUSE = (252, 424, 1.35)  # its door ends on the path at (252, 447)
@@ -44,7 +49,7 @@ rng = random.Random(3107)
 
 
 def metres(x, y):
-    return [round((x - CENTRE[0]) * METRES, 2), round((y - CENTRE[1]) * METRES, 2)]
+    return [round((x + DX - CENTRE[0]) * METRES, 2), round((y - CENTRE[1]) * METRES, 2)]
 
 
 def smooth(points, steps=10):
@@ -82,16 +87,16 @@ def to_lake(p):
 
 def to_rect(p, rect):
     """Signed pixels outside a rounded rectangle."""
-    r = CORNER if rect == BEACH else CORNER - 24
+    r = CORNER if rect in (BEACH, BEACH_OLD) else CORNER - 24
     cx, cy = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
     qx = abs(p[0] - cx) - (rect[2] - rect[0]) / 2 + r
     qy = abs(p[1] - cy) - (rect[3] - rect[1]) / 2 + r
     return math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - r
 
 
-def free(p, gap=0):
+def free(p, gap=0, rect=None):
     """On the meadow, clear of everything the plan names."""
-    return (to_rect(p, GRASS) < -6 - gap and to_lake(p) > 10 + gap and to_path(p) > 13 + gap and not inside(p, SAND)
+    return (to_rect(p, rect or GRASS) < -6 - gap and to_lake(p) > 10 + gap and to_path(p) > 13 + gap and not inside(p, SAND)
             and math.dist(p, HOUSE[:2]) > 42 + gap and math.dist(p, HOME) > 22 + gap
             and math.dist(p, ARENA[:2]) > ARENA[2] + 8 + gap and math.dist(p, (518, 390)) > 84 + gap)
 
@@ -122,13 +127,13 @@ def scatter(count, spacing, test, taken, box=GRASS):
 # The six trees of the plan are the big ones; the others fill the same forest.
 for i, p in enumerate(TREES):
     put(["CommonTree_1", "CommonTree_2"][i % 2], p, 1.45, solid=0.42, height=3.0, shade="tree")
-fill = scatter(26, 21, lambda p: inside(p, FOREST) and free(p), TREES, (195, 145, 430, 340))
+fill = scatter(26, 21, lambda p: inside(p, FOREST) and free(p, 0, GRASS_OLD), TREES, (195, 145, 430, 340))
 for i, p in enumerate(fill):
     put(["CommonTree_5", "CommonTree_5", "CommonTree_2", "CommonTree_1"][i % 4], p, rng.uniform(0.95, 1.25), solid=0.4, height=3.0, shade="tree")
 trees = TREES + fill
-for p in scatter(12, 16, lambda p: inside(p, FOREST) and free(p), trees, (195, 145, 430, 340)):
+for p in scatter(12, 16, lambda p: inside(p, FOREST) and free(p, 0, GRASS_OLD), trees, (195, 145, 430, 340)):
     put("Bush_Common", p, rng.uniform(0.7, 1.1), shade="bush")
-for p in scatter(6, 60, lambda p: free(p, 4) and not inside(p, FOREST), []):
+for p in scatter(6, 60, lambda p: free(p, 4, GRASS_OLD) and not inside(p, FOREST), [], GRASS_OLD):
     put("Bush_Common", p, rng.uniform(0.7, 1.0), shade="bush")
 for p in [(222, 398), (287, 392), (291, 436), (216, 440)]:  # beside the house
     put("Bush_Common", p, 0.75, shade="bush")
@@ -138,16 +143,44 @@ for i in range(11):
     put("Rock_Medium_%d" % (i % 3 + 1), (LAKE[0] + math.cos(a) * (LAKE[2] + 7), LAKE[1] + math.sin(a) * (LAKE[3] + 7)), rng.uniform(0.3, 0.6), solid=1.1, height=1.4, shade="rock")
 for i, p in enumerate([(700, 128), (790, 132), (880, 150), (892, 262), (822, 268), (752, 196)]):
     put("Rock_Medium_%d" % (i % 3 + 1), p, rng.uniform(0.55, 1.0), solid=1.1, height=1.4, shade="rock")
-for i, p in enumerate(scatter(9, 90, lambda p: -14 < to_rect(p, BEACH) < -5, [], BEACH)):
+for i, p in enumerate(scatter(9, 90, lambda p: -14 < to_rect(p, BEACH_OLD) < -5, [], BEACH_OLD)):
     put("Rock_Medium_%d" % (i % 3 + 1), p, rng.uniform(0.35, 0.8), solid=1.1, height=1.4, shade="rock")
-for i, p in enumerate(scatter(4, 40, lambda p: inside(p, FOREST) and free(p), trees, (195, 145, 430, 340))):
+for i, p in enumerate(scatter(4, 40, lambda p: inside(p, FOREST) and free(p, 0, GRASS_OLD), trees, (195, 145, 430, 340))):
     put("Rock_Medium_%d" % (i % 3 + 1), p, rng.uniform(0.5, 0.8), solid=1.1, height=1.4, shade="rock")
-for p in scatter(60, 9, lambda p: 9 < to_path(p) < 13 and to_rect(p, GRASS) < 0, []):
+for p in scatter(60, 9, lambda p: 9 < to_path(p) < 13 and to_rect(p, GRASS_OLD) < 0, [], GRASS_OLD):
     put("Pebble_Round_1", p, rng.uniform(0.7, 1.5))
-for p in scatter(26, 14, lambda p: free(p, -3), trees):
+for p in scatter(26, 14, lambda p: free(p, -3, GRASS_OLD), trees, GRASS_OLD):
     put("Flower_3_Group", p, rng.uniform(0.4, 0.55))
-for p in scatter(12, 25, lambda p: free(p, -3), trees):
+for p in scatter(12, 25, lambda p: free(p, -3, GRASS_OLD), trees, GRASS_OLD):
     put("Flower_4_Single", p, rng.uniform(0.45, 0.6))
+
+# The added west and east country: the same beach curve and meadow, a forest
+# each way, scattered after the old island so its placements do not move.
+WEST = (-266, 117, 150, 477)
+EAST = (930, 117, 1346, 477)
+FOREST_W = [(-250, 185), (-150, 155), (-40, 175), (25, 235), (45, 305), (-25, 345), (-140, 335), (-225, 275)]
+FOREST_E = [(975, 185), (1075, 155), (1180, 180), (1245, 245), (1225, 315), (1130, 345), (1015, 325), (965, 265)]
+new_trees = []
+for box, forest in ((WEST, FOREST_W), (EAST, FOREST_E)):
+    for i, p in enumerate(scatter(13, 21, lambda p: inside(p, forest) and free(p), trees + new_trees, box)):
+        put(["CommonTree_5", "CommonTree_5", "CommonTree_2", "CommonTree_1"][i % 4], p, rng.uniform(0.95, 1.25), solid=0.4, height=3.0, shade="tree")
+        new_trees.append(p)
+    for p in scatter(6, 16, lambda p: inside(p, forest) and free(p), trees + new_trees, box):
+        put("Bush_Common", p, rng.uniform(0.7, 1.1), shade="bush")
+    for p in scatter(3, 60, lambda p: free(p, 4) and not inside(p, forest), [], box):
+        put("Bush_Common", p, rng.uniform(0.7, 1.0), shade="bush")
+    for i, p in enumerate(scatter(4, 40, lambda p: inside(p, forest) and free(p), trees + new_trees, box)):
+        put("Rock_Medium_%d" % (i % 3 + 1), p, rng.uniform(0.5, 0.8), solid=1.1, height=1.4, shade="rock")
+    beach_box = (BEACH[0], BEACH[1], 150, BEACH[3]) if box is WEST else (930, BEACH[1], BEACH[2], BEACH[3])
+    for i, p in enumerate(scatter(8, 90, lambda p: -14 < to_rect(p, BEACH) < -5, [], beach_box)):
+        put("Rock_Medium_%d" % (i % 3 + 1), p, rng.uniform(0.35, 0.8), solid=1.1, height=1.4, shade="rock")
+    for p in scatter(30, 9, lambda p: to_rect(p, GRASS) < -6 and free(p, -3), [], box):
+        put("Pebble_Round_1", p, rng.uniform(0.7, 1.5))
+    for p in scatter(13, 14, lambda p: free(p, -3), trees + new_trees, box):
+        put("Flower_3_Group", p, rng.uniform(0.4, 0.55))
+    for p in scatter(6, 25, lambda p: free(p, -3), trees + new_trees, box):
+        put("Flower_4_Single", p, rng.uniform(0.45, 0.6))
+trees = trees + new_trees
 
 data = {
     "metres_per_pixel": METRES,
@@ -214,7 +247,7 @@ def shade(d):
             r = {"bush": 0.9, "rock": 1.25}[kind] * scale / METRES
             disc(d, (p[0] + 0.42 * r, p[1] + 0.09 * r), r * 1.05, fill=130)
     # The platform's own shade on the sand it is sunk into.
-    corners = [at((CENTRE[0] + STATION[i] / METRES, CENTRE[1] + STATION[i + 1] / METRES)) for i in (0, 2)]
+    corners = [at((CENTRE[0] - DX + STATION[i] / METRES, CENTRE[1] + STATION[i + 1] / METRES)) for i in (0, 2)]
     d.rounded_rectangle((corners[0][0] - 2 * S, corners[0][1] - 1 * S, corners[1][0] + 4 * S, corners[1][1] + 3 * S), 3 * S, fill=120)
 
 
@@ -258,7 +291,7 @@ d.polygon([(x - 34 * S, y - 6 * S), (x, y - 38 * S), (x + 34 * S, y - 6 * S)], f
 x, y = at(HOME)
 for r, color in ((30, (255, 255, 255, 255)), (24, (28, 122, 204, 255))):
     d.polygon([(x, y - r * 1.25 * S), (x + r * 0.8 * S, y), (x, y + r * 1.25 * S), (x - r * 0.8 * S, y)], fill=color)
-small.resize((432, 264), Image.LANCZOS).quantize(128, method=Image.FASTOCTREE).convert("RGBA").save(os.path.join(ROOT, "textures", "map.png"), optimize=True)
+small.resize((864, 264), Image.LANCZOS).quantize(128, method=Image.FASTOCTREE).convert("RGBA").save(os.path.join(ROOT, "textures", "map.png"), optimize=True)
 lattice = np.random.default_rng(12).random((16, 16))
 t = np.arange(128) / 8
 cell, part = t.astype(int), t % 1

@@ -1,7 +1,7 @@
 // Shared by the ground and by the plants standing on it, so all match.
 // The mask's mipmaps give its borders a soft edge without a second picture.
 uniform sampler2D ground_mask : filter_linear_mipmap, repeat_disable;
-uniform vec2 world_size = vec2(172.8, 105.6);
+uniform vec2 world_size = vec2(345.6, 105.6);
 uniform vec2 island_at = vec2(0.0); // Its middle; the mask and the places below count from there.
 uniform vec3 house = vec3(0.0, 0.0, 0.0); // Centre x, centre z, half its width.
 

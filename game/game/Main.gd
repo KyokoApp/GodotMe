@@ -32,6 +32,8 @@ var loading_screen: Control
 var _hud_root: Control
 var _gear_button: Button # Gear icon, top right: opens the settings panel.
 var _settings_panel: Control
+var _backpack_ui: Control
+var _farm_world: Node3D
 var _fps_label: Label
 var _fps_clock := 0.0
 const GameSettings := preload("res://game/GameSettings.gd")
@@ -341,6 +343,7 @@ func _add_backpack(root: Control) -> void:
 		backpack.set_script(_fresh_script("res://game/characters/BackpackUI.gd"))
 		backpack.set("player", _diorama.get("player"))
 		root.add_child(backpack)
+		_backpack_ui = backpack
 
 func _add_farming(root: Control) -> void:
 	if _diorama != null:
@@ -348,12 +351,25 @@ func _add_farming(root: Control) -> void:
 		farm_world.name = "Farming"
 		farm_world.set_script(_fresh_script("res://game/world/Farming.gd"))
 		farm_world.set("player", _diorama.get("player"))
+		_farm_world = farm_world
 		_diorama.add_child(farm_world)
 		var farm_ui := Control.new()
 		farm_ui.name = "FarmingUI"
 		farm_ui.set_script(_fresh_script("res://game/characters/FarmingUI.gd"))
 		farm_ui.set("farm", farm_world)
 		root.add_child(farm_ui)
+		_add_shop(root)
+
+func _add_shop(root: Control) -> void:
+	if _farm_world == null or _backpack_ui == null:
+		return
+	var shop := Control.new()
+	shop.name = "ShopUI"
+	shop.set_script(_fresh_script("res://game/characters/ShopUI.gd"))
+	shop.set("farm", _farm_world)
+	shop.set("backpack", _backpack_ui)
+	root.add_child(shop)
+
 
 func _add_wardrobe(root: Control) -> void:
 	if _diorama != null:

@@ -339,7 +339,7 @@ func _run() -> void:
 		var profile_rect: Rect2 = profile_button.get_global_rect()
 		var gear_rect: Rect2 = gear_button.get_global_rect()
 		_check(axe_rect.position.y == profile_rect.position.y and profile_rect.position.y == gear_rect.position.y, "the top-right buttons share one line")
-		_check(profile_rect.size == Vector2(50, 40) and axe_rect.size == Vector2(48, 48), "button sizes unchanged, the axe matches the gear")
+		_check(profile_rect.size == Vector2(48, 48) and axe_rect.size == Vector2(48, 48), "profile, axe and gear all wear 48 x 48")
 		_check(gear_rect.position.x - profile_rect.end.x > 0.0 and gear_rect.position.x - profile_rect.end.x <= 12.0 and profile_rect.position.x - axe_rect.end.x > 0.0 and profile_rect.position.x - axe_rect.end.x <= 12.0, "profile tight beside the gear, axe tight beside the profile")
 	if axe_button != null:
 		axe_button.pressed.emit()
@@ -545,6 +545,71 @@ func _run() -> void:
 		axe_button.pressed.emit()
 		await _step(45)
 		_check(not bool(farm_ui.get("_flyout_open")), "the axe button slides the counters back in")
+	# The main map now spans twice its old width, and the added country is
+	# planted and choppable like the rest.
+	var plan_w := 0.0
+	var plan_v = _world.get("_plan")
+	if plan_v is Dictionary:
+		plan_w = float((plan_v as Dictionary)["world"][0])
+	_check(absf(plan_w - 345.6) < 0.1, "the main map spans twice its old width (%.1f m)" % plan_w)
+	# Shop: her button beside the axe, same size and line; the profile button
+	# wears the same plate now; buying spends wood/stone into the backpack.
+	var shop_button := scene.find_child("ShopButton", true, false)
+	var shop_ui := scene.find_child("ShopUI", true, false)
+	var backpack_ui := scene.find_child("BackpackUI", true, false)
+	_check(shop_button != null and shop_ui != null, "the shop button joins the top-right row")
+	if shop_button != null and axe_button != null:
+		var shop_rect: Rect2 = shop_button.get_global_rect()
+		var axe_rect2: Rect2 = axe_button.get_global_rect()
+		_check(shop_rect.size == axe_rect2.size and shop_rect.position.y == axe_rect2.position.y, "the shop button matches the axe in size and line")
+		_check(axe_rect2.position.x - shop_rect.end.x > 0.0 and axe_rect2.position.x - shop_rect.end.x <= 12.0, "the shop sits tight beside the axe")
+	if profile_button != null:
+		var pbox := profile_button.get_theme_stylebox("normal") as StyleBoxFlat
+		_check(pbox != null and pbox.bg_color.is_equal_approx(Color(0.40, 0.26, 0.18, 0.94)), "the profile button wears the same terracotta plate as its neighbours")
+	if farm != null:
+		var new_trees := 0
+		for e_v in (farm.get("_trees") as Array):
+			var e_new: Dictionary = e_v
+			if bool(e_new.get("far", false)):
+				continue
+			var n_new := e_new["node"] as Node3D
+			if n_new != null and is_instance_valid(n_new) and absf(n_new.global_position.x) > 86.4:
+				new_trees += 1
+		_check(new_trees >= 10, "the added country grows its own choppable trees (%d)" % new_trees)
+		farm.set("wood", 100)
+		farm.set("stone", 100)
+	if shop_button != null and backpack_ui != null and farm != null:
+		shop_button.pressed.emit()
+		await _step(20)
+		var shop_panel := scene.find_child("ShopPanel", true, false)
+		_check(shop_panel != null and shop_panel.visible and _player.shop_open, "the shop button opens the shop")
+		await _shot("34_toko")
+		var buy_fence := scene.find_child("Buy0", true, false)
+		var wood_before_buy: int = int(farm.get("wood"))
+		var fence_before: int = int(backpack_ui.call("item_count", "fence"))
+		if buy_fence != null:
+			buy_fence.pressed.emit()
+			await _step(10)
+		_check(int(farm.get("wood")) == wood_before_buy - 6, "buying the fence spends 6 wood")
+		_check(int(backpack_ui.call("item_count", "fence")) == fence_before + 1, "the bought fence lands in the backpack")
+		var buy_wall := scene.find_child("Buy3", true, false)
+		var stone_before_buy: int = int(farm.get("stone"))
+		if buy_wall != null:
+			buy_wall.pressed.emit()
+			await _step(10)
+		_check(int(farm.get("stone")) == stone_before_buy - 10, "buying the stone wall spends 10 stone")
+		_check(int(backpack_ui.call("item_count", "stone_wall")) == 1, "the stone wall lands in the backpack too")
+		await _shot("35_toko_beli")
+		shop_button.pressed.emit()
+		await _step(15)
+		_check(shop_panel != null and not shop_panel.visible and not _player.shop_open, "the shop button closes the shop again")
+		var bag_button := scene.find_child("BackpackButton", true, false)
+		if bag_button != null:
+			bag_button.pressed.emit()
+			await _step(20)
+			await _shot("36_ransel_beli")
+			bag_button.pressed.emit()
+			await _step(15)
 	# Shoreline shots: the water must meet the sand without a ruled split.
 	_player.velocity = Vector3.ZERO
 	_player.global_position = Vector3(-76.0, 2.0, 8.0)
@@ -575,6 +640,21 @@ func _run() -> void:
 		weather_node.call("set_hour", 12.0)
 	await _step(45)
 	await _shot("33_pantai_tinggi_siang")
+	# The added country, high: west forest and east meadow under the same sky.
+	_player.velocity = Vector3.ZERO
+	_player.global_position = Vector3(-135.0, 2.0, 0.0)
+	await _step(45)
+	hi_cam.global_position = _player.global_position + Vector3(10.0, 11.0, 6.0)
+	hi_cam.look_at(_player.global_position + Vector3(-14.0, -1.0, -2.0), Vector3.UP)
+	await _step(12)
+	await _shot("37_barat_baru")
+	_player.velocity = Vector3.ZERO
+	_player.global_position = Vector3(135.0, 2.0, 0.0)
+	await _step(45)
+	hi_cam.global_position = _player.global_position + Vector3(-10.0, 11.0, 6.0)
+	hi_cam.look_at(_player.global_position + Vector3(14.0, -1.0, -2.0), Vector3.UP)
+	await _step(12)
+	await _shot("38_timur_baru")
 	hi_cam.queue_free()
 	if weather_node != null:
 		weather_node.call("set_hour", 12.0)
