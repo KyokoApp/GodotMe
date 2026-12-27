@@ -58,19 +58,25 @@ func _board_by_walking() -> void:
 	var coach: Node3D = (_train.get("_cars") as Dictionary)["Coach"]
 	var side: float = _train._side()
 	var put3: Vector3 = coach.global_transform * Vector3(side * 4.4, 0.55, 0.0)
+	print("BOARD entry: train state %s s %.1f stop %d coach %s put %s player %s" % [_train.state, _train.s, _train.stop_index, coach.global_position, put3, _player.global_position])
 	_put(Vector2(put3.x, put3.z))
 	await _step(10)
+	print("BOARD after put: player %s" % _player.global_position)
 	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.0)
 	var target := Vector2(target3.x, target3.z)
 	var first3: Vector3 = coach.global_transform * Vector3(side * 2.0, 0.6, -1.9)
 	var first := Vector2(first3.x, first3.z)
+	print("BOARD targets: first %s centre %s" % [first, target])
 	for i in range(600):
 		_player._yaw = 0.0
 		var aim: Vector2 = first if _flat().distance_to(first) > 0.5 else target
 		_player.set_move_input((aim - _flat()).normalized() * 0.7)
 		await _step()
+		if i % 60 == 0:
+			print("BOARD step %d: player %s lp %s walker %s" % [i, _player.global_position, _train.walker_local(_player.global_position), _train.walker != null])
 		if _train.walker != null:
 			break
+	print("BOARD end: player %s lp %s walker %s" % [_player.global_position, _train.walker_local(_player.global_position), _train.walker != null])
 	_player.set_move_input(Vector2.ZERO)
 	await _step(8)
 
