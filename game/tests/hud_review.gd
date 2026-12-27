@@ -856,8 +856,8 @@ func _run() -> void:
 			await _step(5)
 			guard += 1
 		_check(str(canal_node.call("boat_state")) == "dwell", "the boat stops at the notice board")
-		canal_cam.global_position = Vector3(-4.0, _world.ground_at(Vector2(-4.0, -9.0)) + 2.6, -9.0)
-		canal_cam.look_at(Vector3(4.0, 0.8, -9.0), Vector3.UP)
+		canal_cam.global_position = Vector3(-5.0, _world.ground_at(Vector2(-5.0, -15.0)) + 3.4, -15.0)
+		canal_cam.look_at(Vector3(4.5, 0.6, -8.5), Vector3.UP)
 		await _step(20)
 		await _shot("47_kapal_papan")
 		guard = 0

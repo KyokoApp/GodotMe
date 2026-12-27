@@ -18,7 +18,7 @@ const SERVICE_FROM := 10.0
 const SERVICE_TO := 17.5
 const LEAVE_BOARD_AT := 15.0
 const DWELL_LIMIT := 150.0 # Real seconds at the board, whichever comes first.
-const HEADING_NORTH := 0.0 # Model bow direction at yaw 0 (checked in review).
+const HEADING_NORTH := PI # The model's bow faces +Z; PI turns her north.
 
 var _weather: Node
 var _boat: Node3D
@@ -150,7 +150,7 @@ func _build_board() -> void:
 		return
 	var ground := float(get_parent().call("ground_at", BOARD_AT))
 	board.position = Vector3(BOARD_AT.x, ground + 1.02, BOARD_AT.y)
-	board.rotation.y = PI * 0.5
+	board.rotation.y = -PI * 0.5 # Notices face the landward path.
 	add_child(board)
 
 
@@ -161,14 +161,11 @@ func _rake_grass() -> void:
 	if grass == null:
 		return
 	var patches: Array = grass.get("_patches")
-	var kept: Array = []
-	for patch in patches:
-		var p := patch as Node3D
+	for i in range(patches.size() - 1, -1, -1):
+		var p := patches[i] as Node3D
 		if absf(p.position.x - CANAL_X) < 4.6 and p.position.z > -13.0 and p.position.z < 19.0:
+			patches.remove_at(i)
 			p.queue_free()
-		else:
-			kept.append(patch)
-	grass.set("_patches", kept)
 
 
 # -------------------------------------------------------------- behaviour ----
