@@ -1,7 +1,8 @@
 extends Control
-## The shop, top right beside her axe: medieval building pieces bought with
-## the wood and stone gathered by farming. A bought piece goes straight
-## into the backpack. Prices are paced so a piece of work takes a little
+## The shop, top right beside her axe: medieval building pieces (rendered
+## from the Medieval Village kit's own models) bought with the wood and
+## stone gathered by farming. A bought piece goes straight into the
+## backpack. Prices are paced so a piece of work takes a little
 ## gathering: a wooden wall is 12 wood (one felled tree pays 18), a fence
 ## half of that, stonework priced by the stone a few rocks pay out.
 
@@ -13,12 +14,9 @@ const STONE_ICON := "res://game/ui/icons/icon_stone.png"
 const CATALOG := [
 	{"id": "fence", "name": "Pagar Kayu", "wood": 6, "stone": 0},
 	{"id": "wood_wall", "name": "Dinding Kayu", "wood": 12, "stone": 0},
-	{"id": "gate", "name": "Gerbang Kayu", "wood": 14, "stone": 2},
+	{"id": "gate", "name": "Pintu Kayu", "wood": 14, "stone": 2},
 	{"id": "stone_wall", "name": "Tembok Batu", "wood": 0, "stone": 10},
-	{"id": "lantern", "name": "Lentera", "wood": 4, "stone": 3},
-	{"id": "barrel", "name": "Barel Kayu", "wood": 5, "stone": 0},
 	{"id": "crate", "name": "Peti Kayu", "wood": 4, "stone": 0},
-	{"id": "torch", "name": "Obor", "wood": 2, "stone": 1},
 ]
 
 var farm
@@ -139,7 +137,7 @@ func _build_panel() -> void:
 
 	var panel := Panel.new()
 	panel.name = "PanelBox"
-	panel.custom_minimum_size = Vector2(660, 470)
+	panel.custom_minimum_size = Vector2(660, 420)
 	var outer := StyleBoxFlat.new()
 	outer.bg_color = Color(0.32, 0.20, 0.13, 0.98)
 	outer.border_color = Color(0.78, 0.61, 0.42)
@@ -275,10 +273,13 @@ func _build_card(index: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	card.add_child(row)
-	var icon = ITEM_ART.new()
-	icon.set("item_id", str(entry["id"]))
+	# The piece's picture is rendered from the medieval kit model itself.
+	var icon := TextureRect.new()
+	icon.texture = _icon_texture("res://game/ui/icons/shop_%s.png" % str(entry["id"]))
 	icon.name = "CardIcon"
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.custom_minimum_size = Vector2(58, 58)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(icon)

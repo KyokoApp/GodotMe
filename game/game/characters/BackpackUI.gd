@@ -11,10 +11,9 @@ const SLOT := Vector2(50, 44)
 const GRID_COLS := 7
 const SLOTS_PER_PAGE := 21
 const PAGES := 3
-const ITEM_ART := preload("res://game/characters/ItemArt.gd")
 const SAVE_PATH := "user://backpack.cfg"
 # Owned pieces fill the box in the shop's order, one slot per kind.
-const ITEM_ORDER := ["fence", "wood_wall", "gate", "stone_wall", "lantern", "barrel", "crate", "torch"]
+const ITEM_ORDER := ["fence", "wood_wall", "gate", "stone_wall", "crate"]
 
 var player: Node3D
 var _font: Font
@@ -379,10 +378,12 @@ func _refresh_items() -> void:
 		if count <= 0:
 			continue
 		var slot := _panel_slots[slot_no] as Control
-		var icon = ITEM_ART.new()
-		icon.set("item_id", ITEM_ORDER[i])
+		var icon := TextureRect.new()
+		icon.texture = _png_texture("res://game/ui/icons/shop_%s.png" % ITEM_ORDER[i])
 		icon.name = "ItemIcon"
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 		icon.offset_left = 6.0
 		icon.offset_right = -6.0
@@ -404,6 +405,15 @@ func _refresh_items() -> void:
 			badge.offset_bottom = -3.0
 			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			slot.add_child(badge)
+
+
+func _png_texture(path: String) -> Texture2D:
+	# Packed textures are loaded from raw bytes in this game (there is no
+	# import remap inside the packs for ResourceLoader to resolve).
+	var img := Image.new()
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
+		return ImageTexture.create_from_image(img)
+	return null
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
