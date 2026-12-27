@@ -478,7 +478,9 @@ func _build_tunnel(world: Node3D, paint: Material) -> void:
 	solid.add_child(bed_shape)
 	var bore_shape := CollisionShape3D.new()
 	bore_shape.name = "TunnelBoreCollision"
-	bore_shape.shape = bore.create_trimesh_shape()
+	var bore_col: ConcavePolygonShape3D = bore.create_trimesh_shape()
+	bore_col.backface_collision = true
+	bore_shape.shape = bore_col
 	solid.add_child(bore_shape)
 	root.add_child(solid)
 	# A grassy cap over the bore: the heightfield is pressed under the tube,
@@ -488,7 +490,7 @@ func _build_tunnel(world: Node3D, paint: Material) -> void:
 	var cv := PackedVector3Array()
 	var cn := PackedVector3Array()
 	var ci := PackedInt32Array()
-	var cap_prof: Array[float] = [-7.0, -4.5, -2.2, 0.0, 2.2, 4.5, 7.0]
+	var cap_prof: Array[float] = [-10.0, -6.0, -3.0, 0.0, 3.0, 6.0, 10.0]
 	for r in rings:
 		var s := s_from + float(r) * step
 		var ty: float = _line.height_at(s)
@@ -496,14 +498,14 @@ func _build_tunnel(world: Node3D, paint: Material) -> void:
 		for nd: float in cap_prof:
 			var p3: Vector3 = frame * Vector3(nd, 0.0, 0.0)
 			var on_land: float = bare_ground_at(Vector2(p3.x, p3.z)) + 0.08
-			var y := maxf(on_land, lerpf(ty + 6.4, on_land, smoothstep(2.2, 7.0, absf(nd))))
+			var y := maxf(on_land, lerpf(ty + 6.4, on_land, smoothstep(1.5, 10.0, absf(nd))))
 			cv.append(Vector3(p3.x, y, p3.z))
 			cn.append(Vector3.UP)
 	for r in rings - 1:
 		for j in cap_prof.size() - 1:
 			var a := r * cap_prof.size() + j
 			var b := a + cap_prof.size()
-			ci.append_array([a, a + 1, b, a + 1, b + 1, b])
+			ci.append_array([a, b, a + 1, b, b + 1, a + 1])
 	var cap_arrays := []
 	cap_arrays.resize(Mesh.ARRAY_MAX)
 	cap_arrays[Mesh.ARRAY_VERTEX] = cv
@@ -519,7 +521,9 @@ func _build_tunnel(world: Node3D, paint: Material) -> void:
 	root.add_child(cap_mi)
 	var cap_shape := CollisionShape3D.new()
 	cap_shape.name = "TunnelCapCollision"
-	cap_shape.shape = cap.create_trimesh_shape()
+	var cap_col: ConcavePolygonShape3D = cap.create_trimesh_shape()
+	cap_col.backface_collision = true
+	cap_shape.shape = cap_col
 	solid.add_child(cap_shape)
 	_build_portal(root, _line.tunnel_a, "PortalGoa")
 	_build_portal(root, _line.tunnel_b, "PortalStation")
