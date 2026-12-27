@@ -581,15 +581,19 @@ func _run() -> void:
 		var pbox := profile_button.get_theme_stylebox("normal") as StyleBoxFlat
 		_check(pbox != null and pbox.bg_color.is_equal_approx(Color(0.40, 0.26, 0.18, 0.94)), "the profile button wears the same terracotta plate as its neighbours")
 	if farm != null:
-		var new_trees := 0
+		var outside_trees := 0
+		var inside_trees := 0
 		for e_v in (farm.get("_trees") as Array):
 			var e_new: Dictionary = e_v
 			if bool(e_new.get("far", false)):
 				continue
 			var n_new := e_new["node"] as Node3D
-			if n_new != null and is_instance_valid(n_new) and absf(n_new.global_position.x) > 86.4:
-				new_trees += 1
-		_check(new_trees >= 10, "the added country grows its own choppable trees (%d)" % new_trees)
+			if n_new != null and is_instance_valid(n_new):
+				if absf(n_new.global_position.x) > 86.4:
+					outside_trees += 1
+				else:
+					inside_trees += 1
+		_check(outside_trees == 0 and inside_trees >= 10, "every choppable tree stands on the original island (%d inside)" % inside_trees)
 		farm.set("wood", 100)
 		farm.set("stone", 100)
 	if shop_button != null and backpack_ui != null and farm != null:
@@ -822,45 +826,26 @@ func _run() -> void:
 		await _step(8)
 		var calm_bg := (gate_btn.get_theme_stylebox("normal") as StyleBoxFlat).bg_color if gate_btn != null else Color.BLACK
 		_check(calm_bg.r > 0.5, "the slot brightens again when placing ends")
-	# The west waterway: the east canal is filled back in, the cut runs from
-	# sea to sea on the west, and the boat sails in from the far sea to stop
-	# at the notice board inland from the cut.
-	var canal_node = _world.get("canal")
-	_check(canal_node != null, "the waterway node exists")
-	if canal_node != null:
-		if weather_node != null:
-			weather_node.call("set_hour", 9.0)
-		_check(float(_world.ground_at(Vector2(7.0, -3.6))) > -0.6, "the east canal is filled back to grassland")
-		_check(float(_world.ground_at(Vector2(-98.5, 0.0))) < -1.5, "the west waterway is cut below the waterline")
-		_check(not canal_node.has_method("bridge_angle"), "no bridge stands anywhere")
-		var canal_cam := Camera3D.new()
-		canal_cam.fov = 55.0
-		_world.add_child(canal_cam)
-		canal_cam.global_position = Vector3(-2.0, _world.ground_at(Vector2(-2.0, -3.6)) + 3.0, -3.6)
-		canal_cam.look_at(Vector3(14.0, 0.0, -5.0), Vector3.UP)
-		canal_cam.current = true
-		await _step(30)
-		await _shot("45_timur_utuh")
-		if weather_node != null:
-			weather_node.call("set_hour", 12.0)
-		canal_node.call("debug_place_boat", 0.94, "sail_in")
-		canal_cam.global_position = Vector3(0.0, 11.0, 86.0)
-		canal_cam.look_at(Vector3(-72.0, -1.0, -12.0), Vector3.UP)
-		await _step(20)
-		await _shot("46_belahan_dan_kapal")
-		canal_node.call("debug_place_boat", 0.68, "sail_in")
-		var guard := 0
-		while str(canal_node.call("boat_state")) != "dwell" and guard < 900:
-			await _step(5)
-			guard += 1
-		_check(str(canal_node.call("boat_state")) == "dwell", "the boat stops at the notice board")
-		canal_cam.global_position = Vector3(-52.0, _world.ground_at(Vector2(-52.0, 16.0)) + 5.0, 16.0)
-		canal_cam.look_at(Vector3(-85.0, 0.5, 2.0), Vector3.UP)
-		await _step(20)
-		await _shot("47_kapal_papan")
-		canal_cam.queue_free()
-		await _step(4)
-		if player_cam != null:
-			player_cam.current = true
+	# The island is back to its original size: no canal, no boat, no board.
+	var plan_now: Dictionary = _world.get("_plan")
+	_check(str(plan_now.get("world")) == "[172.8, 105.6]", "the island is back to its original width")
+	_check(_world.get_node_or_null("Canal") == null, "no canal, boat or board stands anywhere")
+	_check(float(_world.ground_at(Vector2(-60.0, 5.0))) > -0.6, "the west shore is whole land again")
+	var canal_cam := Camera3D.new()
+	canal_cam.fov = 55.0
+	_world.add_child(canal_cam)
+	canal_cam.current = true
+	canal_cam.global_position = Vector3(40.0, 85.0, 125.0)
+	canal_cam.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	await _step(30)
+	await _shot("45_peta_semula")
+	canal_cam.global_position = Vector3(-88.0, 2.5, -6.0)
+	canal_cam.look_at(Vector3(-58.0, 0.0, 14.0), Vector3.UP)
+	await _step(20)
+	await _shot("46_barat_utuh")
+	canal_cam.queue_free()
+	await _step(4)
+	if player_cam != null:
+		player_cam.current = true
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)
