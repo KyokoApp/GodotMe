@@ -33,11 +33,13 @@ const LAV_SPEED := 1.15
 # west seats, to the door, up the east seats, and back the same way.
 const LAV_LOOP: Array[Vector3] = [
 	Vector3(-2.5, 0.0, -6.15), Vector3(2.1, 0.0, -6.15), Vector3(-2.5, 0.0, -6.15),
-	Vector3(-4.1, 0.0, -5.85), Vector3(-3.62, 0.0, -5.28),
+	Vector3(-3.5, 0.0, -6.02), Vector3(-4.1, 0.0, -5.85), Vector3(-3.72, 0.0, -5.32),
+	Vector3(-2.45, 0.0, -5.18),
 	Vector3(-2.3, 0.0, -3.6), Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, 3.6),
 	Vector3(0.0, 0.0, 3.8), Vector3(0.0, 0.0, 5.9), Vector3(0.0, 0.0, 3.8),
 	Vector3(2.3, 0.0, 4.4), Vector3(2.3, 0.0, -0.4), Vector3(0.0, 0.0, 0.4),
-	Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, -3.6), Vector3(-3.62, 0.0, -5.28),
+	Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, -3.6), Vector3(-2.45, 0.0, -5.18),
+	Vector3(-3.72, 0.0, -5.32),
 	Vector3(-4.1, 0.0, -5.85),
 ]
 
