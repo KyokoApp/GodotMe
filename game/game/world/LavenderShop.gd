@@ -1,0 +1,192 @@
+extends Control
+## Lavender's food-and-drink counter panel: she sells what the kitchen
+## behind her has, wood and stone are her coin, and everything is eaten
+## or drunk on the spot, mending Zhao's health. Opened from the shop
+## house door offer while she stands within word of Zhao.
+
+const STYLE = preload("res://game/characters/HudStyle.gd")
+
+const MENU: Array = [
+	{"name": "Apel Segar", "note": "Petik dari kebun belakang", "heal": 80, "wood": 4, "stone": 0},
+	{"name": "Roti Panggang", "note": "Hangat dari tungku", "heal": 150, "wood": 6, "stone": 0},
+	{"name": "Jus Beri Hutan", "note": "Manis, dingin, berkilau", "heal": 210, "wood": 9, "stone": 2},
+	{"name": "Susu Hangat Berempah", "note": "Untuk malam dingin", "heal": 260, "wood": 2, "stone": 8},
+	{"name": "Sup Jamur Lavender", "note": "Resep andalan rumah ini", "heal": 420, "wood": 12, "stone": 6},
+	{"name": "Paket Perjalanan Penuh", "note": "Roti, sup dan jus sekaligus", "heal": 9999, "wood": 18, "stone": 12},
+]
+
+var shop: Node3D = null
+var is_open := false
+
+var _font: Font = null
+var _root: Control = null
+var _farm: Node = null
+var _player: Node3D = null
+var _counts_label: Label = null
+var _status_label: Label = null
+var _buy_buttons: Array[Button] = []
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_font = STYLE.font()
+	_build()
+	_root.visible = false
+
+
+func _resolve() -> void:
+	if _player == null and shop != null:
+		var world: Node = shop.get_parent()
+		if world != null:
+			_player = world.get("player") as Node3D
+	if _farm == null and shop != null:
+		var world: Node = shop.get_parent()
+		if world != null:
+			_farm = world.find_child("Farming", true, false)
+	if _farm != null and not _farm.counts_changed.is_connected(_on_counts):
+		_farm.counts_changed.connect(_on_counts)
+
+
+func open_panel() -> void:
+	_resolve()
+	is_open = true
+	_root.visible = true
+	_set_flag(true)
+	_sync("")
+
+
+func close_panel() -> void:
+	is_open = false
+	if _root != null:
+		_root.visible = false
+	_set_flag(false)
+
+
+func _set_flag(open: bool) -> void:
+	_resolve()
+	if _player != null:
+		_player.set("shop_open", open)
+
+
+func _counts() -> Vector2i:
+	if _farm == null:
+		return Vector2i.ZERO
+	return Vector2i(int(_farm.get("wood")), int(_farm.get("stone")))
+
+
+func _on_counts(_w: int, _s: int, _kind: String) -> void:
+	if is_open:
+		_sync("")
+
+
+func _sync(status: String) -> void:
+	var c := _counts()
+	_counts_label.text = "Kayu %d    Batu %d" % [c.x, c.y]
+	_status_label.text = status
+	var full := _player != null and float(_player.get("health")) >= float(_player.get("max_health"))
+	for i in MENU.size():
+		var item: Dictionary = MENU[i]
+		var afford: bool = c.x >= int(item.wood) and c.y >= int(item.stone)
+		_buy_buttons[i].disabled = not afford or full
+
+
+func _buy(index: int) -> void:
+	_resolve()
+	if _player == null or _farm == null:
+		return
+	var item: Dictionary = MENU[index]
+	var heal: int = int(item.heal)
+	if float(_player.get("health")) >= float(_player.get("max_health")):
+		_sync("Perut Zhao sudah penuh.")
+		return
+	if not bool(_farm.call("spend", int(item.wood), int(item.stone))):
+		_sync("Kayu/batu tidak cukup; tebang dan tambang dulu ya.")
+		return
+	var before := float(_player.get("health"))
+	var cap := float(_player.get("max_health"))
+	_player.set("health", minf(cap, before + float(heal)))
+	_sync("Nyam! %s memulihkan %d HP." % [String(item.name), int(float(_player.get("health")) - before)])
+
+
+func _label(text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", _font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.name = "LavenderPanelRoot"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root)
+	var dim := ColorRect.new()
+	dim.color = Color(0.10, 0.07, 0.05, 0.5)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+			close_panel())
+	_root.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(center)
+	var panel := Panel.new()
+	panel.custom_minimum_size = Vector2(600, 430)
+	var outer := StyleBoxFlat.new()
+	outer.bg_color = Color(0.32, 0.20, 0.13, 0.98)
+	outer.border_color = Color(0.78, 0.61, 0.42)
+	outer.set_border_width_all(3)
+	outer.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", outer)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	panel.add_child(margin)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	margin.add_child(vbox)
+	var title_row := HBoxContainer.new()
+	vbox.add_child(title_row)
+	title_row.add_child(_label("Toko Lavender", 26, Color(0.98, 0.90, 0.76)))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(spacer)
+	var close_btn := Button.new()
+	close_btn.text = "Tutup"
+	close_btn.pressed.connect(close_panel)
+	STYLE.dress_rpg(close_btn, _font, 17)
+	title_row.add_child(close_btn)
+	vbox.add_child(_label("Makanan dan minuman hangat, langsung habis di tempat.", 16, Color(0.88, 0.80, 0.66)))
+	_counts_label = _label("", 17, Color(0.95, 0.87, 0.70))
+	vbox.add_child(_counts_label)
+	for i in MENU.size():
+		var item: Dictionary = MENU[i]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		vbox.add_child(row)
+		var texts := VBoxContainer.new()
+		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(texts)
+		var price := "%d kayu" % int(item.wood)
+		if int(item.stone) > 0:
+			price += " + %d batu" % int(item.stone)
+		texts.add_child(_label("%s  (+%s HP)" % [String(item.name), "penuh" if int(item.heal) > 9000 else str(int(item.heal))], 18, Color(0.97, 0.92, 0.82)))
+		texts.add_child(_label("%s — %s" % [String(item.note), price], 14, Color(0.82, 0.74, 0.62)))
+		var buy := Button.new()
+		buy.name = "LavBuy%d" % i
+		buy.text = "Beli"
+		buy.pressed.connect(_buy.bind(i))
+		STYLE.dress_rpg(buy, _font, 17)
+		row.add_child(buy)
+		_buy_buttons.append(buy)
+	_status_label = _label("", 16, Color(0.95, 0.88, 0.72))
+	vbox.add_child(_status_label)

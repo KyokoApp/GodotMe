@@ -61,6 +61,7 @@ const PATH_FLOWERS: Array[Vector2] = [
 var player: CharacterBody3D
 var home := Vector3.ZERO # Where she starts, returns and revives.
 var station: Node3D
+var shop_house: ShopHouse
 var far: FarIsland
 var cliff: CliffIsland
 var railway: Node3D
@@ -79,6 +80,7 @@ var _diamond: Node3D
 var _clock := 0.0
 var inside_house := false
 var house_interior: Node3D
+var _island_at := Vector2.ZERO
 var _house_pos := Vector2(-57.6, 25.4)
 var _house_scale := 1.35
 var _door_pivot: Node3D
@@ -87,6 +89,7 @@ var _door_angle := 0.0
 func _ready() -> void:
 	_plan = JSON.parse_string(FileAccess.get_file_as_string(WORLD_DIR + "island.json"))
 	_beach_half = Vector2(_plan.beach.half[0], _plan.beach.half[1])
+	_island_at = Vector2(float(_plan.at[0]), float(_plan.at[1])) if _plan.has("at") else Vector2.ZERO
 	_beach_corner = _plan.beach.corner
 	_beach_width = _plan.beach.width
 	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
@@ -100,6 +103,9 @@ func _ready() -> void:
 	_build_environment()
 	var sand := _build_terrain()
 	_build_house()
+	shop_house = ShopHouse.new()
+	add_child(shop_house)
+	shop_house.call("build", self)
 	_build_nature()
 	station = StationPlace.new()
 	add_child(station)
@@ -164,7 +170,7 @@ func island_index_at(point: Vector2) -> int:
 	return best
 
 func _main_shore(point: Vector2) -> float:
-	var q := point.abs() - _beach_half + Vector2.ONE * _beach_corner
+	var q := (point - _island_at).abs() - _beach_half + Vector2.ONE * _beach_corner
 	return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - _beach_corner
 
 # Metres outside the waterline of the nearer island; negative on land.
@@ -226,8 +232,9 @@ func keep_inside(point: Vector2) -> Vector2:
 		2:
 			return cliff.keep_inside(point)
 	var core := _beach_half - Vector2.ONE * _beach_corner
-	var nearest := point.clamp(-core, core)
-	point = nearest + (point - nearest).limit_length(_beach_corner + 0.7)
+	var rel := point - _island_at
+	var nearest := rel.clamp(-core, core)
+	point = _island_at + nearest + (rel - nearest).limit_length(_beach_corner + 0.7)
 	var middle := Vector2(_lake.x, _lake.y)
 	var radii := Vector2(_lake.z, _lake.w) - Vector2.ONE * 0.6
 	var l := (point - middle) / radii
@@ -306,7 +313,7 @@ func _to_sun() -> Vector3:
 
 func _build_terrain() -> ShaderMaterial:
 	# Reaches past the shoreline until the bottom is hidden under the water.
-	var island := land_mesh(Vector2.ZERO, _beach_half + Vector2.ONE * 45.0, CELL)
+	var island := land_mesh(_island_at, _beach_half + Vector2.ONE * 45.0, CELL)
 	var ground := MeshInstance3D.new()
 	ground.name = "IslandGround"
 	ground.mesh = island
@@ -315,10 +322,10 @@ func _build_terrain() -> ShaderMaterial:
 	ground_mat.shader = load(WORLD_DIR + "island_ground.gdshader")
 	weather.call("track", ground_mat)
 	_share_ground(ground_mat)
-	ground_mat.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
+	ground_mat.set_shader_parameter("arena", Vector3(Vector2(_plan.arena[0], _plan.arena[1]) - _island_at, _plan.arena[2]))
 	ground_mat.set_shader_parameter("beach_half", _beach_half)
 	ground_mat.set_shader_parameter("beach_corner", _beach_corner)
-	ground_mat.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
+	ground_mat.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]) - _island_at)
 	# Drawn after the grass, so what the blades hide costs nothing.
 	ground_mat.render_priority = 2
 	ground.material_override = ground_mat
@@ -385,9 +392,10 @@ func _share_ground(material: ShaderMaterial) -> void:
 		picture.generate_mipmaps()
 		_mask = ImageTexture.create_from_image(picture)
 	material.set_shader_parameter("ground_mask", _mask)
-	material.set_shader_parameter("house", Vector3(_plan.house[0], _plan.house[1], 3.1 * _plan.house[2]))
+	material.set_shader_parameter("house", Vector3(Vector2(_plan.house[0], _plan.house[1]) - _island_at, 3.1 * _plan.house[2]))
 	material.set_shader_parameter("noise_tex", WorldArtwork.tex(TEX_DIR + "noise.png"))
 	material.set_shader_parameter("world_size", Vector2(_plan.world[0], _plan.world[1]))
+	material.set_shader_parameter("island_at", _island_at)
 
 # ----------------------------------------------------------------- models ----
 # The packs hold raw GLBs without import files.
@@ -891,10 +899,11 @@ func grass_material() -> ShaderMaterial:
 
 func _build_grass() -> void:
 	var blades := grass_material()
-	blades.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
-	blades.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
+	blades.set_shader_parameter("arena", Vector3(Vector2(_plan.arena[0], _plan.arena[1]) - _island_at, _plan.arena[2]))
+	blades.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]) - _island_at)
 	var grass := Node3D.new()
 	grass.name = "Grass"
+	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
 	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19)

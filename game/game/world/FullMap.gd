@@ -72,6 +72,15 @@ const DESTINATIONS: Array[Dictionary] = [
 		"lbl_side": "br",
 	},
 	{
+		"id": "shop",
+		"name": "Toko Lavender",
+		"note": "Rumah toko di padang barat; makanan dan minuman",
+		"pos": Vector2(-102.0, 28.8),
+		"icon": "house",
+		"island": "Pulau Awal",
+		"lbl_side": "br",
+	},
+	{
 		"id": "far_station",
 		"name": "Stasiun Jauh",
 		"note": "Peron kereta di Pulau Jauh",
@@ -125,7 +134,7 @@ var _font: Font = null
 var _island_tex: Texture2D = null
 var _far_tex: Texture2D = null
 var _cliff_tex: Texture2D = null
-var _island_rect := Rect2(-86.4, -52.8, 172.8, 105.6)
+var _island_rect := Rect2(-172.8, -52.8, 259.2, 105.6)
 var _far_rect := Rect2(145.0, -494.0, 210.0, 136.0)
 var _cliff_rect := Rect2(-330.0, -945.0, 340.0, 230.0)
 var _world_bounds := Rect2(-96.0, -262.0, 268.0, 324.0)
@@ -168,7 +177,8 @@ func _load_assets() -> void:
 	if FileAccess.file_exists(ISLAND_JSON_PATH):
 		var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ISLAND_JSON_PATH))
 		var w := Vector2(float(plan.world[0]), float(plan.world[1]))
-		_island_rect = Rect2(-w * 0.5, w)
+		var iat := Vector2(float(plan.at[0]), float(plan.at[1])) if plan.has("at") else Vector2.ZERO
+		_island_rect = Rect2(iat - w * 0.5, w)
 	if FileAccess.file_exists(FAR_JSON_PATH):
 		var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FAR_JSON_PATH))
 		var fw := Vector2(float(far.world[0]), float(far.world[1]))

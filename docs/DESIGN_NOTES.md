@@ -946,3 +946,24 @@ pengecualian itu pemain tidak bisa naik kereta di stasiun jauh.
 jarak pantai, naik/turun di ketiga stasiun, dan kunjungan darat di
 Pulau Jauh dan Pulau Tebing; `hud_review` lulus hijau di
 0.5.108.
+
+## 0.5.109 (belum rilis): perluasan barat dan Toko Lavender
+
+Pulau awal diperluas ke barat selebar setengah lebar lama (86,4 m):
+pusat pulau kini (-43,2; 0), `world` 259,2x105,6, tepi timur dan semua
+koordinat lama tidak berubah. Mask tanah dan gambar peta diperpanjang
+dengan `tools/extend_island_west.py` (satu kali jalan; script tidak
+idempoten). Di padang barat dibangun Toko Lavender (pusat -102; 16,
+footprint 10x14 dari kit Medieval Village `kitmodels/`): teras dan
+jalan tanah dari rumah lama, pintu tengah selatan, denah interior
+sesuai brief — 3 set meja-sofa di dinding barat, 2 di timur, sofa L
+di pojok tenggara, meja bar panjang dengan 4 kursi bar dan rak
+botol di belakangnya, gudang peti di timur laut, jalan tengah kosong
+dari pintu ke bar. Perabotan dari Fantasy Props MegaKit
+(`world/shophouse/*.glb`, dikonversi `tools/convert_furniture.py`;
+tekstur trim kit tidak tersedia di paket, jadi memakai tint dasar —
+isi `google_drive/trim-textures-shop/` lalu jalankan ulang untuk
+memasang artwork aslinya). Lavender (`lavender.glb`, ukuran chibi
+asli tanpa skala) berkeliling di dalam toko dan menjual makanan/
+minuman seharga kayu/batu yang memulihkan HP (`LavenderShop.gd`).
+Destinasi peta penuh bertambah "Toko Lavender" (12 tujuan).

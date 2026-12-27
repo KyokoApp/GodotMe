@@ -87,7 +87,7 @@ func _run() -> void:
 	_touch(rect.get_center(), false)
 	await _step(15)
 	_check(_player.full_map_open and _player.get_full_map().visible, "a tap on the small map opens the full map")
-	_check(_player.get_full_map().get_destinations().size() == 11, "full map lists 11 destinations across all three islands")
+	_check(_player.get_full_map().get_destinations().size() == 12, "full map lists 12 destinations across all three islands")
 	await _shot("06b_peta_penuh")
 	# Teleport home via the full map (shows calm RPG loading screen).
 	_player.get_full_map().teleport_to_id("home")
@@ -559,13 +559,13 @@ func _run() -> void:
 		axe_button.pressed.emit()
 		await _step(45)
 		_check(not bool(farm_ui.get("_flyout_open")), "the axe button slides the counters back in")
-	# The main map is back to its original width, planted and choppable
-	# like the rest.
+	# The main map grew half as wide again to the west, planted and
+	# choppable like the rest.
 	var plan_w := 0.0
 	var plan_v = _world.get("_plan")
 	if plan_v is Dictionary:
 		plan_w = float((plan_v as Dictionary)["world"][0])
-	_check(absf(plan_w - 172.8) < 0.1, "the main map spans its original width (%.1f m)" % plan_w)
+	_check(absf(plan_w - 259.2) < 0.1, "the main map spans half as wide again to the west (%.1f m)" % plan_w)
 	# Shop: her button beside the axe, same size and line; the profile button
 	# wears the same plate now; buying spends wood/stone into the backpack.
 	var shop_button := scene.find_child("ShopButton", true, false)
@@ -589,11 +589,11 @@ func _run() -> void:
 				continue
 			var n_new := e_new["node"] as Node3D
 			if n_new != null and is_instance_valid(n_new):
-				if absf(n_new.global_position.x) > 86.4 and n_new.global_position.z > -100.0:
+				if (n_new.global_position.x > 86.4 or n_new.global_position.x < -166.0) and n_new.global_position.z > -100.0:
 					outside_trees += 1
-				elif absf(n_new.global_position.x) <= 86.4:
+				elif n_new.global_position.x <= 86.4 and n_new.global_position.x >= -166.0:
 					inside_trees += 1
-		_check(outside_trees == 0 and inside_trees >= 10, "every choppable tree stands on the original island (%d inside)" % inside_trees)
+		_check(outside_trees == 0 and inside_trees >= 10, "every choppable tree stands on the main island (%d inside)" % inside_trees)
 		farm.set("wood", 100)
 		farm.set("stone", 100)
 	if shop_button != null and backpack_ui != null and farm != null:
@@ -651,7 +651,7 @@ func _run() -> void:
 			await _step(15)
 	# Shoreline shots: the water must meet the sand without a ruled split.
 	_player.velocity = Vector3.ZERO
-	_player.global_position = Vector3(-76.0, 2.0, 8.0)
+	_player.global_position = Vector3(-158.0, 2.0, 0.0)
 	await _step(45)
 	await _shot("28_pantai_barat")
 	_player.velocity = Vector3.ZERO
@@ -662,7 +662,7 @@ func _run() -> void:
 	if weather_node != null:
 		weather_node.call("set_hour", 22.0)
 	_player.velocity = Vector3.ZERO
-	_player.global_position = Vector3(-80.0, 2.0, -10.0)
+	_player.global_position = Vector3(-156.0, 2.0, -6.0)
 	await _step(60)
 	await _shot("30_malam_barat")
 	# High shots: from above, the sea's colour gradient spreads across the
@@ -824,9 +824,58 @@ func _run() -> void:
 		await _step(8)
 		var calm_bg := (gate_btn.get_theme_stylebox("normal") as StyleBoxFlat).bg_color if gate_btn != null else Color.BLACK
 		_check(calm_bg.r > 0.5, "the slot brightens again when placing ends")
-	# The island is back to its original size: no canal, no boat, no board.
+	# Toko Lavender: the west shophouse, its keeper, and her counter.
+	var shophouse: Node3D = _world.get("shop_house")
+	_check(shophouse != null and is_instance_valid(shophouse), "the Lavender shophouse stands in the west meadow")
+	var farm2 := scene.find_child("Farming", true, false)
+	if shophouse != null:
+		var center: Vector3 = shophouse.global_position
+		_check(absf(center.x + 102.0) < 1.0 and absf(center.z - 16.0) < 1.0, "the shophouse sits at its west plot")
+		_teleport(Vector2(-102.0, 27.5))
+		await _step(45)
+		await _shot("47_toko_lavender_luar")
+		var lav_model := shophouse.get_node_or_null("Lavender/LavenderModel")
+		_check(lav_model != null and (lav_model as Node3D).scale == Vector3.ONE, "Lavender keeps her own chibi size, unscaled")
+		var lav_pos0: Vector3 = shophouse.call("lavender_global_position")
+		await _step(240)
+		var lav_pos1: Vector3 = shophouse.call("lavender_global_position")
+		_check(lav_pos0.distance_to(lav_pos1) > 0.1 and bool(shophouse.call("lavender_is_walking")) or lav_pos0.distance_to(lav_pos1) > 0.4, "Lavender roams the shop on her own")
+		_player.velocity = Vector3.ZERO
+		_player.global_position = Vector3(center.x, center.y + 0.6, center.z + 12.6)
+		await _step(30)
+		await _shot("48_teras")
+		_player.global_position = Vector3(center.x, center.y + 0.6, center.z + 4.4)
+		await _step(45)
+		await _shot("49_dalam_toko")
+		_player.health = 100.0
+		var lav_now: Vector3 = shophouse.call("lavender_global_position")
+		_player.global_position = Vector3(lav_now.x, lav_now.y + 0.4, lav_now.z + 1.2)
+		_player.velocity = Vector3.ZERO
+		await _step(25)
+		var offers: Array = _player.world_offers()
+		_check(not offers.is_empty(), "Lavender offers her counter up close")
+		if farm2 != null:
+			farm2.set("wood", 40)
+			farm2.set("stone", 40)
+		shophouse.call("open_shop")
+		await _step(15)
+		_check(_player.shop_open, "her panel opens and holds Zhao still")
+		await _shot("50_menu_lavender")
+		var buy_soup := scene.find_child("LavBuy4", true, false) as Button
+		_check(buy_soup != null and not buy_soup.disabled, "the soup is for sale at her counter")
+		if buy_soup != null and not buy_soup.disabled:
+			buy_soup.pressed.emit()
+		await _step(10)
+		_check(_player.health > 100.0, "the soup mends Zhao")
+		_check(farm2 != null and int(farm2.get("wood")) == 28 and int(farm2.get("stone")) == 34, "the soup costs 12 wood and 6 stone")
+		var lav_panel := shophouse.get_node_or_null("LavenderLayer/LavenderPanel")
+		if lav_panel != null:
+			lav_panel.call("close_panel")
+		await _step(10)
+		_check(not _player.shop_open, "her panel closes and lets Zhao move again")
+	# The island is widened to the west: no canal, no boat, no board.
 	var plan_now: Dictionary = _world.get("_plan")
-	_check(str(plan_now.get("world")) == "[172.8, 105.6]", "the island is back to its original width")
+	_check(str(plan_now.get("world")) == "[259.2, 105.6]", "the island spans its widened width")
 	_check(_world.get_node_or_null("Canal") == null, "no canal, boat or board stands anywhere")
 	_check(float(_world.ground_at(Vector2(-60.0, 5.0))) > -0.6, "the west shore is whole land again")
 	var canal_cam := Camera3D.new()
@@ -837,7 +886,7 @@ func _run() -> void:
 	canal_cam.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	await _step(30)
 	await _shot("45_peta_semula")
-	canal_cam.global_position = Vector3(-88.0, 2.5, -6.0)
+	canal_cam.global_position = Vector3(-132.0, 2.5, -4.0)
 	canal_cam.look_at(Vector3(-58.0, 0.0, 14.0), Vector3.UP)
 	await _step(20)
 	await _shot("46_barat_utuh")

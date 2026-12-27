@@ -1306,6 +1306,11 @@ func teleport_to_world_pos(world_pos: Vector2, dest_id: String = "") -> void:
 # The front door is walked through in world space, so there is no
 # enter offer (and no exit offer below) any more.
 func world_offers() -> Array:
+	if inside_house or full_map_open or wardrobe_open or resting_on_bed:
+		return []
+	var world := get_parent()
+	if world != null and world.get("shop_house") != null:
+		return world.get("shop_house").call("lavender_offers", global_position)
 	return []
 func house_offers() -> Array:
 	if not inside_house or full_map_open or wardrobe_open:

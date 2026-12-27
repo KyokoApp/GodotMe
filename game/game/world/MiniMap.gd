@@ -14,6 +14,7 @@ const STYLE := preload("res://game/characters/HudStyle.gd")
 var player: Node3D
 var _picture: Texture2D
 var _world := Vector2.ONE # Metres shown by the picture.
+var _main_world := Rect2() # Where the main island's picture lies.
 var _far_picture: Texture2D
 var _far_world := Rect2() # Where the far island's picture lies.
 var _cliff_picture: Texture2D
@@ -34,6 +35,8 @@ func _ready() -> void:
 	_cliff_picture = _load_picture("res://game/world/railway/cliff_map.webp")
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/island.json"))
 	_world = Vector2(plan.world[0], plan.world[1])
+	_main_world.size = _world
+	_main_world.position = (Vector2(float(plan.at[0]), float(plan.at[1])) if plan.has("at") else Vector2.ZERO) - _world * 0.5
 	var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/railway/far.json"))
 	_far_world.size = Vector2(far.world[0], far.world[1])
 	_far_world.position = Vector2(far.at[0], far.at[1]) - _far_world.size * 0.5
@@ -125,7 +128,7 @@ func _draw() -> void:
 	var disc := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	# Which island's picture is under her: the containing one, else nearest.
-	var rects: Array[Rect2] = [Rect2(-_world * 0.5, _world), _far_world, _cliff_world]
+	var rects: Array[Rect2] = [_main_world, _far_world, _cliff_world]
 	var pictures: Array = [_picture, _far_picture, _cliff_picture]
 	var chosen := -1
 	for i in 3:

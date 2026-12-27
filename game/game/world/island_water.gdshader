@@ -23,7 +23,7 @@ void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 p = at.xz;
 	vec2 bank;
-	float sea = outline(p, beach_half, beach_corner, bank);
+	float sea = outline(p - island_at, beach_half, beach_corner, bank);
 	vec2 bank_far;
 	float sea_far = outline(p - far_at, far_half, far_corner, bank_far);
 	if (sea_far < sea) {
