@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.101
-      VERSION: 0.5.101
+      TAG: demo-v0.5.102
+      VERSION: 0.5.102
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,9 +134,9 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Seluruh kit Medieval Village kini di toko: 171 potong (atap, balkon/penopang, jendela/pintu, lantai/sudut/dinding, tangga, dan prop) tampil dari model kit-nya sendiri dan bisa digulir di daftar toko.',
-              'Bar level baru di atas panel toko: makin bagus itemnya makin mahal kayu/batunya dan harus naik level dulu untuk membukanya (lantai Lv2, tangga dan jendela Lv3, dinding/pintu/balkon Lv4, sudut dan pintu besar Lv5, atap Lv6, prop Lv7). EXP naik dari menebang pohon, menghancurkan batu, dan mengalahkan monster — ekonominya tetap pelan dan lima benda lama harganya tidak berubah.',
-              'Pembaruan dari 0.5.100: hanya pack yang berubah yang dikirim.',
+              'Bangun sendiri: klik potongan di backpack untuk menaruhnya di hotbar panjang bawah (slot 1-9), lalu ketuk slotnya — kamera mendekat dengan karakter di kiri layar dan hologram biru mengikuti langkahnya. F/klik memasang potongan aslinya (ada benturannya), R memutar 45 derajat, Esc membatalkan. Potongan terpasang tersimpan dan mengurangi stok backpack.',
+              'Seluruh 171 potong kit kini ikut sebagai model 3D asli ringkas (hanya potongan katalog toko, bukan seluruh paket kit) sehingga bisa langsung dipakai membangun; harga dan gerbang level dari 0.5.101 tidak berubah.',
+              'Pembaruan dari 0.5.101: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -176,7 +176,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.100 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.101 --repo "$GITHUB_REPOSITORY" --pattern '*_101.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -215,7 +215,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.101" --notes "Tahap ini memasukkan seluruh kit Medieval Village ke toko (171 potong dari enam kelompok: atap, balkon/penopang, jendela/pintu, lantai/sudut/dinding, tangga, prop), digulir di panel toko dengan gambar dari modelnya sendiri. Ditambah bar level di atas panel: item terbaik terkunci sampai level tertentu dan makin mahal kayu/batunya, EXP didapat dari menebang, menambang, dan mengalahkan monster, level tersimpan. Lima benda lama tetap harga semula (dinding kayu 12 kayu, dst.) dan yang dibeli tetap masuk backpack. Pembaruan dari 0.5.100 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.102" --notes "Tahap ini menambah mode membangun ala Minecraft di atas toko 0.5.101: potongan yang dibeli bisa dipasang ke hotbar panjang bawah (slot 1-9) dengan mengkliknya di backpack. Mengetuk slot hotbarnya mendekatkan kamera dengan karakter di kiri layar (gaya Silver Palace) dan hologram biru potongan mengikuti kemana karakter berjalan; F atau klik untuk memasang model aslinya — benturan aktif, stok backpack berkurang satu, dan potongan terpasang tersimpan. R memutar 45 derajat, Esc membatalkan. Model yang dikirim hanya 171 potongan katalog toko sebagai GLB ringkas (tekstur JPEG tertanam), bukan seluruh kit. Harga, level, dan lima benda lama tidak berubah. Pembaruan dari 0.5.101 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

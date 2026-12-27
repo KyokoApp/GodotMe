@@ -773,3 +773,32 @@ atap 6, prop 7) dan harga naik per tier — lima benda 0.5.99 tetap
 Lv1 dengan harga semula. Daftar toko kini bisa digulir (satu kolom
 penuh agar nama panjang muat) dan halaman backpack tumbuh ke 9
 halaman untuk 171 jenis.
+
+
+## Tahap ini: hologram placement dari hotbar (0.5.101 -> 0.5.102)
+
+Alur membangun ala Minecraft: klik potongan di backpack untuk
+menassignnya ke hotbar panjang bawah (slot 1-9; tersimpan di
+`user://backpack.cfg` bagian `hotbar`, ikon + jumlah dari PNG toko).
+Mengetuk slot (atau tombol angka 1-9) memulai placement
+(`world/PlacementMode.gd`): karakter tetap bisa berjalan, hologram
+biru tembus-pandang mengikuti 2,3 m di depannya dan menempel tanah
+via raycast ke bawah (bisa menumpuk di atas potongan terpasang —
+lantai di atas lantai, atap di atas dinding). Kamera selama
+placement: SpringArm 2,7 m dan pivot digeser kanan 0,85 m sehingga
+karakter terbingkai di kiri layar (gaya Silver Palace); serangan
+dijeda (`placing`) selama mode aktif. F/klik/Pasang memasang model
+asli lengkap dengan collision trimesh, mengurangi stok backpack
+(`take_item`), dan tetap dalam mode selama stok ada; R memutar
+45 derajat; Esc/Batal keluar. Potongan terpasang tersimpan sebagai
+JSON di `user://placed.cfg` dan dimuat saat boot.
+
+Model: 171 potongan katalog toko dikonversi dari glTF kit menjadi
+GLB ringkas di `world/kitmodels/` (~10,9 MB mentah) — geometri
+ditarik utuh dari node glTF, tekstur JPEG 384 px tertanam, dan
+tekstur T_* yang tidak ikut di zip per-potongan diganti basecolour
+sejenis dari potongan pertama (sama seperti renderer ikon 0.5.101).
+Hanya potongan katalog yang dikirim, bukan paket kit utuh.
+`hud_review` memverifikasi assign -> hologram -> kamera dekat ->
+confirm mengurangi stok dan tersimpan (shot 40/41), dan cache GLB
+dibebaskan di `_exit_tree` agar tidak ada RID bocor saat quit.
