@@ -846,7 +846,7 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 	batch.multimesh = many
 	batch.visibility_range_end = 150.0 # Low things; the island itself is hardly longer.
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(batch)
+	parent.add_child(batch, true) # Readable unique name: later blocks keep the model name instead of "@MultiMeshInstance3D@n".
 
 func grass_material() -> ShaderMaterial:
 	var blades := ShaderMaterial.new()
