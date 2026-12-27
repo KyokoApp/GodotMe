@@ -14,6 +14,11 @@ const HouseInterior = preload("res://game/world/HouseInterior.gd")
 const GROUND_MASK := WORLD_DIR + "station/ground.png" # The plan's zones, with the path to the station.
 const PlayerController = preload("res://game/characters/Player.gd")
 const SEA_LEVEL := -0.5
+const CANAL_X := 7.0 # The canal cut: a straight reach up the east meadow.
+const CANAL_HALF_W := 3.4
+const CANAL_Z0 := -16.0 # North end, where it meets the lake.
+const CANAL_Z1 := 16.0 # South end, the mooring basin.
+const CANAL_BRIDGE_Z := -3.6
 const CELL := 1.5 # Terrain grid.
 const SPAWN_OFFSET := Vector3(0.0, 0.05, 2.4) # Just south of the diamond.
 # Layer 4 is solid for the player only: trees never pull the camera in.
@@ -64,6 +69,7 @@ var far: FarIsland
 var railway: Node3D
 var _water: ShaderMaterial
 var weather: Node # The clock, the light and the weather.
+var canal: Node3D # The canal, its bridge, boat and notice board.
 var _plan: Dictionary = {}
 var _beach_half := Vector2.ONE
 var _beach_corner := 1.0
@@ -110,6 +116,9 @@ func _ready() -> void:
 	_build_home_point()
 	_build_player()
 	_build_fights()
+	canal = load(WORLD_DIR + "Canal.gd").new() as Node3D
+	canal.name = "Canal"
+	add_child(canal)
 
 func _process(delta: float) -> void:
 	_clock += delta
@@ -176,7 +185,21 @@ func bare_ground_at(point: Vector2) -> float:
 	# Still falling where they meet the water, which keeps the waterline crisp.
 	var beach := pow(maxf(0.0, 1.0 + sea / _beach_width), 1.5)
 	var bank := pow(maxf(0.0, 1.0 - lake / 1.7), 1.5)
-	return maxf(-2.2, SEA_LEVEL * (beach + bank))
+	var base := maxf(-2.2, SEA_LEVEL * (beach + bank))
+	# The canal cut: two boats wide, bedded below the waterline, shoulders
+	# feathered into the meadow so the banks stay walkable.
+	var cdx := absf(point.x - CANAL_X) - CANAL_HALF_W
+	var cd := maxf(cdx, maxf(CANAL_Z0 - point.y, point.y - CANAL_Z1))
+	if cd < 2.2:
+		if cd <= 0.0:
+			base = maxf(-2.2, -0.5 - 2.0 * pow(minf(-cd / 2.4, 1.0), 0.6))
+		else:
+			base = lerpf(-0.5, base, pow(cd / 2.2, 0.7))
+		# Dry approaches beside the bridge, where the deck meets the banks.
+		if absf(point.y - CANAL_BRIDGE_Z) < 3.6 and cdx > -0.3 and cdx < 2.2:
+			var bt: float = clampf(1.0 - absf(point.y - CANAL_BRIDGE_Z) / 3.6, 0.0, 1.0)
+			base = lerpf(base, 0.12, bt * bt)
+	return base
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
 func keep_inside(point: Vector2) -> Vector2:

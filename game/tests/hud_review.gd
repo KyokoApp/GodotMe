@@ -852,7 +852,7 @@ func _run() -> void:
 		_check(float(canal_node.call("bridge_angle")) > 1.0, "the bridge leaves rise for the boat")
 		await _shot("46_jembatan_membuka")
 		guard = 0
-		while str(canal_node.call("boat_state")) != "dwell" and guard < 1200:
+		while str(canal_node.call("boat_state")) != "dwell" and guard < 900:
 			await _step(5)
 			guard += 1
 		_check(str(canal_node.call("boat_state")) == "dwell", "the boat stops at the notice board")

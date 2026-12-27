@@ -125,16 +125,29 @@ func _make_leaf(dir: float, wood: Material, wood_alt: Material, dark: Material, 
 
 # --------------------------------------------------------------- the boat ----
 
+## Instantiates a GLB under a guaranteed Node3D holder (a model's root is
+## not always a Node3D itself).
+func _instance_model(path: String) -> Node3D:
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return null
+	var holder := Node3D.new()
+	holder.add_child(packed.instantiate())
+	return holder
+
+
 func _build_boat() -> void:
-	var packed := load("res://game/world/models/fishing_boat.glb") as PackedScene
-	_boat = packed.instantiate() as Node3D
+	_boat = _instance_model("res://game/world/models/fishing_boat.glb")
+	if _boat == null:
+		_boat = Node3D.new()
 	_boat.position = Vector3(CANAL_X, -0.15, BOAT_HOME_Z)
 	add_child(_boat)
 
 
 func _build_board() -> void:
-	var packed := load("res://game/world/models/public-notice-board.glb") as PackedScene
-	var board := packed.instantiate() as Node3D
+	var board := _instance_model("res://game/world/models/public-notice-board.glb")
+	if board == null:
+		return
 	var ground := float(get_parent().call("ground_at", BOARD_AT))
 	board.position = Vector3(BOARD_AT.x, ground + 1.02, BOARD_AT.y)
 	board.rotation.y = PI * 0.5
@@ -177,25 +190,25 @@ func _physics_process(delta: float) -> void:
 			if hour >= SERVICE_FROM and hour < SERVICE_TO and _state_time > 2.0:
 				_set_state("north")
 		"north":
-			target = _profile(z, BOAT_STOP_Z, 1.0)
+			target = _profile(z, BOAT_STOP_Z, -1.0)
 			if z > BOAT_STOP_Z + 0.5:
-				_boat.position.z = z - _advance(target, delta) * 1.0
+				_boat.position.z = z - _advance(target, delta)
 				z = _boat.position.z
-			if absf(z - BOAT_STOP_Z) < 0.45 and _speed < 0.35:
+			if absf(z - BOAT_STOP_Z) < 0.6 and _speed < 0.4:
 				_boat.position.z = BOAT_STOP_Z
 				_set_state("dwell")
 		"dwell":
 			if hour >= LEAVE_BOARD_AT or _state_time > DWELL_LIMIT:
 				_set_state("turn")
 		"turn":
-			if absf(_yaw - HEADING_NORTH) < 0.06:
+			if absf(wrapf(_yaw - (HEADING_NORTH + PI), -PI, PI)) < 0.06:
 				_set_state("south")
 		"south":
-			target = _profile(z, BOAT_HOME_Z, -1.0)
+			target = _profile(z, BOAT_HOME_Z, 1.0)
 			if z < BOAT_HOME_Z - 0.5:
 				_boat.position.z = z + _advance(target, delta)
 				z = _boat.position.z
-			if absf(z - BOAT_HOME_Z) < 0.45 and _speed < 0.35:
+			if absf(z - BOAT_HOME_Z) < 0.6 and _speed < 0.4:
 				_boat.position.z = BOAT_HOME_Z
 				_set_state("moored")
 	_want_open = (_state == "north" and z < BRIDGE_Z + 9.5 and z > BRIDGE_Z - 5.5) or \
@@ -255,6 +268,8 @@ func bridge_angle() -> float:
 
 
 func debug_place_boat(z: float, state: String) -> void:
+	if _boat == null:
+		return
 	_boat.position = Vector3(CANAL_X, -0.15, z)
 	_state = state
 	_state_time = 0.0
