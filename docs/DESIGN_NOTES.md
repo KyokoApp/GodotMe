@@ -708,3 +708,29 @@ dan turquoise->dalam `smoothstep(10,55)` (sebelumnya 0-7 dan
 tak lagi terbaca. hud_review kini punya shot kamera tinggi
 32/33 (malam/siang) sebagai bukti; shot rendah 28/30 tidak
 berubah tampangnya selain dangkal yang sedikit lebih panjang.
+
+## Tahap ini: peta dua kali lipat, toko, tombol profil baru (0.5.98 -> 0.5.99)
+
+Peta utama tumbuh seluas dirinya sendiri ke barat dan timur (172,8 m
+menjadi 345,6 m lebarnya, 105,6 m tetap). Generatornya (`tools/build_island.py`)
+menambahkan konstanta DX=432 piksel rencana di `metres()`, jadi setiap
+pohon, batu, rumah, danau, dan jalan lama tetap persis pada koordinat
+meternya (diverifikasi: nol properti/solid lama berpindah), sementara
+kotak WATER/BEACH/GRASS melebar simetris dan scatter baru (hutan barat
+dan timur, semak, batu pantai, kerikil, bunga) ditambahkan sesudah
+scatter lama dengan pola yang sama. Konsumen ukuran dunia yang
+hardcoded diperbarui:_rect peta penuh (`FullMap.gd`) dan default
+`world_size` di `ground_color.gdshaderinc`.
+
+Tombol toko (`ShopUI.gd`, ikon kios digambar `ItemArt.gd`) duduk tepat
+di kiri kapak, pelat `dress_rpg` 48x48 yang sama, sejajar. Panelnya
+meniru panel backpack: delapan benda abad pertengahan (pagar 6 kayu,
+dinding kayu 12 kayu, gerbang 14 kayu + 2 batu, tembok batu 10 batu,
+lentera 4 kayu + 3 batu, barel 5 kayu, peti 4 kayu, obor 2 kayu + 1 batu)
+dibeli dengan `Farming.spend()`; yang dibeli masuk `BackpackUI.add_item()`
+dan tersimpan di `user://backpack.cfg`. Tombol profil (`Wardrobe.gd`)
+kini memakai `dress_rpg` 48x48 yang sama dengan gear dan kapak
+(sebelumnya pelat hitam miring 50x40). hud_review menambah cek lebar
+peta, pohon di daratan baru, keselarasan tombol, pelat profil, dan
+pembelian nyata (kayu/batu berkurang, barang muncul di backpack),
+dengan shot 34-38.
