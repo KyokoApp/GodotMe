@@ -559,13 +559,13 @@ func _run() -> void:
 		axe_button.pressed.emit()
 		await _step(45)
 		_check(not bool(farm_ui.get("_flyout_open")), "the axe button slides the counters back in")
-	# The main map now spans twice its old width, and the added country is
-	# planted and choppable like the rest.
+	# The main map is back to its original width, planted and choppable
+	# like the rest.
 	var plan_w := 0.0
 	var plan_v = _world.get("_plan")
 	if plan_v is Dictionary:
 		plan_w = float((plan_v as Dictionary)["world"][0])
-	_check(absf(plan_w - 345.6) < 0.1, "the main map spans twice its old width (%.1f m)" % plan_w)
+	_check(absf(plan_w - 172.8) < 0.1, "the main map spans its original width (%.1f m)" % plan_w)
 	# Shop: her button beside the axe, same size and line; the profile button
 	# wears the same plate now; buying spends wood/stone into the backpack.
 	var shop_button := scene.find_child("ShopButton", true, false)
@@ -688,7 +688,7 @@ func _run() -> void:
 	await _step(12)
 	await _shot("37_barat_baru")
 	_player.velocity = Vector3.ZERO
-	_player.global_position = Vector3(135.0, 2.0, 0.0)
+	_player.global_position = Vector3(60.0, 2.0, 0.0)
 	await _step(45)
 	hi_cam.global_position = _player.global_position + Vector3(-10.0, 11.0, 6.0)
 	hi_cam.look_at(_player.global_position + Vector3(14.0, -1.0, -2.0), Vector3.UP)
@@ -731,8 +731,7 @@ func _run() -> void:
 		backpack_ui.call("add_item", "crate")
 		backpack_ui.call("add_item", "roof_roundtiles_4x4")
 		backpack_ui.call("add_item", "roof_roundtiles_4x4")
-		_player.velocity = Vector3.ZERO
-		_player.global_position += Vector3(10.0, 0.0, 0.0)
+		_teleport(Vector2(28.0, 6.0))
 		await _step(20)
 		_check(bool(placement.call("begin", "crate")), "placing a crate starts")
 		await _step(20)
@@ -743,8 +742,7 @@ func _run() -> void:
 		await _step(10)
 		placement.call("cancel")
 		await _step(10)
-		_player.velocity = Vector3.ZERO
-		_player.global_position += Vector3(10.0, 0.0, 0.0)
+		_teleport(Vector2(32.0, -6.0))
 		await _step(20)
 		_check(bool(placement.call("begin", "roof_roundtiles_4x4")), "placing a roof starts")
 		await _step(20)
