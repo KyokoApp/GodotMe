@@ -111,7 +111,7 @@ func _track_near(p: Vector2) -> Array:
 	var s: Dictionary = _samples[best]
 	return [bd, float(s["y"]), bool(s["tunnel"]), float(s["taper"])]
 
-func bare_ground_at(p: Vector2) -> float:
+func bare_ground_at(p: Vector2, press_bore := true) -> float:
 	var rel := p - at
 	var sd := shore_distance(p)
 	var beach := pow(maxf(0.0, 1.0 + sd / _width), 1.5)
@@ -134,9 +134,14 @@ func bare_ground_at(p: Vector2) -> float:
 		# strength right up to the mouths: the rock tube and its gravel bed
 		# are the only ground the train and a walker meet in the tube, and
 		# nothing of the hill crosses the line. The slot this leaves in the
-		# hill is bridged by the cap built in _build_tunnel.
-		var bore_w := 1.0 - smoothstep(BORE_HALF, BORE_HALF + 1.4, nd)
-		h = lerpf(h, float(near[1]) - 1.2, bore_w)
+		# hill is bridged by the cap built in _build_tunnel, which follows
+		# this same ground without the press (press_bore = false) a hand's
+		# breadth above it, so the cap is a skin over the hill's own shape
+		# and every slope over the tunnel stays climbable. The press blend
+		# runs wide so the pressed land never pokes through that skin.
+		if press_bore:
+			var bore_w := 1.0 - smoothstep(BORE_HALF, BORE_HALF + 4.15, nd)
+			h = lerpf(h, float(near[1]) - 1.2, bore_w)
 	elif nd < 5.2:
 		h = lerpf(h, minf(h, float(near[1]) + 0.18), 1.0 - smoothstep(2.2, 5.2, nd))
 	h += FOOT * smoothstep(FOOT_WIDTH, 0.0, foot_d)
@@ -158,6 +163,11 @@ func ground_at(p: Vector2) -> float:
 	var q := _in_station(p)
 	if StationPlace.covers(q):
 		return STATION_Y + StationPlace.height_at(q, bare_ground_at(p) - STATION_Y)
+	# Over the bore the walkable surface is the cap skin, not the pressed
+	# slot under it: grass, plants and feet read the hill as it stands.
+	var near := _track_near(p)
+	if bool(near[2]) and float(near[0]) < 10.0:
+		return bare_ground_at(p, false) + 0.08
 	return bare_ground_at(p)
 
 func keep_inside(p: Vector2) -> Vector2:
@@ -408,7 +418,7 @@ func _land_collision(land: ArrayMesh) -> ConcavePolygonShape3D:
 		var c: Vector3 = points[indices[i + 2]]
 		var mid := (a + b + c) / 3.0
 		var near := _track_near(Vector2(mid.x, mid.z))
-		if bool(near[2]) and float(near[0]) < 5.0:
+		if bool(near[2]) and float(near[0]) < 9.2:
 			continue
 		faces.append_array([a, b, c])
 	var shape := ConcavePolygonShape3D.new()
@@ -509,20 +519,21 @@ func _build_tunnel(world: Node3D, paint: Material) -> void:
 	root.add_child(solid)
 	# A grassy cap over the bore: the heightfield is pressed under the tube,
 	# leaving a slot in the hill; this bridges it in the island's own paint,
-	# tucked into the land at its edges and ending at the portal faces. It
-	# carries collision too, so the hill over the tunnel can be walked on.
+	# following the unpressed hill a hand's breadth above the pressed land
+	# and ending at the portal faces. Following the hill's own shape (not a
+	# flat crown between high shoulders) every slope over the tunnel stays
+	# climbable, as it was on the open hill. It carries collision too, so
+	# the hill over the tunnel can be walked on.
 	var cv := PackedVector3Array()
 	var cn := PackedVector3Array()
 	var ci := PackedInt32Array()
-	var cap_prof: Array[float] = [-10.0, -6.0, -3.0, 0.0, 3.0, 6.0, 10.0]
+	var cap_prof: Array[float] = [-10.0, -8.0, -6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0, 8.0, 10.0]
 	for r in rings:
 		var s := s_from + float(r) * step
-		var ty: float = _line.height_at(s)
-		var frame: Transform3D = _line.frame(s, ty)
+		var frame: Transform3D = _line.frame(s, _line.height_at(s))
 		for nd: float in cap_prof:
 			var p3: Vector3 = frame * Vector3(nd, 0.0, 0.0)
-			var on_land: float = bare_ground_at(Vector2(p3.x, p3.z)) + 0.08
-			var y := maxf(on_land, lerpf(ty + 6.4, on_land, smoothstep(1.5, 10.0, absf(nd))))
+			var y := bare_ground_at(Vector2(p3.x, p3.z), false) + 0.08
 			cv.append(Vector3(p3.x, y, p3.z))
 			cn.append(Vector3.UP)
 	for r in rings - 1:
