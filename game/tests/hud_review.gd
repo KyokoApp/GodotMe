@@ -561,6 +561,21 @@ func _run() -> void:
 	_player.global_position = Vector3(-80.0, 2.0, -10.0)
 	await _step(60)
 	await _shot("30_malam_barat")
+	# High shots: from above, the sea's colour gradient spreads across the
+	# frame, so any ruled contour in it shows (the low shots compress it away).
+	var hi_cam := Camera3D.new()
+	hi_cam.fov = 55.0
+	_world.add_child(hi_cam)
+	hi_cam.global_position = _player.global_position + Vector3(10.0, 11.0, 6.0)
+	hi_cam.look_at(_player.global_position + Vector3(-14.0, -1.0, -2.0), Vector3.UP)
+	hi_cam.current = true
+	await _step(12)
+	await _shot("32_pantai_tinggi_malam")
+	if weather_node != null:
+		weather_node.call("set_hour", 12.0)
+	await _step(45)
+	await _shot("33_pantai_tinggi_siang")
+	hi_cam.queue_free()
 	if weather_node != null:
 		weather_node.call("set_hour", 12.0)
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
