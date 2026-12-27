@@ -33,13 +33,13 @@ const LAV_SPEED := 1.15
 # west seats, to the door, up the east seats, and back the same way.
 const LAV_LOOP: Array[Vector3] = [
 	Vector3(-2.5, 0.0, -6.15), Vector3(2.1, 0.0, -6.15), Vector3(-2.5, 0.0, -6.15),
-	Vector3(-3.5, 0.0, -6.02), Vector3(-4.1, 0.0, -5.85), Vector3(-3.72, 0.0, -5.32),
+	Vector3(-3.5, 0.0, -6.02), Vector3(-4.1, 0.0, -5.85), Vector3(-3.65, 0.0, -5.29),
 	Vector3(-2.45, 0.0, -5.18),
 	Vector3(-2.3, 0.0, -3.6), Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, 3.6),
 	Vector3(0.0, 0.0, 3.8), Vector3(0.0, 0.0, 5.9), Vector3(0.0, 0.0, 3.8),
 	Vector3(2.3, 0.0, 4.4), Vector3(2.3, 0.0, -0.4), Vector3(0.0, 0.0, 0.4),
 	Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, -3.6), Vector3(-2.45, 0.0, -5.18),
-	Vector3(-3.72, 0.0, -5.32),
+	Vector3(-3.65, 0.0, -5.29),
 	Vector3(-4.1, 0.0, -5.85),
 ]
 
@@ -165,7 +165,7 @@ func _sofa_set(x: float, z: float, side: float) -> void:
 	_piece("shophouse/bench.glb", Vector3(x, 0.02, z), PI * 0.5)
 	_box(Vector3(0.53, 0.55, 2.78), Vector3(x, 0.3, z), "SofaBench")
 	_piece("shophouse/table_large.glb", Vector3(x + side * 1.17, 0.02, z), PI * 0.5)
-	_box(Vector3(1.1, 0.82, 2.85), Vector3(x + side * 1.17, 0.43, z), "SofaTable")
+	_box(Vector3(0.95, 0.82, 2.85), Vector3(x + side * 1.17, 0.43, z), "SofaTable")
 
 
 func _build_furniture() -> void:
@@ -181,7 +181,7 @@ func _build_furniture() -> void:
 	_box(Vector3(2.78, 0.55, 0.53), Vector3(3.35, 0.3, 6.42), "LSofaSouth")
 	_furn("crate_wooden", Vector3(3.3, 0.06, 5.2), 0.3, Vector2(0.84, 0.91), 0.93)
 	# The long bar: five cabinets, four stools, bottles on the north wall.
-	_box(Vector3(6.8, 1.0, 0.4), Vector3(0, 0.52, -5.35), "BarCounter")
+	_box(Vector3(6.4, 1.0, 0.4), Vector3(0, 0.52, -5.35), "BarCounter")
 	for i in 5:
 		_piece("shophouse/cabinet.glb", Vector3(-2.72 + i * 1.36, 0.02, -5.35))
 	for x in [-2.55, -0.85, 0.85, 2.55]:
@@ -371,10 +371,12 @@ func _physics_process(delta: float) -> void:
 		var remain := step - hit.get_normal() * step.dot(hit.get_normal())
 		_lav.move_and_collide(remain, false, 0.04)
 	_lav.position.y = 0.0
-	# Wedged somewhere anyway: skip to the next point of the round.
+	# Wedged somewhere anyway: step back to the point she came from
+	# and take the next one, rather than grind in a corner.
 	_lav_stuck += delta
 	if _lav_stuck >= 1.5:
 		if _lav.position.distance_to(_lav_last) < 0.1:
+			_lav.position = LAV_LOOP[( _lav_i - 1 + LAV_LOOP.size()) % LAV_LOOP.size()]
 			_lav_i = (_lav_i + 1) % LAV_LOOP.size()
 			_lav_target = LAV_LOOP[_lav_i]
 			_lav_wait = 0.3
