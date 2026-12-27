@@ -300,7 +300,10 @@ func _run() -> void:
 			var close_b := settings_panel.find_child("CloseSettings", true, false)
 			if close_b != null:
 				close_b.pressed.emit()
-			await _step(20)
+				var close_guard := 0
+				while settings_panel.visible and close_guard < 40:
+					await _step(5)
+					close_guard += 1
 			_check(not settings_panel.visible and not _player.settings_open, "the settings panel closes")
 	# The backpack hotbar along the bottom opens its paged box panel.
 	var bp_button := scene.find_child("BackpackButton", true, false)
