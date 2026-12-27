@@ -802,3 +802,30 @@ Hanya potongan katalog yang dikirim, bukan paket kit utuh.
 `hud_review` memverifikasi assign -> hologram -> kamera dekat ->
 confirm mengurangi stok dan tersimpan (shot 40/41), dan cache GLB
 dibebaskan di `_exit_tree` agar tidak ada RID bocor saat quit.
+
+
+## Tahap ini: grid placement, spot terhalang, palu, fix rumput (0.5.102 -> 0.5.103)
+
+Hologram kini menempel pada kisi dunia 1 m (`roundf` XZ) dengan yaw
+yang juga di-snap ke kelipatan 45 derajat di ruang dunia (bukan
+relatif kamera), sehingga modul kit 2 m selalu sejajar dan menempel
+pas ke tetangganya. Validitas spot diuji dengan AABB hologram
+(diresusutkan sedikit) terhadap AABB semua potongan terpasang:
+terhalang -> hologram merah, label "- terhalang", dan confirm
+ditolak; bebas -> biru seperti sebelumnya. Slot F hotbar kini
+berisi ikon palu (`icon_hammer.png`, digambar PIL): mode
+menghancurkan dengan kamera dekat yang sama, potongan terpasang
+terdekat dalam 2,2 m dari titik di depan karakter menyala merah,
+confirm menghapusnya dari daftar tersimpan dan dari dunia
+permanen (tanpa refund ke backpack); F saat idle juga men-toggle
+mode ini, slot palu berwarna salmon selama aktif.
+
+Fix rumput kelap-kelip hitam (`toon_grass.gdshader`): sebelumnya
+wajah belakang bilah membalik NORMAL, sehingga langkah terang
+toon berganti dengan keadaan emission-only setiap bilah berputar
+dibawa angin/kamera — terbaca sebagai kedip hitam. Kini kedua
+wajah memakai satu normal atas semu dengan `abs(dot(N))` di
+light(), dan COLOR instans di-clamp 0..1 agar tak pernah NaN/pow
+negatif. `hud_review` memverifikasi snap grid, spot terhalang
+menolak confirm (shot 42), dan demolish menghapus potongan
+terpilih tanpa refund (shot 43).
