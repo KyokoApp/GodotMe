@@ -102,7 +102,7 @@ void fragment() {
 		vec4 run = surf(bank);
 		color *= mix(vec3(1.0), vec3(0.56, 0.59, 0.65), smoothstep(-0.30, 0.25, sea + run.y + (fine - 0.5) * 0.3) * (1.0 - damp));
 		float front = sea + run.x;
-		if (front > -0.3) {
+		if (front > -0.3 || sea > -0.75) {
 			float torn = noise2(w * 3.1 + TIME * 0.12);
 			float up = normalize(CAMERA_POSITION_WORLD - world_pos).y;
 			vec3 film = water_color(sea + 2.0, water_swell(w), water_chop(w), up);
@@ -110,6 +110,9 @@ void fragment() {
 			// tone, or a pale ruled strip is left along the waterline.
 			film *= mix(vec3(1.0), vec3(0.19, 0.63, 1.07), night);
 			float covered = smoothstep(-0.22, 0.26, front + (torn - 0.5) * 0.3) * mix(0.45, 1.0, smoothstep(0.0, max(run.x, 0.2), front));
+			// The resting waterline is always covered at night; without it a
+			// dark wet-sand band sits between the film and the sea plane.
+			covered = max(covered, smoothstep(-0.55, 0.05, sea + (torn - 0.5) * 0.3) * night);
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, covered));
 			color = mix(color, film, covered);
 			color = mix(color, vec3(0.86, 0.85, 0.82), surf_foam(front, torn, away) * 0.85);
