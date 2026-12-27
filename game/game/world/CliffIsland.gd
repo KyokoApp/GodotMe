@@ -123,8 +123,8 @@ func bare_ground_at(p: Vector2) -> float:
 		var taper := float(near[3])
 		h += RIDGE * exp(-pow(nd / 13.0, 2.0)) * taper
 		h = maxf(h, lerpf(h, float(near[1]) + 6.8, (1.0 - smoothstep(4.0, 9.0, nd)) * taper))
-	elif nd < 8.0:
-		h = lerpf(h, minf(h, float(near[1]) + 0.18), 1.0 - smoothstep(3.2, 8.0, nd))
+	elif nd < 5.2:
+		h = lerpf(h, minf(h, float(near[1]) + 0.18), 1.0 - smoothstep(2.2, 5.2, nd))
 	h += FOOT * smoothstep(FOOT_WIDTH, 0.0, foot_d)
 	# The lake, dug into the plateau.
 	var ld := lake_distance(p)

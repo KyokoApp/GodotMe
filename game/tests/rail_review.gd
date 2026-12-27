@@ -328,8 +328,11 @@ func _pictures() -> void:
 		elif String(part[0]).begins_with("10"):
 			_train._look = Vector2(2.6, -0.05)
 		_train._aim()
+		if String(part[0]).begins_with("08") or String(part[0]).begins_with("09b"):
+			_player.visible = false # She stands in the aisle, dead ahead of the eye camera.
 		await _step(20)
 		await _shot(part[0])
+		_player.visible = true
 		_train._look = Vector2.ZERO
 		_train._aim()
 	# From outside, over the water.
@@ -373,6 +376,8 @@ func _pictures() -> void:
 	_train.door = 1.0
 	_train.speed = 0.0
 	_put(Vector2(-51.0, -748.5), 1.85)
+	camera.make_current()
+	camera.look_at_from_position(Vector3(-26.0, 14.0, -728.0), Vector3(-62.0, 9.0, -748.0))
 	await _step(45)
 	await _shot("40_stasiun_tebing")
 	camera.make_current()
