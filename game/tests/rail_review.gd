@@ -62,9 +62,12 @@ func _board_by_walking() -> void:
 	await _step(10)
 	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.0)
 	var target := Vector2(target3.x, target3.z)
+	var first3: Vector3 = coach.global_transform * Vector3(side * 2.0, 0.6, -1.9)
+	var first := Vector2(first3.x, first3.z)
 	for i in range(600):
 		_player._yaw = 0.0
-		_player.set_move_input((target - _flat()).normalized() * 0.7)
+		var aim: Vector2 = first if _flat().distance_to(first) > 0.5 else target
+		_player.set_move_input((aim - _flat()).normalized() * 0.7)
 		await _step()
 		if _train.walker != null:
 			break
