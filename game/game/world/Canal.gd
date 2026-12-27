@@ -161,6 +161,8 @@ func _rake_grass() -> void:
 # -------------------------------------------------------------- behaviour ----
 
 func _physics_process(delta: float) -> void:
+	if _boat == null or _leaf_west == null or _leaf_east == null:
+		return
 	_clock += delta
 	_state_time += delta
 	if _weather == null:
