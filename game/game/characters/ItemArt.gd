@@ -5,9 +5,9 @@ extends Control
 
 var item_id := ""
 
-const WOOD_DARK := Color(0.40, 0.26, 0.17)
-const WOOD_MID := Color(0.56, 0.37, 0.22)
-const WOOD_LIGHT := Color(0.68, 0.47, 0.28)
+const WOOD_DARK := Color(0.23, 0.13, 0.08)
+const WOOD_MID := Color(0.62, 0.42, 0.25)
+const WOOD_LIGHT := Color(0.74, 0.53, 0.32)
 const MORTAR := Color(0.30, 0.29, 0.28)
 const STONE_A := Color(0.55, 0.55, 0.52)
 const STONE_B := Color(0.68, 0.68, 0.63)
