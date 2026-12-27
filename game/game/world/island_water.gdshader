@@ -24,9 +24,6 @@ void fragment() {
 	float k = length(l);
 	float pond = -(k - 1.0) * k / max(length(l / lake.zw), 0.0001);
 	float off_shore = max(sea, pond); // Metres from the nearest waterline.
-	ALBEDO = vec3(clamp(off_shore / 30.0, 0.0, 1.0), clamp(sea / 30.0, 0.0, 1.0), pond > sea ? 1.0 : 0.0);
-	ROUGHNESS = 1.0;
-	return;
 	float away = distance(at, CAMERA_POSITION_WORLD);
 	float swell = water_swell(p);
 	vec2 chop = water_chop(p);
@@ -62,8 +59,8 @@ void fragment() {
 	vec3 tone = color * (1.0 - haze);
 	// Moonlit at night: bluer and a little lifted, never black.
 	tone = mix(tone, tone * vec3(0.62, 0.84, 1.30) + vec3(0.012, 0.030, 0.060), night * 0.85 * (1.0 - haze));
-	ALBEDO = tone;
-	EMISSION = vec3(1.0, 0.84, 0.60) * glint * 0.62 * (1.0 - haze) + horizon * haze;
+	ALBEDO = vec3(clamp(off_shore / 30.0, 0.0, 1.0), clamp(sea / 30.0, 0.0, 1.0), pond > sea ? 1.0 : 0.0);
+	EMISSION = vec3(0.0);
 	ROUGHNESS = 1.0;
 }
 
