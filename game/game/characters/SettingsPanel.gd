@@ -24,7 +24,7 @@ var _home := Rect2() # The panel's centred offsets (left/top/right/bottom).
 var _tween: Tween
 const SLIDE := 190.0
 const OPEN_TIME := 0.34
-const CLOSE_TIME := 0.30
+const CLOSE_TIME := 0.25
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
