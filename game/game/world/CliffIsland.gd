@@ -167,8 +167,15 @@ func ground_at(p: Vector2) -> float:
 	# slot under it: grass, plants and feet read the hill as it stands.
 	var near := _track_near(p)
 	if bool(near[2]) and float(near[0]) < 10.0:
-		return bare_ground_at(p, false) + 0.08
+		return _cap_height(p, float(near[0]), float(near[1]))
 	return bare_ground_at(p)
+
+## Height of the cap skin over the bore at `p`: the unpressed hill, lifted
+## to a crown over the tube where the hill itself dips (at the mouths the
+## cutting would otherwise leave the skin at head height across the bore).
+func _cap_height(p: Vector2, nd: float, ty: float) -> float:
+	var on_land := bare_ground_at(p, false) + 0.08
+	return maxf(on_land, lerpf(ty + 6.4, on_land, smoothstep(1.5, 10.0, absf(nd))))
 
 func keep_inside(p: Vector2) -> Vector2:
 	var core := _half - Vector2.ONE * _corner
@@ -533,7 +540,7 @@ func _build_tunnel(world: Node3D, paint: Material) -> void:
 		var frame: Transform3D = _line.frame(s, _line.height_at(s))
 		for nd: float in cap_prof:
 			var p3: Vector3 = frame * Vector3(nd, 0.0, 0.0)
-			var y := bare_ground_at(Vector2(p3.x, p3.z), false) + 0.08
+			var y := _cap_height(Vector2(p3.x, p3.z), nd, _line.height_at(s))
 			cv.append(Vector3(p3.x, y, p3.z))
 			cn.append(Vector3.UP)
 	for r in rings - 1:
