@@ -157,7 +157,7 @@ func _logic() -> void:
 	_check(ashore == 0, "it never crosses the land outside the tunnel and the cliff platform (%d places)" % ashore)
 	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.cliff_stop).distance_to(Vector2(-60.0, -744.0)) < 0.4 and _line.at(_line.far_stop).distance_to(Vector2(156.4, -430.0)) < 0.4, "all three stops are at their platform's gate")
 	var thin := 0
-	var s_cov := _line.tunnel_a + 10.0
+	var s_cov: float = _line.tunnel_a + 10.0
 	while s_cov < _line.tunnel_b - 10.0:
 		if _world.ground_at(_line.at(s_cov)) < _line.height_at(s_cov) + 5.0:
 			thin += 1

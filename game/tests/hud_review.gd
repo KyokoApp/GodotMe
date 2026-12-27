@@ -87,7 +87,7 @@ func _run() -> void:
 	_touch(rect.get_center(), false)
 	await _step(15)
 	_check(_player.full_map_open and _player.get_full_map().visible, "a tap on the small map opens the full map")
-	_check(_player.get_full_map().get_destinations().size() == 8, "full map lists 8 destinations across both islands")
+	_check(_player.get_full_map().get_destinations().size() == 11, "full map lists 11 destinations across all three islands")
 	await _shot("06b_peta_penuh")
 	# Teleport home via the full map (shows calm RPG loading screen).
 	_player.get_full_map().teleport_to_id("home")
