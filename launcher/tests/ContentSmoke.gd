@@ -518,8 +518,10 @@ func _run() -> void:
 		return
 	var close_button = panel.find_child("CloseSettings", true, false) as Button
 	close_button.pressed.emit()
-	for i in range(10):
+	var close_guard := 0
+	while panel.visible and close_guard < 60:
 		await physics_frame
+		close_guard += 1
 	if panel.visible or bool(player.get("settings_open")):
 		_fail("Settings panel did not close")
 		return
