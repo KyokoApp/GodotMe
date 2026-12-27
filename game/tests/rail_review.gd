@@ -66,6 +66,13 @@ func _board_by_walking() -> void:
 		_player._yaw = 0.0
 		_player.set_move_input((target - _flat()).normalized() * 0.7)
 		await _step()
+		if i in [120, 300, 599] and _train.walker == null:
+			var hits: Array[String] = []
+			for c in _player.get_slide_collision_count():
+				var col := _player.get_slide_collision(c)
+				var who := col.get_collider() as Node
+				hits.append("%s(%s) @%s n%s" % [who.name if who != null else "?", who.get_path() if who != null else "?", col.get_position(), col.get_normal()])
+			print("BOARD3 step %d: pos %s lp %s hits %s" % [i, _player.global_position, _train.walker_local(_player.global_position), hits])
 		if _train.walker != null:
 			break
 	_player.set_move_input(Vector2.ZERO)
