@@ -16,11 +16,11 @@ const CELL := 1.8
 const PLATEAU := 11.0 # Height of the flat top, metres over the sea.
 const RISE := 11.0 # Inland metres over which the cliff climbs to it.
 const RIDGE := 8.0 # Extra height of ground over the tunnel's line.
-## Half the bore band kept clear of the heightfield along the tunnel (the
-## rock tube is 2.7 m half wide): any terrain vertex inside this band is
-## held above the tube's crown, so the hill bridges over the bore and no
-## vertex of the surface ever crosses the tube the train runs through.
-const BORE_HALF := 2.6
+## Half the bore carved out of the heightfield along the tunnel (the rock
+## tube is 2.7 m half wide): any terrain vertex inside this band is pressed
+## under the track, so no vertex of the surface crosses the tube; the grassy
+## cap built over the bore in _build_tunnel bridges the slot it leaves.
+const BORE_HALF := 2.85
 const FOOT := 0.5 # The ground climbs this much to meet the mountain,
 const FOOT_WIDTH := 6.0 # over so many metres.
 const STATION_Y := 9.0 # The flattened pad the south station stands on.
@@ -130,13 +130,13 @@ func bare_ground_at(p: Vector2) -> float:
 		var taper := float(near[3])
 		h += RIDGE * exp(-pow(nd / 13.0, 2.0)) * taper
 		h = maxf(h, lerpf(h, float(near[1]) + 6.8, (1.0 - smoothstep(4.0, 9.0, nd)) * taper))
-		# Over the bore the surface is held above the tube's crown (apex
-		# track + 5.1), full strength right up to the mouths: the hill
-		# bridges over the tube, and nothing of it crosses the line inside,
-		# not even at the portals. Under the bridge her gravel bed — its
-		# own collision in _build_tunnel — is the floor she walks on.
-		var bore_w := 1.0 - smoothstep(BORE_HALF, BORE_HALF + 1.6, nd)
-		h = maxf(h, lerpf(h, float(near[1]) + 6.2, bore_w))
+		# Inside the bore the surface is pressed below the track, full
+		# strength right up to the mouths: the rock tube and its gravel bed
+		# are the only ground the train and a walker meet in the tube, and
+		# nothing of the hill crosses the line. The slot this leaves in the
+		# hill is bridged by the cap built in _build_tunnel.
+		var bore_w := 1.0 - smoothstep(BORE_HALF, BORE_HALF + 1.4, nd)
+		h = lerpf(h, float(near[1]) - 1.2, bore_w)
 	elif nd < 5.2:
 		h = lerpf(h, minf(h, float(near[1]) + 0.18), 1.0 - smoothstep(2.2, 5.2, nd))
 	h += FOOT * smoothstep(FOOT_WIDTH, 0.0, foot_d)
@@ -209,7 +209,7 @@ func build(world: Node3D, ground: ShaderMaterial, water: ShaderMaterial) -> void
 	_build_mountain(world)
 	_build_plants(world)
 	_build_viewpoints(world)
-	_build_tunnel(world)
+	_build_tunnel(world, paint)
 	var blades: ShaderMaterial = world.grass_material()
 	_settle(blades, mask)
 	var grass := Node3D.new()
@@ -391,7 +391,7 @@ func _build_viewpoints(world: Node3D) -> void:
 
 # The tunnel: a rock bore from mouth to mouth under the ridge, a gravel bed
 # under the track and warm lamps along it; the hill itself hides the rest.
-func _build_tunnel(world: Node3D) -> void:
+func _build_tunnel(world: Node3D, paint: Material) -> void:
 	var root := Node3D.new()
 	root.name = "Tunnel"
 	add_child(root)
@@ -481,6 +481,46 @@ func _build_tunnel(world: Node3D) -> void:
 	bore_shape.shape = bore.create_trimesh_shape()
 	solid.add_child(bore_shape)
 	root.add_child(solid)
+	# A grassy cap over the bore: the heightfield is pressed under the tube,
+	# leaving a slot in the hill; this bridges it in the island's own paint,
+	# tucked into the land at its edges and ending at the portal faces. It
+	# carries collision too, so the hill over the tunnel can be walked on.
+	var cv := PackedVector3Array()
+	var cn := PackedVector3Array()
+	var ci := PackedInt32Array()
+	var cap_prof: Array[float] = [-7.0, -4.5, -2.2, 0.0, 2.2, 4.5, 7.0]
+	for r in rings:
+		var s := s_from + float(r) * step
+		var ty: float = _line.height_at(s)
+		var frame: Transform3D = _line.frame(s, ty)
+		for nd: float in cap_prof:
+			var p3: Vector3 = frame * Vector3(nd, 0.0, 0.0)
+			var on_land: float = bare_ground_at(Vector2(p3.x, p3.z)) + 0.08
+			var y := maxf(on_land, lerpf(ty + 6.4, on_land, smoothstep(2.2, 7.0, absf(nd))))
+			cv.append(Vector3(p3.x, y, p3.z))
+			cn.append(Vector3.UP)
+	for r in rings - 1:
+		for j in cap_prof.size() - 1:
+			var a := r * cap_prof.size() + j
+			var b := a + cap_prof.size()
+			ci.append_array([a, a + 1, b, a + 1, b + 1, b])
+	var cap_arrays := []
+	cap_arrays.resize(Mesh.ARRAY_MAX)
+	cap_arrays[Mesh.ARRAY_VERTEX] = cv
+	cap_arrays[Mesh.ARRAY_NORMAL] = cn
+	cap_arrays[Mesh.ARRAY_INDEX] = ci
+	var cap := ArrayMesh.new()
+	cap.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cap_arrays)
+	var cap_mi := MeshInstance3D.new()
+	cap_mi.name = "TunnelCap"
+	cap_mi.mesh = cap
+	cap_mi.material_override = paint
+	cap_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(cap_mi)
+	var cap_shape := CollisionShape3D.new()
+	cap_shape.name = "TunnelCapCollision"
+	cap_shape.shape = cap.create_trimesh_shape()
+	solid.add_child(cap_shape)
 	_build_portal(root, _line.tunnel_a, "PortalGoa")
 	_build_portal(root, _line.tunnel_b, "PortalStation")
 	var s: float = _line.tunnel_a + 24.0

@@ -157,13 +157,35 @@ func _logic() -> void:
 	_check(1.0 / sharpest > 17.0, "its tightest bend has a radius of %.0f m" % (1.0 / sharpest))
 	_check(ashore == 0, "it never crosses the land outside the tunnel, its mouth cuttings and the cliff station pad (%d places)" % ashore)
 	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.cliff_stop).distance_to(Vector2(-60.0, -744.0)) < 0.4 and _line.at(_line.far_stop).distance_to(Vector2(156.4, -430.0)) < 0.4, "all three stops are at their platform's gate")
+	# The bore is carved out of the heightfield, so the hill's cover is read
+	# beside it: the land ten metres to either side stands over the tube.
 	var thin := 0
 	var s_cov: float = _line.tunnel_a + 10.0
 	while s_cov < _line.tunnel_b - 10.0:
-		if _world.ground_at(_line.at(s_cov)) < _line.height_at(s_cov) + 5.0:
+		var dir: Vector2 = _line.ahead(s_cov)
+		var side := Vector2(-dir.y, dir.x)
+		var cover: float = maxf(_world.ground_at(_line.at(s_cov) + side * 10.0), _world.ground_at(_line.at(s_cov) - side * 10.0))
+		if cover < _line.height_at(s_cov) + 4.0:
 			thin += 1
 		s_cov += 20.0
-	_check(thin == 0, "the hill covers the tunnel the whole way (%d thin places)" % thin)
+	_check(thin == 0, "the hill stands over the tunnel the whole way (%d thin places)" % thin)
+	# And the cap bridges the carved bore: straight down above the line, the
+	# first thing met is the cap, well above the tube's crown.
+	var space := _world.get_world_3d().direct_space_state
+	var open_places := 0
+	var s_cap: float = _line.tunnel_a + 30.0
+	while s_cap < _line.tunnel_b - 30.0:
+		var top: Vector2 = _line.at(s_cap)
+		var ty2: float = _line.height_at(s_cap)
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(top.x, ty2 + 12.0, top.y), Vector3(top.x, ty2 - 2.0, top.y))
+		var hit: Dictionary = space.intersect_ray(ray)
+		var hy := -INF
+		if not hit.is_empty():
+			hy = (hit.position as Vector3).y
+		if hy < ty2 + 5.4:
+			open_places += 1
+		s_cap += 40.0
+	_check(open_places == 0, "the cap covers the bore the whole way (%d open places)" % open_places)
 	# Every island's grass plants its roots on the sampled ground heights, so
 	# no patch hovers over a slope: the packed texture must match the land.
 	for pair: Array in [[_world.get_node("Grass"), _world], [_world.far.get_node("FarGrass"), _world.far], [_world.cliff.get_node("CliffGrass"), _world.cliff]]:
