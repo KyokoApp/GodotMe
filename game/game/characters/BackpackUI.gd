@@ -31,6 +31,9 @@ var _hotbar_icons: Array[TextureRect] = []
 var _hotbar_badges: Array[Label] = []
 var _hotbar_buttons: Array[Button] = []
 var _hammer_slot: Button
+var _backpack_button: Button
+var _hotbar_corner_labels: Array[Label] = []
+var _pending_item := "" # Backpack piece picked for a hotbar swap.
 
 ## A small filled triangle, point left or right, in the HUD's brass.
 class ArrowIcon:
@@ -74,13 +77,39 @@ func open_panel() -> void:
 	_page = 0
 	_refresh_page()
 	_panel_root.visible = true
+	_lift_hotbar(true)
 	if player != null:
 		player.set("backpack_open", true)
 
 func close_panel() -> void:
 	_panel_root.visible = false
+	_pending_item = ""
+	_lift_hotbar(false)
 	if player != null:
 		player.set("backpack_open", false)
+
+## While the box is open the long hotbar stays sunk under the dim yet
+## tappable: it floats above the dim, dimmed, with slots 1-9 awake for
+## swapping while the hammer and the backpack button sleep.
+func _lift_hotbar(lifted: bool) -> void:
+	if _bar == null:
+		return
+	if lifted:
+		move_child(_bar, get_child_count() - 1)
+		_bar.modulate.a = 0.55
+		_set_hotbar_chrome(false)
+	else:
+		move_child(_bar, 0)
+		_bar.modulate.a = 1.0
+		_set_hotbar_chrome(true)
+
+
+func _set_hotbar_chrome(active: bool) -> void:
+	var filter := Control.MOUSE_FILTER_STOP if active else Control.MOUSE_FILTER_IGNORE
+	if _hammer_slot != null:
+		_hammer_slot.mouse_filter = filter
+	if _backpack_button != null:
+		_backpack_button.mouse_filter = filter
 
 func _refresh_page() -> void:
 	if _page_left != null:
@@ -101,7 +130,7 @@ func _slot_style(bg: Color) -> StyleBoxFlat:
 	box.anti_aliasing = true
 	return box
 
-func _corner_label(parent: Control, text: String) -> void:
+func _corner_label(parent: Control, text: String) -> Label:
 	var lab := Label.new()
 	lab.text = text
 	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -114,6 +143,7 @@ func _corner_label(parent: Control, text: String) -> void:
 	lab.add_theme_font_size_override("font_size", 12)
 	lab.add_theme_color_override("font_color", Color(0.30, 0.19, 0.12))
 	parent.add_child(lab)
+	return lab
 
 func _make_slot(letter: String) -> Panel:
 	var slot := Panel.new()
@@ -154,6 +184,7 @@ func _make_backpack_slot() -> Button:
 	slot.add_child(icon)
 	_corner_label(slot, "E")
 	_slots.append(slot)
+	_backpack_button = slot
 	slot.pressed.connect(toggle_panel)
 	return slot
 
@@ -192,7 +223,7 @@ func _make_hotbar_slot(index: int) -> Button:
 	badge.offset_bottom = -2.0
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	slot.add_child(badge)
-	_corner_label(slot, str(index + 1))
+	_hotbar_corner_labels.append(_corner_label(slot, str(index + 1)))
 	_slots.append(slot)
 	_hotbar_icons.append(icon)
 	_hotbar_badges.append(badge)
@@ -235,13 +266,35 @@ func _make_hammer_slot() -> Button:
 	return slot
 
 
-## Salmon tint while demolish mode is on (called by PlacementMode).
+## Called by PlacementMode on every mode change: the hammer wears red
+## while demolishing, and the slot of the piece being placed wears a
+## dark background so the eye finds the chosen one.
+func refresh_hotbar_styles() -> void:
+	var demolishing := placement != null and bool(placement.call("is_demolishing"))
+	if _hammer_slot != null:
+		var hammer_bg := Color(0.82, 0.36, 0.30) if demolishing else Color(0.93, 0.87, 0.72)
+		_hammer_slot.add_theme_stylebox_override("normal", _slot_style(hammer_bg))
+	var active_item := ""
+	if placement != null and bool(placement.call("is_active")):
+		active_item = str(placement.call("current_item"))
+	for i in _hotbar_buttons.size():
+		var selected := active_item != "" and hotbar_item(i) == active_item
+		var bg := Color(0.32, 0.24, 0.17) if selected else Color(0.93, 0.87, 0.72)
+		_hotbar_buttons[i].add_theme_stylebox_override("normal", _slot_style(bg))
+		_hotbar_buttons[i].add_theme_stylebox_override("hover", _slot_style(bg.lightened(0.06)))
+		_hotbar_buttons[i].add_theme_stylebox_override("pressed", _slot_style(bg.darkened(0.08)))
+		if i < _hotbar_badges.size():
+			_hotbar_badges[i].add_theme_color_override("font_color", Color(0.95, 0.88, 0.74) if selected else Color(0.30, 0.19, 0.12))
+		if i < _hotbar_corner_labels.size():
+			_hotbar_corner_labels[i].add_theme_color_override("font_color", Color(0.95, 0.88, 0.74) if selected else Color(0.30, 0.19, 0.12))
+
+
 func refresh_hammer_slot() -> void:
-	if _hammer_slot == null:
-		return
-	var active := placement != null and bool(placement.call("is_demolishing"))
-	var bg := Color(0.88, 0.52, 0.44) if active else Color(0.93, 0.87, 0.72)
-	_hammer_slot.add_theme_stylebox_override("normal", _slot_style(bg))
+	refresh_hotbar_styles()
+
+
+func _is_on_hotbar(item_id: String) -> bool:
+	return _hotbar_items.has(item_id)
 
 
 func _build_hotbar() -> void:
@@ -471,14 +524,22 @@ func _refresh_items() -> void:
 			slot.remove_child(child)
 			child.queue_free()
 	var start := _page * SLOTS_PER_PAGE
+	var on_hotbar := {}
+	for held in _hotbar_items:
+		if held != "":
+			on_hotbar[held] = true
 	for i in ITEM_ORDER.size():
 		var slot_no := i - start
 		if slot_no < 0 or slot_no >= _panel_slots.size():
 			continue
 		var count := item_count(ITEM_ORDER[i])
-		if count <= 0:
+		if count <= 0 or on_hotbar.has(ITEM_ORDER[i]):
 			continue
 		var slot := _panel_slots[slot_no] as Control
+		if ITEM_ORDER[i] == _pending_item:
+			slot.add_theme_stylebox_override("panel", _slot_style(Color(0.16, 0.11, 0.08)))
+		else:
+			slot.add_theme_stylebox_override("panel", _slot_style(Color(0.38, 0.25, 0.17)))
 		var icon := TextureRect.new()
 		icon.texture = _png_texture("res://game/ui/icons/shop_%s.png" % ITEM_ORDER[i])
 		icon.name = "ItemIcon"
@@ -537,10 +598,12 @@ func assign_to_hotbar(item_id: String) -> int:
 			_hotbar_items[i] = item_id
 			_save_items()
 			_refresh_hotbar()
+			_refresh_items()
 			return i
 	_hotbar_items[0] = item_id
 	_save_items()
 	_refresh_hotbar()
+	_refresh_items()
 	return 0
 
 
@@ -550,6 +613,7 @@ func set_hotbar_item(index: int, item_id: String) -> void:
 	_hotbar_items[index] = item_id
 	_save_items()
 	_refresh_hotbar()
+	_refresh_items()
 
 
 ## Spend one owned piece (building placement). False when none are left.
@@ -557,12 +621,25 @@ func take_item(item_id: String) -> bool:
 	if item_count(item_id) <= 0:
 		return false
 	_items[item_id] = item_count(item_id) - 1
+	if item_count(item_id) <= 0:
+		for i in _hotbar_items.size():
+			if _hotbar_items[i] == item_id:
+				_hotbar_items[i] = ""
 	_save_items()
 	_refresh_items()
+	refresh_hotbar_styles()
 	return true
 
 
 func _refresh_hotbar() -> void:
+	var swept := false
+	for i in _hotbar_items.size():
+		var held: String = _hotbar_items[i]
+		if held != "" and item_count(held) <= 0:
+			_hotbar_items[i] = ""
+			swept = true
+	if swept:
+		_save_items()
 	for i in _hotbar_icons.size():
 		var item_id := hotbar_item(i)
 		var icon := _hotbar_icons[i]
@@ -578,6 +655,9 @@ func _refresh_hotbar() -> void:
 
 
 func _on_hotbar_slot_pressed(index: int) -> void:
+	if _panel_root.visible:
+		_hotbar_pressed_while_panel_open(index)
+		return
 	if placement == null:
 		return
 	var item_id := hotbar_item(index)
@@ -587,6 +667,25 @@ func _on_hotbar_slot_pressed(index: int) -> void:
 		placement.call("cancel")
 	else:
 		placement.call("begin", item_id)
+
+
+## With the box open, tapping a hotbar slot either takes the picked
+## backpack piece (the old occupant returns to the box), or, with
+## nothing picked, sends the slot's piece back into the box.
+func _hotbar_pressed_while_panel_open(index: int) -> void:
+	if index < 0 or index >= _hotbar_items.size():
+		return
+	if _pending_item != "":
+		_hotbar_items[index] = _pending_item
+		_pending_item = ""
+		_save_items()
+		_refresh_items()
+		refresh_hotbar_styles()
+	elif _hotbar_items[index] != "":
+		_hotbar_items[index] = ""
+		_save_items()
+		_refresh_items()
+		refresh_hotbar_styles()
 
 
 func _on_panel_slot_input(event: InputEvent, slot: Control) -> void:
@@ -599,8 +698,10 @@ func _on_panel_slot_input(event: InputEvent, slot: Control) -> void:
 	if global_no < 0 or global_no >= ITEM_ORDER.size():
 		return
 	var item_id: String = ITEM_ORDER[global_no]
-	if item_count(item_id) > 0:
-		assign_to_hotbar(item_id)
+	if item_count(item_id) <= 0 or _is_on_hotbar(item_id):
+		return
+	_pending_item = "" if _pending_item == item_id else item_id
+	_refresh_items()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

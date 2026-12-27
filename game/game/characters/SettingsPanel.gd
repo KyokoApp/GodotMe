@@ -19,23 +19,67 @@ var _show_fps_buttons: Array[Button] = []
 var _music_slider: HSlider
 var _sfx_slider: HSlider
 var _sensitivity_slider: HSlider
+var _panel: PanelContainer
+var _home := Rect2() # The panel's centred offsets (left/top/right/bottom).
+var _tween: Tween
+const SLIDE := 190.0
+const OPEN_TIME := 0.34
+const CLOSE_TIME := 0.30
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
+	_fit_to_screen()
+	get_viewport().size_changed.connect(_fit_to_screen)
 	visible = false
 
+## The HUD root is hand-sized, so anchoring alone once left this panel
+## hugging a corner: match the parent's spot and the viewport's size,
+## the same way the backpack does.
+func _fit_to_screen() -> void:
+	var parent := get_parent()
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	if parent is Control:
+		position = (parent as Control).position
+	size = get_viewport().get_visible_rect().size
+
+## Slides in from above to the middle of the screen; closing slides
+## back up the same way before it hides.
 func open_panel() -> void:
 	_values = GameSettings.load_values()
 	_sync()
+	var was_hidden := not visible
 	visible = true
+	if was_hidden:
+		_panel.offset_top = _home.position.y - SLIDE
+		_panel.offset_bottom = _home.size.y - SLIDE
+		_panel.modulate.a = 0.0
+	_animate(true)
 	if player != null:
 		player.set("settings_open", true)
 
 func close_panel() -> void:
-	visible = false
+	if not visible:
+		return
+	_animate(false)
 	if player != null:
 		player.set("settings_open", false)
+
+func _animate(opening: bool) -> void:
+	if _tween != null:
+		_tween.kill()
+	var target_top := _home.position.y if opening else _home.position.y - SLIDE
+	var target_bottom := _home.size.y if opening else _home.size.y - SLIDE
+	var target_alpha := 1.0 if opening else 0.0
+	_tween = create_tween()
+	_tween.set_parallel(true)
+	_tween.tween_property(_panel, "offset_top", target_top, OPEN_TIME if opening else CLOSE_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if opening else Tween.EASE_IN)
+	_tween.tween_property(_panel, "offset_bottom", target_bottom, OPEN_TIME if opening else CLOSE_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if opening else Tween.EASE_IN)
+	_tween.tween_property(_panel, "modulate:a", target_alpha, OPEN_TIME if opening else CLOSE_TIME)
+	if not opening:
+		_tween.set_parallel(false)
+		_tween.tween_callback(func() -> void:
+			visible = false)
 
 func _build() -> void:
 	var dim := ColorRect.new()
@@ -46,33 +90,30 @@ func _build() -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 			close_panel())
 	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
-	panel.custom_minimum_size = Vector2(540, 0)
+	_panel = panel
+	panel.custom_minimum_size = Vector2(720, 540)
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.40, 0.26, 0.18, 0.95)
 	box.border_color = Color(0.84, 0.66, 0.50, 0.90)
 	box.set_border_width_all(1)
 	box.set_corner_radius_all(12)
-	box.content_margin_left = 22.0
-	box.content_margin_right = 22.0
-	box.content_margin_top = 18.0
-	box.content_margin_bottom = 18.0
+	box.content_margin_left = 28.0
+	box.content_margin_right = 28.0
+	box.content_margin_top = 22.0
+	box.content_margin_bottom = 22.0
 	box.anti_aliasing = true
 	panel.add_theme_stylebox_override("panel", box)
-	center.add_child(panel)
+	add_child(panel)
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 14)
 	panel.add_child(vbox)
 
 	var title := Label.new()
 	title.text = "Pengaturan"
 	title.add_theme_font_override("font", STYLE.font())
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color(0.98, 0.93, 0.85))
 	vbox.add_child(title)
 
@@ -109,8 +150,8 @@ func _build() -> void:
 	back_button.name = "BackToLauncher"
 	back_button.text = "Kembali ke Peluncur"
 	back_button.focus_mode = Control.FOCUS_NONE
-	back_button.custom_minimum_size = Vector2(190, 38)
-	STYLE.dress_rpg(back_button, STYLE.font(), 15)
+	back_button.custom_minimum_size = Vector2(240, 50)
+	STYLE.dress_rpg(back_button, STYLE.font(), 17)
 	back_button.pressed.connect(func() -> void:
 		back_to_launcher.emit())
 	button_row.add_child(back_button)
@@ -118,20 +159,38 @@ func _build() -> void:
 	close_button.name = "CloseSettings"
 	close_button.text = "Tutup"
 	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.custom_minimum_size = Vector2(110, 38)
-	STYLE.dress_rpg(close_button, STYLE.font(), 15)
+	close_button.custom_minimum_size = Vector2(150, 50)
+	STYLE.dress_rpg(close_button, STYLE.font(), 17)
 	close_button.pressed.connect(close_panel)
 	button_row.add_child(close_button)
+	_center_panel(panel)
+
+## Centre the panel on the screen by its measured size; the slide
+## animation then only has to move the offsets.
+func _center_panel(panel: PanelContainer) -> void:
+	var ms := panel.get_combined_minimum_size()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.offset_left = -ms.x * 0.5
+	panel.offset_right = ms.x * 0.5
+	panel.offset_top = -ms.y * 0.5
+	panel.offset_bottom = ms.y * 0.5
+	_home = Rect2(panel.offset_left, panel.offset_top, panel.offset_right, panel.offset_bottom)
+
 
 func _segments(parent: Container, label_text: String, names: Array, labels: Array) -> Array[Button]:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var lab := Label.new()
 	lab.text = label_text
-	lab.custom_minimum_size = Vector2(158, 0)
+	lab.custom_minimum_size = Vector2(196, 0)
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lab.add_theme_font_override("font", STYLE.font())
-	lab.add_theme_font_size_override("font_size", 17)
+	lab.add_theme_font_size_override("font_size", 19)
 	lab.add_theme_color_override("font_color", Color(0.98, 0.93, 0.85))
 	row.add_child(lab)
 	var buttons: Array[Button] = []
@@ -140,8 +199,8 @@ func _segments(parent: Container, label_text: String, names: Array, labels: Arra
 		b.name = String(names[i])
 		b.text = String(labels[i])
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(104, 36)
-		STYLE.dress_rpg(b, STYLE.font(), 15)
+		b.custom_minimum_size = Vector2(138, 46)
+		STYLE.dress_rpg(b, STYLE.font(), 18)
 		row.add_child(b)
 		buttons.append(b)
 	parent.add_child(row)
@@ -152,10 +211,10 @@ func _slider(parent: Container, label_text: String, lo: float, hi: float, step: 
 	row.add_theme_constant_override("separation", 8)
 	var lab := Label.new()
 	lab.text = label_text
-	lab.custom_minimum_size = Vector2(158, 0)
+	lab.custom_minimum_size = Vector2(196, 0)
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lab.add_theme_font_override("font", STYLE.font())
-	lab.add_theme_font_size_override("font_size", 17)
+	lab.add_theme_font_size_override("font_size", 19)
 	lab.add_theme_color_override("font_color", Color(0.98, 0.93, 0.85))
 	row.add_child(lab)
 	var slider := HSlider.new()
@@ -163,7 +222,7 @@ func _slider(parent: Container, label_text: String, lo: float, hi: float, step: 
 	slider.min_value = lo
 	slider.max_value = hi
 	slider.step = step
-	slider.custom_minimum_size = Vector2(320, 0)
+	slider.custom_minimum_size = Vector2(430, 32)
 	slider.focus_mode = Control.FOCUS_NONE
 	row.add_child(slider)
 	parent.add_child(row)

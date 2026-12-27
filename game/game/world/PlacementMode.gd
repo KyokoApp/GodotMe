@@ -493,7 +493,7 @@ func _enter_mode_ui() -> void:
 
 func _refresh_hammer() -> void:
 	if backpack != null:
-		backpack.call("refresh_hammer_slot")
+		backpack.call("refresh_hotbar_styles")
 
 
 func _build_ui() -> void:

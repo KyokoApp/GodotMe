@@ -281,9 +281,20 @@ func _run() -> void:
 	_check(scene.find_children("*", "Button", true, false).filter(func(b): return b.text == "Peluncur").is_empty(), "the Peluncur button is gone")
 	if gear != null:
 		gear.pressed.emit()
+		await _step(2)
+		var settings_early := scene.find_child("SettingsPanel", true, false)
+		var panel_early: Control = (settings_early.find_child("Panel", true, false) as Control) if settings_early != null else null
+		var top_start := panel_early.offset_top if panel_early != null else 0.0
 		await _step(30)
 		var settings_panel := scene.find_child("SettingsPanel", true, false)
 		_check(settings_panel != null and settings_panel.visible and _player.settings_open, "the gear opens the settings panel")
+		var panel_box: Control = (settings_panel.find_child("Panel", true, false) as Control) if settings_panel != null else null
+		_check(panel_early != null and panel_box != null and absf(panel_box.offset_top - top_start) > 100.0, "the settings panel slides in from above")
+		if panel_box != null and settings_panel != null:
+			var own_center := (settings_panel as Control).get_global_rect().get_center()
+			var box_center := panel_box.get_global_rect().get_center()
+			_check(absf(box_center.x - own_center.x) < 3.0 and absf(box_center.y - own_center.y) < 3.0, "the settings panel sits in the middle")
+			_check(panel_box.size.x >= 700.0, "the settings panel is bigger")
 		await _shot("21_pengaturan")
 		if settings_panel != null:
 			var close_b := settings_panel.find_child("CloseSettings", true, false)
@@ -760,5 +771,53 @@ func _run() -> void:
 		placement.call("cancel")
 		await _step(10)
 		_check(not bool(_player.get("placing")), "leaving demolish mode frees the camera")
+	# Backpack <-> hotbar swapping, exhausted clearing, chosen slot dark.
+	if backpack_ui != null and placement != null:
+		backpack_ui.call("add_item", "gate")
+		backpack_ui.call("add_item", "gate")
+		backpack_ui.call("add_item", "wood_wall")
+		var gate_slot: int = int(backpack_ui.call("assign_to_hotbar", "gate"))
+		_check(gate_slot >= 0 and str(backpack_ui.call("hotbar_item", gate_slot)) == "gate", "gate assigned to the hotbar")
+		backpack_ui.call("open_panel")
+		await _step(12)
+		var panel_slots: Array = backpack_ui.get("_panel_slots")
+		_check(panel_slots.size() == 21 and (panel_slots[2] as Node).get_child_count() == 0, "an assigned piece leaves the backpack panel")
+		_check((panel_slots[1] as Node).get_child_count() > 0, "an unassigned piece still shows in the panel")
+		var click := InputEventMouseButton.new()
+		click.pressed = true
+		click.button_index = MOUSE_BUTTON_LEFT
+		backpack_ui.call("_on_panel_slot_input", click, panel_slots[1])
+		_check(str(backpack_ui.get("_pending_item")) == "wood_wall", "clicking a backpack piece picks it for the hotbar")
+		var slot_btn := scene.find_child("HotbarSlot%d" % gate_slot, true, false) as Button
+		_check(slot_btn != null, "the hotbar slot exists to tap while the box is open")
+		if slot_btn != null:
+			slot_btn.pressed.emit()
+		await _step(8)
+		_check(str(backpack_ui.call("hotbar_item", gate_slot)) == "wood_wall", "the picked piece swaps into the tapped slot")
+		_check((panel_slots[2] as Node).get_child_count() > 0, "the swapped-out piece returns to the panel")
+		_check(str(backpack_ui.get("_pending_item")) == "", "picking clears after the swap")
+		if slot_btn != null:
+			slot_btn.pressed.emit()
+		await _step(8)
+		_check(str(backpack_ui.call("hotbar_item", gate_slot)) == "", "tapping a filled slot with nothing picked sends it back")
+		_check((panel_slots[1] as Node).get_child_count() > 0, "the sent-back piece shows in the panel again")
+		backpack_ui.call("close_panel")
+		await _step(8)
+		backpack_ui.call("add_item", "stone_wall")
+		var stone_slot: int = int(backpack_ui.call("assign_to_hotbar", "stone_wall"))
+		while int(backpack_ui.call("item_count", "stone_wall")) > 0:
+			backpack_ui.call("take_item", "stone_wall")
+		_check(stone_slot >= 0 and str(backpack_ui.call("hotbar_item", stone_slot)) == "", "a used-up piece leaves the hotbar")
+		var gate_slot2: int = int(backpack_ui.call("assign_to_hotbar", "gate"))
+		var gate_btn := scene.find_child("HotbarSlot%d" % gate_slot2, true, false) as Button
+		placement.call("begin", "gate")
+		await _step(12)
+		var chosen_bg := (gate_btn.get_theme_stylebox("normal") as StyleBoxFlat).bg_color if gate_btn != null else Color.WHITE
+		_check(chosen_bg.r < 0.5, "the chosen hotbar slot wears a dark background")
+		await _shot("44_hotbar_terpilih")
+		placement.call("cancel")
+		await _step(8)
+		var calm_bg := (gate_btn.get_theme_stylebox("normal") as StyleBoxFlat).bg_color if gate_btn != null else Color.BLACK
+		_check(calm_bg.r > 0.5, "the slot brightens again when placing ends")
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)
