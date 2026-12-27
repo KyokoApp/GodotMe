@@ -878,3 +878,19 @@ Goyangan air mengikuti kecepatan. Rumput di atas galian diangkat
 `hud_review` memverifikasi galian, daun menutup/membuka/menutup,
 dan kapal berhenti di papan (shot 45/46/47); `ContentSmoke`
 memeriksa node Canal, dasar kanal, dan daun mulai membuka.
+
+## 0.5.106 — Belahan barat menggantikan kanal timur; papan buletin berwarna
+
+Kanal timur 0.5.105 diurug kembali (carve dihapus dari
+`bare_ground_at` dan mask shader) dan jembatannya dihapus total.
+Galian baru berupa segmen lurus selebar dua kapal di sisi barat
+(CANAL_A→CANAL_B di `Diorama.gd`, diperpanjang ke laut jauh di
+kedua ujung) mengikuti garis hijau peta dunia; prop dan solids di
+dalam galian dilewati saat penanaman (`_in_waterway`). Kapal
+berlayar dari laut jauh selatan menyusuri belahan, berhenti di
+titik terdekat papan (STOP_T), lalu pergi ke laut jauh utara —
+jadwal jam game sama seperti sebelumnya. Papan buletin dipindah
+~21 m ke pedalaman dari titik henti dan sekarang warnanya tampil:
+`Canal._fix_vertex_colors` mengaktifkan vertex-colour-as-albedo
+pada material hasil generate GLTFDocument, yang sebelumnya membuat
+papan tampak putih polos.
