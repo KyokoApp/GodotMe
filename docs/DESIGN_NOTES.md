@@ -967,3 +967,25 @@ memasang artwork aslinya). Lavender (`lavender.glb`, ukuran chibi
 asli tanpa skala) berkeliling di dalam toko dan menjual makanan/
 minuman seharga kayu/batu yang memulihkan HP (`LavenderShop.gd`).
 Destinasi peta penuh bertambah "Toko Lavender" (12 tujuan).
+
+## 0.5.110: perbaikan tunnel, rumput lereng, stasiun
+
+Tiga bug dari penilaian HP. Tunnel: permukaan heightfield di dalam
+bore ditekan di bawah rel selebar `BORE_HALF` 2,85 m (blend sampai
+7 m) penuh sampai muka portal, tabung batu hanya dari mulut ke mulut,
+dan dasar kerikil membawa tabrakan sampai 6 m ke luar mulut sehingga
+bisa berjalan kaki masuk. Slotnya dijahit kulit `cap` yang mengikuti
+tanah tanpa tekanan +0,08 m, diangkat ke mahkota `ty+6,4` hanya
+tempat tanahnya lebih rendah (di mulut, supaya kulit tidak memotong
+bore setinggi kepala); mengikuti bentuk bukit asli membuat semua
+lereng di atas tunnel tetap bisa dipanjat. Tabrakan tanah memotong
+pita bore selebar cap. Rumput: tekstur ketinggian RG 16-bit per pulau
+(texel ~2 m dari `ground_at`) membuat shader menanam akar tiap helai
+di tanah di bawahnya. Stasiun: kotak bangku rata dinding rumah
+(cepal tanpa celah jepit), kotak rumah selebar muka aslinya, kamera
+fade mulai sedikit lebih awal, dan `platform_spot` memeriksa kapsul
+bebas tabrak di titik turunnya. `rail_review` kini berjalan kaki
+masuk tunnel dari sisi stasiun, memeriksa texel rumput terhadap
+tanah, cap lewat raycast, dan jalan melewati bangku; HUD tetap
+hijau. Catatan: garis hujan di interior tunnel adalah perilaku
+sistem cuaca lama dan tidak disentuh tahap ini.
