@@ -751,3 +751,25 @@ tembok batu 10 batu, peti 4 kayu. Lentera, barel, dan obor keluar dari
 katalog dan urutan backpack karena tidak ada di paket. Panel, tombol,
 dan ekonomi tidak berubah; hud_review memverifikasi pembelian nyata
 (pagar dan tembok batu masuk backpack dengan gambar kit-nya).
+
+## Tahap ini: seluruh kit di shop, digerbang level (0.5.100 -> 0.5.101)
+
+Keenam zip potongan kit (atap, balkon/penopang, jendela/pintu,
+lantai/sudut/dinding, tangga, prop) menyumbang 171 model unik.
+Thumbnail 192 px dirender dari glTF-nya seperti tahap sebelumnya
+(tekstur yang tidak ikut di zip diganti tekstur basecolour sejenis
+dari potongan pertama, genteng diberi tint terakota) dan dikomit
+sebagai PNG kecil (~4,5 MB total untuk 171 ikon) — model dan kit
+utuhnya tidak masuk game.
+
+Level (`Progression.gd`, tersimpan di `user://level.cfg`): +3 EXP
+per pukulan pedang yang mendarat di pohon/batu (dari sinyal
+`counts_changed` Farming) dan nilai menurut HP per monster yang
+dikalahkan (sinyal `defeated` Monster). Kurva naik level:
+100 + (lv-1)*75 EXP. Shop menampilkannya sebagai bar di atas panel
+beserta angka EXP; item terkunci menurut level (lantai 2, tangga
+dan jendela 3, dinding/pintu/balkon 4, sudut dan pintu besar 5,
+atap 6, prop 7) dan harga naik per tier — lima benda 0.5.99 tetap
+Lv1 dengan harga semula. Daftar toko kini bisa digulir (satu kolom
+penuh agar nama panjang muat) dan halaman backpack tumbuh ke 9
+halaman untuk 171 jenis.
