@@ -691,3 +691,20 @@ gradien warna dekat pantai diperlambat (pasir→turquoise 0–7 m,
 turquoise→dalam 6–38 m). Siang hari tidak berubah selain gradien
 dangkal yang sedikit lebih panjang. Shot malam 30 di hud_review
 (`set_hour(22.0)`) menjadi bukti visualnya.
+
+## Tahap ini: garis gradien air dari kamera tinggi (0.5.97 -> 0.5.98)
+
+Umpan balik HP atas 0.5.97: garis lurus vertikal masih terlihat di
+air dekat pantai, termasuk siang dan hujan — berbeda dari seam
+garis-air malam yang sudah diperbaiki. Busa dan cincin hujan
+menembus garis itu tanpa putus, jadi sumbernya warna dasar plane.
+Dari kamera tinggi (sudut pandang HP), patahan kemiringan di
+ujung-ujung `smoothstep` gradien `water_color` (`shore.gdshaderinc`)
+terbentang di layar sebagai garis sejajar pantai beberapa meter
+lepas pantai; shot CI kamera-rendah mengompresinya jadi tak
+terlihat. Range dilebarkan: pasir->turquoise `smoothstep(0,14)`
+dan turquoise->dalam `smoothstep(10,55)` (sebelumnya 0-7 dan
+6-38), menyebarkan perubahan warna yang sama hingga patahan
+tak lagi terbaca. hud_review kini punya shot kamera tinggi
+32/33 (malam/siang) sebagai bukti; shot rendah 28/30 tidak
+berubah tampangnya selain dangkal yang sedikit lebih panjang.
