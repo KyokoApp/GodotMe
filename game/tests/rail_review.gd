@@ -55,13 +55,13 @@ func _go(points: Array, label: String) -> bool:
 
 ## Onto the platform in front of the open door, then walking in herself.
 func _board_by_walking() -> void:
-	var spot: Vector3 = _train.platform_spot()
 	var coach: Node3D = (_train.get("_cars") as Dictionary)["Coach"]
-	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.9)
-	var target := Vector2(target3.x, target3.z)
-	var lane_dir: Vector2 = (Vector2(spot.x, spot.z) - target).normalized()
-	_put(Vector2(spot.x, spot.z) + lane_dir * 1.2)
+	var side: float = _train._side()
+	var put3: Vector3 = coach.global_transform * Vector3(side * 4.4, 0.55, 0.0)
+	_put(Vector2(put3.x, put3.z))
 	await _step(10)
+	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.0)
+	var target := Vector2(target3.x, target3.z)
 	for i in range(600):
 		_player._yaw = 0.0
 		_player.set_move_input((target - _flat()).normalized() * 0.7)
