@@ -57,19 +57,15 @@ func _go(points: Array, label: String) -> bool:
 func _board_by_walking() -> void:
 	var coach: Node3D = (_train.get("_cars") as Dictionary)["Coach"]
 	var spot: Vector3 = _train.platform_spot()
-	print("BOARD2 entry: stop %d spot %s ground %.2f coach %s" % [_train.stop_index, spot, _world.ground_at(Vector2(spot.x, spot.z)), coach.global_position])
 	_put(Vector2(spot.x, spot.z))
+	_player.global_position.y += 0.35 # Land cleanly: the ramp top there is above the deck height _put uses.
 	await _step(10)
-	print("BOARD2 after put: player %s" % _player.global_position)
 	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.0)
 	var target := Vector2(target3.x, target3.z)
-	print("BOARD2 target %s" % target)
 	for i in range(600):
 		_player._yaw = 0.0
 		_player.set_move_input((target - _flat()).normalized() * 0.7)
 		await _step()
-		if i in [0, 30, 60, 120, 240, 420, 599] or _train.walker != null:
-			print("BOARD2 step %d: player %s lp %s walker %s" % [i, _player.global_position, _train.walker_local(_player.global_position), _train.walker != null])
 		if _train.walker != null:
 			break
 	_player.set_move_input(Vector2.ZERO)
