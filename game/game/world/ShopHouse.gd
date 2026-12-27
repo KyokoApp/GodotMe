@@ -92,7 +92,7 @@ func _cyl(radius: float, height: float, pos: Vector3, cyl_name: String) -> void:
 	_body.add_child(shape)
 
 
-func _wall(kind: String, pos: Vector3, rot_y: float) -> void:
+func _wall(kind: String, pos: Vector3, rot_y := 0.0) -> void:
 	_piece("kitmodels/shop_wall_plaster_%s.glb" % kind, pos, rot_y)
 	if kind == "window_wide_flat":
 		_piece("kitmodels/shop_window_wide_flat1.glb", pos + Vector3(0, 0, 0).rotated(Vector3.UP, rot_y) + Vector3(0, 0, -0.17).rotated(Vector3.UP, rot_y), rot_y)
