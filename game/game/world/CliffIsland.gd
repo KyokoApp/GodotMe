@@ -198,7 +198,7 @@ func build(world: Node3D, ground: ShaderMaterial, water: ShaderMaterial) -> void
 	var body := StaticBody3D.new()
 	body.name = "CliffGroundCollision"
 	var shape := CollisionShape3D.new()
-	shape.shape = land.create_trimesh_shape()
+	shape.shape = _land_collision(land)
 	body.add_child(shape)
 	add_child(body)
 	station = StationPlace.new()
@@ -391,6 +391,30 @@ func _build_viewpoints(world: Node3D) -> void:
 
 # The tunnel: a rock bore from mouth to mouth under the ridge, a gravel bed
 # under the track and warm lamps along it; the hill itself hides the rest.
+## The island's walkable ground, with the tunnel bore band cut out of its
+## collision: inside the tube the gravel bed carries her, over the bore the
+## cap does, and the steep slot walls of the pressed bore must not wall her
+## off the hill. Everywhere else the land holds her as before.
+func _land_collision(land: ArrayMesh) -> ConcavePolygonShape3D:
+	var arrays := land.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty():
+		return land.create_trimesh_shape()
+	var faces := PackedVector3Array()
+	for i in range(0, indices.size(), 3):
+		var a: Vector3 = points[indices[i]]
+		var b: Vector3 = points[indices[i + 1]]
+		var c: Vector3 = points[indices[i + 2]]
+		var mid := (a + b + c) / 3.0
+		var near := _track_near(Vector2(mid.x, mid.z))
+		if bool(near[2]) and float(near[0]) < 5.0:
+			continue
+		faces.append_array([a, b, c])
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	return shape
+
 func _build_tunnel(world: Node3D, paint: Material) -> void:
 	var root := Node3D.new()
 	root.name = "Tunnel"
