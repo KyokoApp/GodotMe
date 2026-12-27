@@ -447,7 +447,7 @@ func _build_tunnel(world: Node3D) -> void:
 	root.add_child(bed_mi)
 	_build_portal(root, _line.tunnel_a, "PortalGoa")
 	_build_portal(root, _line.tunnel_b, "PortalStation")
-	var s := _line.tunnel_a + 24.0
+	var s: float = _line.tunnel_a + 24.0
 	while s < _line.tunnel_b - 10.0:
 		var frame: Transform3D = _line.frame(s, _line.height_at(s))
 		var lamp := OmniLight3D.new()
