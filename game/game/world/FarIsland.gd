@@ -69,6 +69,10 @@ func ground_at(p: Vector2) -> float:
 	return StationPlace.height_at(q, bare) if StationPlace.covers(q) else bare
 
 func keep_inside(p: Vector2) -> Vector2:
+	# The station yard stands in the shallows west of the waterline (its deck and
+	# the train's door lie beyond the ankle-deep limit): she walks it freely.
+	if Rect2(27.0, -44.4, 27.0, 19.4).has_point(_in_station(p)):
+		return p
 	var core := _half - Vector2.ONE * _corner
 	var nearest := (p - at).clamp(-core, core) + at
 	p = nearest + (p - nearest).limit_length(_corner + 0.7)
