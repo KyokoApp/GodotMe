@@ -33,6 +33,7 @@ var _hud_root: Control
 var _gear_button: Button # Gear icon, top right: opens the settings panel.
 var _settings_panel: Control
 var _backpack_ui: Control
+var _placement: Node3D
 var _farm_world: Node3D
 var _progression: Node
 var _fps_label: Label
@@ -361,6 +362,7 @@ func _add_farming(root: Control) -> void:
 		root.add_child(farm_ui)
 		_add_progression()
 		_add_shop(root)
+		_add_placement()
 
 func _add_progression() -> void:
 	if _farm_world == null:
@@ -383,6 +385,19 @@ func _add_shop(root: Control) -> void:
 	shop.set("backpack", _backpack_ui)
 	shop.set("progression", _progression)
 	root.add_child(shop)
+
+
+func _add_placement() -> void:
+	if _diorama == null or _backpack_ui == null:
+		return
+	var placement := Node3D.new()
+	placement.name = "Placement"
+	placement.set_script(_fresh_script("res://game/world/PlacementMode.gd"))
+	placement.set("player", _diorama.get("player"))
+	placement.set("backpack", _backpack_ui)
+	_diorama.add_child(placement)
+	_backpack_ui.set("placement", placement)
+	_placement = placement
 
 
 func _add_wardrobe(root: Control) -> void:

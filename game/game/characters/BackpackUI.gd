@@ -25,6 +25,11 @@ var _bar: PanelContainer
 var _slots: Array[Control] = []
 var _items: Dictionary = {} # Bought pieces, item id -> count.
 var _panel_slots: Array = []
+var placement # PlacementMode node, wired by Main.
+var _hotbar_items: Array[String] = [] # 9 slots, item id or empty.
+var _hotbar_icons: Array[TextureRect] = []
+var _hotbar_badges: Array[Label] = []
+var _hotbar_buttons: Array[Button] = []
 
 ## A small filled triangle, point left or right, in the HUD's brass.
 class ArrowIcon:
@@ -151,6 +156,50 @@ func _make_backpack_slot() -> Button:
 	slot.pressed.connect(toggle_panel)
 	return slot
 
+func _make_hotbar_slot(index: int) -> Button:
+	var slot := Button.new()
+	slot.name = "HotbarSlot%d" % index
+	slot.text = ""
+	slot.focus_mode = Control.FOCUS_NONE
+	slot.custom_minimum_size = SLOT
+	var normal := _slot_style(Color(0.93, 0.87, 0.72))
+	slot.add_theme_stylebox_override("normal", normal)
+	slot.add_theme_stylebox_override("hover", _slot_style(Color(0.97, 0.91, 0.78)))
+	slot.add_theme_stylebox_override("pressed", _slot_style(Color(0.85, 0.78, 0.64)))
+	slot.add_theme_stylebox_override("focus", normal)
+	var icon := TextureRect.new()
+	icon.name = "HotbarIcon"
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 4.0
+	icon.offset_right = -4.0
+	icon.offset_top = 4.0
+	icon.offset_bottom = -4.0
+	slot.add_child(icon)
+	var badge := Label.new()
+	badge.name = "HotbarCount"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_theme_font_override("font", _font)
+	badge.add_theme_font_size_override("font_size", 13)
+	badge.add_theme_color_override("font_color", Color(0.30, 0.19, 0.12))
+	badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	badge.offset_left = -30.0
+	badge.offset_right = -3.0
+	badge.offset_top = -18.0
+	badge.offset_bottom = -2.0
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	slot.add_child(badge)
+	_corner_label(slot, str(index + 1))
+	_slots.append(slot)
+	_hotbar_icons.append(icon)
+	_hotbar_badges.append(badge)
+	_hotbar_buttons.append(slot)
+	slot.pressed.connect(_on_hotbar_slot_pressed.bind(index))
+	return slot
+
+
 func _build_hotbar() -> void:
 	var bar := PanelContainer.new()
 	bar.name = "Hotbar"
@@ -183,7 +232,7 @@ func _build_hotbar() -> void:
 	row.add_child(_make_slot("F"))
 	row.add_child(_spacer())
 	for i in 9:
-		row.add_child(_make_slot(str(i + 1)))
+		row.add_child(_make_hotbar_slot(i))
 	row.add_child(_spacer())
 	row.add_child(_make_backpack_slot())
 
@@ -333,6 +382,8 @@ func _build_panel() -> void:
 		slot.name = "Slot%d" % i
 		slot.custom_minimum_size = Vector2(54, 54)
 		slot.add_theme_stylebox_override("panel", _slot_style(Color(0.38, 0.25, 0.17)))
+		slot.set_meta("slot_index", i)
+		slot.gui_input.connect(_on_panel_slot_input.bind(slot))
 		grid.add_child(slot)
 		_panel_slots.append(slot)
 	_page_right = _make_arrow(true)
@@ -352,15 +403,21 @@ func item_count(item_id: String) -> int:
 
 func _load_items() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
+	var loaded := cfg.load(SAVE_PATH) == OK
+	if loaded and cfg.has_section("items"):
 		for key in cfg.get_section_keys("items"):
 			_items[key] = int(cfg.get_value("items", key, 0))
+	_hotbar_items.clear()
+	for i in 9:
+		_hotbar_items.append(str(cfg.get_value("hotbar", "slot%d" % i, "")) if loaded else "")
 
 
 func _save_items() -> void:
 	var cfg := ConfigFile.new()
 	for key in _items.keys():
 		cfg.set_value("items", key, int(_items[key]))
+	for i in _hotbar_items.size():
+		cfg.set_value("hotbar", "slot%d" % i, _hotbar_items[i])
 	cfg.save(SAVE_PATH)
 
 
@@ -405,6 +462,7 @@ func _refresh_items() -> void:
 			badge.offset_bottom = -3.0
 			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			slot.add_child(badge)
+	_refresh_hotbar()
 
 
 func _png_texture(path: String) -> Texture2D:
@@ -416,7 +474,104 @@ func _png_texture(path: String) -> Texture2D:
 	return null
 
 
+func hotbar_item(index: int) -> String:
+	if index < 0 or index >= _hotbar_items.size():
+		return ""
+	return _hotbar_items[index]
+
+
+## Put a backpack piece into the long bottom hotbar: its own slot if it has
+## one, else the first empty slot, else the first slot (replaced).
+func assign_to_hotbar(item_id: String) -> int:
+	if item_id == "" or _hotbar_items.is_empty():
+		return -1
+	for i in _hotbar_items.size():
+		if _hotbar_items[i] == item_id:
+			return i
+	for i in _hotbar_items.size():
+		if _hotbar_items[i] == "":
+			_hotbar_items[i] = item_id
+			_save_items()
+			_refresh_hotbar()
+			return i
+	_hotbar_items[0] = item_id
+	_save_items()
+	_refresh_hotbar()
+	return 0
+
+
+func set_hotbar_item(index: int, item_id: String) -> void:
+	if index < 0 or index >= _hotbar_items.size():
+		return
+	_hotbar_items[index] = item_id
+	_save_items()
+	_refresh_hotbar()
+
+
+## Spend one owned piece (building placement). False when none are left.
+func take_item(item_id: String) -> bool:
+	if item_count(item_id) <= 0:
+		return false
+	_items[item_id] = item_count(item_id) - 1
+	_save_items()
+	_refresh_items()
+	return true
+
+
+func _refresh_hotbar() -> void:
+	for i in _hotbar_icons.size():
+		var item_id := hotbar_item(i)
+		var icon := _hotbar_icons[i]
+		var badge := _hotbar_badges[i]
+		if item_id == "":
+			icon.texture = null
+			badge.text = ""
+			continue
+		icon.texture = _png_texture("res://game/ui/icons/shop_%s.png" % item_id)
+		var owned := item_count(item_id)
+		icon.modulate.a = 1.0 if owned > 0 else 0.35
+		badge.text = "x%d" % owned if owned > 1 else ""
+
+
+func _on_hotbar_slot_pressed(index: int) -> void:
+	if placement == null:
+		return
+	var item_id := hotbar_item(index)
+	if item_id == "":
+		return
+	if bool(placement.call("is_active")) and str(placement.call("current_item")) == item_id:
+		placement.call("cancel")
+	else:
+		placement.call("begin", item_id)
+
+
+func _on_panel_slot_input(event: InputEvent, slot: Control) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var click := event as InputEventMouseButton
+	if not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var global_no := _page * SLOTS_PER_PAGE + int(slot.get_meta("slot_index"))
+	if global_no < 0 or global_no >= ITEM_ORDER.size():
+		return
+	var item_id: String = ITEM_ORDER[global_no]
+	if item_count(item_id) > 0:
+		assign_to_hotbar(item_id)
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if _panel_root.visible and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
+	if not (event is InputEventKey):
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo:
+		return
+	if _panel_root.visible and key_event.keycode == KEY_ESCAPE:
 		close_panel()
 		get_viewport().set_input_as_handled()
+		return
+	if not _panel_root.visible and placement != null:
+		for i in 9:
+			if key_event.keycode == KEY_1 + i:
+				_on_hotbar_slot_pressed(i)
+				get_viewport().set_input_as_handled()
+				return

@@ -67,6 +67,8 @@ var wardrobe_open := false
 var settings_open := false # True while the gear settings panel is open.
 var backpack_open := false # True while the backpack box panel is open.
 var shop_open := false # True while the shop panel is open.
+var placing := false # Building placement: attacks pause while she walks the piece in.
+var placement_cam := false # Close camera, her framed left, while placing.
 var look_sensitivity := 1.0 # Set from the settings: how far a drag turns the camera.
 var full_map_open := false
 var _full_map: Control = null
@@ -665,7 +667,7 @@ func _gain_energy(damage: float) -> void:
 func request_shot() -> bool:
 	if selected_skill == 1 and energy < 1.0:
 		return false
-	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action and _zhao.action_clip() != "ParryAid_H") or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
+	if wardrobe_open or full_map_open or inside_house or resting_on_bed or placing or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action and _zhao.action_clip() != "ParryAid_H") or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return false
 	# The visual body's +Z is its actual forward, regardless of camera yaw.
 	var facing := _visual.global_basis.z
@@ -702,7 +704,7 @@ func request_shot() -> bool:
 # Every press is one combo step: it starts at once when the current swing is
 # past its chain point, otherwise it waits in the queue with its own direction.
 func request_sword_attack() -> bool:
-	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
+	if wardrobe_open or full_map_open or inside_house or resting_on_bed or placing or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
 		return false
 	var direction := _stick_direction()
 	var quiet := _attack_quiet
@@ -1982,6 +1984,9 @@ func _follow_camera(delta: float) -> void:
 	if _pivot == null:
 		return
 	var anchor := _camera_anchor()
+	if placement_cam:
+		# She sits on the left third and the piece gets the middle of the frame.
+		anchor += Basis(Vector3.UP, _yaw) * Vector3.RIGHT * 0.85
 	var lag := _pivot.global_position - anchor
 	if lag.length() > CAMERA_CUT_DISTANCE:
 		_pivot.global_position = anchor
@@ -2009,6 +2014,15 @@ func _update_combat_camera(delta: float) -> void:
 			if clear < target_in:
 				target_in = clear
 		_spring.spring_length = lerpf(_spring.spring_length, target_in, 1.0 - exp(-delta * 8.0))
+		return
+	if placement_cam:
+		var place_distance := 2.7
+		var place_axis := _spring.global_basis.z.normalized()
+		var place_query := PhysicsRayQueryParameters3D.create(_pivot.global_position, _pivot.global_position + place_axis * (place_distance + 0.15), 1, [get_rid()])
+		var place_hit := get_world_3d().direct_space_state.intersect_ray(place_query)
+		if not place_hit.is_empty():
+			place_distance = maxf(1.4, _pivot.global_position.distance_to(place_hit.position) - 0.18)
+		_spring.spring_length = lerpf(_spring.spring_length, place_distance, 1.0 - exp(-delta * 6.0))
 		return
 	var combat := _sword_time > 0.0 or _shot_timer > 0.0 or _in_ult() or _evade_timer > 0.0
 	if not combat:

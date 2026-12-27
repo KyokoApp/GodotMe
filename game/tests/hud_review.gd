@@ -679,5 +679,31 @@ func _run() -> void:
 	hi_cam.queue_free()
 	if weather_node != null:
 		weather_node.call("set_hour", 12.0)
+	# Building placement: backpack piece -> hotbar -> hologram -> real piece.
+	var placement := _world.find_child("Placement", true, false)
+	_check(placement != null, "the placement mode exists in the world")
+	var player_cam := _player.find_child("Camera3D", true, false) as Camera3D
+	if player_cam != null:
+		player_cam.current = true
+	if backpack_ui != null and placement != null:
+		backpack_ui.call("add_item", "fence")
+		backpack_ui.call("add_item", "fence")
+		var fence_slot: int = int(backpack_ui.call("assign_to_hotbar", "fence"))
+		_check(fence_slot >= 0 and str(backpack_ui.call("hotbar_item", fence_slot)) == "fence", "a backpack piece moves into the long hotbar")
+		var fences_before: int = int(backpack_ui.call("item_count", "fence"))
+		var placed_before: int = int(placement.call("placed_count"))
+		_check(bool(placement.call("begin", "fence")), "tapping the hotbar piece starts placing it")
+		await _step(30)
+		_check(placement.find_child("Hologram", true, false) != null, "a hologram follows her while placing")
+		_check(bool(_player.get("placing")) and bool(_player.get("placement_cam")), "the camera moves closer while placing")
+		await _shot("40_pasangan_hologram")
+		_check(bool(placement.call("confirm")), "confirming plants the real piece")
+		await _step(10)
+		_check(int(backpack_ui.call("item_count", "fence")) == fences_before - 1, "placing spends one piece from the backpack")
+		_check(int(placement.call("placed_count")) == placed_before + 1, "the placed piece is remembered")
+		await _shot("41_pasangan_jadi")
+		placement.call("cancel")
+		await _step(10)
+		_check(not bool(_player.get("placing")), "cancelling leaves placement mode")
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)
