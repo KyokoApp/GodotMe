@@ -664,6 +664,11 @@ node-node milik FarIsland pada loop group.
 Pohon/batu yang selesai kini disembunyikan (node tidak dibuang)
 dan tumbuh kembali setelah jeda: pohon 90 detik, batu 60 detik
 (`tree_respawn`/`rock_respawn`, ditimpa review menjadi 6/5 detik).
+Satu bug lama ikut ketahuan smoke rilis: batch batu per blok di luar blok pertama per model
+bernama `@Rock_Medium_1@2` (awalan unik Godot), sehingga scan `begins_with("Rock_")`
+hanya mendaftarkan batu blok pertama — sejak 0.5.96 hanya batu-batu itu yang bisa dihancurkan. Kini
+scan memakai `contains("Rock_")`.
+
 Hasil batu per pukulan mengikuti skala rata-rata instance:
 `clampi(round(mean_scale*3), 1, 4)` — batu besar membayar lebih.
 Setiap tebasan/pukulan memunculkan Label3D billboard `+3 Kayu` /

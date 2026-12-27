@@ -93,7 +93,7 @@ func _scan_rocks(root: Node) -> void:
 	if root == null:
 		return
 	for child in root.get_children():
-		if child is MultiMeshInstance3D and child.name.begins_with("Rock_"):
+		if child is MultiMeshInstance3D and child.name.contains("Rock_"): # Later blocks carry a "@" prefix from Godot's unique naming.
 			var batch := child as MultiMeshInstance3D
 			var many := batch.multimesh
 			if many == null:
