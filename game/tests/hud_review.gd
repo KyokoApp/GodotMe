@@ -515,7 +515,7 @@ func _run() -> void:
 			far_fallback_clear = clear_f
 			far_fallback = e_far
 		if clear_f > 8.0:
-			var d_far := n_far.global_position.distance_to(Vector3(62.65, 0.0, -300.0))
+			var d_far := n_far.global_position.distance_to(Vector3(250.0, 0.0, -430.0))
 			if d_far < far_best_d:
 				far_best_d = d_far
 				far_entry = e_far
@@ -589,9 +589,9 @@ func _run() -> void:
 				continue
 			var n_new := e_new["node"] as Node3D
 			if n_new != null and is_instance_valid(n_new):
-				if absf(n_new.global_position.x) > 86.4:
+				if absf(n_new.global_position.x) > 86.4 and n_new.global_position.z > -100.0:
 					outside_trees += 1
-				else:
+				elif absf(n_new.global_position.x) <= 86.4:
 					inside_trees += 1
 		_check(outside_trees == 0 and inside_trees >= 10, "every choppable tree stands on the original island (%d inside)" % inside_trees)
 		farm.set("wood", 100)

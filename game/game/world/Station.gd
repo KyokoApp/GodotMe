@@ -86,7 +86,7 @@ func build(world: Node3D, ground: Material, like: Node3D = null) -> void:
 
 func _bare(p: Vector2) -> float:
 	var at := transform * Vector3(p.x, 0.0, p.y)
-	return _world.bare_ground_at(Vector2(at.x, at.z))
+	return _world.bare_ground_at(Vector2(at.x, at.z)) - transform.origin.y
 
 func _build_sand(ground: Material) -> void:
 	var cells := Vector2i((PATCH.size / PATCH_CELL).round())

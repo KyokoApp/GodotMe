@@ -17,8 +17,8 @@ const DOOR_WIDE := 1.33 # and slid open.
 const LEAF_X := 1.075
 # Metres a second, and seconds to reach that and to stop from it. The way home
 # around the island is longer and a little faster.
-const OUT := {"speed": 9.0, "start": 10.0, "stop": 9.0}
-const HOME := {"speed": 12.5, "start": 12.0, "stop": 10.0}
+const OUT := {"speed": 12.5, "start": 10.0, "stop": 9.0}
+const HOME := {"speed": 15.0, "start": 12.0, "stop": 10.0}
 const FETCH := 120.0 # Metres before the platform where an empty train appears.
 const UNSEEN := 105.0 # Metres from her at which it may leave one place for another.
 const SHUTTING := 3.3 # Doors, then the whistle or bell,
@@ -50,7 +50,7 @@ var speed := 0.0
 var rider: Node3D
 var walker: Node3D # Zhao walking inside the stopped coach, not yet mounted.
 var seated := false # True only when Zhao chooses "Duduk" inside the train.
-var at_far := false # The platform it stands at, or heads for while running.
+var stop_index := 0 # Platform it stands at, or heads for while running: 0 first, 1 cliff, 2 far.
 var eye: Camera3D
 var door := 1.0 # 1 is open.
 var ride_time := 0.0 # Seconds of the last run, for tests.
@@ -214,13 +214,13 @@ func offers() -> Array:
 
 ## Where she stands on the platform in front of the open door.
 func platform_spot() -> Vector3:
-	var track_y: float = float(_railway.track_y_at(stop_at(at_far))) if _railway != null else 0.0
-	var spot: Vector3 = _line.frame(stop_at(at_far), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
-	spot.y = maxf(spot.y, 0.64)
+	var track_y: float = float(_railway.track_y_at(stop_at(stop_index))) if _railway != null else 0.0
+	var spot: Vector3 = _line.frame(stop_at(stop_index), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
+	spot.y = maxf(spot.y, float(_world.ground_at(Vector2(spot.x, spot.z))) + 0.05)
 	return spot
 
-func stop_at(far: bool) -> float:
-	return _line.far_stop if far else 0.0
+func stop_at(i: int) -> float:
+	return float(_line.stops[i])
 
 ## Her position in the coach's own frame: x across, z along, y up from the
 ## coach origin. The doorway is at x = side * LEAF_X, centred on z = 0.
@@ -426,9 +426,10 @@ func _aim() -> void:
 	var pitch0 := asin(clampf(base_dir.y, -0.95, 0.95))
 	eye.rotation = Vector3(clampf(pitch0 + _look.y, -0.55, 0.45), yaw0 + _look.x, 0.0)
 
-# The platform is on the left at the first island and on the right at the far one.
+# The platform side at each stop: south at the first, north at the cliff,
+# east (inland) at the far island's west beach.
 func _side() -> float:
-	return 1.0 if at_far else -1.0
+	return [-1.0, -1.0, 1.0][stop_index]
 
 func _shut_doors() -> void:
 	state = SHUT
@@ -473,17 +474,16 @@ func _process(delta: float) -> void:
 			if _clock >= SHUTTING:
 				state = CALLING
 				_clock = 0.0
-				if at_far: # One of the two, never both.
+				if stop_index != 0:
 					_play("bell", 1.0)
 				else:
 					_play("whistle", -7.0)
 		CALLING:
 			if _clock >= CALL:
-				if at_far:
-					_start_run(_line.far_stop, _line.length, HOME)
-				else:
-					_start_run(0.0, _line.far_stop, OUT)
-				at_far = not at_far
+				var next := (stop_index + 1) % 3
+				var to_s: float = _line.length if next == 0 else float(_line.stops[next])
+				_start_run(float(_line.stops[stop_index]), to_s, HOME if next == 0 else OUT)
+				stop_index = next
 		RUNNING:
 			var braking: bool = ride_time - _clock < float(_run.stop) - 0.8
 			_follow_plan()
@@ -495,8 +495,7 @@ func _process(delta: float) -> void:
 				_run["announced"] = true
 				_announce()
 			if speed <= 0.0:
-				if not at_far:
-					s = 0.0
+				s = float(_line.stops[stop_index])
 				state = ARRIVED
 				_clock = 0.0
 				_play("door_open", 3.0, 0.35)
@@ -519,13 +518,15 @@ func _fetch() -> void:
 	var player: Node3D = _world.player
 	if rider != null or walker != null or _busy or not is_instance_valid(player):
 		return
-	var on_far: bool = _world.FarIsland.holds(Vector2(player.global_position.x, player.global_position.z))
+	var island: int = int(_world.island_index_at(Vector2(player.global_position.x, player.global_position.z)))
 	var away: Vector2 = _line.at(s) - Vector2(player.global_position.x, player.global_position.z)
-	if on_far == at_far or away.length() < UNSEEN:
+	if island == stop_index or away.length() < UNSEEN:
 		return
-	var plan := OUT if on_far else HOME
-	var goal: float = _line.far_stop if on_far else _line.length
-	at_far = on_far
+	var goal: float = float(_line.stops[island])
+	if island < stop_index:
+		goal += _line.length # Around the loop the other way is the only way.
+	var plan := HOME if island == 0 else OUT
+	stop_index = island
 	door = 0.0
 	_start_run(goal - FETCH, goal, plan, true)
 
@@ -597,6 +598,8 @@ func _build_wake(world: Node3D) -> void:
 func _stir() -> void:
 	_ribbon.clear_surfaces()
 	var strength := smoothstep(0.6, 6.5, speed)
+	if _railway != null and float(_railway.track_y_at(s)) > 0.4:
+		strength = 0.0 # Up on the viaduct the water is far below: no wake.
 	_wake.visible = strength > 0.0
 	if not _wake.visible:
 		return

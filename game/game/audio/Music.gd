@@ -103,7 +103,7 @@ func _sunny_place() -> String:
 	var station: Variant = world.get("station")
 	if station is Node3D and (station as Node3D).global_position.distance_to(player.global_position) < STATION_REACH:
 		return "sunny"
-	if world.FarIsland.holds(at):
+	if int(world.island_index_at(at)) != 0:
 		return "orchestra"
 	var plan: Dictionary = world.get("_plan")
 	var arena: Array = plan.arena

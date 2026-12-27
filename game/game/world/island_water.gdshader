@@ -4,10 +4,15 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 #include "res://game/world/shore.gdshaderinc"
 // The same outline as Diorama.lake_distance().
 uniform vec4 lake = vec4(3.4, -21.6, 16.4, 9.2);
-// The far island, everything north of the middle of the sea.
-uniform vec2 far_at = vec2(62.65, -300.0);
-uniform vec2 far_half = vec2(90.0, 54.0);
+// The far island (Pulau Jauh) and the cliff island (Pulau Tebing), with the
+// cliff island's lake.
+uniform vec2 far_at = vec2(250.0, -430.0);
+uniform vec2 far_half = vec2(95.0, 58.0);
 uniform float far_corner = 42.0;
+uniform vec2 cliff_at = vec2(-160.0, -830.0);
+uniform vec2 cliff_half = vec2(155.0, 100.0);
+uniform float cliff_corner = 55.0;
+uniform vec4 cliff_lake = vec4(-92.0, -828.0, 17.0, 10.0);
 uniform vec3 horizon : source_color = vec3(0.8, 0.9, 0.95);
 uniform vec3 to_sun = vec3(0.367, 0.755, 0.544);
 uniform float night = 0.0; // 0 day, 1 night; the weather sets it.
@@ -18,12 +23,27 @@ void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 p = at.xz;
 	vec2 bank;
-	bool north = p.y < -88.0;
-	float sea = outline(north ? p - far_at : p, north ? far_half : beach_half, north ? far_corner : beach_corner, bank);
+	float sea = outline(p, beach_half, beach_corner, bank);
+	vec2 bank_far;
+	float sea_far = outline(p - far_at, far_half, far_corner, bank_far);
+	if (sea_far < sea) {
+		sea = sea_far;
+		bank = bank_far;
+	}
+	vec2 bank_cliff;
+	float sea_cliff = outline(p - cliff_at, cliff_half, cliff_corner, bank_cliff);
+	if (sea_cliff < sea) {
+		sea = sea_cliff;
+		bank = bank_cliff;
+	}
 	vec2 l = (p - lake.xy) / lake.zw;
 	float k = length(l);
 	float pond = -(k - 1.0) * k / max(length(l / lake.zw), 0.0001);
-	float off_shore = max(sea, pond); // Metres from the nearest waterline.
+	vec2 l2 = (p - cliff_lake.xy) / cliff_lake.zw;
+	float k2 = length(l2);
+	float pond_cliff = -(k2 - 1.0) * k2 / max(length(l2 / cliff_lake.zw), 0.0001);
+	float pond_near = min(pond, pond_cliff);
+	float off_shore = max(sea, pond_near); // Metres from the nearest waterline.
 	float away = distance(at, CAMERA_POSITION_WORLD);
 	float swell = water_swell(p);
 	vec2 chop = water_chop(p);
@@ -38,7 +58,7 @@ void fragment() {
 	float glint = smoothstep(0.965, 0.990, shine) * (1.0 - 0.5 * smoothstep(60.0, 150.0, away));
 
 	float foam = 0.0;
-	if (sea < pond) {
+	if (sea < pond_near) {
 		// The lake only laps at its bank.
 		float edge = 0.50 + 0.28 * sin(TIME * 0.8 + swell * 3.0 + p.x * 0.2) + (a - 0.5) * 0.7;
 		foam = 1.0 - smoothstep(edge, edge + 0.22, abs(off_shore - 0.2));

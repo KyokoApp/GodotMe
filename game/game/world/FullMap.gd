@@ -13,6 +13,8 @@ const ISLAND_PIC_PATH := "res://game/hud/island.webp"
 const FAR_PIC_PATH := "res://game/world/railway/map.webp"
 const ISLAND_JSON_PATH := "res://game/world/island.json"
 const FAR_JSON_PATH := "res://game/world/railway/far.json"
+const CLIFF_PIC_PATH := "res://game/world/railway/cliff_map.webp"
+const CLIFF_JSON_PATH := "res://game/world/railway/cliff.json"
 
 const DESTINATIONS: Array[Dictionary] = [
 	{
@@ -21,7 +23,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"note": "Titik pulang di dekat rumah",
 		"pos": Vector2(-40.4, 16.8),
 		"icon": "house",
-		"island": "Pulau Pertama",
+		"island": "Pulau Awal",
 		"lbl_side": "br",
 	},
 	{
@@ -30,7 +32,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"note": "Di depan pintu kayu rumah",
 		"pos": Vector2(-56.8, 31.4),
 		"icon": "door",
-		"island": "Pulau Pertama",
+		"island": "Pulau Awal",
 		"lbl_side": "bl",
 	},
 	{
@@ -39,7 +41,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"note": "Peron kereta pesisir utara",
 		"pos": Vector2(43.6, -35.6),
 		"icon": "station",
-		"island": "Pulau Pertama",
+		"island": "Pulau Awal",
 		"lbl_side": "br",
 	},
 	{
@@ -48,7 +50,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"note": "Pesisir danau yang tenang",
 		"pos": Vector2(3.4, -9.2),
 		"icon": "lake",
-		"island": "Pulau Pertama",
+		"island": "Pulau Awal",
 		"lbl_side": "br",
 	},
 	{
@@ -57,7 +59,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"note": "Pelataran teduh di tengah hutan",
 		"pos": Vector2(-43.6, -6.2),
 		"icon": "waypoint",
-		"island": "Pulau Pertama",
+		"island": "Pulau Awal",
 		"lbl_side": "tr",
 	},
 	{
@@ -66,25 +68,52 @@ const DESTINATIONS: Array[Dictionary] = [
 		"note": "Pelataran tenggara",
 		"pos": Vector2(52.8, 28.5),
 		"icon": "arena",
-		"island": "Pulau Pertama",
+		"island": "Pulau Awal",
 		"lbl_side": "br",
 	},
 	{
 		"id": "far_station",
-		"name": "Stasiun Utara",
-		"note": "Peron kereta di Pulau Utara",
-		"pos": Vector2(-22.2, -303.6),
+		"name": "Stasiun Jauh",
+		"note": "Peron kereta di Pulau Jauh",
+		"pos": Vector2(159.0, -430.0),
 		"icon": "station",
-		"island": "Pulau Utara",
-		"lbl_side": "tl",
+		"island": "Pulau Jauh",
+		"lbl_side": "tr",
 	},
 	{
 		"id": "far_valley",
-		"name": "Lembah Utara",
-		"note": "Padang tenang di kaki bukit utara",
-		"pos": Vector2(15.0, -304.0),
+		"name": "Lembah Jauh",
+		"note": "Padang tenang di kaki gunung Pulau Jauh",
+		"pos": Vector2(210.0, -425.0),
 		"icon": "island",
-		"island": "Pulau Utara",
+		"island": "Pulau Jauh",
+		"lbl_side": "br",
+	},
+	{
+		"id": "cliff_station",
+		"name": "Stasiun Tebing",
+		"note": "Peron kereta di Pulau Tebing",
+		"pos": Vector2(-56.0, -747.0),
+		"icon": "station",
+		"island": "Pulau Tebing",
+		"lbl_side": "br",
+	},
+	{
+		"id": "cliff_peaks",
+		"name": "Kaki Puncak Tebing",
+		"note": "Di bawah dua gunung salju Pulau Tebing",
+		"pos": Vector2(-180.0, -820.0),
+		"icon": "waypoint",
+		"island": "Pulau Tebing",
+		"lbl_side": "bl",
+	},
+	{
+		"id": "cliff_lake",
+		"name": "Danau Tebing",
+		"note": "Tepi danau di Pulau Tebing",
+		"pos": Vector2(-92.0, -812.0),
+		"icon": "lake",
+		"island": "Pulau Tebing",
 		"lbl_side": "br",
 	},
 ]
@@ -95,8 +124,10 @@ var player: Node3D = null
 var _font: Font = null
 var _island_tex: Texture2D = null
 var _far_tex: Texture2D = null
+var _cliff_tex: Texture2D = null
 var _island_rect := Rect2(-86.4, -52.8, 172.8, 105.6)
-var _far_rect := Rect2(-37.35, -254.0, 200.0, 128.0)
+var _far_rect := Rect2(145.0, -494.0, 210.0, 136.0)
+var _cliff_rect := Rect2(-330.0, -945.0, 340.0, 230.0)
 var _world_bounds := Rect2(-96.0, -262.0, 268.0, 324.0)
 var _route := PackedVector2Array()
 var _icons: Dictionary = {}
@@ -132,6 +163,8 @@ func _load_assets() -> void:
 		_island_tex = _load_webp(ISLAND_PIC_PATH)
 	if _far_tex == null:
 		_far_tex = _load_webp(FAR_PIC_PATH)
+	if _cliff_tex == null:
+		_cliff_tex = _load_webp(CLIFF_PIC_PATH)
 	if FileAccess.file_exists(ISLAND_JSON_PATH):
 		var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ISLAND_JSON_PATH))
 		var w := Vector2(float(plan.world[0]), float(plan.world[1]))
@@ -141,8 +174,13 @@ func _load_assets() -> void:
 		var fw := Vector2(float(far.world[0]), float(far.world[1]))
 		var at := Vector2(float(far.at[0]), float(far.at[1]))
 		_far_rect = Rect2(at - fw * 0.5, fw)
+	if FileAccess.file_exists(CLIFF_JSON_PATH):
+		var cliff: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CLIFF_JSON_PATH))
+		var cw := Vector2(float(cliff.world[0]), float(cliff.world[1]))
+		var cat := Vector2(float(cliff.at[0]), float(cliff.at[1]))
+		_cliff_rect = Rect2(cat - cw * 0.5, cw)
 	# Compute clean combined world bounds with balanced padding
-	var combined := _island_rect.merge(_far_rect)
+	var combined := _island_rect.merge(_far_rect).merge(_cliff_rect)
 	_world_bounds = combined.grow(12.0)
 	for d in DESTINATIONS:
 		var key: String = d.icon
@@ -452,6 +490,9 @@ func _draw_map_canvas(box: Rect2, s: float, a: float) -> void:
 	if _far_tex != null:
 		var fr := _world_rect_to_map(_far_rect)
 		draw_texture_rect(_far_tex, fr, false, Color(0.84, 0.87, 0.84, 0.92 * a))
+	if _cliff_tex != null:
+		var cr := _world_rect_to_map(_cliff_rect)
+		draw_texture_rect(_cliff_tex, cr, false, Color(0.84, 0.87, 0.84, 0.92 * a))
 	if _island_tex != null:
 		var ir := _world_rect_to_map(_island_rect)
 		draw_texture_rect(_island_tex, ir, false, Color(0.84, 0.87, 0.84, 0.92 * a))
@@ -477,9 +518,11 @@ func _draw_map_canvas(box: Rect2, s: float, a: float) -> void:
 	# Calm island titles
 	var lbl_sz := maxi(11, roundi(15.0 * s))
 	var first_label_pos := _world_to_map(Vector2(-2.0, 45.0))
-	var far_label_pos := _world_to_map(Vector2(62.65, -242.0))
-	_draw_centered_shadowed("Pulau Pertama", first_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
-	_draw_centered_shadowed("Pulau Utara", far_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
+	var far_label_pos := _world_to_map(Vector2(250.0, -372.0))
+	var cliff_label_pos := _world_to_map(Vector2(-160.0, -758.0))
+	_draw_centered_shadowed("Pulau Awal", first_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
+	_draw_centered_shadowed("Pulau Jauh", far_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
+	_draw_centered_shadowed("Pulau Tebing", cliff_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
 
 	# Zhao's current position marker
 	var zhao_wp := _player_world_pos()

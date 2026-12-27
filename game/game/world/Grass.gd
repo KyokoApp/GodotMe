@@ -22,7 +22,7 @@ var suppressed := false
 ## `mask` is ground.png: R sand, G path, A 1 - enemy ground. The clearing
 ## (centre + half-size) is applied per blade root in the shader: the patches
 ## around the house are still planted, only blades rooted under it are out.
-func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2, clear_at := Vector2(99999.0, 99999.0), clear_half := 0.0) -> void:
+func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2, clear_at := Vector2(99999.0, 99999.0), clear_half := 0.0, lift_at := Callable()) -> void:
 	material.set_shader_parameter("reach", REACH)
 	material.set_shader_parameter("thinning", THINNING)
 	material.set_shader_parameter("house_clear", Vector4(clear_at.x, clear_at.y, clear_half, clear_half))
@@ -37,7 +37,12 @@ func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2,
 			if not _grows(mask, middle / world + Vector2.ONE * 0.5, Vector2.ONE * PATCH / world):
 				continue
 			var patch := MeshInstance3D.new()
-			patch.position = Vector3(middle.x, 0.0, middle.y)
+			# An island whose meadow is not at sea height (the cliff plateau)
+			# lifts each patch onto its own ground.
+			var py := 0.0
+			if lift_at.is_valid():
+				py = float(lift_at.call(Vector2(global_position.x + middle.x, global_position.z + middle.y)))
+			patch.position = Vector3(middle.x, py, middle.y)
 			# Four ways round, so neighbours do not repeat each other.
 			patch.rotation.y = random.randi_range(0, 3) * PI * 0.5
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

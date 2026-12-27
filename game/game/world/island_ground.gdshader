@@ -90,6 +90,12 @@ void fragment() {
 		light = vec3(0.10, 0.62, 1.0) * (ring * 1.5 + 0.30 * exp(-r * r * 0.30)) * (0.88 + 0.12 * sin(TIME * 1.6));
 	}
 
+	// Bare rock on steep ground: the cliff island's sides and ridge are
+	// painted stone wherever the slope itself falls away.
+	float rocky = smoothstep(0.88, 0.66, world_normal.y) * (0.55 + 0.45 * noise2(p * 0.8));
+	vec3 rock = mix(vec3(0.30, 0.275, 0.25), vec3(0.46, 0.43, 0.39), variation) * mix(0.85, 1.12, grain);
+	color = mix(color, rock, rocky * 0.85);
+
 	// Wet sand near the waterline, darker below it, with a thin sheen of sky.
 	float damp = 1.0 - smoothstep(-0.62 + (medium - 0.5) * 0.14, -0.08, world_pos.y);
 	color *= mix(vec3(1.0), vec3(0.50, 0.53, 0.60), damp);
