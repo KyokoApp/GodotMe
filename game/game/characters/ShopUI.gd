@@ -379,11 +379,17 @@ func _build_panel() -> void:
 	inset.add_child(column)
 	column.add_child(_build_level_bar())
 	column.add_child(_build_header())
+	# A fixed-height viewport row breaks the scroll child's minimum-size
+	# pull on the column, so the list stays inside the panel.
+	var viewport_row := Control.new()
+	viewport_row.custom_minimum_size = Vector2(0, 280)
+	viewport_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(viewport_row)
 	var scroll := ScrollContainer.new()
 	scroll.name = "ShopScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(scroll)
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	viewport_row.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.name = "ShopGrid"
 	grid.columns = 2
