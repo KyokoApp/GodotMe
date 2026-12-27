@@ -545,16 +545,18 @@ func _run() -> void:
 	if page_right == null or page_left == null or int(backpack_ui.get("_page")) != 0 or page_right.disabled or not page_left.disabled:
 		_fail("Backpack paging starts wrong")
 		return
-	page_right.pressed.emit()
-	await physics_frame
-	page_right.pressed.emit()
-	await physics_frame
-	if int(backpack_ui.get("_page")) != 2 or not page_right.disabled:
+	var presses := 0
+	while not page_right.disabled and presses < 16:
+		page_right.pressed.emit()
+		await physics_frame
+		presses += 1
+	var last_page: int = int(backpack_ui.get("_page"))
+	if last_page != presses or not page_right.disabled:
 		_fail("Right arrow did not reach the last page")
 		return
 	page_left.pressed.emit()
 	await physics_frame
-	if int(backpack_ui.get("_page")) != 1 or page_left.disabled:
+	if int(backpack_ui.get("_page")) != last_page - 1 or page_left.disabled:
 		_fail("Left arrow did not go back a page")
 		return
 	backpack_button.pressed.emit()
