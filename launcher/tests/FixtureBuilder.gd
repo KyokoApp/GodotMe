@@ -901,7 +901,7 @@ const CODE_EXTENSIONS := ["gd", "tscn", "gdshader", "gdshaderinc"]
 const CODE_ORDER := 100
 const PATCH_ORDER := {
 	"animations": 110, "character_art": 120, "enemy_art": 130,
-	"world_art": 140, "ui_art": 150, "sounds": 160,
+	"world_art": 140, "kitmodels": 145, "ui_art": 150, "sounds": 160,
 	"dullahan": 170, "monster_sounds": 180, "hud_art": 190,
 	"counter": 200, "ultimate": 210, "water_monster": 220, "station": 230, "railway": 240,
 }
@@ -983,6 +983,8 @@ static func part_of(rel: String) -> String:
 		return "sounds"
 	if rel.begins_with("game/enemies/"):
 		return "enemy_art"
+	if rel.begins_with("game/world/kitmodels/"):
+		return "kitmodels"
 	if rel.begins_with("game/world/railway/"):
 		return "railway"
 	if rel.begins_with("game/world/station/"):

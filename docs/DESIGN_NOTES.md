@@ -794,7 +794,7 @@ asli lengkap dengan collision trimesh, mengurangi stok backpack
 JSON di `user://placed.cfg` dan dimuat saat boot.
 
 Model: 171 potongan katalog toko dikonversi dari glTF kit menjadi
-GLB ringkas di `world/kitmodels/` (~10,9 MB mentah) — geometri
+GLB ringkas di `world/kitmodels/` (~7,3 MB mentah, tekstur 256 px, vertikal ter-weld, indeks uint16; part pack sendiri `kitmodels` agar tidak menyeret overlay world_art lama) — geometri
 ditarik utuh dari node glTF, tekstur JPEG 384 px tertanam, dan
 tekstur T_* yang tidak ikut di zip per-potongan diganti basecolour
 sejenis dari potongan pertama (sama seperti renderer ikon 0.5.101).
