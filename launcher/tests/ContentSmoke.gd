@@ -120,7 +120,7 @@ func _run() -> void:
 		return
 	canal_node.call("debug_place_boat", 0.68, "sail_in")
 	var stopped := false
-	for i in 900:
+	for i in 2400:
 		if str(canal_node.call("boat_state")) == "dwell":
 			stopped = true
 			break
