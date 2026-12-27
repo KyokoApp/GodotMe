@@ -392,7 +392,7 @@ func _build_panel() -> void:
 	viewport_row.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.name = "ShopGrid"
-	grid.columns = 2
+	grid.columns = 1
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -504,7 +504,8 @@ func _build_card(index: int) -> Control:
 	var entry: Dictionary = CATALOG[index]
 	var card := PanelContainer.new()
 	card.name = "Card%d" % index
-	card.custom_minimum_size = Vector2(296, 84)
+	card.custom_minimum_size = Vector2(0, 84)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.38, 0.25, 0.17)
 	box.border_color = Color(0.72, 0.55, 0.38)
