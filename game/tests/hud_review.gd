@@ -463,5 +463,14 @@ func _run() -> void:
 		axe_button.pressed.emit()
 		await _step(45)
 		_check(not bool(farm_ui.get("_flyout_open")), "the axe button slides the counters back in")
+	# Shoreline shots: the water must meet the sand without a ruled split.
+	_player.velocity = Vector3.ZERO
+	_player.global_position = Vector3(-76.0, 2.0, 8.0)
+	await _step(45)
+	await _shot("28_pantai_barat")
+	_player.velocity = Vector3.ZERO
+	_player.global_position = Vector3(-23.0, 2.0, -295.0)
+	await _step(45)
+	await _shot("29_pantai_jauh")
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)
