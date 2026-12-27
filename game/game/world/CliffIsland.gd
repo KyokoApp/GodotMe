@@ -16,11 +16,11 @@ const CELL := 1.8
 const PLATEAU := 11.0 # Height of the flat top, metres over the sea.
 const RISE := 11.0 # Inland metres over which the cliff climbs to it.
 const RIDGE := 8.0 # Extra height of ground over the tunnel's line.
-## Half the bore carved into the heightfield along the tunnel (the rock tube
-## is 2.7 m half wide): any terrain vertex inside this band is pressed under
-## the track, so the tube is the only surface the train meets and she can
-## walk the gravel bed through the whole tunnel.
-const BORE_HALF := 2.85
+## Half the bore band kept clear of the heightfield along the tunnel (the
+## rock tube is 2.7 m half wide): any terrain vertex inside this band is
+## held above the tube's crown, so the hill bridges over the bore and no
+## vertex of the surface ever crosses the tube the train runs through.
+const BORE_HALF := 2.6
 const FOOT := 0.5 # The ground climbs this much to meet the mountain,
 const FOOT_WIDTH := 6.0 # over so many metres.
 const STATION_Y := 9.0 # The flattened pad the south station stands on.
@@ -130,12 +130,13 @@ func bare_ground_at(p: Vector2) -> float:
 		var taper := float(near[3])
 		h += RIDGE * exp(-pow(nd / 13.0, 2.0)) * taper
 		h = maxf(h, lerpf(h, float(near[1]) + 6.8, (1.0 - smoothstep(4.0, 9.0, nd)) * taper))
-		# Inside the bore the surface is pressed below the track, full
-		# strength right up to the mouths: the rock tube and its gravel bed
-		# are the only ground the train and a walker ever meet in there, so
-		# nothing of the hill crosses the line, not even at the portals.
-		var bore_w := 1.0 - smoothstep(BORE_HALF, BORE_HALF + 1.4, nd)
-		h = lerpf(h, float(near[1]) - 1.2, bore_w)
+		# Over the bore the surface is held above the tube's crown (apex
+		# track + 5.1), full strength right up to the mouths: the hill
+		# bridges over the tube, and nothing of it crosses the line inside,
+		# not even at the portals. Under the bridge her gravel bed — its
+		# own collision in _build_tunnel — is the floor she walks on.
+		var bore_w := 1.0 - smoothstep(BORE_HALF, BORE_HALF + 1.6, nd)
+		h = maxf(h, lerpf(h, float(near[1]) + 6.2, bore_w))
 	elif nd < 5.2:
 		h = lerpf(h, minf(h, float(near[1]) + 0.18), 1.0 - smoothstep(2.2, 5.2, nd))
 	h += FOOT * smoothstep(FOOT_WIDTH, 0.0, foot_d)

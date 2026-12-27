@@ -289,7 +289,7 @@ func _logic() -> void:
 	_check(_player.ride == null and _flat().distance_to(Vector2(43.6, -37.3)) < 0.4, "she is back on the first platform (%.2v)" % _flat())
 	# She got off clean, not wedged: a walk along the platform front, past
 	# the bench and its corner against the house wall.
-	await _go([Vector2(38.0, -37.9), Vector2(36.0, -37.8)], "along the first platform, past the bench")
+	await _go([Vector2(41.5, -38.0), Vector2(38.0, -37.95), Vector2(36.0, -37.8)], "along the first platform, past the bench")
 	# Home by the small map in the middle of the sea.
 	await _until_open(40.0)
 	await _board_by_walking()
