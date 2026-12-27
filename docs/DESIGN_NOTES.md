@@ -911,3 +911,38 @@ farming, rumah, kereta, dan UI tidak berubah. `hud_review`
 memverifikasi lebar asli, ketiadaan node Canal, dan tanah barat
 utuh lagi (shot 45/46), dengan spot placement dipindah ke tanah
 lapang pulau asli.
+
+## 0.5.108 — Tiga pulau dan kereta melingkar; Pulau Jauh dan Pulau Tebing
+
+Atas permintaan pemilik (gambar rencana tiga pulau), dua pulau
+baru ditambahkan jauh di seberang laut dan jalur kereta menjadi
+satu lintasan melingkar tertutup dengan tiga stasiun. Pulau awal
+tidak berubah sama sekali. Pulau Jauh (pusat 250,-430) berisi
+gunung di tengah dan stasiun di baratnya, dikelilingi jalur kereta.
+Pulau Tebing (pusat -160,-830) adalah pulau tebing curam: dua
+puncak bersalju, danau di plateau, jalan tanah melingkar, tiga
+titik pandang, dan stasiun di selatannya di atas pad datar.
+
+Geometri rel ada di `RailLine.gd`: spline Catmull-Rom sentripetal
+(α=0,5) melalui 63 titik kontrol, disampling tiap 0,5 m (lintasan
+~2.992 m, radius tikungan terburuk ~18,6 m, tanjakan terburuk
+~5,7%). Rute: pulau awal → panjat ke mulut goa Pulau Tebing →
+terowongan bawah tanah sepanjang punggungan (bagian putus-putus)
+→ keluar dekat stasiun tebing → turun melintasi laut di atas
+jembatan trestle → Pulau Jauh, mengelilingi pulau → kembali.
+Terowongan dibor di `CliffIsland.gd` (bore, dua portal batu, lampu
+interior) dengan punggungan tanah ≥6,8 m di atas rel; di area
+terbuka rel ditemani galian sempit. Kereta berhenti berurutan di
+ketiga stasiun (`Train.gd` stop 0/1/2, sisi pintu per stasiun).
+
+Pulau awal/daratnya, `island_index_at` di `Diorama.gd` memilih
+pulau terdekat dari garis pantai (dipakai juga shader air, MiniMap,
+musik); peta penuh kini punya 11 tujuan dalam tiga kelompok
+(Awal/Jauh/Tebing). Perbaikan terkait: halaman stasiun Pulau Jauh
+dikecualikan dari clamp pantai `FarIsland.keep_inside` — pintu
+kereta di sana berada di luar batas rendaman kaki, sehingga tanpa
+pengecualian itu pemain tidak bisa naik kereta di stasiun jauh.
+`rail_review` memverifikasi radius tikungan, tutupan terowongan,
+jarak pantai, naik/turun di ketiga stasiun, dan kunjungan darat di
+Pulau Jauh dan Pulau Tebing; `hud_review` lulus hijau di
+0.5.108.

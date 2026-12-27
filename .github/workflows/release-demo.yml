@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.107
-      VERSION: 0.5.107
+      TAG: demo-v0.5.108
+      VERSION: 0.5.108
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -137,7 +137,7 @@ jobs:
               'Map utama kembali ke ukuran semula sebelum diperluas (172,8 m), persis seperti sebelum tahap perluas map.',
               'Belahan air barat, kapal nelayan, dan papan buletin dihapus — tidak ada lagi di map. Jembatan tetap tidak ada.',
               'Shop, level, hotbar, farming, rumah, kereta, dan UI tidak berubah.',
-              'Pembaruan dari 0.5.106: hanya pack yang berubah yang dikirim.',
+              'Pembaruan dari 0.5.107: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -177,7 +177,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.106 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.107 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -216,7 +216,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.107" --notes "Tahap ini mengembalikan map utama ke ukuran semula sebelum diperluas — persis seperti sebelum tahap perluas map (172,8 m) — termasuk tata letak pohon, batu, danau, dan pantai lamanya. Belahan air barat dihapus, kapal nelayan dihapus, dan papan buletin dihapus; jembatan tetap tidak ada, dan map tidak diperluas lagi. Yang lain tidak berubah: shop, level, hotbar, farming, rumah, kereta, dan UI tetap seperti sebelumnya. Pembaruan dari 0.5.106 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.108" --notes "Tahap ini menambahkan dua pulau baru di seberang laut dan mengubah jalur kereta menjadi satu lintasan melingkar yang menghubungkan tiga stasiun. Pulau awal tetap persis seperti sebelumnya: rumah, hutan, danau kecil, arena bintang oranye, lingkaran merah, dan stasiun di utara. Di timur laut ada Pulau Jauh dengan gunung di tengah dan stasiun di sisi baratnya. Di barat laut ada Pulau Tebing: dua puncak bersalju, danau, jalan tanah melingkar, tiga titik pandang kuning, dan stasiun di sisi selatannya. Kereta berangkat dari pulau awal, memanjat ke mulut goa di Pulau Tebing, melewati terowongan bawah tanah (bagian putus-putus), muncul dekat stasiun tebing, lalu turun melintasi laut ke Pulau Jauh, mengelilingi pulau itu, dan kembali ke pulau awal. Jarak antar-pulau jauh lebih jauh dari gambar rencana, dan Pulau Tebing penuh tebing curam sesuai gambar. Yang lain tidak berubah: shop, level, hotbar, farming, rumah, dan UI tetap seperti sebelumnya. Pembaruan dari 0.5.107 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
