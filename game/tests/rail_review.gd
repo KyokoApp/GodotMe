@@ -151,8 +151,8 @@ func _logic() -> void:
 	var ashore := 0
 	for i in int(_line.length):
 		sharpest = maxf(sharpest, absf(angle_difference(_line.turn(i), _line.turn(i + 1.0))))
-		var p := _line.at(float(i))
-		var shaped := Rect2(-78.0, -766.0, 44.0, 34.0).has_point(p) or absf(float(i) - _line.cliff_stop) <= 12.0 or (float(i) > _line.tunnel_a - 16.0 and float(i) < _line.tunnel_a) or (float(i) > _line.tunnel_b and float(i) < _line.tunnel_b + 16.0)
+		var p: Vector2 = _line.at(float(i))
+		var shaped: bool = Rect2(-78.0, -766.0, 44.0, 34.0).has_point(p) or absf(float(i) - _line.cliff_stop) <= 12.0 or (float(i) > _line.tunnel_a - 16.0 and float(i) < _line.tunnel_a) or (float(i) > _line.tunnel_b and float(i) < _line.tunnel_b + 16.0)
 		if _world.shore_distance(p) < -2.2 and not _line.in_tunnel(i) and not shaped:
 			ashore += 1
 	_check(1.0 / sharpest > 17.0, "its tightest bend has a radius of %.0f m" % (1.0 / sharpest))
