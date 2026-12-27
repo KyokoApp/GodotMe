@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 uniform vec3 arena = vec3(0.0, 0.0, 1.0);
 uniform vec2 home = vec2(0.0); // The teleport diamond.
 uniform float wet = 0.0; // Puddles: 0 dry, 1 after a shower.
+uniform float night = 0.0; // 0 day, 1 night; the weather sets it.
 varying vec3 world_pos;
 varying vec3 world_normal;
 
@@ -105,6 +106,9 @@ void fragment() {
 			float torn = noise2(w * 3.1 + TIME * 0.12);
 			float up = normalize(CAMERA_POSITION_WORLD - world_pos).y;
 			vec3 film = water_color(sea + 2.0, water_swell(w), water_chop(w), up);
+			// At night the sea plane goes navy; the film must take the same
+			// tone, or a pale ruled strip is left along the waterline.
+			film *= mix(vec3(1.0), vec3(0.19, 0.63, 1.07), night);
 			float covered = smoothstep(-0.22, 0.26, front + (torn - 0.5) * 0.3) * mix(0.45, 1.0, smoothstep(0.0, max(run.x, 0.2), front));
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, covered));
 			color = mix(color, film, covered);
