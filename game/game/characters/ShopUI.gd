@@ -380,7 +380,7 @@ func _build_panel() -> void:
 	column.add_child(_build_header())
 	var scroll := ScrollContainer.new()
 	scroll.name = "ShopScroll"
-	scroll.horizontal_scroll_mode = Control.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	var grid := GridContainer.new()

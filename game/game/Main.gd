@@ -367,7 +367,7 @@ func _add_progression() -> void:
 		return
 	var prog := Node.new()
 	prog.name = "Progression"
-	prog.set_script(_fresh_script("res://game/game/world/Progression.gd"))
+	prog.set_script(_fresh_script("res://game/world/Progression.gd"))
 	prog.set("farm", _farm_world)
 	_diorama.add_child(prog)
 	_progression = prog
