@@ -829,3 +829,30 @@ light(), dan COLOR instans di-clamp 0..1 agar tak pernah NaN/pow
 negatif. `hud_review` memverifikasi snap grid, spot terhalang
 menolak confirm (shot 42), dan demolish menghapus potongan
 terpilih tanpa refund (shot 43).
+
+
+## Tahap ini: Pengaturan tengah + animasi, tukar backpack/hotbar (0.5.103 -> 0.5.104)
+
+Panel Pengaturan (`SettingsPanel.gd`): root kini meniru pola
+backpack (posisi parent + ukuran viewport, disinkronkan ulang
+saat resize) sehingga panel benar-benar di tengah — sebelumnya
+frame lazy-create membuatnya menempel pojok. Panel di-anchor
+tengah dari ukuran terukurnya (min 720x540, tombol dan slider
+diperbesar) dan animasi tween offset+alpha: buka meluncur dari
+190 px di atas ke tengah (0,34 dtk cubic-out), tutup meluncur
+balik ke atas (0,25 dtk) lalu hidden.
+
+Backpack/hotbar (`BackpackUI.gd`): potongan yang terassign
+sembunyi dari panel (slotnya kosong di grid) — hotbar adalah
+rumahnya. Klik potongan di panel memilihnya (slot panel gelap,
+state `_pending_item`); mengetuk slot hotbar 1-9 saat panel
+terbuka menukarnya masuk (penghuni lama kembali ke panel),
+atau tanpa pilihan mengembalikan isi slot ke panel. Saat panel
+terbuka hotbar diangkat di atas dim dengan modulate 0,55
+("tenggelam") dan slot 1-9 tetap bisa diketuk; palu dan tombol
+backpack di-IGNORE selama itu. Slot item yang sedang dipasang
+berlatar gelap (label+badgenya terang), palu merah saat
+demolish. `take_item` mengosongkan slot saat stok mencapai 0
+dan sweep yang sama ada di `_refresh_hotbar`. `hud_review`
+memverifikasi tengah/ukuran/geser Pengaturan dan seluruh alur
+tukar, kembali, habis, dan slot gelap (shot 21/44).

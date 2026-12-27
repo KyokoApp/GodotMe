@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.103
-      VERSION: 0.5.103
+      TAG: demo-v0.5.104
+      VERSION: 0.5.104
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,11 +134,10 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Kisi 1 meter untuk membangun: hologram menempel pada grid yang tegas (putaran 45 derajat) sehingga dinding bertemu atap dan lantai berderet pas tanpa melenceng seperti digambar di kertas berkisi.',
-              'Hologram berubah merah dan menolak dipasang bila spotnya terhalang potongan yang sudah berdiri (tetap biru bila bebas).',
-              'Slot F hotbar kini berisi palu: ketuk untuk mode menghancurkan — potongan dalam jangkauan menyala merah dan konfirmasi menghancurkannya (tidak kembali ke backpack).',
-              'Perbaikan rumput yang kadang berkelap-kelip hitam saat bilahnya berputar.',
-              'Pembaruan dari 0.5.102: hanya pack yang berubah yang dikirim.',
+              'Panel Pengaturan kini di tengah layar dan lebih besar, muncul meluncur dari atas dengan halus dan menutup kembali ke atas.',
+              'Hotbar dan backpack bisa saling tukar: potongan di hotbar hilang dari panel backpack; klik potongan di backpack lalu ketuk slot hotbar untuk menukarnya, atau ketuk slot berisi untuk mengembalikannya. Selama panel terbuka hotbar tetap redup tapi bisa diketuk (kecuali palu dan ikon backpack).',
+              'Slot item yang sedang dipilih berlatar gelap, palu merah saat menghancurkan, dan potongan yang stoknya habis otomatis hilang dari hotbar.',
+              'Pembaruan dari 0.5.103: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -178,7 +177,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.102 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.103 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -217,7 +216,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.103" --notes "Tahap ini melengkapi mode membangun 0.5.102: hologram kini menempel pada kisi 1 meter yang tegas dengan putaran 45 derajat, jadi dinding bertemu atap dan lantai berderet pas tanpa melenceng. Bila spotnya terhalang potongan yang sudah berdiri, hologram berubah merah (biasanya biru) dan tidak bisa dipasang di situ. Slot F di kiri hotbar kini berisi ikon palu: ketuk untuk mode menghancurkan — potongan dalam jangkauan menyala merah, konfirmasi untuk menghancurkannya selamanya (stoknya tidak kembali ke backpack). Sekalian perbaikan rumput yang kadang berkelap-kelip hitam saat bilahnya berputar. Harga, level, dan isi toko tidak berubah. Pembaruan dari 0.5.102 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.104" --notes "Tahap ini merapikan panel Pengaturan dan hotbar/backpack dari penilaian 0.5.103: panel Pengaturan kini di tengah layar dan lebih besar, muncul meluncur dari atas dengan halus dan menutup kembali ke atas. Hotbar dan backpack kini saling tukar — potongan yang sudah di hotbar hilang dari panel backpack; klik potongan di backpack (slotnya jadi gelap) lalu ketuk slot hotbar mana yang mau diganti, atau ketuk slot berisi untuk mengembalikannya ke backpack. Selama panel backpack terbuka, hotbar tetap redup di bawahnya tapi slot 1-9 masih bisa diketuk untuk tukar-menukar (palu dan ikon backpack tetap tidur). Slot item yang sedang dipilih memasang berlatar gelap dan palu merah selama menghancurkan; potongan yang stoknya habis otomatis hilang dari hotbar. Isi toko, harga, level, dan mode membangun tidak berubah. Pembaruan dari 0.5.103 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
