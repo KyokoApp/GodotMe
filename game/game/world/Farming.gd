@@ -60,17 +60,24 @@ func _scan() -> void:
 	if _scanned:
 		return
 	_trees.clear()
+	var far := get_parent().get_node_or_null("FarIsland")
+	var far_trees: Array = []
+	var far_nodes: Array = []
+	if far != null:
+		far_trees = far.get("_trees")
+		for own_v in far_trees:
+			far_nodes.append((own_v as Array)[0])
 	for node in get_tree().get_nodes_in_group("farm_tree"):
-		if node is MeshInstance3D and is_instance_valid(node):
+		# The far island's own trees join the group too (Diorama._plant),
+		# so they are skipped here and registered once below, as far trees.
+		if node is MeshInstance3D and is_instance_valid(node) and not far_nodes.has(node):
 			_trees.append({"node": node, "base": node.transform, "far": false,
 					"batches": [], "mm_index": -1, "hits": 0, "busy": false, "gone": false})
-	if _trees.is_empty():
+	if _trees.is_empty() and far_trees.is_empty():
 		return # The nature may not be built yet; the next frame retries.
 	_rocks.clear()
 	_scan_rocks(get_parent().get_node_or_null("Nature"))
-	var far := get_parent().get_node_or_null("FarIsland")
 	if far != null:
-		var far_trees: Array = far.get("_trees")
 		for own_v in far_trees:
 			var own: Array = own_v
 			var node := own[0] as MeshInstance3D

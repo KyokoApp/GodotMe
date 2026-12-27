@@ -527,12 +527,6 @@ func _run() -> void:
 				guard_f += 1
 				if guard_f % 45 == 0:
 					_player.request_sword_attack()
-		var far_hits_dump := []
-		for e_v in (farm.get("_trees") as Array):
-			var e_dump: Dictionary = e_v
-			if bool(e_dump.get("far", false)) and int(e_dump.get("hits", 0)) > 0:
-				far_hits_dump.append("%d:%s" % [int(e_dump["hits"]), str((e_dump["node"] as Node3D).global_position)])
-		print("FARDBG preselected ", far_node.global_position, " wood=", int(farm.get("wood")), " far hits: ", far_hits_dump)
 		_check(int(farm.get("wood")) == wood_before_far + 18, "six chops fell a far island tree")
 		for e_v in (farm.get("_trees") as Array):
 			var e_gone: Dictionary = e_v
