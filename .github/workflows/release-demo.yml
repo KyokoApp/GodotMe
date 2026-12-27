@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.96
-      VERSION: 0.5.96
+      TAG: demo-v0.5.97
+      VERSION: 0.5.97
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,9 +134,9 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Alat farming baru di pojok kanan atas: tombol kapak seukuran tombol yang ada, mepet di samping ikon profil yang kini digeser rapat ke gerigi. Sekali pencet kapak, penghitung kayu dan batu meluncur keluar ke kiri dengan animasi halus, lengkap dengan angka yang sudah didapat; pencet lagi untuk menyembunyikannya.',
-              'Tebang pohon dan hancurkan batu dengan tombol ATK saat berdiri di dekatnya: setiap tebasan menggoyangkan pohon dan menambah kayu +3, setiap pukulan menggoyangkan batu dan menambah batu +2. Enam pukulan membuat pohon tumbang lalu menghilang perlahan, dan batu pecah berkeping-keping lalu hancur perlahan. Jumlah kayu dan batu tersimpan di perangkat.',
-              'Pembaruan dari 0.5.95: hanya alat farming ini yang ditambah; hal lain tetap.',
+              'Farming kini berlaku di semua pulau, termasuk pulau jauh di seberang rel: pohon di sana bisa ditebang dan batunya bisa dihancurkan sama seperti di pulau utama, lengkap dengan animasi tumbang/pecah dan cerminannya di tampilan jauh pulau seberang.',
+              'Pohon yang tumbang tumbuh kembali setelah jeda sekitar 90 detik dan batu yang pecah setelah sekitar 60 detik, tidak muncul seketika lagi. Hasil batu kini mengikuti ukuran batunya: batu besar memberi lebih banyak per pukulan. Setiap tebasan dan pukulan menampilkan angka melayang +N yang naik lalu memudar di dekat targetnya.',
+              'Perbaikan bug air malam: garis lurus pucat yang membelah laut di pantai kini hilang dan air menyatu mulus dengan pasir. Pembaruan dari 0.5.96: hanya farming dan perbaikan air ini; hal lain tetap.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -176,7 +176,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.95 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.96 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -215,7 +215,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.96" --notes "Tahap ini alat farming: nebang pohon dan menghancurkan batu. Di pojok kanan atas, ikon profil kini mepet di samping gerigi dengan ukuran tetap, dan di kirinya ada tombol kapak seukuran tombol yang ada, memakai ikon kapak dari gambar pengguna. Sekali pencet kapak, dua penghitung meluncur keluar ke kiri dengan animasi halus: kayu (ikon kayu dari gambar pengguna) dan batu, masing-masing menampilkan angka yang sudah didapat. Berdiri di dekat pohon lalu menekan ATK akan menebasnya: pohon bergoyang dan kayu bertambah 3 setiap tebasan. Enam tebasan membuat pohon tumbang lalu menghilang perlahan. Batu sama saja: bergoyang setiap dipukul dan menambah batu 2, enam pukulan membuatnya pecah berkeping-keping lalu hancur perlahan. Jumlah kayu dan batu tersimpan di perangkat, jadi tetap ada saat game dibuka lagi. Pembaruan dari 0.5.95 hanya mengirim pack yang berubah untuk tahap ini. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.97" --notes "Tahap ini memperbarui farming dan memperbaiki bug air malam. Farming kini berlaku di semua pulau termasuk pulau jauh di seberang rel: pohon bisa ditebang di mana saja dan batu bisa dihancurkan. Pohon yang tumbang tumbuh kembali setelah jeda sekitar 90 detik dan batu setelah sekitar 60 detik, tidak muncul seketika. Hasil batu mengikuti ukuran batu — batu besar memberi lebih banyak batu per pukulan. Setiap tebasan dan pukulan menampilkan angka melayang +N (misalnya +3 Kayu) yang naik lalu memudar. Perbaikan bug: garis lurus pucat yang membelah laut di pantai pada malam hari kini hilang; air menyatu mulus dengan pasir seperti di siang hari. Pembaruan dari 0.5.96 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

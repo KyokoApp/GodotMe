@@ -647,3 +647,40 @@ Selama terbuka `backpack_open` menahan input pemain (pola
 settings_open). content smoke memeriksa hotbar ada, ikon membuka
 panel, panah berpindah halaman dan mentok di ujung; hud_review
 menambah cek yang sama plus screenshot 22_ransel.
+
+## Tahap ini: farming semua pulau + fix air malam (0.5.97)
+
+`Farming.gd` ditulis ulang untuk kedua pulau. Pohon pulau jauh
+dipindai dari `FarIsland._trees` (asli yang disembunyikan + batch
+MultiMesh Light/Faint) dan dicerminkan ke batch lewat `_mirror_far`
+pada setiap fase animasi; batu jauh dari `FarNature`. Satu jebakan:
+`Diorama._plant` juga memasukkan pohon pulau jauh ke group
+`farm_tree`, jadi pohon yang sama terdaftar dua kali dan tebasan
+selalu masuk ke duplikat `far=false`-nya — pohonnya tumbang secara
+visual (node asli) tetapi entry `far` tidak pernah `gone` dan
+tampilan jauhnya tidak ikut tumbang. `_scan` kini melewati
+node-node milik FarIsland pada loop group.
+
+Pohon/batu yang selesai kini disembunyikan (node tidak dibuang)
+dan tumbuh kembali setelah jeda: pohon 90 detik, batu 60 detik
+(`tree_respawn`/`rock_respawn`, ditimpa review menjadi 6/5 detik).
+Hasil batu per pukulan mengikuti skala rata-rata instance:
+`clampi(round(mean_scale*3), 1, 4)` — batu besar membayar lebih.
+Setiap tebasan/pukulan memunculkan Label3D billboard `+3 Kayu` /
+`+N Batu` yang naik ~1,1 m lalu memudar.
+
+Bug air malam (garis lurus pucat tegak di pantai barat): strip
+pucat itu ternyata film run-up `island_ground.gdshader` yang
+memakai `water_color(sea)` dengan sea negatif (warna dangkal
+terang) sampai tepat di garis air, sementara plane di luar garis
+sudah navy oleh pipeline malamnya sendiri; sisa tepi berikutnya
+adalah pita pasir basah gelap (`damp`) di antara film dan plane.
+Perbaikannya berlapis dan malam-saja kecuali gradien: film
+memakai `water_color(sea + 2.0)`, diskalakan ke navy plane
+(`night` uniform baru di ground shader, ikut di-track Weather),
+coverage malam dipaksa mencapai garis air, plane digelapkan
+0,5–3 m pertama di malam hari agar bertemu nada pasir basah, dan
+gradien warna dekat pantai diperlambat (pasir→turquoise 0–7 m,
+turquoise→dalam 6–38 m). Siang hari tidak berubah selain gradien
+dangkal yang sedikit lebih panjang. Shot malam 30 di hud_review
+(`set_hour(22.0)`) menjadi bukti visualnya.
