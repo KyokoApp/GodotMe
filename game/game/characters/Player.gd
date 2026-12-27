@@ -396,6 +396,8 @@ func leave_train(at: Vector3, yaw: float) -> void:
 	collision_layer = _walk_layer
 	global_position = at
 	velocity = Vector3.ZERO
+	_evade_timer = 0.0
+	_evade_cooldown = 0.0
 	_visual.position = Vector3.ZERO
 	_visual.rotation = Vector3(0.0, yaw + PI, 0.0)
 	_turn_target = _visual.rotation.y
@@ -463,7 +465,7 @@ func _stick_direction() -> Vector3:
 	return (Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)).normalized()
 
 func request_evade() -> void:
-	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
+	if ride != null or wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
 		return
 	if _in_ult():
 		_damage_invulnerability = 0.0 # Only as long as she stays in it.

@@ -519,14 +519,16 @@ func _fetch() -> void:
 	if rider != null or walker != null or _busy or not is_instance_valid(player):
 		return
 	var island: int = int(_world.island_index_at(Vector2(player.global_position.x, player.global_position.z)))
+	# Island 1 is the far island, whose stop is 2; island 2 is the cliff island, whose stop is 1.
+	var goal_stop: int = [0, 2, 1][island]
 	var away: Vector2 = _line.at(s) - Vector2(player.global_position.x, player.global_position.z)
-	if island == stop_index or away.length() < UNSEEN:
+	if goal_stop == stop_index or away.length() < UNSEEN:
 		return
-	var goal: float = float(_line.stops[island])
-	if island < stop_index:
+	var goal: float = float(_line.stops[goal_stop])
+	if goal_stop < stop_index:
 		goal += _line.length # Around the loop the other way is the only way.
-	var plan := HOME if island == 0 else OUT
-	stop_index = island
+	var plan := HOME if goal_stop == 0 else OUT
+	stop_index = goal_stop
 	door = 0.0
 	_start_run(goal - FETCH, goal, plan, true)
 

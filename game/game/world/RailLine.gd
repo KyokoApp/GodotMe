@@ -11,7 +11,7 @@ const STEP := 0.5
 const CLIFF_STOP_POS := Vector2(-60.0, -744.0)
 const FAR_STOP_POS := Vector2(156.4, -430.0)
 const PORTAL_A_POS := Vector2(-283.0, -752.0) # The cave mouth (goa), south-west.
-const PORTAL_B_POS := Vector2(-104.0, -766.0) # Out of the hill west of the cliff platform.
+const PORTAL_B_POS := Vector2(-92.0, -759.0) # Out of the hill just west of the cliff platform.
 const POINTS: Array[Vector3] = [
 	Vector3(43.60, -0.32, -39.45),
 	Vector3(-30.00, -0.32, -39.45),
@@ -36,11 +36,11 @@ const POINTS: Array[Vector3] = [
 	Vector3(-168.00, 8.48, -815.00),
 	Vector3(-140.00, 8.55, -800.00),
 	Vector3(-118.00, 8.60, -782.00),
-	Vector3(-104.00, 8.62, -766.00),
-	Vector3(-85.00, 8.66, -750.00),
+	Vector3(-92.00, 8.60, -759.00),
+	Vector3(-78.00, 8.70, -752.00),
 	Vector3(-60.00, 8.68, -744.00),
-	Vector3(0.00, 8.20, -738.00),
-	Vector3(55.00, 6.60, -726.00),
+	Vector3(-20.00, 8.30, -722.00),
+	Vector3(40.00, 7.00, -714.00),
 	Vector3(95.00, 4.40, -712.00),
 	Vector3(125.00, 2.00, -678.00),
 	Vector3(148.00, 0.00, -622.00),
@@ -161,7 +161,7 @@ func _cr(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector
 	return _lerp3(b1, b2, t1, t2, tt)
 
 func _lerp3(a: Vector3, b: Vector3, ta: float, tb: float, t: float) -> Vector3:
-	return a.lerp(b, clampf((t - ta) / maxf(tb - ta, 0.000001), 0.0, 1.0))
+	return a.lerp(b, (t - ta) / maxf(tb - ta, 0.000001)) # No clamp: Barry-Goldman extrapolates A1/A3 past their knots; clamping flattens the curve into chord-tangent corners at every point.
 
 func _index(s: float) -> int:
 	return mini(int(fposmod(s, length) / _step), _at.size() - 2)

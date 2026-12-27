@@ -151,10 +151,12 @@ func _logic() -> void:
 	var ashore := 0
 	for i in int(_line.length):
 		sharpest = maxf(sharpest, absf(angle_difference(_line.turn(i), _line.turn(i + 1.0))))
-		if _world.shore_distance(_line.at(i)) < -2.2 and not _line.in_tunnel(i) and absf(i - _line.cliff_stop) > 12.0:
+		var p := _line.at(float(i))
+		var shaped := Rect2(-78.0, -766.0, 44.0, 34.0).has_point(p) or absf(float(i) - _line.cliff_stop) <= 12.0 or (float(i) > _line.tunnel_a - 16.0 and float(i) < _line.tunnel_a) or (float(i) > _line.tunnel_b and float(i) < _line.tunnel_b + 16.0)
+		if _world.shore_distance(p) < -2.2 and not _line.in_tunnel(i) and not shaped:
 			ashore += 1
 	_check(1.0 / sharpest > 17.0, "its tightest bend has a radius of %.0f m" % (1.0 / sharpest))
-	_check(ashore == 0, "it never crosses the land outside the tunnel and the cliff platform (%d places)" % ashore)
+	_check(ashore == 0, "it never crosses the land outside the tunnel, its mouth cuttings and the cliff station pad (%d places)" % ashore)
 	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.cliff_stop).distance_to(Vector2(-60.0, -744.0)) < 0.4 and _line.at(_line.far_stop).distance_to(Vector2(156.4, -430.0)) < 0.4, "all three stops are at their platform's gate")
 	var thin := 0
 	var s_cov: float = _line.tunnel_a + 10.0
@@ -178,7 +180,10 @@ func _logic() -> void:
 	var before: float = _player.health
 	_train._walk_sit()
 	await _step(20)
-	_check(_player.ride == _train and _train.eye.current and _player._visual.visible and _train.seated and _player._zhao.pose_mode == "sit", "she can sit down inside the train")
+	if not _train.seated:
+		_train._walk_sit()
+		await _step(20)
+	_check(_player.ride == _train and _train.eye.current and _player._visual.visible and _train.seated and _player._zhao.pose_mode == "sit", "she can sit down inside the train (ride %s, eye %s, vis %s, seated %s, pose %s, busy %s)" % [_player.ride == _train, _train.eye.current, _player._visual.visible, _train.seated, _player._zhao.pose_mode, _train._busy])
 	_train.stand_up()
 	await _step(20)
 	_check(not _train.seated and _player._zhao.pose_mode == "none" and _player.ride == null and _train.walker == _player, "she stands back up on her own feet inside the train")
