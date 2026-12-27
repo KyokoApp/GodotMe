@@ -841,9 +841,11 @@ func _run() -> void:
 		canal_cam.current = true
 		await _step(30)
 		await _shot("45_timur_utuh")
-		canal_node.call("debug_place_boat", 0.97, "sail_in")
-		canal_cam.global_position = Vector3(-18.0, 9.0, 60.0)
-		canal_cam.look_at(Vector3(-88.0, -1.0, -18.0), Vector3.UP)
+		if weather_node != null:
+			weather_node.call("set_hour", 12.0)
+		canal_node.call("debug_place_boat", 0.94, "sail_in")
+		canal_cam.global_position = Vector3(0.0, 11.0, 86.0)
+		canal_cam.look_at(Vector3(-72.0, -1.0, -12.0), Vector3.UP)
 		await _step(20)
 		await _shot("46_belahan_dan_kapal")
 		canal_node.call("debug_place_boat", 0.68, "sail_in")
@@ -852,8 +854,8 @@ func _run() -> void:
 			await _step(5)
 			guard += 1
 		_check(str(canal_node.call("boat_state")) == "dwell", "the boat stops at the notice board")
-		canal_cam.global_position = Vector3(-54.0, _world.ground_at(Vector2(-54.0, -18.0)) + 4.5, -18.0)
-		canal_cam.look_at(Vector3(-88.0, 0.5, 6.0), Vector3.UP)
+		canal_cam.global_position = Vector3(-56.0, _world.ground_at(Vector2(-56.0, -10.0)) + 3.5, -10.0)
+		canal_cam.look_at(Vector3(-90.0, 0.8, 10.0), Vector3.UP)
 		await _step(20)
 		await _shot("47_kapal_papan")
 		canal_cam.queue_free()
