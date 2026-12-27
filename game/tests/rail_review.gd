@@ -62,9 +62,11 @@ func _board_by_walking() -> void:
 	await _step(10)
 	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.9)
 	var target := Vector2(target3.x, target3.z)
+	var lane := Vector2(spot.x, spot.z)
 	for i in range(600):
 		_player._yaw = 0.0
-		_player.set_move_input((target - _flat()).normalized() * 0.7)
+		var aim: Vector2 = lane if _flat().distance_to(lane) > 0.45 else target
+		_player.set_move_input((aim - _flat()).normalized() * 0.7)
 		await _step()
 		if _train.walker != null:
 			break
@@ -198,7 +200,8 @@ func _logic() -> void:
 	await _step(40)
 	var a: Vector2 = _world.far.at
 	# A walk on the cliff plateau to the south viewpoint.
-	await _go([Vector2(-52.0, -748.0), Vector2(-60.0, -752.0), Vector2(-70.0, -760.0), Vector2(-76.0, -768.0), Vector2(-78.0, -772.0)], "across the cliff station's pad to the viewpoint")
+	_put(Vector2(-52.0, -748.0))
+	await _go([Vector2(-58.0, -753.0), Vector2(-68.0, -760.0), Vector2(-76.0, -768.0), Vector2(-78.0, -772.0)], "across the cliff station's pad to the viewpoint")
 	# The peaks' foot holds her on the cliff island too.
 	_put(_world.cliff._peak + Vector2(0.0, 70.0))
 	_player.set_move_input(Vector2(0, -1))
