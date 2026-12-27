@@ -894,3 +894,20 @@ jadwal jam game sama seperti sebelumnya. Papan buletin dipindah
 `Canal._fix_vertex_colors` mengaktifkan vertex-colour-as-albedo
 pada material hasil generate GLTFDocument, yang sebelumnya membuat
 papan tampak putih polos.
+
+## 0.5.107 — Map kembali ke ukuran semula; airways, kapal, papan dihapus
+
+Atas permintaan pemilik, pulau utama dikembalikan persis ke
+keadaan sebelum tahap perluas map: `island.json` (172,8 x 105,6 m;
+58 solids), mask tanah stasiun, dan gambar peta dikembalikan ke
+versi induk commit perluasan (24b470d^), begitu juga default
+`world_size` di `ground_color.gdshaderinc` dan rect pulau di
+`FullMap.gd`. Semua titik lama (rumah, danau, hutan, arena,
+pasir) tidak pernah berubah koordinatnya. Belahan air barat,
+kapal nelayan, dan papan buletin dihapus total (Canal.gd dan GLB
+kiriman dihapus, galian dan mask shader dicabut, entri pack
+dibersihkan); jembatan tetap tidak ada. Shop, level, hotbar,
+farming, rumah, kereta, dan UI tidak berubah. `hud_review`
+memverifikasi lebar asli, ketiadaan node Canal, dan tanah barat
+utuh lagi (shot 45/46), dengan spot placement dipindah ke tanah
+lapang pulau asli.
