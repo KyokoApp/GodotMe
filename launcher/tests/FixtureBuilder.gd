@@ -483,6 +483,7 @@ const PACK_FILES := {
 			"game/ui/loading_backdrop.png",
 			"game/ui/icons/icon_arena.png",
 			"game/ui/icons/icon_backpack.png",
+			"game/ui/icons/icon_hammer.png",
 			"game/ui/icons/icon_axe.png",
 			"game/ui/icons/icon_wood.png",
 			"game/ui/icons/shop_fence.png",

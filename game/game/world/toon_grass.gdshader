@@ -26,13 +26,14 @@ varying float v_t;
 // UV.y the height share. COLOR: rank (which blades go first), height, tone, turn.
 void vertex() {
 	vec2 root = VERTEX.xz;
+	vec4 tint4 = clamp(COLOR, 0.0, 1.0);
 	float t = UV.y;
 	vec3 to_eye = CAMERA_POSITION_WORLD - VERTEX;
 	float away = length(to_eye);
 	vec4 zones = textureLod(ground_mask, (root - island_at) / world_size + 0.5, 2.0);
-	float grow = clamp((reach * (1.0 - pow(COLOR.r, 1.0 / thinning)) - away) * 0.45, 0.0, 1.0);
+	float grow = clamp((reach * (1.0 - pow(tint4.r, 1.0 / thinning)) - away) * 0.45, 0.0, 1.0);
 	// Shorter and shorter toward the path, a few blades into its edge.
-	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + COLOR.b * 0.34, zones.g));
+	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + tint4.b * 0.34, zones.g));
 	grow *= smoothstep(1.7, 2.3, distance(root - island_at, home));
 	grow *= smoothstep(0.55, 0.85, zones.a) * smoothstep(0.0, 0.7, distance(root - island_at, arena.xy) - arena.z - 0.1);
 	// Blades rooted under the house floor and walls never grow; every blade
@@ -44,9 +45,9 @@ void vertex() {
 	float gust = smoothstep(0.42, 0.80, noise2((root - wind * TIME * 3.6) * 0.11));
 
 	// Clumps stand taller, and blades far away get wider as they get fewer.
-	float height = blade_height * mix(0.55, 1.30, COLOR.g) * mix(0.70, 1.35, medium) * grow;
-	float width = blade_width * mix(0.8, 1.25, COLOR.b) * grow * (1.0 + away * 0.085);
-	float turn = COLOR.a * TAU;
+	float height = blade_height * mix(0.55, 1.30, tint4.g) * mix(0.70, 1.35, medium) * grow;
+	float width = blade_width * mix(0.8, 1.25, tint4.b) * grow * (1.0 + away * 0.085);
+	float turn = tint4.a * TAU;
 	vec2 side = vec2(cos(turn), sin(turn));
 	vec2 facing = vec2(side.y, -side.x);
 	// Half a turn toward the camera, so no blade vanishes into a line.
@@ -56,12 +57,12 @@ void vertex() {
 
 	// Breeze: a slow swell across the meadow, a quick flutter on each blade, and gusts.
 	float breeze = 0.5 + 0.5 * sin(TIME * 1.1 + dot(root, wind) * 0.22);
-	float wave = sin(TIME * 4.6 + COLOR.b * TAU + dot(root, wind) * 0.7);
-	vec2 lean = facing * blade_curve * mix(0.5, 1.4, COLOR.g) + wind * (0.10 + gust * 0.60 + breeze * 0.08) + (wind * 0.6 + side * 0.4) * 0.14 * wave;
+	float wave = sin(TIME * 4.6 + tint4.b * TAU + dot(root, wind) * 0.7);
+	vec2 lean = facing * blade_curve * mix(0.5, 1.4, tint4.g) + wind * (0.10 + gust * 0.60 + breeze * 0.08) + (wind * 0.6 + side * 0.4) * 0.14 * wave;
 	// Passing feet: the blades nearby bow away from her, more when she runs.
 	vec2 from_player = root - player.xz;
 	float close_by = smoothstep(0.9, 0.05, length(from_player)) * (0.30 + 0.70 * player_speed);
-	lean += normalize(from_player + vec2(0.0001)) * close_by * mix(0.45, 0.75, COLOR.g);
+	lean += normalize(from_player + vec2(0.0001)) * close_by * mix(0.45, 0.75, tint4.g);
 	float bend = length(lean) + 0.0001;
 	// An arc of constant length: a blade leans over without stretching.
 	float a = bend * t;
@@ -76,17 +77,15 @@ void vertex() {
 	vec3 tip = foot * vec3(2.05, 1.85, 1.65) + vec3(0.015, 0.030, 0.010);
 	tip = mix(tip, vec3(0.40, 0.37, 0.19), smoothstep(0.55, 0.88, broad) * 0.40);
 	vec3 c = mix(foot * 0.76, tip, pow(t, 1.3));
-	c *= 0.86 + COLOR.b * 0.28;
+	c *= 0.86 + tint4.b * 0.28;
 	c = mix(c, gust_color, gust * 0.34 * t);
 	v_color = c * painted_shade(root - island_at, zones.b);
 	v_t = t;
 }
 
 void fragment() {
-	// Both faces of a blade are lit like the meadow, so undo the flip of the back.
-	if (!FRONT_FACING) {
-		NORMAL = -NORMAL;
-	}
+	// Both faces share one fake up-normal (abs dot in light()): flipping the
+	// back face made blades toggle bright/dark as they turn, which read as black flicker.
 	ALBEDO = v_color;
 	EMISSION = v_color * shadow_color.rgb * 0.62;
 	ROUGHNESS = 1.0;
@@ -94,7 +93,7 @@ void fragment() {
 
 void light() {
 	// Two flat steps over the tinted shade, plus a glow against the sun.
-	float lit = step(0.22, clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION);
+	float lit = step(0.22, abs(dot(NORMAL, LIGHT)) * ATTENUATION);
 	float behind = max(dot(-VIEW, LIGHT), 0.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * lit * (0.72 + 0.20 * v_t + behind * behind * v_t * 0.5);
 }

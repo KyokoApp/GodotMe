@@ -30,6 +30,7 @@ var _hotbar_items: Array[String] = [] # 9 slots, item id or empty.
 var _hotbar_icons: Array[TextureRect] = []
 var _hotbar_badges: Array[Label] = []
 var _hotbar_buttons: Array[Button] = []
+var _hammer_slot: Button
 
 ## A small filled triangle, point left or right, in the HUD's brass.
 class ArrowIcon:
@@ -200,6 +201,49 @@ func _make_hotbar_slot(index: int) -> Button:
 	return slot
 
 
+func _make_hammer_slot() -> Button:
+	var slot := Button.new()
+	slot.name = "HammerButton"
+	slot.text = ""
+	slot.focus_mode = Control.FOCUS_NONE
+	slot.custom_minimum_size = SLOT
+	var normal := _slot_style(Color(0.93, 0.87, 0.72))
+	slot.add_theme_stylebox_override("normal", normal)
+	slot.add_theme_stylebox_override("hover", _slot_style(Color(0.97, 0.91, 0.78)))
+	slot.add_theme_stylebox_override("pressed", _slot_style(Color(0.85, 0.78, 0.64)))
+	slot.add_theme_stylebox_override("focus", normal)
+	var icon := TextureRect.new()
+	icon.name = "HammerIcon"
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon_img := Image.new()
+	if icon_img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://game/ui/icons/icon_hammer.png")) == OK:
+		icon.texture = ImageTexture.create_from_image(icon_img)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 8.0
+	icon.offset_right = -8.0
+	icon.offset_top = 6.0
+	icon.offset_bottom = -6.0
+	slot.add_child(icon)
+	_corner_label(slot, "F")
+	_slots.append(slot)
+	_hammer_slot = slot
+	slot.pressed.connect(func() -> void:
+		if placement != null:
+			placement.call("toggle_demolish"))
+	return slot
+
+
+## Salmon tint while demolish mode is on (called by PlacementMode).
+func refresh_hammer_slot() -> void:
+	if _hammer_slot == null:
+		return
+	var active := placement != null and bool(placement.call("is_demolishing"))
+	var bg := Color(0.88, 0.52, 0.44) if active else Color(0.93, 0.87, 0.72)
+	_hammer_slot.add_theme_stylebox_override("normal", _slot_style(bg))
+
+
 func _build_hotbar() -> void:
 	var bar := PanelContainer.new()
 	bar.name = "Hotbar"
@@ -229,7 +273,7 @@ func _build_hotbar() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
 	bar.add_child(row)
-	row.add_child(_make_slot("F"))
+	row.add_child(_make_hammer_slot())
 	row.add_child(_spacer())
 	for i in 9:
 		row.add_child(_make_hotbar_slot(i))
