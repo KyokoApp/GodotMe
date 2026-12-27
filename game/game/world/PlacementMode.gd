@@ -222,6 +222,26 @@ func _save_placed() -> void:
 	cfg.save(SAVE_PATH)
 
 
+## The cached base scenes never enter the tree, so the engine would not
+## free their meshes at quit (leaked pages/shaders on exit). Release the
+## ghost, the placed pieces and the cache while the tree still tears down.
+func _exit_tree() -> void:
+	if _ghost != null:
+		remove_child(_ghost)
+		_ghost.free()
+		_ghost = null
+	_active_id = ""
+	for child in get_children().duplicate():
+		if child.name.begins_with("Placed_"):
+			remove_child(child)
+			child.free()
+	for key in _base_cache.keys():
+		(_base_cache[key] as Node).free()
+	_base_cache.clear()
+	_ghost_mat = null
+	_placed.clear()
+
+
 func _spawn_saved() -> void:
 	for entry in _placed:
 		var data := entry as Dictionary
@@ -275,8 +295,8 @@ func _build_ui() -> void:
 	box.anchor_bottom = 1.0
 	box.offset_left = -372.0
 	box.offset_right = -16.0
-	box.offset_top = -168.0
-	box.offset_bottom = -76.0
+	box.offset_top = -392.0
+	box.offset_bottom = -300.0
 	box.add_theme_constant_override("separation", 6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(box)
