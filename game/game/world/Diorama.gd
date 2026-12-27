@@ -189,6 +189,10 @@ func keep_inside(point: Vector2) -> Vector2:
 			rel.x = clampf(rel.x, -half, half)
 			return _house_pos + rel
 		return _house_pos + rel.clamp(Vector2(-half, -half), Vector2(half, half))
+	# The canal: cross at the bridge, or wade in from its open ends.
+	if point.y > CANAL_Z0 - 0.4 and point.y < CANAL_Z1 + 0.4 and absf(point.y - CANAL_BRIDGE_Z) > 3.4:
+		if absf(point.x - CANAL_X) < CANAL_HALF_W + 0.35:
+			point.x = CANAL_X + (CANAL_HALF_W + 0.35) * (1.0 if point.x >= CANAL_X else -1.0)
 	if FarIsland.holds(point):
 		return far.keep_inside(point)
 	var core := _beach_half - Vector2.ONE * _beach_corner

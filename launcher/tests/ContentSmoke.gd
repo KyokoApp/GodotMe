@@ -102,10 +102,26 @@ func _run() -> void:
 				_fail("Monster sound missing: " + sound)
 				return
 		resident.free()
-	for zone in ["House", "HomePoint", "Nature", "Solids", "HologramArtifact"]:
+	for zone in ["House", "HomePoint", "Nature", "Solids", "HologramArtifact", "Canal"]:
 		if world.get_node_or_null(zone) == null:
 			_fail("Missing from the island: " + zone)
 			return
+	# The canal is cut below the waterline and its bridge opens for the boat.
+	if float(world.call("ground_at", Vector2(7.0, -3.6))) > -1.0:
+		_fail("The canal bed is not cut")
+		return
+	var canal_node = world.get_node_or_null("Canal")
+	canal_node.call("debug_place_boat", 2.0, "north")
+	var opened := false
+	for i in 240:
+		if float(canal_node.call("bridge_angle")) > 0.3:
+			opened = true
+			break
+		await physics_frame
+	canal_node.call("debug_place_boat", 13.0, "moored")
+	if not opened:
+		_fail("The bridge did not open for the boat")
+		return
 	if world.get_node("Nature").get_child_count() < 40:
 		_fail("The plants did not load")
 		return
