@@ -34,6 +34,7 @@ var _gear_button: Button # Gear icon, top right: opens the settings panel.
 var _settings_panel: Control
 var _backpack_ui: Control
 var _farm_world: Node3D
+var _progression: Node
 var _fps_label: Label
 var _fps_clock := 0.0
 const GameSettings := preload("res://game/GameSettings.gd")
@@ -358,7 +359,19 @@ func _add_farming(root: Control) -> void:
 		farm_ui.set_script(_fresh_script("res://game/characters/FarmingUI.gd"))
 		farm_ui.set("farm", farm_world)
 		root.add_child(farm_ui)
+		_add_progression()
 		_add_shop(root)
+
+func _add_progression() -> void:
+	if _farm_world == null:
+		return
+	var prog := Node.new()
+	prog.name = "Progression"
+	prog.set_script(_fresh_script("res://game/game/world/Progression.gd"))
+	prog.set("farm", _farm_world)
+	_diorama.add_child(prog)
+	_progression = prog
+
 
 func _add_shop(root: Control) -> void:
 	if _farm_world == null or _backpack_ui == null:
@@ -368,6 +381,7 @@ func _add_shop(root: Control) -> void:
 	shop.set_script(_fresh_script("res://game/characters/ShopUI.gd"))
 	shop.set("farm", _farm_world)
 	shop.set("backpack", _backpack_ui)
+	shop.set("progression", _progression)
 	root.add_child(shop)
 
 

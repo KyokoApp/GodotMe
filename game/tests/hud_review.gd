@@ -599,6 +599,27 @@ func _run() -> void:
 			await _step(10)
 		_check(int(farm.get("stone")) == stone_before_buy - 10, "buying the stone wall spends 10 stone")
 		_check(int(backpack_ui.call("item_count", "stone_wall")) == 1, "the stone wall lands in the backpack too")
+		var prog := scene.find_child("Progression", true, false)
+		_check(prog != null, "the progression tracker exists")
+		var level_bar := scene.find_child("LevelBar", true, false)
+		var lvl_label := scene.find_child("LevelLabel", true, false) as Label
+		_check(level_bar != null and lvl_label != null, "the shop's top bar carries her level")
+		var last_buy := scene.find_child("Buy170", true, false) as Button
+		_check(last_buy != null and last_buy.disabled, "the finest pieces stay locked until her level rises")
+		if prog != null:
+			var lv_before: int = int(prog.get("level"))
+			prog.call("add_exp", 250)
+			await _step(10)
+			_check(int(prog.get("level")) > lv_before, "experience from her work raises her level")
+			_check(lvl_label != null and lvl_label.text == "Lv %d" % int(prog.get("level")), "the level bar follows the rise")
+			var buy_floor := scene.find_child("Buy5", true, false) as Button
+			_check(buy_floor != null and not buy_floor.disabled, "a level-2 floor unlocks once she rises")
+			var wood_before_floor: int = int(farm.get("wood"))
+			if buy_floor != null:
+				buy_floor.pressed.emit()
+				await _step(10)
+			_check(int(farm.get("wood")) < wood_before_floor, "the unlocked floor spends wood")
+			await _shot("39_toko_level2")
 		await _shot("35_toko_beli")
 		shop_button.pressed.emit()
 		await _step(15)
