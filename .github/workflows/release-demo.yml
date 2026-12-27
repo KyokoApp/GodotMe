@@ -64,7 +64,7 @@ jobs:
           mkdir -p /tmp/rel /tmp/base
           base=$(python3 -c 'import json; print(json.load(open("release/base_packs.json"))["release"])')
           gh release download "$base" --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
-          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base || { code=$?; echo "::error::FIXTURE exit $code"; exit $code; }
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/builder.log 2>&1; code=$?; grep -E "aset berubah|Hilang|patch_|FIXTURES" /tmp/builder.log | tail -30; ls -l /tmp/rel/packs; if [ $code -ne 0 ]; then echo "::error::FIXTURE exit $code"; exit $code; fi
       - name: Smoke test mounted packages before publishing
         run: |
           set -euo pipefail
@@ -204,7 +204,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          { echo '--- smoke'; tail -c 20000 /tmp/content-smoke.log; echo '--- delta'; tail -c 30000 /tmp/delta.log; echo '--- fresh'; tail -c 20000 /tmp/fresh.log; echo '--- server'; tail -c 8000 /tmp/server.log; echo '--- sizes new'; ls -l /tmp/release | head -40; echo '--- sizes old'; ls -l /tmp/site/old | head -40; } > /tmp/diag.txt 2>&1
+          { echo '--- builder'; grep -E "aset berubah|Hilang|patch_|code_100|world_100" /tmp/builder.log | tail -40; ls -l /tmp/rel/packs; echo '--- smoke'; tail -c 20000 /tmp/content-smoke.log; echo '--- delta'; tail -c 30000 /tmp/delta.log; echo '--- fresh'; tail -c 20000 /tmp/fresh.log; echo '--- server'; tail -c 8000 /tmp/server.log; echo '--- sizes new'; ls -l /tmp/release | head -40; echo '--- sizes old'; ls -l /tmp/site/old | head -40; } > /tmp/diag.txt 2>&1
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/diag.txt; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
           echo "::notice::SMOKE_LOG_BLOB $sha"
