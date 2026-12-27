@@ -989,3 +989,19 @@ masuk tunnel dari sisi stasiun, memeriksa texel rumput terhadap
 tanah, cap lewat raycast, dan jalan melewati bangku; HUD tetap
 hijau. Catatan: garis hujan di interior tunnel adalah perilaku
 sistem cuaca lama dan tidak disentuh tahap ini.
+
+## 0.5.111: Pulau Tebing dihapus, dua pulau lagi
+
+Pulau ketiga dihapus total: `CliffIsland` beserta aset tanah, peta,
+tekstur batu, dan alat pembangunnya dibuang; shader air kehilangan
+garis pantai dan danau tebing; kedua peta kehilangan pulau ketiga dan
+tiga tujuannya (12 menjadi 9 tujuan); `Farming` tidak lagi mendaftarkan
+solid tebing. Loop kereta memakai kembali segmen lama yang terbukti
+(keberangkatan barat, sirkuit Pulau Jauh, jalur laut pulang) dan
+mengganti detour tebing+tunnel dengan satu penyeberangan laut utara:
+51 titik, 2.783 m, radius terketat ~33,6 m, tanpa menyentuh daratan di
+luar kedua pantai. Kereta kembali dua pemberhentian (Awal dan Jauh)
+seperti sebelum ada Pulau Tebing. Perluasan barat samping rumah, Toko
+Lavender, tekstur ketinggian rumput, dan perbaikan stasiun/respawn
+dari 0.5.110 tidak disentuh sama sekali. `rail_review` ditulis ulang
+untuk dua pulau (tanpa cek tunnel) dan HUD hijau.
