@@ -25,16 +25,20 @@ var _lav_wait := 0.0
 var _lav_walking := false
 var _lav_face := 0.0
 var _lav_stuck := 0.0
-var _lav_dbg := 0
+var _lav_i := 1
 var _lav_last := Vector3.ZERO
 const LAV_SPEED := 1.15
-const LAV_WAYPOINTS: Array[Vector3] = [
-	Vector3(-2.5, 0.0, -6.15), Vector3(2.5, 0.0, -6.15), # behind the bar
-	Vector3(0.0, 0.0, -3.4), Vector3(0.0, 0.0, 0.4), Vector3(0.0, 0.0, 3.8), # the aisle
-	Vector3(-2.3, 0.0, -3.6), Vector3(-2.3, 0.0, 3.6), # west sofa sets
-	Vector3(2.3, 0.0, -0.4), Vector3(2.3, 0.0, 4.4), # east sets + L sofa
-	Vector3(3.3, 0.0, -4.5), # storage corner
-	Vector3(0.0, 0.0, 5.9), # by the door
+# Her round: behind the bar, out through the gap at its west end
+# (between the counter corner and the first sofa table), down the
+# west seats, to the door, up the east seats, and back the same way.
+const LAV_LOOP: Array[Vector3] = [
+	Vector3(-2.5, 0.0, -6.15), Vector3(2.1, 0.0, -6.15), Vector3(-2.5, 0.0, -6.15),
+	Vector3(-4.1, 0.0, -5.85), Vector3(-3.62, 0.0, -5.28),
+	Vector3(-2.3, 0.0, -3.6), Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, 3.6),
+	Vector3(0.0, 0.0, 3.8), Vector3(0.0, 0.0, 5.9), Vector3(0.0, 0.0, 3.8),
+	Vector3(2.3, 0.0, 4.4), Vector3(2.3, 0.0, -0.4), Vector3(0.0, 0.0, 0.4),
+	Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, -3.6), Vector3(-3.62, 0.0, -5.28),
+	Vector3(-4.1, 0.0, -5.85),
 ]
 
 
@@ -253,7 +257,7 @@ func _build_lights() -> void:
 func _build_lavender() -> void:
 	_lav = CharacterBody3D.new()
 	_lav.name = "Lavender"
-	_lav.position = LAV_WAYPOINTS[0]
+	_lav.position = LAV_LOOP[0]
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.3
@@ -271,10 +275,10 @@ func _build_lavender() -> void:
 	_lav_anim = holder.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
 	_lav.add_child(holder)
 	add_child(_lav)
-	_lav_face = atan2(LAV_WAYPOINTS[1].x - LAV_WAYPOINTS[0].x, LAV_WAYPOINTS[1].z - LAV_WAYPOINTS[0].z)
+	_lav_face = atan2(LAV_LOOP[1].x - LAV_LOOP[0].x, LAV_LOOP[1].z - LAV_LOOP[0].z)
 	_lav.rotation.y = _lav_face
-	_lav_target = LAV_WAYPOINTS[1]
-	_lav_last = LAV_WAYPOINTS[0]
+	_lav_target = LAV_LOOP[1]
+	_lav_last = LAV_LOOP[0]
 	_play_lav("Walk")
 
 
@@ -343,14 +347,14 @@ func _physics_process(delta: float) -> void:
 	var to_target := _lav_target - _lav.position
 	to_target.y = 0.0
 	if to_target.length() < 0.35:
-		_lav_wait = randf_range(1.2, 3.2)
+		_lav_wait = randf_range(0.8, 2.4)
 		if randf() < 0.12:
 			_lav_wait = 1.4
 			_play_lav("Wave")
-		var next: Vector3 = LAV_WAYPOINTS[randi() % LAV_WAYPOINTS.size()]
-		while next == _lav_target:
-			next = LAV_WAYPOINTS[randi() % LAV_WAYPOINTS.size()]
-		_lav_target = next
+		_lav_i = (_lav_i + 1) % LAV_LOOP.size()
+		_lav_target = LAV_LOOP[_lav_i]
+		_lav_last = _lav.position
+		_lav_stuck = 0.0
 		return
 	_lav_walking = true
 	_play_lav("Walk")
@@ -360,23 +364,17 @@ func _physics_process(delta: float) -> void:
 	# The shop floor is flat, so she walks it directly: one collide
 	# step, one slide along whatever she brushes, feet kept at floor.
 	var step := dir * LAV_SPEED * delta
-	var hit := _lav.move_and_collide(step, false, 0.02)
+	var hit := _lav.move_and_collide(step, false, 0.04)
 	if hit != null:
 		var remain := step - hit.get_normal() * step.dot(hit.get_normal())
-		_lav.move_and_collide(remain, false, 0.02)
-		_lav_dbg += 1
-		if _lav_dbg % 30 == 1:
-			var col := hit.get_collider() as Node
-			print("LAVHIT n=", hit.get_normal(), " col=", col.name if col != null else "?", " rem=", remain.length(), " pos=", _lav.position, " tgt=", _lav_target)
+		_lav.move_and_collide(remain, false, 0.04)
 	_lav.position.y = 0.0
-	# Stuck against a counter corner: give up on this target, not the round.
+	# Wedged somewhere anyway: skip to the next point of the round.
 	_lav_stuck += delta
-	if _lav_stuck >= 0.5:
-		if _lav.position.distance_to(_lav_last) < 0.08:
+	if _lav_stuck >= 1.5:
+		if _lav.position.distance_to(_lav_last) < 0.1:
+			_lav_i = (_lav_i + 1) % LAV_LOOP.size()
+			_lav_target = LAV_LOOP[_lav_i]
 			_lav_wait = 0.3
-			var fresh: Vector3 = LAV_WAYPOINTS[randi() % LAV_WAYPOINTS.size()]
-			while fresh.is_equal_approx(_lav_target):
-				fresh = LAV_WAYPOINTS[randi() % LAV_WAYPOINTS.size()]
-			_lav_target = fresh
 		_lav_last = _lav.position
 		_lav_stuck = 0.0
