@@ -211,7 +211,7 @@ func keep_inside(point: Vector2) -> Vector2:
 		# The doorway corridor stays open (west wall now, facing the shop):
 		# clamping the front wall band would seal her inside, door or no door.
 		if rel.x < -1.6 * _house_scale and absf(rel.y) < 0.62 * _house_scale:
-			rel.x = clampf(rel.x, -half, half)
+			rel.y = clampf(rel.y, -half, half)
 			return _house_pos + rel
 		return _house_pos + rel.clamp(Vector2(-half, -half), Vector2(half, half))
 	match island_index_at(point):
