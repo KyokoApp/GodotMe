@@ -472,5 +472,14 @@ func _run() -> void:
 	_player.global_position = Vector3(-23.0, 2.0, -295.0)
 	await _step(45)
 	await _shot("29_pantai_jauh")
+	var weather = _world.get("weather")
+	if weather != null:
+		weather.call("set_hour", 22.0)
+	_player.velocity = Vector3.ZERO
+	_player.global_position = Vector3(-80.0, 2.0, -10.0)
+	await _step(60)
+	await _shot("30_malam_barat")
+	if weather != null:
+		weather.call("set_hour", 12.0)
 	print("UI_REVIEW_FAILED HUD_REVIEW_FAILED" if _failed else "UI_REVIEW_OK HUD_REVIEW_OK")
 	quit(1 if _failed else 0)
