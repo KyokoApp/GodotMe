@@ -164,6 +164,23 @@ func _logic() -> void:
 			thin += 1
 		s_cov += 20.0
 	_check(thin == 0, "the hill covers the tunnel the whole way (%d thin places)" % thin)
+	# Every island's grass plants its roots on the sampled ground heights, so
+	# no patch hovers over a slope: the packed texture must match the land.
+	for pair: Array in [[_world.get_node("Grass"), _world], [_world.far.get_node("FarGrass"), _world.far], [_world.cliff.get_node("CliffGrass"), _world.cliff]]:
+		var g: Node = pair[0]
+		var tex: ImageTexture = g.get("_height_tex")
+		_check(tex != null, "the %s grass knows the ground under its blades" % g.name)
+		if tex != null:
+			var img := tex.get_image()
+			var origin: Vector2 = g.get("_height_origin")
+			var size: Vector2 = g.get("_height_size")
+			var span: Vector2 = g.get("_height_range")
+			var px := img.get_pixelv(img.get_size() / 2)
+			var code := int(round(px.r * 255.0)) * 256 + int(round(px.g * 255.0))
+			var decoded := lerpf(span.x, span.y, float(code) / 65535.0)
+			var tp: Vector2 = origin + (Vector2(img.get_size() / 2) + Vector2.ONE * 0.5) / Vector2(img.get_size()) * size
+			var want: float = pair[1].ground_at(tp)
+			_check(absf(decoded - want) < 0.06, "the %s grass height at its middle matches the land (%.2f vs %.2f)" % [g.name, decoded, want])
 	for enemy in get_nodes_in_group("targetable_enemies"):
 		enemy.set_physics_process(true)
 	# Boarding.
@@ -223,6 +240,19 @@ func _logic() -> void:
 	_train.get_off()
 	await _step(40)
 	_check(_player.ride == null and _flat().distance_to(Vector2(-60.0, -746.2)) < 1.6, "she arrives back at the cliff platform (%.2v)" % _flat())
+	# On foot into the tunnel: down the cutting, through the portal mouth and
+	# along the gravel bed under the hill, on her own feet the whole way.
+	_put(_line.at(_line.tunnel_b + 18.0))
+	await _step(20)
+	var tw: Array = []
+	var sw: float = _line.tunnel_b + 18.0
+	while sw > _line.tunnel_b - 36.0:
+		tw.append(_line.at(sw))
+		sw -= 6.0
+	tw.append(_line.at(_line.tunnel_b - 36.0))
+	await _go(tw, "into the tunnel on foot, along the gravel bed")
+	var s_end: float = _line.tunnel_b - 36.0
+	_check(_flat().distance_to(_line.at(s_end)) < 1.6 and absf(_player.global_position.y - _line.height_at(s_end)) < 1.1 and _player.is_on_floor(), "she stands on the tunnel bed well inside (%.2v, %.2f vs track %.2f)" % [_flat(), _player.global_position.y, _line.height_at(s_end)])
 	# Down from the cliff station to the far island.
 	await _board_by_walking()
 	_train._walk_drive()
@@ -257,6 +287,9 @@ func _logic() -> void:
 	_train.get_off()
 	await _step(40)
 	_check(_player.ride == null and _flat().distance_to(Vector2(43.6, -37.3)) < 0.4, "she is back on the first platform (%.2v)" % _flat())
+	# She got off clean, not wedged: a walk along the platform front, past
+	# the bench and its corner against the house wall.
+	await _go([Vector2(38.0, -37.9), Vector2(36.0, -37.8)], "along the first platform, past the bench")
 	# Home by the small map in the middle of the sea.
 	await _until_open(40.0)
 	await _board_by_walking()

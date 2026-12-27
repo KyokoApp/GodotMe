@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 		return
 	var near := camera.global_position.distance_squared_to(player.global_position) < 81.0
 	var eye := to_local(camera.global_position)
-	var hidden := near and (HOUSE.has_point(eye) or HOUSE.intersects_segment(eye, to_local(player.global_position + Vector3.UP * 1.1)) != null)
+	var hidden := near and (HOUSE.grow(0.5).has_point(eye) or HOUSE.intersects_segment(eye, to_local(player.global_position + Vector3.UP * 1.1)) != null)
 	var before := _gone
 	_gone = move_toward(_gone, 1.0 if hidden else 0.0, delta * 5.0)
 	if _gone != before:
@@ -255,8 +255,10 @@ func _build_solids() -> void:
 	for side: float in [-1.0, 1.0]:
 		var edge := DECK.get_center().x + side * DECK.size.x * 0.5
 		_slope(things, Vector3(edge - side * 0.02, DECK_Y, DECK.get_center().y), Vector3(edge + side * 0.75, 0.22, DECK.get_center().y), DECK.size.y, Vector3.BACK)
-	_box(things, Vector3(40.42, 2.0, -35.65), Vector3(4.95, 2.8, 2.55)) # The house; it fades before the camera.
-	_box(things, Vector3(39.35, 1.0, -37.33), Vector3(2.0, 0.8, 0.50)) # Bench.
+	_box(things, Vector3(40.42, 2.0, -35.65), Vector3(4.95, 2.8, 2.75)) # The house; it fades before the camera.
+	# The bench stands flush against the house's front wall: no slot between
+	# them for her to wedge into sideways and get stuck tilted.
+	_box(things, Vector3(39.35, 1.0, -37.30), Vector3(2.0, 0.8, 0.55)) # Bench.
 	_box(things, Vector3(36.85, 1.5, -36.75), Vector3(1.45, 1.8, 0.26)) # Notice board.
 	_box(things, Vector3(44.42, 2.0, -36.0), Vector3(0.28, 2.8, 0.28)) # Poles.
 	_box(things, Vector3(35.75, 2.0, -36.0), Vector3(0.28, 2.8, 0.28))

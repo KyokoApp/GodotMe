@@ -16,6 +16,11 @@ const CELL := 1.8
 const PLATEAU := 11.0 # Height of the flat top, metres over the sea.
 const RISE := 11.0 # Inland metres over which the cliff climbs to it.
 const RIDGE := 8.0 # Extra height of ground over the tunnel's line.
+## Half the bore carved into the heightfield along the tunnel (the rock tube
+## is 2.7 m half wide): any terrain vertex inside this band is pressed under
+## the track, so the tube is the only surface the train meets and she can
+## walk the gravel bed through the whole tunnel.
+const BORE_HALF := 2.85
 const FOOT := 0.5 # The ground climbs this much to meet the mountain,
 const FOOT_WIDTH := 6.0 # over so many metres.
 const STATION_Y := 9.0 # The flattened pad the south station stands on.
@@ -62,7 +67,9 @@ func _init() -> void:
 	while s < _line.length:
 		var p: Vector2 = _line.at(s)
 		if shore_distance(p) < 40.0:
-			var taper := smoothstep(_line.tunnel_a, _line.tunnel_a + 20.0, s) * smoothstep(_line.tunnel_b, _line.tunnel_b - 20.0, s)
+			# The ridge stands at full height over both mouths, so the hill
+			# meets the portal faces; it fades out over the cuttings outside.
+			var taper := smoothstep(_line.tunnel_a - 20.0, _line.tunnel_a, s) * smoothstep(_line.tunnel_b + 20.0, _line.tunnel_b, s)
 			var sample := {"p": p, "y": _line.height_at(s), "tunnel": _line.in_tunnel(s), "taper": taper}
 			_grid.get_or_add(Vector2i((p / 10.0).floor()), []).append(_samples.size())
 			_samples.append(sample)
@@ -123,6 +130,12 @@ func bare_ground_at(p: Vector2) -> float:
 		var taper := float(near[3])
 		h += RIDGE * exp(-pow(nd / 13.0, 2.0)) * taper
 		h = maxf(h, lerpf(h, float(near[1]) + 6.8, (1.0 - smoothstep(4.0, 9.0, nd)) * taper))
+		# Inside the bore the surface is pressed below the track, full
+		# strength right up to the mouths: the rock tube and its gravel bed
+		# are the only ground the train and a walker ever meet in there, so
+		# nothing of the hill crosses the line, not even at the portals.
+		var bore_w := 1.0 - smoothstep(BORE_HALF, BORE_HALF + 1.4, nd)
+		h = lerpf(h, float(near[1]) - 1.2, bore_w)
 	elif nd < 5.2:
 		h = lerpf(h, minf(h, float(near[1]) + 0.18), 1.0 - smoothstep(2.2, 5.2, nd))
 	h += FOOT * smoothstep(FOOT_WIDTH, 0.0, foot_d)
@@ -203,7 +216,7 @@ func build(world: Node3D, ground: ShaderMaterial, water: ShaderMaterial) -> void
 	grass.set_script(load("res://game/world/Grass.gd"))
 	grass.position = Vector3(at.x, 0.0, at.y)
 	add_child(grass)
-	grass.call("build", blades, picture, _world_size(), _half, Vector2(99999.0, 99999.0), 0.0, Callable(self, "ground_at"))
+	grass.call("build", blades, picture, _world_size(), _half, Vector2(99999.0, 99999.0), 0.0, Callable(self, "ground_at"), Callable(self, "ground_at"))
 
 func _world_size() -> Vector2:
 	return Vector2(_plan.world[0], _plan.world[1])
@@ -385,11 +398,17 @@ func _build_tunnel(world: Node3D) -> void:
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
 	var prof := TUNNEL_PROFILE
-	var s_from: float = _line.tunnel_a - 6.0
-	var s_to: float = _line.tunnel_b + 6.0
-	var rings := int((s_to - s_from) / 3.0) + 1
+	# The rock tube runs mouth to mouth only: outside the portal faces its
+	# inside would show as a strange dome. The gravel bed reaches a little
+	# into each cutting, where she can step straight in.
+	var s_from: float = _line.tunnel_a
+	var s_to: float = _line.tunnel_b
+	var bed_from: float = _line.tunnel_a - 6.0
+	var bed_to: float = _line.tunnel_b + 6.0
+	var rings := int(ceil((s_to - s_from) / 3.0)) + 1
+	var step := (s_to - s_from) / float(rings - 1)
 	for r in rings:
-		var s := s_from + float(r) * 3.0
+		var s := s_from + float(r) * step
 		var frame: Transform3D = _line.frame(s, _line.height_at(s))
 		for pp in prof:
 			verts.append(frame * Vector3(pp.x, pp.y, 0.0))
@@ -420,13 +439,15 @@ func _build_tunnel(world: Node3D) -> void:
 	var bv := PackedVector3Array()
 	var bn := PackedVector3Array()
 	var bi := PackedInt32Array()
-	for r in rings:
-		var s := s_from + float(r) * 3.0
+	var bed_rings := int(ceil((bed_to - bed_from) / 3.0)) + 1
+	var bed_step := (bed_to - bed_from) / float(bed_rings - 1)
+	for r in bed_rings:
+		var s := bed_from + float(r) * bed_step
 		var frame: Transform3D = _line.frame(s, _line.height_at(s))
 		for side: float in [-2.6, 2.6]:
 			bv.append(frame * Vector3(side, -0.34, 0.0))
 			bn.append(frame.basis * Vector3.UP)
-	for r in rings - 1:
+	for r in bed_rings - 1:
 		var a := r * 2
 		bi.append_array([a, a + 2, a + 1, a + 2, a + 3, a + 1])
 	var bed_arrays := []
@@ -445,6 +466,20 @@ func _build_tunnel(world: Node3D) -> void:
 	bed_mi.material_override = gravel
 	bed_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(bed_mi)
+	# She can walk the tunnel herself: the bed and the bore walls carry
+	# collision, so the gravel under the sleepers is a floor all the way
+	# through and the rock sides keep her in the tube.
+	var solid := StaticBody3D.new()
+	solid.name = "TunnelSolid"
+	var bed_shape := CollisionShape3D.new()
+	bed_shape.name = "TunnelBedCollision"
+	bed_shape.shape = bed.create_trimesh_shape()
+	solid.add_child(bed_shape)
+	var bore_shape := CollisionShape3D.new()
+	bore_shape.name = "TunnelBoreCollision"
+	bore_shape.shape = bore.create_trimesh_shape()
+	solid.add_child(bore_shape)
+	root.add_child(solid)
 	_build_portal(root, _line.tunnel_a, "PortalGoa")
 	_build_portal(root, _line.tunnel_b, "PortalStation")
 	var s: float = _line.tunnel_a + 24.0

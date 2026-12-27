@@ -119,7 +119,7 @@ func build(world: Node3D, ground: ShaderMaterial, water: ShaderMaterial) -> void
 	grass.set_script(load("res://game/world/Grass.gd"))
 	grass.position = Vector3(at.x, 0.0, at.y)
 	add_child(grass)
-	grass.call("build", blades, picture, _world_size(), _half)
+	grass.call("build", blades, picture, _world_size(), _half, Vector2(99999.0, 99999.0), 0.0, Callable(), Callable(self, "ground_at"))
 
 func _world_size() -> Vector2:
 	return Vector2(_plan.world[0], _plan.world[1])

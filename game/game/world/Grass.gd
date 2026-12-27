@@ -18,16 +18,25 @@ var _wait := 0.0
 var _reach := Vector2.ZERO # Half the size of the meadow, around this node.
 var _asleep := false
 var suppressed := false
+## Ground heights over the meadow (16-bit packed in RG), sampled per blade
+## root by the shader so every blade stands on the land under it, on the
+## flattest lawn and the steepest slope alike. Null where no height was given.
+var _height_tex: ImageTexture
+var _height_origin := Vector2.ZERO
+var _height_size := Vector2.ZERO
+var _height_range := Vector2.ZERO
 
 ## `mask` is ground.png: R sand, G path, A 1 - enemy ground. The clearing
 ## (centre + half-size) is applied per blade root in the shader: the patches
 ## around the house are still planted, only blades rooted under it are out.
-func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2, clear_at := Vector2(99999.0, 99999.0), clear_half := 0.0, lift_at := Callable()) -> void:
+func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2, clear_at := Vector2(99999.0, 99999.0), clear_half := 0.0, lift_at := Callable(), height_at := Callable()) -> void:
 	material.set_shader_parameter("reach", REACH)
 	material.set_shader_parameter("thinning", THINNING)
 	material.set_shader_parameter("house_clear", Vector4(clear_at.x, clear_at.y, clear_half, clear_half))
 	_reach = half
 	_make_meshes(material)
+	if height_at.is_valid():
+		_make_height_texture(material, height_at, half)
 	var random := RandomNumberGenerator.new()
 	random.seed = 437826
 	var count := Vector2i((half / PATCH).ceil())
@@ -46,7 +55,8 @@ func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2,
 			# Four ways round, so neighbours do not repeat each other.
 			patch.rotation.y = random.randi_range(0, 3) * PI * 0.5
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			patch.custom_aabb = AABB(Vector3(-PATCH * 0.5 - 0.4, -0.1, -PATCH * 0.5 - 0.4), Vector3(PATCH + 0.8, 1.2, PATCH + 0.8))
+			# Tall enough for the roots the shader plants on a slope's faces.
+			patch.custom_aabb = AABB(Vector3(-PATCH * 0.5 - 0.4, -3.5, -PATCH * 0.5 - 0.4), Vector3(PATCH + 0.8, 7.0, PATCH + 0.8))
 			patch.visible = false
 			add_child(patch)
 			_patches.append(patch)
@@ -100,6 +110,42 @@ func _make_meshes(material: ShaderMaterial) -> void:
 		mesh.surface_set_material(0, material)
 		_meshes.append(mesh)
 		_caps.append(float(level[0]))
+
+## A heightfield of the meadow rectangle, 16-bit heights packed into RG, so
+## the shader can plant every blade root on the ground under it instead of on
+## the flat plane of its patch. `height_at` takes world XZ, like `lift_at`.
+## Texels sit about two metres apart and are filtered between, and the roots
+## rest a touch into the land, so no blade hovers on the steepest slope.
+func _make_height_texture(material: ShaderMaterial, height_at: Callable, half: Vector2) -> void:
+	var centre := Vector2(global_position.x, global_position.z)
+	var margin := half + Vector2.ONE * PATCH
+	_height_origin = centre - margin
+	_height_size = margin * 2.0
+	var res := Vector2i(clampi(int(_height_size.x / 2.0), 16, 512), clampi(int(_height_size.y / 2.0), 16, 512))
+	var heights := PackedFloat32Array()
+	heights.resize(res.x * res.y)
+	var lo := INF
+	var hi := -INF
+	for yy in res.y:
+		for xx in res.x:
+			var p := _height_origin + Vector2(xx + 0.5, yy + 0.5) * _height_size / Vector2(res)
+			var h := float(height_at.call(p))
+			heights[yy * res.x + xx] = h
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+	# Headroom keeps the packed codes off both ends of their range.
+	lo -= 0.4
+	hi += 0.4
+	_height_range = Vector2(lo, hi)
+	var img := Image.create(res.x, res.y, false, Image.FORMAT_RG8)
+	for i in heights.size():
+		var code := int(round(clampf((heights[i] - lo) / (hi - lo), 0.0, 1.0) * 65535.0))
+		img.set_pixel(i % res.x, i / res.x, Color(float(code >> 8) / 255.0, float(code & 255) / 255.0))
+	_height_tex = ImageTexture.create_from_image(img)
+	material.set_shader_parameter("height_tex", _height_tex)
+	material.set_shader_parameter("height_rect", Vector4(_height_origin.x, _height_origin.y, 1.0 / _height_size.x, 1.0 / _height_size.y))
+	material.set_shader_parameter("height_range", _height_range)
+	material.set_shader_parameter("height_on", 1.0)
 
 func _process(delta: float) -> void:
 	_wait -= delta

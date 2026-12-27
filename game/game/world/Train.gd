@@ -212,12 +212,44 @@ func offers() -> Array:
 		return [["Jalan", _walk_drive], ["Duduk", _walk_sit], ["Keluar", _walk_get_off]]
 	return []
 
-## Where she stands on the platform in front of the open door.
+## Where she stands on the platform in front of the open door. The first
+## choice is right by the door; if anything stands there (a house corner, a
+## bench), she is put down a step along or aside instead of inside it, so
+## getting off never leaves her wedged between the train and the furniture.
 func platform_spot() -> Vector3:
-	var track_y: float = float(_railway.track_y_at(stop_at(stop_index))) if _railway != null else 0.0
-	var spot: Vector3 = _line.frame(stop_at(stop_index), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
+	var base_s: float = stop_at(stop_index)
+	var spot := _spot_at(base_s, 2.15)
+	if _spot_free(spot):
+		return spot
+	for along: float in [-1.5, 1.5, -3.0, 3.0]:
+		for lat: float in [2.15, 1.95, 2.35]:
+			var cand := _spot_at(base_s + along, lat)
+			if _spot_free(cand):
+				return cand
+	return spot
+
+func _spot_at(s: float, lat: float) -> Vector3:
+	var track_y: float = float(_railway.track_y_at(s)) if _railway != null else 0.0
+	var spot: Vector3 = _line.frame(s, track_y) * Vector3(_side() * lat, 0.66, 0.0)
 	spot.y = maxf(spot.y, float(_world.ground_at(Vector2(spot.x, spot.z))) + 0.05)
 	return spot
+
+## Whether her capsule fits at `p` without overlapping anything she walks on.
+func _spot_free(p: Vector3) -> bool:
+	if not is_inside_tree():
+		return true
+	var player: Node3D = _world.get("player") as Node3D if _world != null else null
+	if player == null:
+		return true
+	var params := PhysicsShapeQueryParameters3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.66
+	params.shape = capsule
+	params.transform = Transform3D(Basis.IDENTITY, p + Vector3(0.0, 0.88, 0.0))
+	params.collision_mask = (player as CollisionObject3D).collision_mask
+	params.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty()
 
 func stop_at(i: int) -> float:
 	return float(_line.stops[i])

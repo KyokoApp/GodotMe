@@ -19,6 +19,10 @@ uniform vec3 gust_color = vec3(0.36, 0.39, 0.22);
 uniform vec2 wind = vec2(0.866, 0.5);
 uniform vec3 player = vec3(0.0, -1000.0, 0.0); // Where she stands; the blades give way.
 uniform float player_speed = 0.0; // 0 standing still, 1 running.
+uniform sampler2D height_tex; // Ground heights over the meadow, 16-bit in RG.
+uniform vec4 height_rect = vec4(0.0, 0.0, 1.0, 1.0); // Origin x,z and 1/size.
+uniform vec2 height_range = vec2(0.0, 1.0); // Height the packed codes span.
+uniform float height_on = 0.0; // 1: plant each root on the sampled ground.
 varying vec3 v_color;
 varying float v_t;
 
@@ -70,7 +74,16 @@ void vertex() {
 	float up = bend < 0.05 ? t : sin(a) / bend;
 	vec2 dir = lean / bend;
 	VERTEX.xz = root + dir * along * height + side * UV.x * width * 0.5;
-	VERTEX.y += up * height - 0.01;
+	if (height_on > 0.5) {
+		// The root stands on the ground under it, whatever the slope, so no
+		// blade of the patch hovers or sinks where the patch plane cuts it.
+		vec2 huv = clamp((root - height_rect.xy) * height_rect.zw, 0.001, 0.999);
+		vec2 pk = texture(height_tex, huv).rg;
+		float gh = mix(height_range.x, height_range.y, (pk.r * 65280.0 + pk.g * 255.0) / 65535.0);
+		VERTEX.y = gh + up * height - 0.05;
+	} else {
+		VERTEX.y += up * height - 0.01;
+	}
 	NORMAL = normalize(vec3(dir.x * 0.25, 1.0, dir.y * 0.25));
 
 	vec3 foot = grass_color(broad, medium);
