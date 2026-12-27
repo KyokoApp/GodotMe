@@ -331,6 +331,9 @@ func _run() -> void:
 	var wood_label := scene.find_child("WoodCount", true, false) as Label
 	var stone_label := scene.find_child("StoneCount", true, false) as Label
 	_check(farm_ui != null and farm != null and wood_label != null and stone_label != null, "the farming logic and counters exist")
+	if farm != null:
+		farm.set("tree_respawn", 6.0)
+		farm.set("rock_respawn", 5.0)
 	if axe_button != null and profile_button != null and gear_button != null:
 		var axe_rect: Rect2 = axe_button.get_global_rect()
 		var profile_rect: Rect2 = profile_button.get_global_rect()
@@ -397,11 +400,18 @@ func _run() -> void:
 		_check(not tree.is_in_group("farm_tree"), "the felled tree leaves the choppable trees")
 		await _step(35)
 		await _shot("25_pohon_tumbang")
+		var float_wood := scene.find_child("FloatText", true, false) as Label3D
+		_check(float_wood != null and float_wood.text == "+3 Kayu", "a +3 wood number floats up on the chop")
 		var guard2 := 0
-		while is_instance_valid(tree) and guard2 < 240:
+		while tree.is_visible_in_tree() and guard2 < 300:
 			await _step(5)
 			guard2 += 5
-		_check(not is_instance_valid(tree), "the felled tree sinks away gradually")
+		_check(not tree.is_visible_in_tree(), "the felled tree sinks away gradually")
+		var guard3 := 0
+		while not tree.is_visible_in_tree() and guard3 < 400:
+			await _step(5)
+			guard3 += 5
+		_check(tree.is_visible_in_tree(), "the felled tree respawns after a delay, not at once")
 	var rock_entries: Array = farm.get("_rocks") if farm != null else []
 	var rock_idx := -1
 	var rock_pos := Vector3.ZERO
@@ -430,8 +440,13 @@ func _run() -> void:
 		var fb: Transform3D = (rock_entries[rock_idx] as Dictionary)["base"]
 		rock_pos = fb.origin
 	_check(rock_idx >= 0, "rocks can be broken")
+	var yields_seen := {}
+	for e_v in (farm.get("_rocks") as Array):
+		yields_seen[int((e_v as Dictionary)["yield"])] = true
+	_check(yields_seen.size() > 1, "stone yield varies with the rock's size")
 	if farm != null and rock_idx >= 0:
 		var stone_before: int = int(farm.get("stone"))
+		var rock_yield: int = int((farm.get("_rocks") as Array)[rock_idx]["yield"])
 		for hit in 6:
 			var fwd_r := -_player.global_transform.basis.z
 			fwd_r.y = 0.0
@@ -443,14 +458,16 @@ func _run() -> void:
 			await _step(4)
 			_player.request_sword_attack()
 			var guard := 0
-			while int(farm.get("stone")) < stone_before + 2 * (hit + 1) and guard < 300:
+			while int(farm.get("stone")) < stone_before + rock_yield * (hit + 1) and guard < 300:
 				await _step(1)
 				guard += 1
 				if guard % 45 == 0:
 					_player.request_sword_attack()
 			if hit == 2:
 				await _shot("26_batu_geter")
-		_check(int(farm.get("stone")) == stone_before + 12, "six blows give 2 stone each")
+		_check(int(farm.get("stone")) == stone_before + 6 * rock_yield, "six blows pay the rock's size in stone each")
+		var float_stone := scene.find_child("FloatText", true, false) as Label3D
+		_check(float_stone != null and float_stone.text == "+%d Batu" % rock_yield, "a stone number floats up on the blow")
 		await _step(30)
 		await _shot("27_batu_pecah")
 		await _step(70)
@@ -459,6 +476,66 @@ func _run() -> void:
 		var rock_base: Transform3D = rock_entry["base"]
 		var rock_now: Transform3D = rock_mm.get_instance_transform(int(rock_entry["index"]))
 		_check(rock_now.basis.get_scale().length() < rock_base.basis.get_scale().length() * 0.25, "the broken rock crumbles away gradually")
+		var guard4 := 0
+		while rock_now.basis.get_scale().length() < rock_base.basis.get_scale().length() * 0.9 and guard4 < 400:
+			await _step(5)
+			guard4 += 5
+			rock_now = rock_mm.get_instance_transform(int(rock_entry["index"]))
+		_check(rock_now.basis.get_scale().length() >= rock_base.basis.get_scale().length() * 0.9, "the broken rock respawns after a delay")
+	# Far island trees chop and respawn too, not just the main island's.
+	var far_entry: Dictionary = {}
+	var far_fallback: Dictionary = {}
+	var far_best_d := 1e9
+	var far_fallback_clear := -1.0
+	for e_v in (farm.get("_trees") as Array):
+		var e_far: Dictionary = e_v
+		if not bool(e_far.get("far", false)) or bool(e_far.get("gone", false)):
+			continue
+		var n_far := e_far["node"] as Node3D
+		if n_far == null or not is_instance_valid(n_far):
+			continue
+		var clear_f := 1e9
+		for foe_v in get_nodes_in_group("targetable_enemies"):
+			clear_f = minf(clear_f, n_far.global_position.distance_to((foe_v as Node3D).global_position))
+		if clear_f > far_fallback_clear:
+			far_fallback_clear = clear_f
+			far_fallback = e_far
+		if clear_f > 8.0:
+			var d_far := n_far.global_position.distance_to(Vector3(62.65, 0.0, -300.0))
+			if d_far < far_best_d:
+				far_best_d = d_far
+				far_entry = e_far
+	if far_entry.is_empty():
+		far_entry = far_fallback
+	_check(not far_entry.is_empty(), "the far island's trees can be chopped")
+	if not far_entry.is_empty():
+		var far_node := far_entry["node"] as Node3D
+		var wood_before_far: int = int(farm.get("wood"))
+		for hit in 6:
+			var fwd_f := -_player.global_transform.basis.z
+			fwd_f.y = 0.0
+			fwd_f = fwd_f.normalized()
+			if fwd_f.length() < 0.1:
+				fwd_f = Vector3.FORWARD
+			_player.velocity = Vector3.ZERO
+			_player.global_position = far_node.global_position - fwd_f * 1.6
+			await _step(4)
+			_player.request_sword_attack()
+			var guard_f := 0
+			while int(farm.get("wood")) < wood_before_far + 3 * (hit + 1) and guard_f < 300:
+				await _step(1)
+				guard_f += 1
+				if guard_f % 45 == 0:
+					_player.request_sword_attack()
+		_check(int(farm.get("wood")) == wood_before_far + 18, "six chops fell a far island tree")
+		_check(bool(far_entry.get("gone", false)), "the far tree leaves its place")
+		await _step(35)
+		await _shot("31_pohon_jauh")
+		var guard5 := 0
+		while bool(far_entry.get("gone", false)) and guard5 < 400:
+			await _step(5)
+			guard5 += 5
+		_check(not bool(far_entry.get("gone", false)), "the far tree respawns after a delay")
 	if axe_button != null and farm_ui != null:
 		axe_button.pressed.emit()
 		await _step(45)

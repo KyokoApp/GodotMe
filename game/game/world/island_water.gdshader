@@ -43,7 +43,7 @@ void fragment() {
 		float edge = 0.50 + 0.28 * sin(TIME * 0.8 + swell * 3.0 + p.x * 0.2) + (a - 0.5) * 0.7;
 		foam = 1.0 - smoothstep(edge, edge + 0.22, abs(off_shore - 0.2));
 		foam = max(foam, 0.55 * (1.0 - smoothstep(0.06, 0.24, abs(off_shore - 2.0 - swell * 0.7 - (b - 0.5) * 1.2))));
-	} else if (sea < 6.0) {
+	} else if (sea < 9.0) {
 		// The sea's waves; the sand shows the part that runs up on it.
 		vec4 run = surf(bank);
 		float torn = noise2(p * 3.1 + TIME * 0.12);

@@ -586,6 +586,17 @@ func _run() -> void:
 	if bool(farm_ui.get("_flyout_open")):
 		_fail("Axe button did not close the resource counters")
 		return
+	var farm_node = root.find_child("Farming", true, false)
+	if farm_node == null:
+		_fail("Farming logic missing")
+		return
+	for i in range(30):
+		await physics_frame
+	var farm_trees: Array = farm_node.get("_trees")
+	var farm_rocks: Array = farm_node.get("_rocks")
+	if farm_trees.size() < 40 or farm_rocks.size() < 27:
+		_fail("Farming targets from all islands not registered (%d trees, %d rocks)" % [farm_trees.size(), farm_rocks.size()])
+		return
 	# Save & load: her progress round-trips through user://savegame.cfg.
 	var save_path := "user://savegame.cfg"
 	if FileAccess.file_exists(save_path):

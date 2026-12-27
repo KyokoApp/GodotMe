@@ -92,7 +92,7 @@ func build(world: Node3D, ground: ShaderMaterial, water: ShaderMaterial) -> void
 	water.set_shader_parameter("far_at", at)
 	water.set_shader_parameter("far_half", _half)
 	water.set_shader_parameter("far_corner", _corner)
-	var land: ArrayMesh = world.land_mesh(at, _half + Vector2.ONE * 5.0, CELL)
+	var land: ArrayMesh = world.land_mesh(at, _half + Vector2.ONE * 45.0, CELL)
 	var surface := MeshInstance3D.new()
 	surface.name = "FarGround"
 	surface.mesh = world.WorldArtwork.with_lods(land)

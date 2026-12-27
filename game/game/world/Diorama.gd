@@ -272,7 +272,7 @@ func _to_sun() -> Vector3:
 
 func _build_terrain() -> ShaderMaterial:
 	# Reaches past the shoreline until the bottom is hidden under the water.
-	var island := land_mesh(Vector2.ZERO, _beach_half + Vector2.ONE * 5.0, CELL)
+	var island := land_mesh(Vector2.ZERO, _beach_half + Vector2.ONE * 45.0, CELL)
 	var ground := MeshInstance3D.new()
 	ground.name = "IslandGround"
 	ground.mesh = island
