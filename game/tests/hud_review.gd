@@ -837,7 +837,10 @@ func _run() -> void:
 		var lav_model := shophouse.get_node_or_null("Lavender/LavenderModel")
 		_check(lav_model != null and (lav_model as Node3D).scale == Vector3.ONE, "Lavender keeps her own chibi size, unscaled")
 		var lav_pos0: Vector3 = shophouse.call("lavender_global_position")
-		await _step(240)
+		print("LAVDBG start ", lav_pos0)
+		for sample in 4:
+			await _step(60)
+			print("LAVDBG ", sample, " ", shophouse.call("lavender_global_position"), " walking=", shophouse.call("lavender_is_walking"))
 		var lav_pos1: Vector3 = shophouse.call("lavender_global_position")
 		_check(lav_pos0.distance_to(lav_pos1) > 0.1 and bool(shophouse.call("lavender_is_walking")) or lav_pos0.distance_to(lav_pos1) > 0.4, "Lavender roams the shop on her own")
 		_player.velocity = Vector3.ZERO

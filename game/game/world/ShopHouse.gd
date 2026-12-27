@@ -24,6 +24,8 @@ var _lav_target := Vector3.ZERO
 var _lav_wait := 0.0
 var _lav_walking := false
 var _lav_face := 0.0
+var _lav_stuck := 0.0
+var _lav_last := Vector3.ZERO
 const LAV_SPEED := 1.15
 const LAV_WAYPOINTS: Array[Vector3] = [
 	Vector3(-2.5, 0.0, -6.15), Vector3(2.5, 0.0, -6.15), # behind the bar
@@ -126,8 +128,12 @@ func _build_shell() -> void:
 		for sz in [-7.0, 7.0]:
 			_piece("kitmodels/shop_corner_exterior_wood.glb", Vector3(sx, 0.06, sz))
 	_piece("kitmodels/shop_doorframe_flat_wooddark.glb", Vector3(0, 0, 7), PI)
-	# The one-piece round-tile roof over the 10 x 14 walls.
+	# The one-piece round-tile roof over the 10 x 14 walls, closed at
+	# both ends by the kit's brick gable fronts (their slope meets the
+	# roof underside when sunk 0.65 m below the roof origin).
 	_piece("kitmodels/shop_roof_roundtiles_8x14.glb", Vector3(0, WALL_H + 0.22, 0))
+	_piece("kitmodels/shop_roof_front_brick8.glb", Vector3(0, WALL_H - 0.43, 7.06))
+	_piece("kitmodels/shop_roof_front_brick8.glb", Vector3(0, WALL_H - 0.43, -7.06), PI)
 	# Wall collision: four runs, the south one split around the doorway.
 	_box(Vector3(10.44, WALL_H, 0.44), Vector3(0, WALL_H * 0.5, -7), "WallNorth")
 	_box(Vector3(0.44, WALL_H, 14.44), Vector3(-5, WALL_H * 0.5, 0), "WallWest")
@@ -203,8 +209,8 @@ func _build_terrace() -> void:
 		for z in [8.2, 10.2]:
 			_piece("kitmodels/shop_fence.glb", Vector3(sx, 0.02, z), PI * 0.5)
 			_box(Vector3(0.16, 0.84, 2.06), Vector3(sx, 0.44, z), "TerraceFenceSide")
-	# The gate leaf, swung wide against the west rail.
-	_piece("kitmodels/shop_gate.glb", Vector3(-0.55, 0.02, 11.05), 2.5)
+	# The gate leaf, folded flat back along the west rail.
+	_piece("kitmodels/shop_gate.glb", Vector3(-0.55, 0.02, 11.1), PI)
 	# Terrace props: apples, a barrel, crates and a bench for waiting guests.
 	_furn_cyl("barrel_apples", Vector3(-3.7, 0.04, 9.3), 0.36, 0.9)
 	_furn_cyl("barrel", Vector3(4.3, 0.04, 9.6), 0.36, 0.9)
@@ -268,6 +274,7 @@ func _build_lavender() -> void:
 	_lav_face = atan2(LAV_WAYPOINTS[1].x - LAV_WAYPOINTS[0].x, LAV_WAYPOINTS[1].z - LAV_WAYPOINTS[0].z)
 	_lav.rotation.y = _lav_face
 	_lav_target = LAV_WAYPOINTS[1]
+	_lav_last = LAV_WAYPOINTS[0]
 	_play_lav("Walk")
 
 
@@ -330,6 +337,10 @@ func _physics_process(delta: float) -> void:
 		_lav_wait -= delta
 		_lav_walking = false
 		_play_lav("Idle")
+		_lav.velocity = Vector3(0, -2.0, 0)
+		_lav.move_and_slide()
+		_lav.position.y = 0.0
+		_lav_last = _lav.position
 		return
 	var to_target := _lav_target - _lav.position
 	to_target.y = 0.0
@@ -348,5 +359,19 @@ func _physics_process(delta: float) -> void:
 	var dir := to_target.normalized()
 	_lav_face = lerp_angle(_lav_face, atan2(dir.x, dir.z), 1.0 - exp(-8.0 * delta))
 	_lav.rotation.y = _lav_face
-	_lav.velocity = dir * LAV_SPEED
+	# The shop floor is flat: press down to stay grounded and keep her
+	# feet on it whatever the meadow mesh does underneath.
+	_lav.velocity = dir * LAV_SPEED + Vector3(0, -2.0, 0)
 	_lav.move_and_slide()
+	_lav.position.y = 0.0
+	# Stuck against a counter corner: give up on this target, not the round.
+	_lav_stuck += delta
+	if _lav_stuck >= 0.5:
+		if _lav.position.distance_to(_lav_last) < 0.08:
+			_lav_wait = 0.3
+			var fresh: Vector3 = LAV_WAYPOINTS[randi() % LAV_WAYPOINTS.size()]
+			while fresh.is_equal_approx(_lav_target):
+				fresh = LAV_WAYPOINTS[randi() % LAV_WAYPOINTS.size()]
+			_lav_target = fresh
+		_lav_last = _lav.position
+		_lav_stuck = 0.0
