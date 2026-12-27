@@ -187,7 +187,10 @@ jobs:
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
           # The owner already has 0.5.93, so the update is measured against it:
           # only the backpack UI may differ.
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=10000000 | tee /tmp/delta.log
+          # 0.5.109 adds the Lavender character GLB (6.8 MB) and the Fantasy Props
+          # furniture (~1.6 MB) the owner supplied, plus the widened island
+          # textures: the honest differential is ~13.7 MB, so the cap rises.
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=15000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
