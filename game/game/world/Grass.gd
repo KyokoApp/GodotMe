@@ -140,7 +140,7 @@ func _make_height_texture(material: ShaderMaterial, height_at: Callable, half: V
 	var img := Image.create(res.x, res.y, false, Image.FORMAT_RG8)
 	for i in heights.size():
 		var code := int(round(clampf((heights[i] - lo) / (hi - lo), 0.0, 1.0) * 65535.0))
-		img.set_pixel(i % res.x, i / res.x, Color(float(code >> 8) / 255.0, float(code & 255) / 255.0))
+		img.set_pixel(i % res.x, i / res.x, Color(float(code >> 8) / 255.0, float(code & 255) / 255.0, 0.0))
 	_height_tex = ImageTexture.create_from_image(img)
 	material.set_shader_parameter("height_tex", _height_tex)
 	material.set_shader_parameter("height_rect", Vector4(_height_origin.x, _height_origin.y, 1.0 / _height_size.x, 1.0 / _height_size.y))
