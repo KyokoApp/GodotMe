@@ -856,3 +856,25 @@ demolish. `take_item` mengosongkan slot saat stok mencapai 0
 dan sweep yang sama ada di `_refresh_hotbar`. `hud_review`
 memverifikasi tengah/ukuran/geser Pengaturan dan seluruh alur
 tukar, kembali, habis, dan slot gelap (shot 21/44).
+
+## 0.5.105 — Kanal, jembatan buka-tutup, kapal terjadwal, papan buletin
+
+Galian kanal di `Diorama.bare_ground_at` (x=7, lebar ±3,4 m = dua
+kapal, z −16..16, danau ke basin selatan), mask air yang sama di
+`island_water.gdshader`, dan blok kanal di `keep_inside` (seberang
+hanya di jembatan atau dari ujung terbuka). `Canal.gd` membangun
+jembatan kayu dua daun buatan tangan (papan, balok, engsel besi,
+abutmen batu, tiang lentera) dengan collision di daunnya; kapal
+nelayan dan papan buletin memakai GLB kiriman apa adanya
+(`models/fishing_boat.glb`, `models/public-notice-board.glb`).
+Kapal bekerja mengikuti jam game 10.00–17.30: profil kecepatan
+halus (akselerasi 0,55 m/s², melambat 0,8 m/s di jembatan, merayap
+ke titik henti), daun jembatan terbuka 72° saat kapal mendekat dan
+menutup lagi setelah lewat (2,6 s), berhenti di area papan
+(z=−9, papan di bank barat x=0,4 menghadap darat) sampai jam 15.00
+atau 150 detik, lalu berputar dan kembali ke basin selatan.
+Goyangan air mengikuti kecepatan. Rumput di atas galian diangkat
+(`Canal._rake_grass` menghapus patch dari array Grass in-place).
+`hud_review` memverifikasi galian, daun menutup/membuka/menutup,
+dan kapal berhenti di papan (shot 45/46/47); `ContentSmoke`
+memeriksa node Canal, dasar kanal, dan daun mulai membuka.

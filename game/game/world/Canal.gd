@@ -6,7 +6,7 @@ extends Node3D
 
 const CANAL_X := 7.0
 const BRIDGE_Z := -3.6
-const BOARD_AT := Vector2(1.6, -9.0)
+const BOARD_AT := Vector2(0.4, -9.0)
 const BOAT_HOME_Z := 13.0
 const BOAT_STOP_Z := -9.0
 const CRUISE := 1.7
