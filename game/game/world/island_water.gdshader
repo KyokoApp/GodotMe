@@ -23,8 +23,13 @@ void fragment() {
 	vec2 l = (p - lake.xy) / lake.zw;
 	float k = length(l);
 	float pond = -(k - 1.0) * k / max(length(l / lake.zw), 0.0001);
-	// The canal cut up the east meadow, lake to mooring basin.
-	float canal_d = max(abs(p.x - 7.0) - 3.4, max(-16.0 - p.y, p.y - 16.0));
+	// The west waterway cut, far sea to far sea.
+	vec2 ca = vec2(-166.9, -76.9);
+	vec2 cb = vec2(-30.1, 76.9);
+	vec2 pa = p - ca;
+	vec2 ba = cb - ca;
+	float ch = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+	float canal_d = length(pa - ba * ch) - 3.4;
 	float canal = -canal_d;
 	float off_shore = max(max(sea, pond), canal); // Metres from the nearest waterline.
 	float away = distance(at, CAMERA_POSITION_WORLD);

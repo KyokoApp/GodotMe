@@ -822,49 +822,40 @@ func _run() -> void:
 		await _step(8)
 		var calm_bg := (gate_btn.get_theme_stylebox("normal") as StyleBoxFlat).bg_color if gate_btn != null else Color.BLACK
 		_check(calm_bg.r > 0.5, "the slot brightens again when placing ends")
-	# The canal: a cut up the east meadow, a wooden bridge that opens for the
-	# boat, and the notice board the boat calls at.
+	# The west waterway: the east canal is filled back in, the cut runs from
+	# sea to sea on the west, and the boat sails in from the far sea to stop
+	# at the notice board inland from the cut.
 	var canal_node = _world.get("canal")
-	_check(canal_node != null, "the canal node exists")
+	_check(canal_node != null, "the waterway node exists")
 	if canal_node != null:
 		if weather_node != null:
 			weather_node.call("set_hour", 9.0)
-		canal_node.call("debug_place_boat", 13.0, "moored")
-		var settle := 0
-		while float(canal_node.call("bridge_angle")) > 0.05 and settle < 200:
-			await _step(5)
-			settle += 1
+		_check(float(_world.ground_at(Vector2(7.0, -3.6))) > -0.6, "the east canal is filled back to grassland")
+		_check(float(_world.ground_at(Vector2(-98.5, 0.0))) < -1.5, "the west waterway is cut below the waterline")
+		_check(not canal_node.has_method("bridge_angle"), "no bridge stands anywhere")
 		var canal_cam := Camera3D.new()
 		canal_cam.fov = 55.0
 		_world.add_child(canal_cam)
-		canal_cam.global_position = Vector3(-5.0, _world.ground_at(Vector2(-5.0, -3.6)) + 3.2, -3.6)
-		canal_cam.look_at(Vector3(7.0, 0.4, -3.6), Vector3.UP)
+		canal_cam.global_position = Vector3(-2.0, _world.ground_at(Vector2(-2.0, -3.6)) + 3.0, -3.6)
+		canal_cam.look_at(Vector3(14.0, 0.0, -5.0), Vector3.UP)
 		canal_cam.current = true
 		await _step(30)
-		_check(float(canal_node.call("bridge_angle")) < 0.05, "the bridge rests closed while the boat is moored")
-		_check(float(_world.ground_at(Vector2(7.0, -3.6))) < -1.0, "the canal bed is cut below the waterline")
-		await _shot("45_kanal_jembatan")
-		canal_node.call("debug_place_boat", 2.0, "north")
+		await _shot("45_timur_utuh")
+		canal_node.call("debug_place_boat", 0.97, "sail_in")
+		canal_cam.global_position = Vector3(2.0, 13.0, 80.0)
+		canal_cam.look_at(Vector3(-62.0, -1.0, -10.0), Vector3.UP)
+		await _step(20)
+		await _shot("46_belahan_dan_kapal")
+		canal_node.call("debug_place_boat", 0.68, "sail_in")
 		var guard := 0
-		while float(canal_node.call("bridge_angle")) < 1.0 and guard < 600:
-			await _step(5)
-			guard += 1
-		_check(float(canal_node.call("bridge_angle")) > 1.0, "the bridge leaves rise for the boat")
-		await _shot("46_jembatan_membuka")
-		guard = 0
 		while str(canal_node.call("boat_state")) != "dwell" and guard < 900:
 			await _step(5)
 			guard += 1
 		_check(str(canal_node.call("boat_state")) == "dwell", "the boat stops at the notice board")
-		canal_cam.global_position = Vector3(-5.0, _world.ground_at(Vector2(-5.0, -15.0)) + 3.4, -15.0)
-		canal_cam.look_at(Vector3(4.5, 0.6, -8.5), Vector3.UP)
+		canal_cam.global_position = Vector3(-60.0, _world.ground_at(Vector2(-60.0, -6.0)) + 3.2, -6.0)
+		canal_cam.look_at(Vector3(-86.0, 0.8, 8.0), Vector3.UP)
 		await _step(20)
 		await _shot("47_kapal_papan")
-		guard = 0
-		while float(canal_node.call("bridge_angle")) > 0.05 and guard < 600:
-			await _step(5)
-			guard += 1
-		_check(float(canal_node.call("bridge_angle")) < 0.05, "the bridge leaves close again after the boat")
 		canal_cam.queue_free()
 		await _step(4)
 		if player_cam != null:
