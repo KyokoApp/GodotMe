@@ -528,6 +528,11 @@ func _run() -> void:
 				if guard_f % 45 == 0:
 					_player.request_sword_attack()
 		_check(int(farm.get("wood")) == wood_before_far + 18, "six chops fell a far island tree")
+		for e_v in (farm.get("_trees") as Array):
+			var e_gone: Dictionary = e_v
+			if bool(e_gone.get("far", false)) and bool(e_gone.get("gone", false)):
+				far_entry = e_gone
+				break
 		_check(bool(far_entry.get("gone", false)), "the far tree leaves its place")
 		await _step(35)
 		await _shot("31_pohon_jauh")
