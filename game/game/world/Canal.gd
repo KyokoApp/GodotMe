@@ -126,13 +126,24 @@ func _make_leaf(dir: float, wood: Material, wood_alt: Material, dark: Material, 
 # --------------------------------------------------------------- the boat ----
 
 ## Instantiates a GLB under a guaranteed Node3D holder (a model's root is
-## not always a Node3D itself).
+## not always a Node3D itself). Parsed from raw bytes: inside the shipped
+## packs the loader cannot resolve a bare .glb path (no import remap rides
+## along), but the bytes read fine — the same reason textures load raw.
 func _instance_model(path: String) -> Node3D:
-	var packed := load(path) as PackedScene
-	if packed == null:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return null
+	var data := f.get_buffer(f.get_length())
+	f = null
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_buffer(data, "", state) != OK:
+		return null
+	var scene := doc.generate_scene(state)
+	if scene == null:
 		return null
 	var holder := Node3D.new()
-	holder.add_child(packed.instantiate())
+	holder.add_child(scene)
 	return holder
 
 
