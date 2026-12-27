@@ -209,8 +209,7 @@ func _build_terrace() -> void:
 		for z in [8.2, 10.2]:
 			_piece("kitmodels/shop_fence.glb", Vector3(sx, 0.02, z), PI * 0.5)
 			_box(Vector3(0.16, 0.84, 2.06), Vector3(sx, 0.44, z), "TerraceFenceSide")
-	# The gate leaf, folded flat back along the west rail.
-	_piece("kitmodels/shop_gate.glb", Vector3(-0.55, 0.02, 11.1), PI)
+	# The fence gap stays open: no gate leaf to swing across the path.
 	# Terrace props: apples, a barrel, crates and a bench for waiting guests.
 	_furn_cyl("barrel_apples", Vector3(-3.7, 0.04, 9.3), 0.36, 0.9)
 	_furn_cyl("barrel", Vector3(4.3, 0.04, 9.6), 0.36, 0.9)
@@ -337,9 +336,7 @@ func _physics_process(delta: float) -> void:
 		_lav_wait -= delta
 		_lav_walking = false
 		_play_lav("Idle")
-		_lav.velocity = Vector3(0, -2.0, 0)
-		_lav.move_and_slide()
-		_lav.position.y = 0.0
+		_lav.velocity = Vector3.ZERO
 		_lav_last = _lav.position
 		return
 	var to_target := _lav_target - _lav.position
@@ -359,10 +356,13 @@ func _physics_process(delta: float) -> void:
 	var dir := to_target.normalized()
 	_lav_face = lerp_angle(_lav_face, atan2(dir.x, dir.z), 1.0 - exp(-8.0 * delta))
 	_lav.rotation.y = _lav_face
-	# The shop floor is flat: press down to stay grounded and keep her
-	# feet on it whatever the meadow mesh does underneath.
-	_lav.velocity = dir * LAV_SPEED + Vector3(0, -2.0, 0)
-	_lav.move_and_slide()
+	# The shop floor is flat, so she walks it directly: one collide
+	# step, one slide along whatever she brushes, feet kept at floor.
+	var step := dir * LAV_SPEED * delta
+	var hit := _lav.move_and_collide(step, false, 0.08)
+	if hit != null:
+		var remain := step - hit.get_normal() * step.dot(hit.get_normal())
+		_lav.move_and_collide(remain, false, 0.08)
 	_lav.position.y = 0.0
 	# Stuck against a counter corner: give up on this target, not the round.
 	_lav_stuck += delta
