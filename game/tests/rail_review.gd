@@ -439,6 +439,32 @@ func _pictures() -> void:
 	camera.look_at_from_position(Vector3(-335.0, 16.0, -695.0), Vector3(-283.0, 8.0, -752.0))
 	await _step(10)
 	await _shot("41_goa")
+	# The mouth from the track itself, and inside the bore on foot: portal
+	# arch open, no mound across the rails, rock tube and gravel bed all
+	# the way under the hill.
+	var mouth: Transform3D = _line.frame(_line.tunnel_a - 30.0, _line.height_at(_line.tunnel_a - 30.0) + 2.0)
+	var mouth_a: Transform3D = _line.frame(_line.tunnel_a, _line.height_at(_line.tunnel_a) + 2.4)
+	camera.look_at_from_position(mouth.origin, mouth_a.origin)
+	await _step(10)
+	await _shot("45_mulut_goa_dari_rel")
+	var mid_s: float = _line.tunnel_a + 95.0
+	_put(_line.at(mid_s), PI * 0.5 - _line.turn(mid_s))
+	_player.global_position.y = _line.height_at(mid_s) - 0.29
+	(_player._pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
+	await _step(25)
+	await _shot("46_dalam_terowongan_jalan_kaki")
+	camera.make_current()
+	var mid_fr: Transform3D = _line.frame(mid_s, _line.height_at(mid_s))
+	camera.look_at_from_position(mid_fr * Vector3(17.0, 23.0, 12.0), mid_fr * Vector3(0.0, 5.0, 0.0))
+	await _step(10)
+	await _shot("47_cap_di_atas_tunnel")
+	# Grass roots on the steep hill north of the tunnel, close enough to
+	# see whether any blade hovers off the slope.
+	var slope_p := Vector2(-172.0, -824.0)
+	var slope_q := Vector2(-184.0, -834.0)
+	camera.look_at_from_position(Vector3(slope_p.x, _world.ground_at(slope_p) + 2.4, slope_p.y), Vector3(slope_q.x, _world.ground_at(slope_q) + 0.4, slope_q.y))
+	await _step(10)
+	await _shot("48_rumput_di_lereng_tunnel")
 	camera.look_at_from_position(Vector3(-35.0, 42.0, -650.0), Vector3(-185.0, 12.0, -860.0))
 	await _step(10)
 	await _shot("42_pulau_tebing")
@@ -452,6 +478,15 @@ func _pictures() -> void:
 	camera.look_at_from_position(Vector3(170.0, 55.0, -430.0), Vector3(30.0, 4.0, -700.0))
 	await _step(10)
 	await _shot("44_jalur_turun")
+	# Back at the first platform: where the train puts her down, beside the
+	# bench flush with the house wall (shot 49's spot comes from the train).
+	_train.stop_index = 0
+	_train.s = 0.0
+	var bench_spot: Vector3 = _train.platform_spot()
+	_put(Vector2(bench_spot.x, bench_spot.z), PI * 0.5)
+	(_player._pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
+	await _step(30)
+	await _shot("49_turun_di_bangku_stasiun")
 	camera.far = 460.0
 	(_world.get_node("DayEnvironment") as WorldEnvironment).environment.fog_density = 0.0052
 	weather_node.set_process(true)
