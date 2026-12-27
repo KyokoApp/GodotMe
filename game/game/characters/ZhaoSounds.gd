@@ -133,6 +133,11 @@ const CUES := {
 		[0.18, ["Skill_Attack_Rush_2"], 0.0],
 		[0.27, ["Skill_Attack_Rush_3"], -5.0],
 	],
+	"Attack_ExSpecial_01": [
+		[0.10, ["Skill_SwitchIn_Attack_Ex_1"], -4.0],
+		[0.30, ["Skill_SwitchIn_Attack_Ex_2"], -4.0],
+		[0.48, ["Skill_SwitchIn_Attack_Ex_3"], -4.0],
+	],
 	"Attack_Counter_01": [
 		[0.05, ["Skill_Attack_Counter_1"], 0.0],
 		[0.27, ["Skill_Attack_Counter_2"], 0.0],
@@ -179,6 +184,7 @@ const VOICES := {
 	"Attack_Normal_05": [[0.18, 1.08], ["AttackCharge_2_v1", "AttackCharge_2_v2", "AttackCharge_2_v3"], HEAVY],
 	"Attack_Rush": [[0.02], ["AttackRush_v1", "AttackRush_v2", "AttackRush_v3", "AttackRush_End_v1", "AttackRush_End_v2"], HEAVY],
 	"Attack_Counter_01": [[0.02], ["AttackCounter_1_v3", "AttackCounter_1_v4", "AttackCounter_1_v6"], HEAVY],
+	"Attack_ExSpecial_01": [[0.06], ["AttackCharge_2_v1", "AttackCharge_2_v2", "AttackCharge_2_v3"], HEAVY],
 	"Attack_Special_01": [[0.10], ["AttackCounter_2_v1", "AttackCounter_2_v2", "AttackCounter_2_v3"], HEAVY],
 	"SwitchIn_Attack_Ex_Start": [[1.35], ["QTE_v1", "QTE_v2", "QTE_v3", "QTE_v4", "QTE_v5", "SwitchInAttack_1_v1", "SwitchInAttack_1_v2", "SwitchInAttack_1_v4", "SwitchInAttack_2_v1", "SwitchInAttack_2_v2", "SwitchInAttack_2_v3"], ULTIMATE],
 	"Attack_Branch_01_Start": [[0.02], ["AttackCharge_v1", "AttackCharge_v2", "AttackCharge_v3"], HEAVY],

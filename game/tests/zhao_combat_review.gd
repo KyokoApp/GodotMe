@@ -89,6 +89,24 @@ func _run() -> void:
 		print("DASH_HOLD %d t=+%.2fs clip=%s animpos=%.3f evade=%.2f speed=%.2f" % [i, (4 + i * 6) / 60.0, _player._zhao.native_animator.current_animation, _player._zhao.native_animator.current_animation_position, _player._evade_timer, Vector2(_player.velocity.x, _player.velocity.z).length()])
 		await _step(6)
 	await _step(40)
+	print("== dash held: ExSpecial")
+	_player.set_move_input(Vector2.ZERO)
+	_player.position = Vector3(4.0, 0.05, 8.0)
+	_player.velocity = Vector3.ZERO
+	var hold_key := InputEventKey.new()
+	hold_key.keycode = KEY_SPACE
+	hold_key.physical_keycode = KEY_SPACE
+	hold_key.pressed = true
+	Input.parse_input_event(hold_key)
+	await _step(20)
+	print("EXSPECIAL_HOLD clip=%s time=%.2f" % [_player._sword_clip, _player._sword_time])
+	await _shot("exspecial_hold")
+	var rel_key := InputEventKey.new()
+	rel_key.keycode = KEY_SPACE
+	rel_key.physical_keycode = KEY_SPACE
+	rel_key.pressed = false
+	Input.parse_input_event(rel_key)
+	await _step(60)
 	print("== dash while running, stick released")
 	_press(KEY_SPACE)
 	await _step(4)

@@ -139,7 +139,7 @@ func _physics_process(delta: float) -> void:
 			var to_player := Vector2(player.global_position.x, player.global_position.z) - Vector2(door_center.x, door_center.z)
 			near = to_player.length() < 3.4
 		_door_angle = move_toward(_door_angle, 1.85 if near else 0.0, delta * 3.0)
-		_door_pivot.rotation.y = _door_angle
+		_door_pivot.rotation.y = _door_angle - PI * 0.5
 
 ## Centre of a zone of the plan: home, house, lake, forest, sand or arena.
 func place(zone: String) -> Vector3:
@@ -208,9 +208,9 @@ func keep_inside(point: Vector2) -> Vector2:
 	if _in_house_footprint(point):
 		var half := 2.45 * _house_scale
 		var rel := point - _house_pos
-		# The doorway corridor stays open: clamping the front wall band would
-		# seal her inside, door or no door. In the gap she walks straight out.
-		if rel.y > 1.6 * _house_scale and absf(rel.x) < 0.62 * _house_scale:
+		# The doorway corridor stays open (west wall now, facing the shop):
+		# clamping the front wall band would seal her inside, door or no door.
+		if rel.x < -1.6 * _house_scale and absf(rel.y) < 0.62 * _house_scale:
 			rel.x = clampf(rel.x, -half, half)
 			return _house_pos + rel
 		return _house_pos + rel.clamp(Vector2(-half, -half), Vector2(half, half))
@@ -634,6 +634,7 @@ func _house_walls(house: Node3D, s: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = "HouseCollision"
 	body.position = house.position
+	body.rotation.y = house.rotation.y
 	add_child(body)
 	var half := 3.02 * s
 	var thick := 0.38
@@ -666,6 +667,8 @@ func _build_house() -> void:
 	house.position = place("house")
 	var scale_up: float = _plan.house[2]
 	house.scale = Vector3.ONE * scale_up
+	# The door faces west, toward Toko Lavender across the yard path.
+	house.rotation.y = -PI * 0.5
 	# The house's own wood, kept only if the cut-out leaf ever fails to appear.
 	var wood_mat: BaseMaterial3D = null
 	var leaf_mesh: ArrayMesh = null
@@ -716,7 +719,7 @@ func _build_house() -> void:
 	# nears. Unscaled pivot so its collision box rotates cleanly with it.
 	_door_pivot = Node3D.new()
 	_door_pivot.name = "FrontDoorPivot"
-	_door_pivot.position = Vector3(_house_pos.x - 0.62 * scale_up, 0.08, _house_pos.y + 2.96 * scale_up)
+	_door_pivot.position = Vector3(_house_pos.x - 2.96 * scale_up, 0.08, _house_pos.y - 0.62 * scale_up)
 	add_child(_door_pivot)
 	var leaf := MeshInstance3D.new()
 	leaf.name = "FrontDoorLeaf"
@@ -762,13 +765,13 @@ func _build_house() -> void:
 
 ## Walkable spot directly in front of the house's +Z wooden front door.
 func house_door_pos() -> Vector3:
-	var z_door := _house_pos.y + 3.0 * _house_scale + 1.35
-	var y := ground_at(Vector2(_house_pos.x, z_door))
-	return Vector3(_house_pos.x, y, z_door)
+	var x_door := _house_pos.x - 3.0 * _house_scale - 1.35
+	var y := ground_at(Vector2(x_door, _house_pos.y))
+	return Vector3(x_door, y, _house_pos.y)
 
 ## Lazily builds the calm house interior during the loading screen.
 func _doorway_center() -> Vector3:
-	return Vector3(_house_pos.x, 0.0, _house_pos.y + 3.0 * _house_scale)
+	return Vector3(_house_pos.x - 3.0 * _house_scale, 0.0, _house_pos.y)
 
 func _in_house_footprint(point: Vector2, margin := 0.0) -> bool:
 	var d := point - _house_pos

@@ -112,6 +112,7 @@ const ASSIST_SIDE := 0.3 # Part of a sidestep kept near an enemy, or she would c
 const ASSIST_DASH := 11.0 # Fastest approach, in m/s, so the next strike arrives in reach.
 const ASSIST_NEAR := 3.0 # This close she also turns to an enemy beside or behind her.
 const EVADE_DURATION := 0.32
+const EVADE_HOLD_TIME := 0.16 # Dash held this long turns the rest of the dash into ExSpecial.
 # ATK or EVADE pressed this long before a blow lands, in seconds: wide enough for a
 # thumb and the delay of a touchscreen.
 const PARRY_WINDOW := 0.30
@@ -124,6 +125,7 @@ const PARRY_SLIDE := 0.4 # Share of the authored recoil of 3.4 m.
 const PARRY_PUSH := 5.5 # Metres per second the enemy is thrown back with.
 const COUNTER_WINDOW := 1.5
 const COUNTER_CLIP := "Attack_Counter_01"
+const EXSPECIAL_CLIP := "Attack_ExSpecial_01"
 const COUNTER_HITS := [3.0, 3.0, 10.0] # A combo step deals 8 in all.
 const COUNTER_RANGE := 12.0
 const COUNTER_DASH := 24.0 # So the first slash already reaches a shooter far away.
@@ -171,6 +173,7 @@ const ATTACK_TIMING := {
 	"Attack_Normal_04": {"strikes": [0.42, 0.74], "chain": 0.90, "free": 1.10},
 	"Attack_Normal_05": {"strikes": [0.27, 0.53, 0.80, 1.33], "chain": 1.50, "free": 1.60},
 	"Attack_Rush": {"strikes": [0.17, 0.30], "chain": 0.55, "free": 0.90},
+	"Attack_ExSpecial_01": {"strikes": [0.25, 0.55], "chain": 0.65, "free": 1.00},
 	"Attack_Counter_01": {"strikes": [0.12, 0.33, 0.68], "chain": 0.95, "free": 1.00},
 	"Attack_Special_01": {"strikes": [], "free": 1.20},
 	"SwitchIn_Attack_Ex_Start": {"strikes": [], "free": 99.0},
@@ -221,6 +224,8 @@ var impact_age := INF # Real seconds since the black and white frame began.
 var _row := {} # The ice running on from the last blow of ULT.
 var _hold := -1 # Finger, mouse or key on ATK.
 var _hold_time := 0.0
+var _evade_hold_by := -1 # Finger, mouse or key holding the dash button.
+var _evade_hold_time := 0.0
 var _heat := 0.0
 var parries := 0 # These three are for the tests.
 var counters := 0
@@ -852,6 +857,23 @@ func _finish_attack() -> void:
 		_shot_timer = 0.0
 	_zhao.release_action()
 
+# Dash held: the rest of the dash becomes the ExSpecial slash, aimed like a step.
+func _try_exspecial() -> bool:
+	if _evade_timer <= 0.0 or ride != null or wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or not is_on_floor() or not is_instance_valid(_zhao) or _in_ult():
+		return false
+	_cancel_sword()
+	_evade_timer = 0.0
+	var direction := -_visual.global_basis.z.normalized()
+	direction.y = 0.0
+	_sword_target = _assist_target(direction, _sword_target if _is_target(_sword_target) else null)
+	if _sword_target != null:
+		direction = _flat_offset(_sword_target).normalized()
+	if direction != Vector3.ZERO:
+		_visual.rotation.y = atan2(direction.x, direction.z)
+	_combo_index = 0
+	_swing(EXSPECIAL_CLIP, 0.05)
+	return true
+
 # ATK is still held after the slash it began with.
 func _try_charge() -> bool:
 	if wardrobe_open or not is_on_floor() or not is_instance_valid(_zhao) or _shot_timer > 0.0 or _evade_timer > 0.0 or _parry_left > 0.0 or _counter_left > 0.0:
@@ -1090,6 +1112,8 @@ func _swing_power() -> float:
 		return 0.6 # A strong riposte, not a small ULT.
 	if _sword_clip in CHARGE:
 		return 0.8
+	if _sword_clip == EXSPECIAL_CLIP:
+		return 0.85
 	return 0.35 if _sword_clip == "Attack_Rush" else float(_combo_index - 1) / float(COMBO_STEPS - 1)
 
 func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, grand := false) -> void:
@@ -1454,6 +1478,14 @@ func _let_go_attack(by: int) -> void:
 	if by == _hold:
 		_hold = -1
 
+func _hold_evade(by: int) -> void:
+	_evade_hold_by = by
+	_evade_hold_time = 0.0
+
+func _let_go_evade(by: int) -> void:
+	if by == _evade_hold_by:
+		_evade_hold_by = -1
+
 func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 	hud_pressed[button] = Time.get_ticks_msec()
 	match button:
@@ -1462,6 +1494,7 @@ func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 			_hold_attack(by)
 		"evade":
 			request_evade()
+			_hold_evade(by)
 		"skill":
 			cast_skill(0)
 		"ult":
@@ -1500,6 +1533,10 @@ func _physics_process(world_delta: float) -> void:
 		_hold_time += delta
 		if _hold_time >= HOLD_TIME and _try_charge():
 			_hold = -1 # One press, one charge.
+	if _evade_hold_by >= 0 and _death_timer <= 0.0:
+		_evade_hold_time += delta
+		if _evade_hold_time >= EVADE_HOLD_TIME and _try_exspecial():
+			_evade_hold_by = -1 # One press, one ExSpecial.
 	var hot: bool = _sword_time > 0.0 and (_sword_clip == CHARGE[0] or _sword_clip == CHARGE[1])
 	var heat := move_toward(_heat, 1.0 if hot else 0.0, delta * (7.0 if hot else 3.0))
 	if heat != _heat and is_instance_valid(_zhao):
@@ -1832,6 +1869,7 @@ func _input(event: InputEvent) -> void:
 				look_touch = touch.index
 		else:
 			_let_go_attack(touch.index)
+			_let_go_evade(touch.index)
 			if touch.index == stick_touch:
 				stick_touch = -1
 				set_move_input(Vector2.ZERO)
@@ -1849,12 +1887,15 @@ func _input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key.keycode == KEY_Q and not key.pressed:
 			_let_go_attack(KEY_HOLD)
+		if (key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT) and not key.pressed:
+			_let_go_evade(KEY_HOLD)
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_F and not inside_house:
 				request_shot()
 				get_viewport().set_input_as_handled()
 			elif (key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT) and not inside_house:
 				request_evade()
+				_hold_evade(KEY_HOLD)
 			elif key.keycode == KEY_1 and not inside_house:
 				select_skill(0)
 			elif key.keycode == KEY_2 and not inside_house:
@@ -1872,6 +1913,7 @@ func _input(event: InputEvent) -> void:
 		if button.button_index == MOUSE_BUTTON_LEFT:
 			if not button.pressed:
 				_let_go_attack(MOUSE_HOLD)
+				_let_go_evade(MOUSE_HOLD)
 			var pressed := "" if inside_house else (hud_button_at(button.position, viewport_size) if button.pressed else "")
 			if not pressed.is_empty():
 				_mouse_looking = false

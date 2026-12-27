@@ -48,6 +48,7 @@ func build(world: Node3D) -> void:
 	_world = world
 	var ground_y: float = world.call("ground_at", CENTER)
 	global_position = Vector3(CENTER.x, ground_y + 0.02, CENTER.y)
+	rotation.y = PI * 0.5 # The door faces east, toward the house across the yard path.
 	name = "ShopHouse"
 	_body = StaticBody3D.new()
 	_body.name = "ShopCollision"

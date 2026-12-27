@@ -47,6 +47,7 @@ const ATTACK_ENDS := {
 	"SwitchIn_Attack_Ex": "SwitchIn_Attack_Ex_End",
 	"Attack_Rush": "Attack_Rush_End",
 	"Attack_Counter_01": "Attack_Counter_01_End",
+	"Attack_ExSpecial_01": "Attack_ExSpecial_01_End",
 	"ParryAid_H": "ParryAid_H_End",
 }
 # Without enemies around she moves with the unarmed exploration clips; the sword
@@ -70,6 +71,7 @@ const PRELOAD := [
 	"Attack_Normal_05_End", "Attack_Rush_End", "Attack_Special_01_End", "SwitchIn_Attack_Ex_End",
 	"Attack_Branch_01_Start", "Attack_Branch_01_End", "Attack_Branch_02",
 	"ParryAid_Start", "ParryAid_H", "Attack_Counter_01", "Evade_Front_01", "ParryAid_H_End", "Attack_Counter_01_End",
+	"Attack_ExSpecial_01", "Attack_ExSpecial_01_End",
 ]
 # Where in a loop the left foot is farthest forward: lets one gait take over
 # from another on the same foot.

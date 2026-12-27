@@ -1,6 +1,6 @@
 extends RefCounted
-## The one-way loop between the two islands: west from the first platform,
-## climbing over the sea to the north-west, east across the north sea, then
+## The one-way loop between the two islands: north-west from the first
+## platform, climbing over the sea, east across the north sea, then
 ## down to the far island's west beach, once around it, and home along the
 ## sea snake to the first platform. `s` is metres along it from the first stop;
 ## the middle of the first wagon stands at the platforms at s = 0 and far_stop.
@@ -14,22 +14,12 @@ const POINTS: Array[Vector3] = [
 	Vector3(-90.00, -0.65, -42.00),
 	Vector3(-150.00, -0.72, -68.00),
 	Vector3(-185.00, 0.80, -140.00),
-	Vector3(-215.00, 2.40, -230.00),
-	Vector3(-240.00, 4.20, -330.00),
-	Vector3(-258.00, 5.60, -440.00),
-	Vector3(-270.00, 6.60, -550.00),
-	Vector3(-278.00, 7.30, -655.00),
-	Vector3(-270.00, 7.50, -700.00),
-	Vector3(-215.00, 7.80, -712.00),
-	Vector3(-140.00, 8.10, -718.00),
-	Vector3(-60.00, 8.30, -720.00),
-	Vector3(-20.00, 8.30, -722.00),
-	Vector3(40.00, 7.00, -714.00),
-	Vector3(95.00, 4.40, -712.00),
-	Vector3(125.00, 2.00, -678.00),
-	Vector3(148.00, 0.00, -622.00),
-	Vector3(162.00, -0.55, -562.00),
-	Vector3(185.00, -0.70, -525.00),
+	Vector3(-200.00, 3.20, -260.00),
+	Vector3(-185.00, 5.20, -430.00),
+	Vector3(-120.00, 7.00, -590.00),
+	Vector3(0.00, 7.60, -665.00),
+	Vector3(120.00, 4.20, -600.00),
+	Vector3(185.00, 1.20, -540.00),
 	Vector3(225.00, -0.72, -502.00),
 	Vector3(300.00, -0.72, -502.00),
 	Vector3(345.00, -0.72, -488.00),
@@ -50,14 +40,11 @@ const POINTS: Array[Vector3] = [
 	Vector3(70.00, -0.72, -592.00),
 	Vector3(48.00, -0.72, -568.00),
 	Vector3(40.00, -0.72, -522.00),
-	Vector3(46.00, -0.72, -470.00),
-	Vector3(58.00, -0.72, -440.00),
-	Vector3(66.00, -0.72, -408.00),
-	Vector3(88.00, -0.72, -325.00),
-	Vector3(102.00, -0.72, -250.00),
-	Vector3(112.00, -0.72, -175.00),
-	Vector3(114.00, -0.68, -105.00),
-	Vector3(100.00, -0.70, -58.00),
+	Vector3(50.00, -0.72, -455.00),
+	Vector3(62.00, -0.72, -365.00),
+	Vector3(84.00, -0.72, -260.00),
+	Vector3(100.00, -0.72, -160.00),
+	Vector3(104.00, -0.70, -80.00),
 	Vector3(82.00, -0.62, -44.00),
 	Vector3(64.00, -0.32, -39.45),
 ]
