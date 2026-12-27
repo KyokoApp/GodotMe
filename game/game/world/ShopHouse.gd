@@ -151,8 +151,8 @@ func _sofa_set(x: float, z: float, side: float) -> void:
 	# Bench-sofa against the wall, its table in front of it.
 	_piece("shophouse/bench.glb", Vector3(x, 0.02, z), PI * 0.5)
 	_box(Vector3(0.53, 0.55, 2.78), Vector3(x, 0.3, z), "SofaBench")
-	_piece("shophouse/table_large.glb", Vector3(x - side * 1.17, 0.02, z), PI * 0.5)
-	_box(Vector3(1.1, 0.82, 2.85), Vector3(x - side * 1.17, 0.43, z), "SofaTable")
+	_piece("shophouse/table_large.glb", Vector3(x + side * 1.17, 0.02, z), PI * 0.5)
+	_box(Vector3(1.1, 0.82, 2.85), Vector3(x + side * 1.17, 0.43, z), "SofaTable")
 
 
 func _build_furniture() -> void:
