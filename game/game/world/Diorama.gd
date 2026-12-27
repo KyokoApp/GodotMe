@@ -322,7 +322,8 @@ func _build_terrain() -> ShaderMaterial:
 	ground_mat.shader = load(WORLD_DIR + "island_ground.gdshader")
 	weather.call("track", ground_mat)
 	_share_ground(ground_mat)
-	ground_mat.set_shader_parameter("arena", Vector3(Vector2(_plan.arena[0], _plan.arena[1]) - _island_at, _plan.arena[2]))
+	var arena_rel := Vector2(_plan.arena[0], _plan.arena[1]) - _island_at
+	ground_mat.set_shader_parameter("arena", Vector3(arena_rel.x, arena_rel.y, _plan.arena[2]))
 	ground_mat.set_shader_parameter("beach_half", _beach_half)
 	ground_mat.set_shader_parameter("beach_corner", _beach_corner)
 	ground_mat.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]) - _island_at)
@@ -392,7 +393,8 @@ func _share_ground(material: ShaderMaterial) -> void:
 		picture.generate_mipmaps()
 		_mask = ImageTexture.create_from_image(picture)
 	material.set_shader_parameter("ground_mask", _mask)
-	material.set_shader_parameter("house", Vector3(Vector2(_plan.house[0], _plan.house[1]) - _island_at, 3.1 * _plan.house[2]))
+	var house_rel := Vector2(_plan.house[0], _plan.house[1]) - _island_at
+	material.set_shader_parameter("house", Vector3(house_rel.x, house_rel.y, 3.1 * _plan.house[2]))
 	material.set_shader_parameter("noise_tex", WorldArtwork.tex(TEX_DIR + "noise.png"))
 	material.set_shader_parameter("world_size", Vector2(_plan.world[0], _plan.world[1]))
 	material.set_shader_parameter("island_at", _island_at)
@@ -899,7 +901,8 @@ func grass_material() -> ShaderMaterial:
 
 func _build_grass() -> void:
 	var blades := grass_material()
-	blades.set_shader_parameter("arena", Vector3(Vector2(_plan.arena[0], _plan.arena[1]) - _island_at, _plan.arena[2]))
+	var blades_arena := Vector2(_plan.arena[0], _plan.arena[1]) - _island_at
+	blades.set_shader_parameter("arena", Vector3(blades_arena.x, blades_arena.y, _plan.arena[2]))
 	blades.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]) - _island_at)
 	var grass := Node3D.new()
 	grass.name = "Grass"
