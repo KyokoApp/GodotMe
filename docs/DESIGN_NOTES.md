@@ -734,3 +734,20 @@ kini memakai `dress_rpg` 48x48 yang sama dengan gear dan kapak
 peta, pohon di daratan baru, keselarasan tombol, pelat profil, dan
 pembelian nyata (kayu/batu berkurang, barang muncul di backpack),
 dengan shot 34-38.
+
+## Tahap ini: isi shop dari kit Medieval Village (0.5.99 -> 0.5.100)
+
+Potongan kit dari Drive (8,4 MB) berisi lima model glTF/FBX beserta
+tekstur basecolour-nya: pagar kayu tunggal, dinding plaster kayu-grid,
+pintu datar, dinding bata tidak rata, dan peti. Thumbnail 256 px
+dirender sekali dari model glTF memakai tekstur kit (rasterizer
+numpy/PIL lokal: proyeksi perspektif, tekstur bilinear, pencahayaan
+lambert) lalu dikomit sebagai PNG kecil `game/ui/icons/shop_*.png`
+(total ~270 KB) — sisa kit tidak ikut masuk game. Shop kini lima
+benda dengan harga lama: pagar 6 kayu, dinding kayu 12 kayu, pintu
+kayu 14 kayu + 2 batu (nama tampilan berubah dari "gerbang" mengikuti
+modelnya; id tetap `gate` agar simpanan backpack dari 0.5.99 aman),
+tembok batu 10 batu, peti 4 kayu. Lentera, barel, dan obor keluar dari
+katalog dan urutan backpack karena tidak ada di paket. Panel, tombol,
+dan ekonomi tidak berubah; hud_review memverifikasi pembelian nyata
+(pagar dan tembok batu masuk backpack dengan gambar kit-nya).

@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.99
-      VERSION: 0.5.99
+      TAG: demo-v0.5.100
+      VERSION: 0.5.100
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,10 +134,9 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Peta utama kini dua kali lipat luasnya (345,6 m): daratan baru di barat dan timur tersambung mulus dengan pantai, padang, dan hutan yang sama, dan bisa dipanen seperti daratan lama. Semua tempat lama tetap pada posisinya.',
-              'Toko baru di kanan atas, tepat di samping kapak: delapan benda abad pertengahan (pagar kayu, dinding kayu, gerbang, tembok batu, lentera, barel, peti, obor) dibeli dengan kayu dan batu hasil farming — dinding kayu 12 kayu, pagar 6 kayu, tembok batu 10 batu. Barangnya langsung masuk backpack dan tersimpan.',
-              'Tombol profil kini berdesain sama dengan tombol-tombol di sebelahnya: pelat terakota yang sama, ukuran 48x48 sejajar.',
-              'Pembaruan dari 0.5.98: hanya pack yang berubah yang dikirim.',
+              'Isi toko kini dari aset Medieval Village kit yang asli: pagar kayu, dinding kayu, pintu kayu, tembok batu, dan peti kayu tampil dari model kit-nya sendiri. Lentera, barel, dan obor dikeluarkan karena tidak ada di paket ini.',
+              'Harga tetap (dinding kayu 12 kayu, pagar 6 kayu, tembok batu 10 batu, dst.) dan barang yang dibeli tetap masuk backpack. Hal lain tidak berubah.',
+              'Pembaruan dari 0.5.99: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -177,7 +176,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.98 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.99 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -216,7 +215,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.99" --notes "Tahap ini memperluas peta utama dua kali lipat (barat dan timur rumah/pantai, pantai-padangnya mulus menyatu dan bisa dijelajahi serta dipanen seperti daratan lama), menambah tombol Toko di samping kapak dengan delapan benda abad pertengahan yang dibeli memakai kayu/batu hasil farming (dinding kayu 12 kayu, pagar 6 kayu, tembok batu 10 batu — barang yang dibeli masuk backpack), dan menyamakan desain tombol profil dengan tombol-tombol di sebelahnya (pelat dan ukuran yang sama). Pembaruan dari 0.5.98 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.100" --notes "Tahap ini mengganti isi toko dengan aset Medieval Village kit yang asli (hanya potongannya yang dipakai): pagar kayu, dinding kayu, pintu kayu, tembok batu, dan peti kayu kini tampil dari model kit-nya sendiri. Lentera, barel, dan obor dikeluarkan karena tidak ada di paket ini. Harga kayu/batu tetap (dinding kayu 12 kayu, pagar 6 kayu, tembok batu 10 batu) dan barang yang dibeli tetap masuk backpack. Pembaruan dari 0.5.99 hanya mengirim pack yang berubah. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
