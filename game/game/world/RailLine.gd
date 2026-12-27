@@ -1,17 +1,13 @@
 extends RefCounted
-## The one-way loop of the three islands (see the owner's plan): west from the
-## first platform and climbing over the sea to the cave mouth in the cliff
-## island's south-west cliff, through the tunnel under its ridge to the cliff
-## platform, then down to the far island, once around it, and home along the
+## The one-way loop between the two islands: west from the first platform,
+## climbing over the sea to the north-west, east across the north sea, then
+## down to the far island's west beach, once around it, and home along the
 ## sea snake to the first platform. `s` is metres along it from the first stop;
-## the middle of the first wagon stands at the platforms at s = 0, cliff_stop
-## and far_stop. Points are the plan's track: x, height, z in world metres.
+## the middle of the first wagon stands at the platforms at s = 0 and far_stop.
+## Points are the plan's track: x, height, z in world metres.
 
 const STEP := 0.5
-const CLIFF_STOP_POS := Vector2(-60.0, -744.0)
 const FAR_STOP_POS := Vector2(156.4, -430.0)
-const PORTAL_A_POS := Vector2(-283.0, -752.0) # The cave mouth (goa), south-west.
-const PORTAL_B_POS := Vector2(-92.0, -759.0) # Out of the hill just west of the cliff platform.
 const POINTS: Array[Vector3] = [
 	Vector3(43.60, -0.32, -39.45),
 	Vector3(-30.00, -0.32, -39.45),
@@ -23,22 +19,10 @@ const POINTS: Array[Vector3] = [
 	Vector3(-258.00, 5.60, -440.00),
 	Vector3(-270.00, 6.60, -550.00),
 	Vector3(-278.00, 7.30, -655.00),
-	Vector3(-282.00, 7.60, -720.00),
-	Vector3(-283.00, 7.70, -752.00),
-	Vector3(-296.00, 7.95, -800.00),
-	Vector3(-293.00, 8.10, -820.00),
-	Vector3(-289.00, 8.16, -839.00),
-	Vector3(-282.00, 8.22, -851.00),
-	Vector3(-270.00, 8.27, -858.00),
-	Vector3(-255.00, 8.30, -862.00),
-	Vector3(-232.00, 8.34, -862.00),
-	Vector3(-198.00, 8.40, -835.00),
-	Vector3(-168.00, 8.48, -815.00),
-	Vector3(-140.00, 8.55, -800.00),
-	Vector3(-118.00, 8.60, -782.00),
-	Vector3(-92.00, 8.60, -759.00),
-	Vector3(-78.00, 8.70, -752.00),
-	Vector3(-60.00, 8.68, -744.00),
+	Vector3(-270.00, 7.50, -700.00),
+	Vector3(-215.00, 7.80, -712.00),
+	Vector3(-140.00, 8.10, -718.00),
+	Vector3(-60.00, 8.30, -720.00),
 	Vector3(-20.00, 8.30, -722.00),
 	Vector3(40.00, 7.00, -714.00),
 	Vector3(95.00, 4.40, -712.00),
@@ -79,11 +63,8 @@ const POINTS: Array[Vector3] = [
 ]
 
 var length := 0.0
-var cliff_stop := 0.0
 var far_stop := 0.0
-var tunnel_a := 0.0 # s of the two tunnel mouths.
-var tunnel_b := 0.0
-var stops := PackedFloat32Array([0.0, 0.0, 0.0]) # main, cliff, far; stops[0] is 0.
+var stops := PackedFloat32Array([0.0, 0.0]) # main, far; stops[0] is 0.
 var _at := PackedVector2Array()
 var _height := PackedFloat32Array()
 var _turn := PackedFloat32Array() # Unwrapped; 0 looks west, ahead is (-cos, -sin).
@@ -130,11 +111,8 @@ func _init() -> void:
 			while ang - _turn[i - 1] < -PI:
 				ang += TAU
 		_turn.append(ang)
-	cliff_stop = _nearest(CLIFF_STOP_POS)
 	far_stop = _nearest(FAR_STOP_POS)
-	tunnel_a = _nearest(PORTAL_A_POS)
-	tunnel_b = _nearest(PORTAL_B_POS)
-	stops = PackedFloat32Array([0.0, cliff_stop, far_stop])
+	stops = PackedFloat32Array([0.0, far_stop])
 
 func _nearest(pos: Vector2) -> float:
 	var best := 0
@@ -185,10 +163,6 @@ func ahead(s: float) -> Vector2:
 	var a := turn(s)
 	return Vector2(-cos(a), -sin(a))
 
-## Whether this place along the line is inside the tunnel (mouth to mouth).
-func in_tunnel(s: float) -> bool:
-	var u := fposmod(s, length)
-	return u > tunnel_a and u < tunnel_b
 
 ## Whatever looks along -z, set on the line at this height.
 func frame(s: float, height: float) -> Transform3D:

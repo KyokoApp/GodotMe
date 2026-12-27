@@ -46,7 +46,7 @@ func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2,
 			if not _grows(mask, middle / world + Vector2.ONE * 0.5, Vector2.ONE * PATCH / world):
 				continue
 			var patch := MeshInstance3D.new()
-			# An island whose meadow is not at sea height (the cliff plateau)
+			# An island whose meadow is not at sea height (a high plateau)
 			# lifts each patch onto its own ground.
 			var py := 0.0
 			if lift_at.is_valid():

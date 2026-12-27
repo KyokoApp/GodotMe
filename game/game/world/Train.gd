@@ -50,7 +50,7 @@ var speed := 0.0
 var rider: Node3D
 var walker: Node3D # Zhao walking inside the stopped coach, not yet mounted.
 var seated := false # True only when Zhao chooses "Duduk" inside the train.
-var stop_index := 0 # Platform it stands at, or heads for while running: 0 first, 1 cliff, 2 far.
+var stop_index := 0 # Platform it stands at, or heads for while running: 0 first, 1 far.
 var eye: Camera3D
 var door := 1.0 # 1 is open.
 var ride_time := 0.0 # Seconds of the last run, for tests.
@@ -460,10 +460,10 @@ func _aim() -> void:
 	var pitch0 := asin(clampf(base_dir.y, -0.95, 0.95))
 	eye.rotation = Vector3(clampf(pitch0 + _look.y, -0.55, 0.45), yaw0 + _look.x, 0.0)
 
-# The platform side at each stop: south at the first, north at the cliff,
-# east (inland) at the far island's west beach.
+# The platform side at each stop: south at the first, east (inland) at the
+# far island's west beach.
 func _side() -> float:
-	return [-1.0, -1.0, 1.0][stop_index]
+	return [-1.0, 1.0][stop_index]
 
 func _shut_doors() -> void:
 	state = SHUT
@@ -514,7 +514,7 @@ func _process(delta: float) -> void:
 					_play("whistle", -7.0)
 		CALLING:
 			if _clock >= CALL:
-				var next := (stop_index + 1) % 3
+				var next := (stop_index + 1) % _line.stops.size()
 				var to_s: float = _line.length if next == 0 else float(_line.stops[next])
 				_start_run(float(_line.stops[stop_index]), to_s, HOME if next == 0 else OUT)
 				stop_index = next
@@ -553,8 +553,8 @@ func _fetch() -> void:
 	if rider != null or walker != null or _busy or not is_instance_valid(player):
 		return
 	var island: int = int(_world.island_index_at(Vector2(player.global_position.x, player.global_position.z)))
-	# Island 1 is the far island, whose stop is 2; island 2 is the cliff island, whose stop is 1.
-	var goal_stop: int = [0, 2, 1][island]
+	# Island 1 is the far island (stop 1); island 0 is the first island (stop 0).
+	var goal_stop: int = [0, 1][island]
 	var away: Vector2 = _line.at(s) - Vector2(player.global_position.x, player.global_position.z)
 	if goal_stop == stop_index or away.length() < UNSEEN:
 		return

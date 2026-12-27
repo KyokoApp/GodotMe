@@ -17,8 +17,7 @@ var _world := Vector2.ONE # Metres shown by the picture.
 var _main_world := Rect2() # Where the main island's picture lies.
 var _far_picture: Texture2D
 var _far_world := Rect2() # Where the far island's picture lies.
-var _cliff_picture: Texture2D
-var _cliff_world := Rect2() # Where the cliff island's picture lies.
+
 var _railway: Node
 var _line := PackedVector2Array()
 var _tapped := 1.0
@@ -32,7 +31,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_picture = _load_picture("res://game/hud/island.webp")
 	_far_picture = _load_picture("res://game/world/railway/map.webp")
-	_cliff_picture = _load_picture("res://game/world/railway/cliff_map.webp")
+
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/island.json"))
 	_world = Vector2(plan.world[0], plan.world[1])
 	_main_world.size = _world
@@ -40,9 +39,7 @@ func _ready() -> void:
 	var far: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/railway/far.json"))
 	_far_world.size = Vector2(far.world[0], far.world[1])
 	_far_world.position = Vector2(far.at[0], far.at[1]) - _far_world.size * 0.5
-	var cliff: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/world/railway/cliff.json"))
-	_cliff_world.size = Vector2(cliff.world[0], cliff.world[1])
-	_cliff_world.position = Vector2(cliff.at[0], cliff.at[1]) - _cliff_world.size * 0.5
+
 	_map_badge = _load_png("res://game/ui/icons/icon_map.png")
 
 func _load_png(path: String) -> Texture2D:
@@ -128,16 +125,16 @@ func _draw() -> void:
 	var disc := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	# Which island's picture is under her: the containing one, else nearest.
-	var rects: Array[Rect2] = [_main_world, _far_world, _cliff_world]
-	var pictures: Array = [_picture, _far_picture, _cliff_picture]
+	var rects: Array[Rect2] = [_main_world, _far_world]
+	var pictures: Array = [_picture, _far_picture]
 	var chosen := -1
-	for i in 3:
+	for i in 2:
 		if rects[i].has_point(_here()):
 			chosen = i
 			break
 	if chosen < 0:
 		var bd := INF
-		for i in 3:
+		for i in 2:
 			var dc: float = rects[i].get_center().distance_to(_here())
 			if dc < bd:
 				bd = dc
@@ -153,8 +150,8 @@ func _draw() -> void:
 		draw_colored_polygon(disc, Color.WHITE, uvs, picture)
 	_trail(STATION_PATH, Color8(122, 102, 86), 5.0 * unit)
 	_trail(_line, Color8(204, 186, 166), 2.5 * unit)
-	# All three platforms; far is turned to the west, cliff to the south.
-	for end: Array in [[Vector2(34.4, -35.95), Vector2(45.6, -35.95)], [Vector2(159.9, -432.0), Vector2(159.9, -420.8)], [Vector2(-62.0, -747.5), Vector2(-50.8, -747.5)]]:
+	# Both platforms; far is turned to the west.
+	for end: Array in [[Vector2(34.4, -35.95), Vector2(45.6, -35.95)], [Vector2(159.9, -432.0), Vector2(159.9, -420.8)]]:
 		_trail(end, Color8(224, 206, 188), 9.0 * unit)
 	if _railway != null and player.get("ride") == null:
 		var train: float = _railway.train.s

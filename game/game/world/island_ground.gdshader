@@ -90,7 +90,7 @@ void fragment() {
 		light = vec3(0.10, 0.62, 1.0) * (ring * 1.5 + 0.30 * exp(-r * r * 0.30)) * (0.88 + 0.12 * sin(TIME * 1.6));
 	}
 
-	// Bare rock on steep ground: the cliff island's sides and ridge are
+	// Bare rock on steep ground: steep island sides and ridges are
 	// painted stone wherever the slope itself falls away.
 	float rocky = smoothstep(0.88, 0.66, world_normal.y) * (0.55 + 0.45 * noise2(p * 0.8));
 	vec3 rock = mix(vec3(0.30, 0.275, 0.25), vec3(0.46, 0.43, 0.39), variation) * mix(0.85, 1.12, grain);

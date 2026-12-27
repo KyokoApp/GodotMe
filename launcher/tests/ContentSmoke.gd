@@ -147,8 +147,8 @@ func _run() -> void:
 	# Verify Full Map and the house (door swings open, walk in, bed heal, walk out) from the packs.
 	player.open_full_map()
 	await process_frame
-	if not player.full_map_open or player.get_full_map().get_destinations().size() != 12:
-		_fail("FullMap did not open with 12 destinations")
+	if not player.full_map_open or player.get_full_map().get_destinations().size() != 9:
+		_fail("FullMap did not open with 9 destinations")
 		return
 	player.close_full_map()
 	if player.full_map_open:
@@ -380,8 +380,8 @@ func _run() -> void:
 		await physics_frame
 		if int(train.get("state")) == 4: # ARRIVED on the far platform
 			break
-	if int(train.get("state")) != 4 or absf(float(train.get("s")) - float(train.get("_line").get("cliff_stop"))) > 0.6:
-		_fail("Train did not reach the cliff station (state=%d s=%.1f)" % [int(train.get("state")), float(train.get("s"))])
+	if int(train.get("state")) != 4 or absf(float(train.get("s")) - float(train.get("_line").get("far_stop"))) > 0.6:
+		_fail("Train did not reach the far station (state=%d s=%.1f)" % [int(train.get("state")), float(train.get("s"))])
 		return
 	train.call("let_go", player.global_position)
 	var run: Dictionary = train.get("_run")
@@ -632,22 +632,12 @@ func _run() -> void:
 	player._yaw = 0.0
 	player._visual.rotation = Vector3(0.0, PI, 0.0)
 	player._turn_target = PI
-	# Three islands: the loop grew past all three platforms and their stations
-	# still line up, the tunnel runs under the cliff island's ridge, and the
-	# maps put every island at its place.
+	# Two islands: the loop joins the two platforms, their stations line up,
+	# and the maps put every island at its place.
 	var railway = root.find_child("Railway", true, false)
 	var line = railway.get("line") if railway != null else null
-	if line == null or float(line.get("cliff_stop")) < 900.0 or float(line.get("far_stop")) < 1800.0 or float(line.get("length")) < 2500.0:
-		_fail("Railway did not grow to the three islands")
-		return
-	var tunnel_mid: float = (float(line.get("tunnel_a")) + float(line.get("tunnel_b"))) * 0.5
-	if float(line.call("height_at", tunnel_mid)) + 5.0 > world.ground_at(line.call("at", tunnel_mid)):
-		_fail("The tunnel is not covered by the cliff island's ridge")
-		return
-	var cliff_station_node = root.find_child("CliffStation", true, false)
-	var cliff_gate: Vector3 = line.call("frame", float(line.get("cliff_stop")), 0.0).origin
-	if cliff_station_node == null or absf(cliff_station_node.global_position.x - cliff_gate.x - 43.6) > 2.0 or absf(cliff_station_node.global_position.z - cliff_gate.z + 39.45) > 2.0:
-		_fail("Cliff platform no longer lines up with its station (gate=%s station=%s)" % [cliff_gate, cliff_station_node.global_position if cliff_station_node != null else "none"])
+	if line == null or float(line.get("far_stop")) < 1800.0 or float(line.get("length")) < 2600.0:
+		_fail("Railway did not grow to the two islands")
 		return
 	var far_station_node = root.find_child("FarStation", true, false)
 	var far_gate: Vector3 = line.call("frame", float(line.get("far_stop")), 0.0).origin
@@ -665,17 +655,6 @@ func _run() -> void:
 	var far_rect: Rect2 = minimap.get("_far_world")
 	if not far_rect.has_point(Vector2(far_station_node.global_position.x, far_station_node.global_position.z)):
 		_fail("Mini map far island rect missed the far station")
-		return
-	var cliff_rect: Rect2 = minimap.get("_cliff_world")
-	if not cliff_rect.has_point(Vector2(cliff_station_node.global_position.x, cliff_station_node.global_position.z)):
-		_fail("Mini map cliff island rect missed the cliff station")
-		return
-	var cliff_dest := {}
-	for dest in player.get_full_map().get_destinations():
-		if String(dest.get("id")) == "cliff_station":
-			cliff_dest = dest
-	if cliff_dest.is_empty() or absf(float(cliff_dest.get("pos").y) + 747.0) > 2.0:
-		_fail("Full map cliff destination did not move with the island")
 		return
 	# Grass: the shader clearing covers exactly the house walls (blades
 	# rooted under the floor/walls stay out), patches just outside the house

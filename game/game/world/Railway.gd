@@ -92,8 +92,6 @@ func _build_rings(world: Node3D) -> void:
 	var places: Array[Transform3D] = []
 	for i in count:
 		var s := (i + 0.5) * line.length / count
-		if line.in_tunnel(s):
-			continue
 		if world.shore_distance(line.at(s)) > 1.2:
 			places.append(line.frame(s, world.SEA_LEVEL + 0.02))
 	var card := PlaneMesh.new()
@@ -144,8 +142,6 @@ func _build_trestles(world: Node3D, timber: Material) -> void:
 	var places: Array[Transform3D] = []
 	for i in count:
 		var s := (i + 0.5) * span
-		if line.in_tunnel(s):
-			continue
 		var p: Vector2 = line.at(s)
 		var top: float = line.height_at(s) - SLEEPER_BOTTOM
 		var ground: float = world.ground_at(p)
@@ -196,7 +192,9 @@ func _build_edge(world: Node3D) -> void:
 		var seg: float = s + 1.5
 		# A gap at each platform stop: the edge must not wall off the open
 		# coach door, or she could never walk in herself.
-		var near_stop: float = minf(minf(absf(seg), absf(seg - float(line.cliff_stop))), minf(absf(seg - float(line.far_stop)), absf(seg - float(line.length))))
+		var near_stop: float = minf(absf(seg), absf(seg - float(line.length)))
+		for stop_s: float in line.stops:
+			near_stop = minf(near_stop, absf(seg - stop_s))
 		var middle: Vector2 = line.at(seg)
 		if near_stop > 3.4 and float(world.shore_distance(middle)) < 4.0:
 			var way: Vector2 = line.ahead(s + 1.5)

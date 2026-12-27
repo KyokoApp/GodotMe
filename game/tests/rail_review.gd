@@ -145,50 +145,20 @@ func _logic() -> void:
 	_check(_train != null, "the train is there")
 	# The line: closed, smooth, over the sea or a beach, clear of the land.
 	var closed: float = _line.at(0.01).distance_to(_line.at(_line.length - 0.01))
-	_check(closed < 0.1, "the loop closes (%.3f m) after %.0f m; cliff at %.0f m, far at %.0f m" % [closed, _line.length, _line.cliff_stop, _line.far_stop])
+	_check(closed < 0.1, "the loop closes (%.3f m) after %.0f m; far at %.0f m" % [closed, _line.length, _line.far_stop])
 	var sharpest := 0.0
 	var ashore := 0
 	for i in int(_line.length):
 		sharpest = maxf(sharpest, absf(angle_difference(_line.turn(i), _line.turn(i + 1.0))))
 		var p: Vector2 = _line.at(float(i))
-		var shaped: bool = Rect2(-78.0, -766.0, 44.0, 34.0).has_point(p) or absf(float(i) - _line.cliff_stop) <= 12.0 or (float(i) > _line.tunnel_a - 16.0 and float(i) < _line.tunnel_a) or (float(i) > _line.tunnel_b and float(i) < _line.tunnel_b + 16.0)
-		if _world.shore_distance(p) < -2.2 and not _line.in_tunnel(i) and not shaped:
+		if _world.shore_distance(p) < -2.2:
 			ashore += 1
 	_check(1.0 / sharpest > 17.0, "its tightest bend has a radius of %.0f m" % (1.0 / sharpest))
-	_check(ashore == 0, "it never crosses the land outside the tunnel, its mouth cuttings and the cliff station pad (%d places)" % ashore)
-	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.cliff_stop).distance_to(Vector2(-60.0, -744.0)) < 0.4 and _line.at(_line.far_stop).distance_to(Vector2(156.4, -430.0)) < 0.4, "all three stops are at their platform's gate")
-	# The bore is carved out of the heightfield, so the hill's cover is read
-	# beside it: the land ten metres to either side stands over the tube.
-	var thin := 0
-	var s_cov: float = _line.tunnel_a + 10.0
-	while s_cov < _line.tunnel_b - 10.0:
-		var dir: Vector2 = _line.ahead(s_cov)
-		var side := Vector2(-dir.y, dir.x)
-		var cover: float = maxf(_world.ground_at(_line.at(s_cov) + side * 10.0), _world.ground_at(_line.at(s_cov) - side * 10.0))
-		if cover < _line.height_at(s_cov) + 4.0:
-			thin += 1
-		s_cov += 20.0
-	_check(thin == 0, "the hill stands over the tunnel the whole way (%d thin places)" % thin)
-	# And the cap bridges the carved bore: straight down above the line, the
-	# first thing met is the cap, well above the tube's crown.
-	var space := _world.get_world_3d().direct_space_state
-	var open_places := 0
-	var s_cap: float = _line.tunnel_a + 30.0
-	while s_cap < _line.tunnel_b - 30.0:
-		var top: Vector2 = _line.at(s_cap)
-		var ty2: float = _line.height_at(s_cap)
-		var ray := PhysicsRayQueryParameters3D.create(Vector3(top.x, ty2 + 12.0, top.y), Vector3(top.x, ty2 - 2.0, top.y))
-		var hit: Dictionary = space.intersect_ray(ray)
-		var hy := -INF
-		if not hit.is_empty():
-			hy = (hit.position as Vector3).y
-		if hy < ty2 + 5.4:
-			open_places += 1
-		s_cap += 40.0
-	_check(open_places == 0, "the cap covers the bore the whole way (%d open places)" % open_places)
+	_check(ashore == 0, "it never crosses the land outside the two beaches (%d places)" % ashore)
+	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.far_stop).distance_to(Vector2(156.4, -430.0)) < 0.4, "both stops are at their platform's gate")
 	# Every island's grass plants its roots on the sampled ground heights, so
 	# no patch hovers over a slope: the packed texture must match the land.
-	for pair: Array in [[_world.get_node("Grass"), _world], [_world.far.get_node("FarGrass"), _world.far], [_world.cliff.get_node("CliffGrass"), _world.cliff]]:
+	for pair: Array in [[_world.get_node("Grass"), _world], [_world.far.get_node("FarGrass"), _world.far]]:
 		var g: Node = pair[0]
 		var tex: ImageTexture = g.get("_height_tex")
 		_check(tex != null, "the %s grass knows the ground under its blades" % g.name)
@@ -229,29 +199,19 @@ func _logic() -> void:
 	_player.request_evade()
 	await _ride("whistle", "bell", "out")
 	_check(_player.health == before, "nothing hurts her on the way")
-	_check(_train.offers().size() == 3, "DUDUK, BERDIRI and TURUN are offered when stopped at the cliff platform")
+	_check(_train.offers().size() == 3, "DUDUK, BERDIRI and TURUN are offered when stopped at the far platform")
 	_train.get_off()
 	await _step(30)
-	_check(_player.ride == null and _flat().distance_to(Vector2(-60.0, -746.2)) < 1.6 and _player.global_position.y > 8.9 and _player.is_on_floor(), "she stands on the cliff platform (%.2v, %.2f)" % [_flat(), _player.global_position.y])
+	_check(_player.ride == null and _flat().distance_to(Vector2(158.5, -430.0)) < 1.6 and _player.global_position.y > 0.55 and _player.is_on_floor(), "she stands on the far platform (%.2v, %.2f)" % [_flat(), _player.global_position.y])
 	await _step(40)
 	var a: Vector2 = _world.far.at
-	# A walk on the cliff plateau to the south viewpoint.
-	_put(Vector2(-52.0, -748.0))
-	await _go([Vector2(-56.0, -751.0), Vector2(-60.0, -751.3), Vector2(-60.2, -754.5), Vector2(-68.0, -760.0), Vector2(-76.0, -768.0), Vector2(-78.0, -772.0)], "across the cliff station's pad to the viewpoint")
-	# The peaks' foot holds her on the cliff island too.
-	_put(_world.cliff._peak + Vector2(0.0, 70.0))
-	_player.set_move_input(Vector2(0, -1))
-	await _step(240)
-	_player.set_move_input(Vector2.ZERO)
-	var cfoot: float = (_flat() - _world.cliff._peak).length() - _world.cliff._rim_at(_flat() - _world.cliff._peak)
-	_check(cfoot > 0.2 and cfoot < 6.0 and _player.global_position.y < 17.0, "the foot of the cliff peaks stops her (%.2f m before it, height %.2f)" % [cfoot, _player.global_position.y])
-	# Home by the small map from the cliff island; the train follows her.
-	_check(_player.return_home(), "the small map takes her home from the cliff island")
+	# Home by the small map from the far island; the train follows her.
+	_check(_player.return_home(), "the small map takes her home from the far island")
 	await _step(5)
 	_check(_player.global_position.distance_to(_player.home) < 0.6, "she is at the diamond")
 	_check(_train.state == _train.RUNNING and _train.stop_index == 0, "the empty train comes to fetch her")
 	await _until_open(40.0)
-	# Out again from the first platform, through the tunnel to the cliff.
+	# Out again from the first platform, across the north sea to the far island.
 	_put(Vector2(43.6, -37.3))
 	_player.global_position.y = 0.7
 	await _step(10)
@@ -261,28 +221,7 @@ func _logic() -> void:
 	await _ride("whistle", "bell", "out2")
 	_train.get_off()
 	await _step(40)
-	_check(_player.ride == null and _flat().distance_to(Vector2(-60.0, -746.2)) < 1.6, "she arrives back at the cliff platform (%.2v)" % _flat())
-	# On foot into the tunnel: down the cutting, through the portal mouth and
-	# along the gravel bed under the hill, on her own feet the whole way.
-	_put(_line.at(_line.tunnel_b + 18.0))
-	await _step(20)
-	var tw: Array = []
-	var sw: float = _line.tunnel_b + 18.0
-	while sw > _line.tunnel_b - 36.0:
-		tw.append(_line.at(sw))
-		sw -= 6.0
-	tw.append(_line.at(_line.tunnel_b - 36.0))
-	await _go(tw, "into the tunnel on foot, along the gravel bed")
-	var s_end: float = _line.tunnel_b - 36.0
-	_check(_flat().distance_to(_line.at(s_end)) < 1.6 and absf(_player.global_position.y - _line.height_at(s_end)) < 1.1 and _player.is_on_floor(), "she stands on the tunnel bed well inside (%.2v, %.2f vs track %.2f)" % [_flat(), _player.global_position.y, _line.height_at(s_end)])
-	# Down from the cliff station to the far island.
-	await _board_by_walking()
-	_train._walk_drive()
-	await _step(2)
-	await _ride("bell", "whistle", "tofar")
-	_train.get_off()
-	await _step(40)
-	_check(_player.ride == null and _flat().distance_to(Vector2(158.5, -430.0)) < 1.6 and _player.global_position.y > 0.55, "she stands on the far platform (%.2v, %.2f)" % [_flat(), _player.global_position.y])
+	_check(_player.ride == null and _flat().distance_to(Vector2(158.5, -430.0)) < 1.6, "she arrives back at the far platform (%.2v)" % _flat())
 	await _step(40)
 	await _go([Vector2(163.0, -430.0), Vector2(168.0, -428.0), a + Vector2(-69, -1), a + Vector2(-60, 4.5), a + Vector2(-50, 7), a + Vector2(-40, 5), a + Vector2(-31, -1), a + Vector2(-22, -7.5), a + Vector2(-13, -10), a + Vector2(-6.5, -9)], "down the steps and through the valley")
 	# The mountain, the sea and the ground hold her.
@@ -338,9 +277,9 @@ func _drawn() -> Vector2i:
 	return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 
 # The train set to a moment of its run to a platform, as if it had come there
-# by itself. Stops: 0 first island, 1 cliff, 2 far.
+# by itself. Stops: 0 first island, 1 far.
 func _during_to(to_i: int, share: float) -> void:
-	var from_i := (to_i + 2) % 3
+	var from_i := (to_i + _line.stops.size() - 1) % _line.stops.size()
 	_train.stop_index = from_i
 	var to_s: float = _line.length if to_i == 0 else float(_line.stops[to_i])
 	_train._start_run(float(_line.stops[from_i]), to_s, _train.OUT if to_i != 0 else _train.HOME)
@@ -376,7 +315,7 @@ func _pictures() -> void:
 		await _shot(look[0])
 	_train._look = Vector2.ZERO
 	_train._aim()
-	for part: Array in [["06_jendela_atas_air", 1, 0.40], ["07_jendela_pulau_awal_menjauh", 1, 0.30], ["08_jendela_mendekati_goa", 1, 0.68], ["09b_di_terowongan", 1, 0.82], ["09_jendela_gunung_jauh", 2, 0.55], ["10_jendela_gunung_timur", 2, 0.75], ["11_jendela_pulang", 0, 0.80]]:
+	for part: Array in [["06_jendela_atas_air", 1, 0.40], ["07_jendela_pulau_awal_menjauh", 1, 0.22], ["08_jendela_laut_utara", 1, 0.50], ["09b_jendela_mendekati_jauh", 1, 0.68], ["09_jendela_gunung_jauh", 1, 0.82], ["10_jendela_gunung_timur", 1, 0.92], ["11_jendela_pulang", 0, 0.80]]:
 		_during_to(int(part[1]), float(part[2]))
 		if String(part[0]).begins_with("07"):
 			_train._look = Vector2(-2.3, -0.10)
@@ -406,7 +345,7 @@ func _pictures() -> void:
 		await _shot(part[0])
 	_train.let_go(_player.home)
 	# The far island on foot.
-	_train.stop_index = 2
+	_train.stop_index = 1
 	_train.state = _train.OPEN
 	_train.s = _line.far_stop
 	_train.door = 1.0
@@ -418,63 +357,21 @@ func _pictures() -> void:
 		await _step(45)
 		await _shot(view[0])
 	# Free cameras.
-	for free: Array in [["30_pulau_jauh_dari_udara", Vector3(112, 48, -250), Vector3(237, 0, -322)], ["31_stasiun_jauh_dari_laut", Vector3(141, 5, -308), Vector3(167, 2, -322)], ["32_kaki_gunung_dekat", Vector3(a.x + 4, 1.3, a.y - 8), Vector3(a.x + 20, 2.6, a.y - 9)], ["33_gunung_dari_laut_timur", Vector3(365, 7, -300), Vector3(287, 14, -322)]]:
+	for free: Array in [["30_pulau_jauh_dari_udara", Vector3(112, 48, -250), Vector3(237, 0, -322)], ["31_stasiun_jauh_dari_laut", Vector3(141, 5, -308), Vector3(167, 2, -322)], ["32_kaki_gunung_dekat", Vector3(a.x + 4, 1.3, a.y - 8), Vector3(a.x + 20, 2.6, a.y - 9)], ["33_gunung_dari_laut_timur", Vector3(365, 7, -300), Vector3(287, 14, -322)], ["48_rumput_di_lereng_jauh", Vector3(a.x - 28, 7, a.y - 18), Vector3(a.x - 54, 1.5, a.y - 9)]]:
 		camera.make_current()
 		camera.look_at_from_position(free[1], free[2])
 		await _step(10)
 		await _shot(free[0])
-	# The cliff island: its platform with the train, the cave mouth, the
-	# island from the sea, then all three islands and the descent between them.
-	_train.stop_index = 1
-	_train.state = _train.OPEN
-	_train.s = _line.cliff_stop
-	_train.door = 1.0
-	_train.speed = 0.0
-	_put(Vector2(-51.0, -748.5), 1.85)
-	camera.make_current()
-	camera.look_at_from_position(Vector3(-26.0, 14.0, -728.0), Vector3(-62.0, 9.0, -748.0))
-	await _step(45)
-	await _shot("40_stasiun_tebing")
-	camera.make_current()
-	camera.look_at_from_position(Vector3(-335.0, 16.0, -695.0), Vector3(-283.0, 8.0, -752.0))
-	await _step(10)
-	await _shot("41_goa")
-	# The mouth from the track itself, and inside the bore on foot: portal
-	# arch open, no mound across the rails, rock tube and gravel bed all
-	# the way under the hill.
-	var mouth: Transform3D = _line.frame(_line.tunnel_a - 30.0, _line.height_at(_line.tunnel_a - 30.0) + 2.0)
-	var mouth_a: Transform3D = _line.frame(_line.tunnel_a, _line.height_at(_line.tunnel_a) + 2.4)
-	camera.look_at_from_position(mouth.origin, mouth_a.origin)
-	await _step(10)
-	await _shot("45_mulut_goa_dari_rel")
-	var mid_s: float = _line.tunnel_a + 95.0
-	_put(_line.at(mid_s), PI * 0.5 - _line.turn(mid_s))
-	_player.global_position.y = _line.height_at(mid_s) - 0.29
-	(_player._pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
-	await _step(25)
-	await _shot("46_dalam_terowongan_jalan_kaki")
-	camera.make_current()
-	var mid_fr: Transform3D = _line.frame(mid_s, _line.height_at(mid_s))
-	camera.look_at_from_position(mid_fr * Vector3(17.0, 23.0, 12.0), mid_fr * Vector3(0.0, 5.0, 0.0))
-	await _step(10)
-	await _shot("47_cap_di_atas_tunnel")
-	# Grass roots on the steep hill north of the tunnel, close enough to
-	# see whether any blade hovers off the slope.
-	var slope_p := Vector2(-172.0, -824.0)
-	var slope_q := Vector2(-184.0, -834.0)
-	camera.look_at_from_position(Vector3(slope_p.x, _world.ground_at(slope_p) + 2.4, slope_p.y), Vector3(slope_q.x, _world.ground_at(slope_q) + 0.4, slope_q.y))
-	await _step(10)
-	await _shot("48_rumput_di_lereng_tunnel")
-	camera.look_at_from_position(Vector3(-35.0, 42.0, -650.0), Vector3(-185.0, 12.0, -860.0))
-	await _step(10)
-	await _shot("42_pulau_tebing")
+	# Both islands from high above, and the descent from the north-sea
+	# crossing down to the far island.
 	var weather_node = _world.weather
 	weather_node.set_process(false)
 	(_world.get_node("DayEnvironment") as WorldEnvironment).environment.fog_density = 0.0004
+	camera.make_current()
 	camera.far = 4000.0
-	camera.look_at_from_position(Vector3(330.0, 160.0, 190.0), Vector3(-40.0, 0.0, -520.0))
+	camera.look_at_from_position(Vector3(330.0, 160.0, 190.0), Vector3(40.0, 0.0, -430.0))
 	await _step(10)
-	await _shot("43_tiga_pulau")
+	await _shot("43_dua_pulau")
 	camera.look_at_from_position(Vector3(170.0, 55.0, -430.0), Vector3(30.0, 4.0, -700.0))
 	await _step(10)
 	await _shot("44_jalur_turun")
@@ -515,7 +412,7 @@ func _pictures() -> void:
 		var whole := await _drawn()
 		print("  COST %s all %d calls %d triangles" % [view[0], whole.x, whole.y])
 		var groups := {}
-		for part: Node in _world.far.get_children() + _world.cliff.get_children() + _world.railway.get_children() + [_world.station]:
+		for part: Node in _world.far.get_children() + _world.railway.get_children() + [_world.station]:
 			if part is Node3D and (part as Node3D).visible:
 				var label := String(part.name).rstrip("0123456789")
 				if not groups.has(label):

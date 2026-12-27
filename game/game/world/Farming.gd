@@ -37,9 +37,7 @@ func _ready() -> void:
 	var far_solids := get_parent().get_node_or_null("FarIsland/FarSolids") as StaticBody3D
 	if far_solids != null:
 		_solid_bodies.append(far_solids)
-	var cliff_solids := get_parent().get_node_or_null("CliffIsland/CliffSolids") as StaticBody3D
-	if cliff_solids != null:
-		_solid_bodies.append(cliff_solids)
+
 	call_deferred("_scan")
 
 

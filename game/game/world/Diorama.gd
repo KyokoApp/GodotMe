@@ -9,7 +9,7 @@ const TEX_DIR := WORLD_DIR + "textures/"
 const WorldArtwork = preload("res://game/world/WorldArt.gd")
 const StationPlace = preload("res://game/world/Station.gd")
 const FarIsland = preload("res://game/world/FarIsland.gd")
-const CliffIsland = preload("res://game/world/CliffIsland.gd")
+
 const Railway = preload("res://game/world/Railway.gd")
 const HouseInterior = preload("res://game/world/HouseInterior.gd")
 const GROUND_MASK := WORLD_DIR + "station/ground.png" # The plan's zones, with the path to the station.
@@ -63,7 +63,6 @@ var home := Vector3.ZERO # Where she starts, returns and revives.
 var station: Node3D
 var shop_house: Node3D # Toko Lavender; loaded by path (packs have no class cache).
 var far: FarIsland
-var cliff: CliffIsland
 var railway: Node3D
 var _water: ShaderMaterial
 var weather: Node # The clock, the light and the weather.
@@ -98,8 +97,6 @@ func _ready() -> void:
 	home = place("home") + SPAWN_OFFSET
 	far = FarIsland.new()
 	add_child(far)
-	cliff = CliffIsland.new()
-	add_child(cliff)
 	_build_environment()
 	var sand := _build_terrain()
 	_build_house()
@@ -111,7 +108,6 @@ func _ready() -> void:
 	add_child(station)
 	station.build(self, sand)
 	far.build(self, sand, _water)
-	cliff.build(self, sand, _water)
 	if _nature != null:
 		_nature.free()
 	_build_grass()
@@ -156,8 +152,8 @@ func enemy_points() -> Array[Vector3]:
 	return points
 
 # --------------------------------------------------------------- outlines ----
-# The three islands by their waterlines: 0 first, 1 far (Pulau Jauh), 2 cliff
-# (Pulau Tebing). The nearest shore decides, so the sea between them is fair.
+# The two islands by their waterlines: 0 first, 1 far (Pulau Jauh). The
+# nearest shore decides, so the sea between them is fair.
 func island_index_at(point: Vector2) -> int:
 	var best := 0
 	var bd := _main_shore(point)
@@ -165,8 +161,6 @@ func island_index_at(point: Vector2) -> int:
 	if fd < bd:
 		bd = fd
 		best = 1
-	if cliff.shore_distance(point) < bd:
-		best = 2
 	return best
 
 func _main_shore(point: Vector2) -> float:
@@ -178,8 +172,6 @@ func shore_distance(point: Vector2) -> float:
 	match island_index_at(point):
 		1:
 			return far.shore_distance(point)
-		2:
-			return cliff.shore_distance(point)
 	return _main_shore(point)
 
 # Metres outside the lake; negative in it.
@@ -195,8 +187,6 @@ func ground_at(point: Vector2) -> float:
 	match island_index_at(point):
 		1:
 			return far.ground_at(point)
-		2:
-			return cliff.ground_at(point)
 	var bare := bare_ground_at(point)
 	return StationPlace.height_at(point, bare) if StationPlace.covers(point) else bare
 
@@ -205,8 +195,6 @@ func bare_ground_at(point: Vector2) -> float:
 	match island_index_at(point):
 		1:
 			return far.bare_ground_at(point)
-		2:
-			return cliff.bare_ground_at(point)
 	var sea := _main_shore(point)
 	var lake := lake_distance(point)
 	# Still falling where they meet the water, which keeps the waterline crisp.
@@ -229,8 +217,6 @@ func keep_inside(point: Vector2) -> Vector2:
 	match island_index_at(point):
 		1:
 			return far.keep_inside(point)
-		2:
-			return cliff.keep_inside(point)
 	var core := _beach_half - Vector2.ONE * _beach_corner
 	var rel := point - _island_at
 	var nearest := rel.clamp(-core, core)
