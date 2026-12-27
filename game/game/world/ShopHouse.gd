@@ -25,6 +25,7 @@ var _lav_wait := 0.0
 var _lav_walking := false
 var _lav_face := 0.0
 var _lav_stuck := 0.0
+var _lav_dbg := 0
 var _lav_last := Vector3.ZERO
 const LAV_SPEED := 1.15
 const LAV_WAYPOINTS: Array[Vector3] = [
@@ -359,10 +360,14 @@ func _physics_process(delta: float) -> void:
 	# The shop floor is flat, so she walks it directly: one collide
 	# step, one slide along whatever she brushes, feet kept at floor.
 	var step := dir * LAV_SPEED * delta
-	var hit := _lav.move_and_collide(step, false, 0.08)
+	var hit := _lav.move_and_collide(step, false, 0.02)
 	if hit != null:
 		var remain := step - hit.get_normal() * step.dot(hit.get_normal())
-		_lav.move_and_collide(remain, false, 0.08)
+		_lav.move_and_collide(remain, false, 0.02)
+		_lav_dbg += 1
+		if _lav_dbg % 30 == 1:
+			var col := hit.get_collider() as Node
+			print("LAVHIT n=", hit.get_normal(), " col=", col.name if col != null else "?", " rem=", remain.length(), " pos=", _lav.position, " tgt=", _lav_target)
 	_lav.position.y = 0.0
 	# Stuck against a counter corner: give up on this target, not the round.
 	_lav_stuck += delta
