@@ -59,6 +59,9 @@ void fragment() {
 	vec3 tone = color * (1.0 - haze);
 	// Moonlit at night: bluer and a little lifted, never black.
 	tone = mix(tone, tone * vec3(0.62, 0.84, 1.30) + vec3(0.012, 0.030, 0.060), night * 0.85 * (1.0 - haze));
+	// The wet sand at the waterline renders darker than the sea at night;
+	// darken the first metres to meet it, so no ruled edge shows.
+	tone *= mix(vec3(1.0), mix(vec3(1.0, 0.55, 0.70), vec3(1.0), smoothstep(0.5, 3.0, off_shore)), night);
 	ALBEDO = tone;
 	EMISSION = vec3(1.0, 0.84, 0.60) * glint * 0.62 * (1.0 - haze) + horizon * haze;
 	ROUGHNESS = 1.0;
