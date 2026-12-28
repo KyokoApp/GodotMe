@@ -56,6 +56,8 @@ func _run() -> void:
 	await _step(90)
 	var load_screen: Variant = scene.get("loading_screen")
 	_check(load_screen != null and scene.find_child("LoadingStart", true, false) != null and scene.find_child("TrainViewport", true, false) != null, "the train loading screen stands ready with its START button")
+	if load_screen != null and bool(load_screen.get("active")):
+		load_screen.set("_auto_start", true)
 	var wait_load := 0
 	while load_screen != null and bool(load_screen.get("active")) and wait_load < 240:
 		await process_frame

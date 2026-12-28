@@ -332,10 +332,52 @@ func _build_train_scene() -> void:
 		_viewport.add_child(_train_node)
 
 
+func _paint_train() -> void:
+	# Flat railway colours per named part (the GLB ships vertex
+	# colours that blow out to white under this scene's sun).
+	var palette := {
+		"Loco": Color(0.16, 0.20, 0.24),
+		"Tender": Color(0.16, 0.20, 0.24),
+		"Coach": Color(0.62, 0.20, 0.16),
+		"CoachInside": Color(0.45, 0.30, 0.20),
+		"CoachGlass": Color(0.55, 0.75, 0.82),
+	}
+	var stack: Array = [_train_node]
+	while not stack.is_empty():
+		var cur: Node3D = stack.pop_back()
+		if cur is MeshInstance3D:
+			var inst := cur as MeshInstance3D
+			for key in palette.keys():
+				if String(cur.name).begins_with(String(key)):
+					var mat := StandardMaterial3D.new()
+					mat.albedo_color = palette[key]
+					mat.vertex_color_use_as_albedo = false
+					mat.roughness = 0.55
+					if String(key) == "CoachGlass":
+						mat.albedo_color.a = 0.35
+						mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					inst.material_override = mat
+					break
+		for ch in cur.get_children():
+			if ch is Node3D:
+				stack.append(ch)
+
+
 func _frame_train() -> void:
 	_train_framed = true
 	if _train_node == null:
 		return
+	# The model rides in its own track and carries fitted windows;
+	# our sleepers/rails below do that job and the leaves read as
+	# stains at this size, so hide those two fitted nodes.
+	for hide_name in ["Track", "TrackFar", "Leaf", "LeafGlass"]:
+		var hide_node := _train_node.find_child(hide_name, true, false) as Node3D
+		if hide_node != null:
+			hide_node.visible = false
+	# The GLB's vertex colours are baked per-mesh for the world
+# shadow side, but in this little sun they wash out to blank
+	# white, so give each named part its flat railway colour.
+	_paint_train()
 	var raw := _node_aabb(_train_node, Transform3D.IDENTITY)
 	if raw.size.length() <= 0.0:
 		return
@@ -360,6 +402,8 @@ func _frame_train() -> void:
 
 
 func begin(title_text: String, subtitle_text: String, icon_key: String = "island", min_duration: float = 0.55, require_start: bool = false) -> void:
+	# Review captures run under a virtual display, not the headless
+	# server, so auto-START also kicks in there after 6 seconds.
 	_title = title_text
 	_subtitle = subtitle_text
 	_require_start = require_start
