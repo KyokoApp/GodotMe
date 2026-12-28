@@ -967,17 +967,23 @@ func _run() -> void:
 		_check(not _player.shop_open, "her panel closes and lets Zhao move again")
 	# Orange evening, then night: the sun truly sets, the moon rises, and
 	# the pet's candle light comes on beside Zhao as the dark gathers.
-	weather.call("set_hour", 17.8)
+	weather.call("force_shower", 0)
+	weather.call("set_hour", 17.95)
 	await _step(45)
 	_check(float(weather.get("dusk")) > 0.55, "dusk gathers before sunset")
 	var sun_dir: Vector3 = weather.get("to_sun")
-	_check(sun_dir.y < 0.18, "the sun sits at the horizon at 17:48")
-	_teleport(Vector2(-60.0, 5.0))
+	_check(sun_dir.y < 0.18, "the sun sits at the horizon at 17:57")
+	_teleport(Vector2(-102.0, 30.0))
 	await _step(45)
 	_player.velocity = Vector3.ZERO
-	_player._yaw = atan2(-sun_dir.x, -sun_dir.z)
-	_player._pitch = -0.04
-	_player._update_camera()
+	var dusk_cam := Camera3D.new()
+	dusk_cam.fov = 55.0
+	_world.add_child(dusk_cam)
+	dusk_cam.current = true
+	var spot_pos: Vector3 = _player.global_position
+	var sun_h: Vector3 = Vector3(sun_dir.x, 0.0, sun_dir.z).normalized()
+	dusk_cam.global_position = spot_pos - sun_h * 6.0 + Vector3(0.0, 1.6, 0.0)
+	dusk_cam.look_at(spot_pos + sun_h * 20.0 + Vector3(0.0, 1.2, 0.0), Vector3.UP)
 	await _step(3)
 	await _shot("52_sore")
 	weather.call("set_hour", 20.5)
@@ -988,14 +994,16 @@ func _run() -> void:
 	var pet_glow := _player.get_node_or_null("DragonPet/PetGlow") as OmniLight3D
 	_check(pet_glow != null and pet_glow.light_energy > 0.8, "the pet's candle light is on at night")
 	var moon_dir: Vector3 = weather.get("to_moon")
-	_player._yaw = atan2(-moon_dir.x, -moon_dir.z)
-	_player._pitch = 0.30
-	_player._update_camera()
+	var moon_h: Vector3 = Vector3(moon_dir.x, 0.0, moon_dir.z).normalized()
+	dusk_cam.global_position = spot_pos - moon_h * 5.0 + Vector3(0.0, 2.0, 0.0)
+	dusk_cam.look_at(spot_pos + moon_h * 12.0 + Vector3(0.0, 3.4, 0.0), Vector3.UP)
 	await _step(3)
 	await _shot("53_malam")
+	dusk_cam.queue_free()
 	weather.call("set_hour", 12.0)
 	await _step(45)
 	_check(pet_glow == null or pet_glow.light_energy < 0.25, "the pet light sleeps by day")
+	weather.call("force_shower", -1)
 	weather.call("set_hour", 9.0)
 	await _step(10)
 	# The island is widened to the west: no canal, no boat, no board.
