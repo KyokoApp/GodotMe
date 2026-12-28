@@ -8,14 +8,22 @@ const STYLE = preload("res://game/characters/HudStyle.gd")
 const ITEM_ART := preload("res://game/characters/ItemArt.gd")
 const WORLD_ART := preload("res://game/world/WorldArt.gd")
 
-# Icons: the kawaii cafe pack (ui/food, itch.io) where it has the dish
-# (bread, berry drink, warm spiced cup, travel pastry); the drawn ItemArt
-# apple and soup bowl where the pack has no match.
+# Icons: the kawaii cafe pack (ui/food, itch.io) carries nine of the
+# eleven dishes (candy, donut, bread, cupcake, berry drink, warm spiced
+# cup, macaron, sushi, travel pastry); the drawn ItemArt apple and soup
+# bowl cover the two the pack has no match for. Listed by mending power,
+# cheapest first. The row list scrolls inside the panel (LavenderScroll)
+# so every Beli button stays reachable without growing the panel.
 const MENU: Array = [
+	{"name": "Permen Warna-warni", "note": "Manis kecil penutup mulut", "heal": 40, "wood": 2, "stone": 0, "icon_png": "candy"},
 	{"name": "Apel Segar", "note": "Petik dari kebun belakang", "heal": 80, "wood": 4, "stone": 0, "icon": "food_apple"},
+	{"name": "Donat Gula Hangat", "note": "Empuk, tabur gula", "heal": 110, "wood": 5, "stone": 0, "icon_png": "donut"},
 	{"name": "Roti Panggang", "note": "Hangat dari tungku", "heal": 150, "wood": 6, "stone": 0, "icon_png": "bread_loaf"},
+	{"name": "Cupcake Krim Beri", "note": "Lembut dengan ceri di atasnya", "heal": 185, "wood": 7, "stone": 1, "icon_png": "cupcake"},
 	{"name": "Jus Beri Hutan", "note": "Manis, dingin, berkilau", "heal": 210, "wood": 9, "stone": 2, "icon_png": "bubble_tea"},
 	{"name": "Susu Hangat Berempah", "note": "Untuk malam dingin", "heal": 260, "wood": 2, "stone": 8, "icon_png": "coffee_cup"},
+	{"name": "Makaron Warna-warni", "note": "Renyah kecil isi krim", "heal": 330, "wood": 3, "stone": 7, "icon_png": "macaron"},
+	{"name": "Sushi Pantai Barat", "note": "Ikan segar, nasi hangat", "heal": 370, "wood": 10, "stone": 3, "icon_png": "sushi"},
 	{"name": "Sup Jamur Lavender", "note": "Resep andalan rumah ini", "heal": 420, "wood": 12, "stone": 6, "icon": "food_soup"},
 	{"name": "Paket Perjalanan Penuh", "note": "Roti, sup dan jus sekaligus", "heal": 9999, "wood": 18, "stone": 12, "icon_png": "croissant"},
 ]
@@ -232,6 +240,15 @@ func _build() -> void:
 	margin.add_child(vbox)
 	var title_row := HBoxContainer.new()
 	vbox.add_child(title_row)
+	var hat := TextureRect.new()
+	hat.name = "LavChefHat"
+	hat.texture = WORLD_ART.tex("res://game/ui/food/chef_hat.png")
+	hat.custom_minimum_size = Vector2(36, 36)
+	hat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hat.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_row.add_child(hat)
 	title_row.add_child(_label("Toko Lavender", 26, Color(0.98, 0.90, 0.76)))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -244,11 +261,22 @@ func _build() -> void:
 	vbox.add_child(_label("Makanan dan minuman hangat, langsung habis di tempat.", 16, Color(0.88, 0.80, 0.66)))
 	_counts_label = _label("", 17, Color(0.95, 0.87, 0.70))
 	vbox.add_child(_counts_label)
+	var scroll := ScrollContainer.new()
+	scroll.name = "LavenderScroll"
+	scroll.custom_minimum_size = Vector2(0, 330)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.name = "LavenderRows"
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 8)
+	scroll.add_child(rows)
 	for i in MENU.size():
 		var item: Dictionary = MENU[i]
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		vbox.add_child(row)
+		rows.add_child(row)
 		var png := String(item.get("icon_png", ""))
 		if png != "":
 			var tex := TextureRect.new()

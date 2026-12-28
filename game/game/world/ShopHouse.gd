@@ -142,30 +142,35 @@ func _build_shell() -> void:
 			_piece("kitmodels/shop_corner_exterior_wood.glb", Vector3(sx, 0.06, sz))
 	_piece("kitmodels/shop_doorframe_flat_wooddark.glb", Vector3(0, 0, 7), PI)
 	# The one-piece round-tile roof over the 10 x 14 walls, closed at
-	# both ends by the kit's brick gable fronts (their slope meets the
-	# roof underside when sunk 0.65 m below the roof origin).
+	# both ends by the kit's brick gable fronts. Measured from the GLB
+	# profiles, the fronts sit 0.65 m below the roof origin and their
+	# slope then runs 0.2-0.6 m under the roof underside (the daylight
+	# stripes); raising them 0.38 m beds their slope edge into the roof
+	# underside along most of the gable, and the short plaster strips
+	# below seal the last stretch toward the eaves. No slab hangs under
+	# the roof any more: nothing crosses the room's airspace.
 	_piece("kitmodels/shop_roof_roundtiles_8x14.glb", Vector3(0, WALL_H + 0.22, 0))
-	_piece("kitmodels/shop_roof_front_brick8.glb", Vector3(0, WALL_H - 0.43, 7.06))
-	_piece("kitmodels/shop_roof_front_brick8.glb", Vector3(0, WALL_H - 0.43, -7.06), PI)
-	# Plaster flashing slabs along both gable slopes: the brick fronts
-	# are 8 m wide under a 10 m span, so daylight striped past their
-	# sloped edges where they miss the roof underside. The slabs ride
-	# the slope line, biased outward, and seal the seam.
-	var flash_mat := StandardMaterial3D.new()
-	flash_mat.albedo_color = Color(0.85, 0.79, 0.71)
-	flash_mat.roughness = 0.95
-	var slope_ang := atan2(2.4, 4.0)
-	for gz in [6.6, -6.6]:
+	_piece("kitmodels/shop_roof_front_brick8.glb", Vector3(0, WALL_H - 0.05, 7.06))
+	_piece("kitmodels/shop_roof_front_brick8.glb", Vector3(0, WALL_H - 0.05, -7.06), PI)
+	# Short plaster strips along the last stretch of each gable slope,
+	# following the roof underside measured from the GLB (it falls
+	# 1.22 m per metre toward the eaves, about 50.7 degrees), flush
+	# with the gable wall so they read as wall, not as a floating board.
+	var strip_mat := StandardMaterial3D.new()
+	strip_mat.albedo_color = Color(0.85, 0.79, 0.71)
+	strip_mat.roughness = 0.95
+	var slope_ang := atan2(1.22, 1.0)
+	for gz in [7.0, -7.0]:
 		for sgn in [-1.0, 1.0]:
-			var slab := MeshInstance3D.new()
-			slab.name = "GableFlashing"
+			var strip := MeshInstance3D.new()
+			strip.name = "GableStrip"
 			var bm := BoxMesh.new()
-			bm.size = Vector3(5.4, 0.66, 0.3)
-			slab.mesh = bm
-			slab.material_override = flash_mat
-			slab.position = Vector3(sgn * 2.16, 4.88, gz)
-			slab.rotation.z = -sgn * slope_ang
-			add_child(slab)
+			bm.size = Vector3(1.9, 0.36, 0.3)
+			strip.mesh = bm
+			strip.material_override = strip_mat
+			strip.position = Vector3(sgn * 3.7, 3.48, gz)
+			strip.rotation.z = -sgn * slope_ang
+			add_child(strip)
 	# Wall collision: four runs, the south one split around the doorway.
 	_box(Vector3(10.44, WALL_H, 0.44), Vector3(0, WALL_H * 0.5, -7), "WallNorth")
 	_box(Vector3(0.44, WALL_H, 14.44), Vector3(-5, WALL_H * 0.5, 0), "WallWest")

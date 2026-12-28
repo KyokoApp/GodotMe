@@ -94,7 +94,7 @@ func _ready() -> void:
 	_apply_save()
 	_apply_boot_settings(boot_values)
 	_report_healthy_boot()
-	loading_screen.call("begin", "RE - TRAVELLER", "Menyiapkan dunia...", "island", 0.42)
+	loading_screen.call("begin", "RE - TRAVELLER", "Menyiapkan dunia...", "island", 0.42, true)
 	_boot_staged()
 
 
@@ -135,6 +135,26 @@ func _build_loading_screen() -> void:
 	loading_screen = load(LOADING_SCREEN_SCRIPT).new()
 	loading_screen.name = "LoadingScreen"
 	_loading_layer.add_child(loading_screen)
+	loading_screen.connect("began", _on_loading_began)
+	loading_screen.connect("finished", _on_loading_finished)
+
+
+## While any loading veil is up the gameplay HUD and Zhao herself are
+## hidden: only the train, the left-side texts and (at boot) START show.
+func _on_loading_began() -> void:
+	if _hud != null:
+		_hud.visible = false
+	var p := _diorama.get("player") as Node3D if _diorama != null else null
+	if p != null:
+		p.visible = false
+
+
+func _on_loading_finished() -> void:
+	if _hud != null:
+		_hud.visible = true
+	var p := _diorama.get("player") as Node3D if _diorama != null else null
+	if p != null:
+		p.visible = true
 
 
 func _boot_staged() -> void:

@@ -54,6 +54,13 @@ func _run() -> void:
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	await _step(90)
+	var load_screen: Variant = scene.get("loading_screen")
+	_check(load_screen != null and scene.find_child("LoadingStart", true, false) != null and scene.find_child("TrainViewport", true, false) != null, "the train loading screen stands ready with its START button")
+	var wait_load := 0
+	while load_screen != null and bool(load_screen.get("active")) and wait_load < 240:
+		await process_frame
+		wait_load += 1
+	_check(load_screen == null or not bool(load_screen.get("active")), "the loading veil lifts by itself in review (auto START)")
 	_player = scene.find_child("Player", true, false)
 	_world = _player.get_parent()
 	_map = scene.find_child("MiniMap", true, false)
@@ -975,12 +982,18 @@ func _run() -> void:
 		await _step(15)
 		_check(_player.shop_open, "her panel opens and holds Zhao still")
 		await _shot("50_menu_lavender")
-		var buy_soup := scene.find_child("LavBuy4", true, false) as Button
+		var buy_soup := scene.find_child("LavBuy9", true, false) as Button
 		_check(buy_soup != null and not buy_soup.disabled, "the soup is for sale at her counter")
 		var lav_icon := scene.find_child("LavIcon0", true, false)
 		_check(lav_icon != null, "the menu carries a cute food icon per dish")
-		var lav_tex := scene.find_child("LavIcon1", true, false) as TextureRect
+		var lav_tex := scene.find_child("LavIcon3", true, false) as TextureRect
 		_check(lav_tex != null and lav_tex.texture != null, "the cafe pack icon rides the bread row")
+		var chef_hat := scene.find_child("LavChefHat", true, false) as TextureRect
+		_check(chef_hat != null and chef_hat.texture != null, "her chef hat decorates the panel title")
+		_check(scene.find_child("LavenderScroll", true, false) != null, "the long menu scrolls inside the panel")
+		for new_idx in [0, 2, 4, 7, 8]:
+			var new_icon := scene.find_child("LavIcon%d" % new_idx, true, false) as TextureRect
+			_check(new_icon != null and new_icon.texture != null, "the new cafe dish at row %d carries its pack icon" % new_idx)
 		var voice: Node = shophouse.call("voice") as Node
 		_check(voice != null and bool(voice.call("is_speaking")) and int(voice.call("current_line")) == 1, "Lavender greets aloud as her panel opens")
 		var sub := voice.call("subtitle_label") as Label3D if voice != null else null
@@ -990,6 +1003,19 @@ func _run() -> void:
 		await _step(10)
 		_check(_player.health > 100.0, "the soup mends Zhao")
 		_check(farm2 != null and int(farm2.get("wood")) == 28 and int(farm2.get("stone")) == 34, "the soup costs 12 wood and 6 stone")
+		var buy_candy := scene.find_child("LavBuy0", true, false) as Button
+		_check(buy_candy != null and not buy_candy.disabled, "the candy is for sale at her counter too")
+		var hp_before_candy := _player.health
+		if buy_candy != null and not buy_candy.disabled:
+			buy_candy.pressed.emit()
+		await _step(6)
+		_check(_player.health == hp_before_candy + 40.0, "the candy mends a little (40 HP)")
+		_check(farm2 != null and int(farm2.get("wood")) == 26, "the candy costs 2 wood")
+		var lav_scroll := scene.find_child("LavenderScroll", true, false) as ScrollContainer
+		if lav_scroll != null:
+			lav_scroll.scroll_vertical = 100000
+		await _step(4)
+		await _shot("50c_menu_bawah")
 		if voice != null:
 			_check(int(voice.call("current_line")) == 6, "she thanks Zhao for the buy")
 		var lav_panel := shophouse.get_node_or_null("LavenderLayer/LavenderPanel")
@@ -1126,18 +1152,34 @@ func _run() -> void:
 	diag_cam.look_at(Vector3(-118.0, 0.2, 16.0), Vector3.UP)
 	await _step(4)
 	await _shot("58_belakang_toko")
-	diag_cam.global_position = Vector3(-103.0, 3.4, 39.0)
-	diag_cam.look_at(Vector3(-128.0, 0.4, 28.5), Vector3.UP)
+	diag_cam.global_position = Vector3(-124.0, 2.6, 30.0)
+	diag_cam.look_at(Vector3(-148.0, 0.4, 47.0), Vector3.UP)
 	await _step(4)
 	await _shot("60_dermaga")
-	diag_cam.global_position = Vector3(-152.0, 2.6, 41.0)
-	diag_cam.look_at(Vector3(-168.0, 0.3, 31.6), Vector3.UP)
+	diag_cam.global_position = Vector3(-138.0, 2.6, 55.0)
+	diag_cam.look_at(Vector3(-151.0, 0.3, 50.5), Vector3.UP)
 	await _step(4)
 	await _shot("61_kapal")
 	diag_cam.global_position = Vector3(house_at.x - 15.0, 3.0, house_at.y)
 	diag_cam.look_at(Vector3(house_at.x - 3.0, 1.8, house_at.y), Vector3.UP)
 	await _step(4)
 	await _shot("62_rumah_depan")
+	diag_cam.global_position = Vector3(-97.5, 1.7, 16.0)
+	diag_cam.look_at(Vector3(-107.0, 4.6, 16.0), Vector3.UP)
+	await _step(4)
+	await _shot("63_toko_bawah_atap")
+	diag_cam.global_position = Vector3(house_at.x + 2.2, 2.5, house_at.y + 2.2)
+	diag_cam.look_at(Vector3(house_at.x - 1.0, 1.9, house_at.y - 1.0), Vector3.UP)
+	await _step(4)
+	await _shot("64_rumah_dalam_atap")
+	diag_cam.global_position = Vector3(-104.0, 3.2, 27.0)
+	diag_cam.look_at(Vector3(-140.0, 0.8, 40.0), Vector3.UP)
+	await _step(4)
+	await _shot("65_dermaga_dari_toko")
+	diag_cam.global_position = Vector3(-146.5, 2.6, 52.5)
+	diag_cam.look_at(Vector3(-138.0, 1.2, 42.0), Vector3.UP)
+	await _step(4)
+	await _shot("66_dermaga_ujung")
 	diag_cam.queue_free()
 	await _step(4)
 	if player_cam != null:
