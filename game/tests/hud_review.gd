@@ -874,16 +874,16 @@ func _run() -> void:
 		_check(saw_walk_clip, "Lavender plays Walk while she moves")
 		_check(max_lav_step < 0.12, "Lavender never teleports (max step %.3f m)" % max_lav_step)
 		# Catch her mid-stride from inside the room for the record.
-		# Stand beside her door leg (she walks it every round), track
-		# her, and shoot while she strides past on the open floor.
-		# The window spans a full round (~60 s), so the pass cannot
+		# The shophouse is rotated (door east), so stand spots are
+		# LOCAL points converted with to_global. Stand east of her
+		# west lane: she strides past at 2.85 m - inside the shot
+		# band but outside the 2.6 m where she stops to greet Zhao.
+		# The window spans a full round (~60 s), so a pass cannot
 		# be missed.
-		var lav_stand := Vector3(center.x + 1.6, center.y + 0.35, center.z + 4.9)
+		var lav_stand: Vector3 = shophouse.to_global(Vector3(0.55, 0.05, 1.0))
 		_player.global_position = lav_stand
 		_player.velocity = Vector3.ZERO
 		await _step(45)
-		# Pin the player for the tracking: her round is a full minute
-		# and any drift would lose the framing.
 		_player.set_physics_process(false)
 		var lav_d := 99.0
 		var lav_local := Vector3.ZERO
@@ -894,7 +894,7 @@ func _run() -> void:
 			_player._pitch = -0.18
 			_player._update_camera()
 			lav_d = lav_now.distance_to(_player.global_position)
-			if bool(shophouse.call("lavender_is_walking")) and lav_d > 1.5 and lav_d < 3.2 and lav_local.z > 2.5:
+			if bool(shophouse.call("lavender_is_walking")) and lav_d > 2.7 and lav_d < 3.2 and lav_local.z > -2.0:
 				break
 			await _step(1)
 		print("LAVSHOT d=", snappedf(lav_d, 0.01), " local=", lav_local, " player_local=", shophouse.to_local(_player.global_position))
