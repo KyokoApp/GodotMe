@@ -700,12 +700,12 @@ func _build_house() -> void:
 				tile.name = "HouseWoodTile"
 				tile.position = Vector3(-2.0 + ix * 2.0, 0.03, -2.45 + iz * 2.0)
 				house.add_child(tile)
-	var step: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
-	if step != null:
-		step.name = "HouseDoorStep"
-		step.scale = Vector3(0.62, 1.0, 0.42)
-		step.position = Vector3(-0.62, 0.03, 2.78)
-		house.add_child(step)
+	var door_step: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
+	if door_step != null:
+		door_step.name = "HouseDoorStep"
+		door_step.scale = Vector3(0.62, 1.0, 0.42)
+		door_step.position = Vector3(-0.62, 0.03, 2.78)
+		house.add_child(door_step)
 	# The real front door: the GLB's own leaf (cut out above, frame and pane
 	# included) hinged at the left jamb, swung by _physics_process as she
 	# nears. Unscaled pivot so its collision box rotates cleanly with it.
