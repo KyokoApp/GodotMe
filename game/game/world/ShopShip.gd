@@ -287,8 +287,8 @@ func _fish_shop() -> void:
 	# eave, like the 8x14 piece): shift it -2.35 so it centres on the
 	# hut, and sit the brick gable fronts at the matching edges.
 	_hut_piece(holder, "kitmodels/shop_roof_roundtiles_6x4.glb", Vector3(0, WALL_H + 0.22, -2.35))
-	_hut_piece(holder, "kitmodels/shop_roof_front_brick6.glb", Vector3(0, WALL_H - 0.05, -0.29))
-	_hut_piece(holder, "kitmodels/shop_roof_front_brick6.glb", Vector3(0, WALL_H - 0.05, -4.41), PI)
+	_hut_piece(holder, "kitmodels/shop_roof_front_brick6.glb", Vector3(0, WALL_H - 0.05, 2.06))
+	_hut_piece(holder, "kitmodels/shop_roof_front_brick6.glb", Vector3(0, WALL_H - 0.05, -2.06), PI)
 	# A little counter shelf under the front window side and crates by
 	# the door are dressed in _build_harbour; collision here is plain:
 	# four wall runs, door leaf shut.

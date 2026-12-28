@@ -1,9 +1,11 @@
 extends Control
 class_name RpgLoadingScreen
 ## Loading veil for Re - Traveller: the train runs endlessly past the
-## camera (a small 3D scene in its own world: the railway's train model
-## standing on the rails while sleepers, trees and rocks scroll by, so
-## the gerbong looks forever on the move). Gameplay UI and Zhao stay
+## camera like the gameplay shot at the station - the railway's own
+## train model in the same car layout as Train.gd (loco, tender and
+## two coaches) seen side-on from the platform, rolling across the
+## frame on turning wheels and looping back in without a break.
+## Gameplay UI and Zhao stay
 ## hidden behind it (Main hides the HUD layer and her model while the
 ## veil is up). The left side carries plain text only - title, update
 ## info, stage caption - with no boxes or panels, plus the START button
@@ -17,8 +19,10 @@ signal began
 
 const STYLE := preload("res://game/characters/HudStyle.gd")
 const TRAIN_PATH := "res://game/world/railway/train.glb"
-const SCROLL_SPEED := 6.5
-const SCROLL_SPAN := 90.0
+const TRAIN_SPEED := 6.0
+const TRAIN_START_X := -30.0
+const TRAIN_END_X := 20.0
+const TRAIN_PHASE0 := 24.0
 
 const INFO_LINES := [
 	"Baru di 0.5.120:",
@@ -46,9 +50,9 @@ var _waited: float = 0.0
 var _font: Font = null
 
 var _viewport: SubViewport = null
-var _scroll_nodes: Array = []
-var _train_node: Node3D = null
-var _train_framed: bool = false
+var _train_holder: Node3D = null
+var _wheels: Array = []
+var _train_distance: float = TRAIN_PHASE0
 var _title_label: Label = null
 var _info_label: Label = null
 var _stage_label: Label = null
@@ -159,23 +163,6 @@ func _load_model_buffer(path: String) -> Node3D:
 	return document.generate_scene(state) as Node3D
 
 
-func _node_aabb(node: Node3D, parent_xf: Transform3D) -> AABB:
-	var xf := parent_xf * node.transform
-	var result := AABB()
-	var first := true
-	if node is MeshInstance3D:
-		var local := (node as MeshInstance3D).get_aabb()
-		result = xf * local
-		first = false
-	for child in node.get_children():
-		if child is Node3D:
-			var ca := _node_aabb(child as Node3D, xf)
-			if ca.size.length() > 0.0:
-				result = ca if first else result.merge(ca)
-				first = false
-	return result
-
-
 func _build_train_scene() -> void:
 	var container := SubViewportContainer.new()
 	container.name = "TrainViewport"
@@ -234,8 +221,44 @@ func _build_train_scene() -> void:
 		rail.material_override = rail_mat
 		rail.position = Vector3(0, 0.17, rz)
 		_viewport.add_child(rail)
-	# Sleepers, trees, rocks and bushes stream past and wrap around,
-	# which is what makes the standing train look forever in motion.
+	# Station platform in the foreground, like the reference shot: a
+	# wooden deck along the near side of the track, with its pole.
+	var deck_mat := StandardMaterial3D.new()
+	deck_mat.albedo_color = Color(0.52, 0.36, 0.22)
+	deck_mat.roughness = 1.0
+	var deck := MeshInstance3D.new()
+	var dm := BoxMesh.new()
+	dm.size = Vector3(240.0, 0.24, 5.4)
+	deck.mesh = dm
+	deck.material_override = deck_mat
+	deck.position = Vector3(0, 0.0, 4.6)
+	_viewport.add_child(deck)
+	var plank_mat := StandardMaterial3D.new()
+	plank_mat.albedo_color = Color(0.44, 0.30, 0.18)
+	plank_mat.roughness = 1.0
+	for i in 7:
+		var plank := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(240.0, 0.02, 0.05)
+		plank.mesh = pm
+		plank.material_override = plank_mat
+		plank.position = Vector3(0, 0.13, 2.3 + float(i) * 0.75)
+		_viewport.add_child(plank)
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.32, 0.22, 0.15)
+	pole_mat.roughness = 1.0
+	for px in [6.0, -12.0]:
+		var pole := MeshInstance3D.new()
+		var pom := CylinderMesh.new()
+		pom.top_radius = 0.07
+		pom.bottom_radius = 0.10
+		pom.height = 4.2
+		pom.radial_segments = 8
+		pole.mesh = pom
+		pole.material_override = pole_mat
+		pole.position = Vector3(px, 2.2, 2.5)
+		_viewport.add_child(pole)
+	# Static trackside scenery: the train itself does the moving now.
 	var sleeper_mat := StandardMaterial3D.new()
 	sleeper_mat.albedo_color = Color(0.30, 0.21, 0.14)
 	sleeper_mat.roughness = 1.0
@@ -247,7 +270,6 @@ func _build_train_scene() -> void:
 		sl.material_override = sleeper_mat
 		sl.position = Vector3(-45.0 + float(i) * 1.5, 0.10, 0)
 		_viewport.add_child(sl)
-		_scroll_nodes.append(sl)
 	var trunk_mat := StandardMaterial3D.new()
 	trunk_mat.albedo_color = Color(0.35, 0.24, 0.16)
 	var leaf_mat := StandardMaterial3D.new()
@@ -288,7 +310,6 @@ func _build_train_scene() -> void:
 		crown.position = Vector3(0, 1.65 * sc, 0)
 		tree.add_child(crown)
 		_viewport.add_child(tree)
-		_scroll_nodes.append(tree)
 	for spec in [[-36.0, -2.6], [-16.0, -2.9], [3.0, -2.5], [19.0, -3.0], [37.0, -2.6]]:
 		var rock := MeshInstance3D.new()
 		var sm2 := SphereMesh.new()
@@ -300,7 +321,6 @@ func _build_train_scene() -> void:
 		rock.material_override = rock_mat
 		rock.position = Vector3(float(spec[0]), 0.16, float(spec[1]))
 		_viewport.add_child(rock)
-		_scroll_nodes.append(rock)
 		var bush := MeshInstance3D.new()
 		var bm3 := SphereMesh.new()
 		bm3.radius = 0.5
@@ -311,7 +331,6 @@ func _build_train_scene() -> void:
 		bush.material_override = leaf_dark
 		bush.position = Vector3(float(spec[0]) + 2.2, 0.28, float(spec[1]) - 1.2)
 		_viewport.add_child(bush)
-		_scroll_nodes.append(bush)
 	# Far hills stand still (parallax handled by their size).
 	var hill_mat := StandardMaterial3D.new()
 	hill_mat.albedo_color = Color(0.52, 0.66, 0.58)
@@ -327,78 +346,116 @@ func _build_train_scene() -> void:
 		hill.material_override = hill_mat
 		hill.position = Vector3(float(spec[0]), -float(spec[2]) * 0.18, float(spec[1]))
 		_viewport.add_child(hill)
-	_train_node = _load_model_buffer(TRAIN_PATH)
-	if _train_node != null:
-		_viewport.add_child(_train_node)
+	var cloud_mat := StandardMaterial3D.new()
+	cloud_mat.albedo_color = Color(0.90, 0.94, 0.97)
+	cloud_mat.roughness = 1.0
+	cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for spec in [[-18.0, 10.5, -38.0, 4.5], [6.0, 12.0, -42.0, 6.0], [24.0, 9.5, -36.0, 3.8], [-2.0, 13.5, -46.0, 5.0]]:
+		var cloud := MeshInstance3D.new()
+		var cm2 := SphereMesh.new()
+		cm2.radius = float(spec[3])
+		cm2.height = float(spec[3])
+		cm2.radial_segments = 12
+		cm2.rings = 8
+		cloud.mesh = cm2
+		cloud.material_override = cloud_mat
+		cloud.scale = Vector3(1.6, 0.38, 0.7)
+		cloud.position = Vector3(float(spec[0]), float(spec[1]), float(spec[2]))
+		_viewport.add_child(cloud)
+	_build_loading_train()
+	_setup_camera()
 
 
-func _paint_train() -> void:
-	# Flat railway colours per named part (the GLB ships vertex
-	# colours that blow out to white under this scene's sun).
-	var palette := {
-		"Loco": Color(0.16, 0.20, 0.24),
-		"Tender": Color(0.16, 0.20, 0.24),
-		"Coach": Color(0.62, 0.20, 0.16),
-		"CoachInside": Color(0.45, 0.30, 0.20),
-		"CoachGlass": Color(0.55, 0.75, 0.82),
-	}
-	var stack: Array = [_train_node]
-	while not stack.is_empty():
-		var cur: Node3D = stack.pop_back()
-		if cur is MeshInstance3D:
-			var inst := cur as MeshInstance3D
-			for key in palette.keys():
-				if String(cur.name).begins_with(String(key)):
-					var mat := StandardMaterial3D.new()
-					mat.albedo_color = palette[key]
-					mat.vertex_color_use_as_albedo = false
-					mat.roughness = 0.55
-					if String(key) == "CoachGlass":
-						mat.albedo_color.a = 0.35
-						mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					inst.material_override = mat
-					break
-		for ch in cur.get_children():
-			if ch is Node3D:
-				stack.append(ch)
+func _clone_part(parent: Node3D, part: MeshInstance3D, paint_mat: Material, inside_mat: Material, glass_mat: Material) -> MeshInstance3D:
+	var copy := MeshInstance3D.new()
+	copy.name = part.name
+	copy.mesh = part.mesh.duplicate() as Mesh
+	copy.transform = part.transform
+	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in copy.mesh.get_surface_count():
+		var orig := part.mesh.surface_get_material(i)
+		var mat_name := String(orig.resource_name) if orig != null else ""
+		var use_mat: Material = paint_mat
+		if mat_name == "TrainInside":
+			use_mat = inside_mat
+		elif mat_name == "TrainGlass":
+			use_mat = glass_mat
+		copy.mesh.surface_set_material(i, use_mat)
+	parent.add_child(copy)
+	return copy
 
 
-func _frame_train() -> void:
-	_train_framed = true
-	if _train_node == null:
+func _build_loading_train() -> void:
+	# The same cars and spacing as Train.gd (AHEAD): loco, tender and
+	# two coaches cloned from the railway model, vertex colours as the
+	# albedo so the coaches wear their gameplay green-and-red paint.
+	# Only the modelled Track/Leaf originals are left behind; the
+	# door leaves are cloned shut onto each coach.
+	var model := _load_model_buffer(TRAIN_PATH)
+	if model == null:
 		return
-	# The model rides in its own track and carries fitted windows;
-	# our sleepers/rails below do that job and the leaves read as
-	# stains at this size, so hide those two fitted nodes.
-	for hide_name in ["Track", "TrackFar", "Leaf", "LeafGlass"]:
-		var hide_node := _train_node.find_child(hide_name, true, false) as Node3D
-		if hide_node != null:
-			hide_node.visible = false
-	# The GLB's vertex colours are baked per-mesh for the world
-# shadow side, but in this little sun they wash out to blank
-	# white, so give each named part its flat railway colour.
-	_paint_train()
-	var raw := _node_aabb(_train_node, Transform3D.IDENTITY)
-	if raw.size.length() <= 0.0:
+	var paint_mat := StandardMaterial3D.new()
+	paint_mat.vertex_color_use_as_albedo = true
+	paint_mat.roughness = 0.6
+	var inside_mat := StandardMaterial3D.new()
+	inside_mat.vertex_color_use_as_albedo = true
+	inside_mat.roughness = 0.95
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.albedo_color = Color(0.62, 0.80, 0.86, 0.38)
+	glass_mat.roughness = 0.15
+	_train_holder = Node3D.new()
+	_train_holder.name = "LoadingTrain"
+	_train_holder.rotation.y = PI * 0.5
+	_viewport.add_child(_train_holder)
+	var ahead := {"Loco": 13.45, "Tender": 6.85, "Coach": 0.0, "Coach2": -8.45}
+	for car_name in ahead.keys():
+		var kind := String(car_name).trim_suffix("2")
+		var car := Node3D.new()
+		car.name = String(car_name)
+		car.position = Vector3(0, 0, float(ahead[car_name]))
+		_train_holder.add_child(car)
+		for part: MeshInstance3D in model.find_children(kind + "*", "MeshInstance3D", true, false):
+			var copy := _clone_part(car, part, paint_mat, inside_mat, glass_mat)
+			if String(part.name).contains("Wheels"):
+				_wheels.append([copy, maxf(0.1, part.mesh.get_aabb().size.y * 0.5)])
+		if kind != "Coach":
+			continue
+		for side in [-1.0, 1.0]:
+			for way in [-1.0, 1.0]:
+				var leaf := Node3D.new()
+				leaf.name = "Leaf%d%d" % [int(side > 0.0), int(way > 0.0)]
+				leaf.position = Vector3(side * 1.075, 0, way * 0.47)
+				leaf.rotation.y = 0.0 if side > 0.0 else PI
+				car.add_child(leaf)
+				for part_name in ["Leaf", "LeafGlass"]:
+					var src := model.find_child(part_name, true, false) as MeshInstance3D
+					if src != null:
+						_clone_part(leaf, src, paint_mat, inside_mat, glass_mat)
+	_place_train()
+
+
+func _place_train() -> void:
+	if _train_holder == null:
 		return
-	if raw.size.z > raw.size.x:
-		_train_node.rotation.y = PI * 0.5
-	var local := _node_aabb(_train_node, Transform3D.IDENTITY)
+	var span := TRAIN_END_X - TRAIN_START_X
+	var tx := TRAIN_START_X + fmod(_train_distance, span)
+	_train_holder.position = Vector3(tx, 0.19 + sin(_train_distance * 2.1) * 0.008, 0)
+	for wheel in _wheels:
+		(wheel[0] as Node3D).rotation.x = -_train_distance / float(wheel[1])
+
+
+func _setup_camera() -> void:
+	# Platform-level side view like the reference gameplay shot: the
+	# sky stays above the roofs for the title text, the wooden deck
+	# below the wheels for START, the train fills the middle band.
 	var cam := Camera3D.new()
 	cam.name = "TrainCamera"
-	cam.fov = 45.0
+	cam.fov = 42.0
 	cam.current = true
-	var center := local.get_center()
-	# Sit the train on the rails, a little right of centre so the left
-	# text side stays clear.
-	_train_node.position += Vector3(4.0 - center.x, 0.20 - local.position.y, -center.z)
-	local = _node_aabb(_train_node, Transform3D.IDENTITY)
-	center = local.get_center()
-	var tan_h := tan(deg_to_rad(cam.fov * 0.5)) * (1280.0 / 720.0)
-	var dist := (local.size.x * 0.5 + 3.0) / maxf(tan_h, 0.05)
-	cam.position = Vector3(center.x, center.y + local.size.y * 0.18, -center.z + dist + local.size.z * 0.5)
+	cam.position = Vector3(-3.0, 3.0, 15.0)
 	_viewport.add_child(cam)
-	cam.look_at(Vector3(center.x - 1.2, center.y, center.z), Vector3.UP)
+	cam.look_at(Vector3(-3.0, 1.9, 0.0), Vector3.UP)
 
 
 func begin(title_text: String, subtitle_text: String, icon_key: String = "island", min_duration: float = 0.55, require_start: bool = false) -> void:
@@ -417,6 +474,8 @@ func begin(title_text: String, subtitle_text: String, icon_key: String = "island
 	_fade_out_elapsed = -1.0
 	_alpha = 1.0
 	_ready_to_close = false
+	_train_distance = TRAIN_PHASE0
+	_place_train()
 	active = true
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -459,16 +518,9 @@ func _refresh_texts() -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
-	if not _train_framed:
-		_frame_train()
 	_elapsed += delta
-	var step := delta * SCROLL_SPEED
-	for node in _scroll_nodes:
-		var n3 := node as Node3D
-		if n3 != null:
-			n3.position.x += step
-			if n3.position.x > SCROLL_SPAN * 0.5:
-				n3.position.x -= SCROLL_SPAN
+	_train_distance += delta * TRAIN_SPEED
+	_place_train()
 	_display_progress = move_toward(_display_progress, _target_progress, delta * 3.2)
 	if _start_button != null and _require_start:
 		_start_button.disabled = not (_ready_to_close and _display_progress >= 0.985)
