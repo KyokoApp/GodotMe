@@ -5,14 +5,15 @@ extends Control
 ## house door offer while she stands within word of Zhao.
 
 const STYLE = preload("res://game/characters/HudStyle.gd")
+const ITEM_ART := preload("res://game/characters/ItemArt.gd")
 
 const MENU: Array = [
-	{"name": "Apel Segar", "note": "Petik dari kebun belakang", "heal": 80, "wood": 4, "stone": 0},
-	{"name": "Roti Panggang", "note": "Hangat dari tungku", "heal": 150, "wood": 6, "stone": 0},
-	{"name": "Jus Beri Hutan", "note": "Manis, dingin, berkilau", "heal": 210, "wood": 9, "stone": 2},
-	{"name": "Susu Hangat Berempah", "note": "Untuk malam dingin", "heal": 260, "wood": 2, "stone": 8},
-	{"name": "Sup Jamur Lavender", "note": "Resep andalan rumah ini", "heal": 420, "wood": 12, "stone": 6},
-	{"name": "Paket Perjalanan Penuh", "note": "Roti, sup dan jus sekaligus", "heal": 9999, "wood": 18, "stone": 12},
+	{"name": "Apel Segar", "note": "Petik dari kebun belakang", "heal": 80, "wood": 4, "stone": 0, "icon": "food_apple"},
+	{"name": "Roti Panggang", "note": "Hangat dari tungku", "heal": 150, "wood": 6, "stone": 0, "icon": "food_bread"},
+	{"name": "Jus Beri Hutan", "note": "Manis, dingin, berkilau", "heal": 210, "wood": 9, "stone": 2, "icon": "food_berry"},
+	{"name": "Susu Hangat Berempah", "note": "Untuk malam dingin", "heal": 260, "wood": 2, "stone": 8, "icon": "food_milk"},
+	{"name": "Sup Jamur Lavender", "note": "Resep andalan rumah ini", "heal": 420, "wood": 12, "stone": 6, "icon": "food_soup"},
+	{"name": "Paket Perjalanan Penuh", "note": "Roti, sup dan jus sekaligus", "heal": 9999, "wood": 18, "stone": 12, "icon": "food_travel"},
 ]
 
 var shop: Node3D = null
@@ -173,6 +174,13 @@ func _build() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		vbox.add_child(row)
+		var icon = ITEM_ART.new()
+		icon.set("item_id", String(item.get("icon", "")))
+		icon.name = "LavIcon%d" % i
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.custom_minimum_size = Vector2(54, 54)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
 		var texts := VBoxContainer.new()
 		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(texts)

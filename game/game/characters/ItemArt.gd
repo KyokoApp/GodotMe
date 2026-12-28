@@ -40,6 +40,138 @@ func _draw() -> void:
 			_draw_torch(w, h)
 		"shop":
 			_draw_shop(w, h)
+		"coin":
+			_draw_coin(w, h)
+		"food_apple":
+			_draw_apple(w, h)
+		"food_bread":
+			_draw_bread(w, h)
+		"food_berry":
+			_draw_berry_juice(w, h)
+		"food_milk":
+			_draw_spiced_milk(w, h)
+		"food_soup":
+			_draw_mushroom_soup(w, h)
+		"food_travel":
+			_draw_travel_pack(w, h)
+
+
+func _ellipse(cx: float, cy: float, rx: float, ry: float, w: float, h: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a := TAU * float(i) / 20.0
+		pts.append(Vector2((cx + cos(a) * rx) * w, (cy + sin(a) * ry) * h))
+	return pts
+
+
+func _steam(x: float, w: float, h: float) -> void:
+	var c := Color(0.92, 0.90, 0.86, 0.55)
+	for s in [-1.0, 1.0]:
+		var pts := PackedVector2Array()
+		for i in 5:
+			var off := 0.035 * w * sin(float(i) * 1.7 + (1.0 if s > 0.0 else 0.0))
+			pts.append(Vector2((x + s * 0.07) * w + off, (0.34 - float(i) * 0.055) * h))
+		for i in 4:
+			draw_line(pts[i], pts[i + 1], c, 0.032 * w, true)
+
+
+func _draw_coin(w: float, h: float) -> void:
+	var c := Vector2(0.5 * w, 0.5 * h)
+	draw_circle(c, 0.36 * w, GOLD)
+	draw_arc(c, 0.30 * w, 0.0, TAU, 28, Color(0.72, 0.50, 0.16), 0.05 * w, true)
+	draw_circle(c, 0.23 * w, Color(1.0, 0.84, 0.45))
+	var spark := PackedVector2Array([
+		c + Vector2(0.0, -0.13) * w, c + Vector2(0.035, -0.035) * w,
+		c + Vector2(0.11, 0.0) * w, c + Vector2(0.035, 0.035) * w,
+		c + Vector2(0.0, 0.13) * w, c + Vector2(-0.035, 0.035) * w,
+		c + Vector2(-0.11, 0.0) * w, c + Vector2(-0.035, -0.035) * w])
+	draw_colored_polygon(spark, Color(0.72, 0.50, 0.16))
+	draw_circle(Vector2(0.38 * w, 0.36 * h), 0.05 * w, Color(1.0, 1.0, 1.0, 0.45))
+
+
+func _draw_apple(w: float, h: float) -> void:
+	var red := Color(0.78, 0.22, 0.16)
+	draw_circle(Vector2(0.40 * w, 0.60 * h), 0.26 * w, red)
+	draw_circle(Vector2(0.60 * w, 0.60 * h), 0.26 * w, red)
+	draw_circle(Vector2(0.50 * w, 0.66 * h), 0.25 * w, red)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0.56 * w, 0.24 * h), Vector2(0.80 * w, 0.16 * h),
+		Vector2(0.82 * w, 0.32 * h), Vector2(0.60 * w, 0.38 * h)]), Color(0.35, 0.62, 0.25))
+	draw_line(Vector2(0.50 * w, 0.42 * h), Vector2(0.55 * w, 0.20 * h), WOOD_DARK, 0.06 * w, true)
+	draw_circle(Vector2(0.38 * w, 0.50 * h), 0.07 * w, Color(1.0, 1.0, 1.0, 0.5))
+
+
+func _draw_bread(w: float, h: float) -> void:
+	var crust := Color(0.85, 0.62, 0.34)
+	var dark := Color(0.72, 0.48, 0.24)
+	draw_circle(Vector2(0.5 * w, 0.44 * h), 0.32 * w, crust)
+	draw_rect(Rect2(0.18 * w, 0.44 * h, 0.64 * w, 0.34 * h), crust)
+	draw_rect(Rect2(0.18 * w, 0.70 * h, 0.64 * w, 0.08 * h), dark)
+	for i in 3:
+		var x := (0.36 + float(i) * 0.14) * w
+		draw_line(Vector2(x, 0.30 * h), Vector2(x + 0.07 * w, 0.40 * h), Color(0.96, 0.86, 0.62), 0.045 * w, true)
+
+
+func _draw_berry_juice(w: float, h: float) -> void:
+	var liquid := Color(0.66, 0.24, 0.42)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0.32 * w, 0.38 * h), Vector2(0.68 * w, 0.38 * h),
+		Vector2(0.63 * w, 0.84 * h), Vector2(0.37 * w, 0.84 * h)]), liquid)
+	draw_line(Vector2(0.37 * w, 0.80 * h), Vector2(0.44 * w, 0.80 * h), Color(1.0, 1.0, 1.0, 0.35), 0.05 * w, true)
+	draw_rect(Rect2(0.28 * w, 0.30 * h, 0.44 * w, 0.07 * h), CREAM)
+	draw_line(Vector2(0.30 * w, 0.36 * h), Vector2(0.38 * w, 0.84 * h), CREAM, 0.045 * w, true)
+	draw_line(Vector2(0.70 * w, 0.36 * h), Vector2(0.62 * w, 0.84 * h), CREAM, 0.045 * w, true)
+	draw_line(Vector2(0.60 * w, 0.34 * h), Vector2(0.74 * w, 0.10 * h), RED, 0.075 * w, true)
+	draw_circle(Vector2(0.34 * w, 0.28 * h), 0.09 * w, Color(0.42, 0.22, 0.58))
+	draw_circle(Vector2(0.31 * w, 0.25 * h), 0.03 * w, Color(1.0, 1.0, 1.0, 0.5))
+
+
+func _draw_spiced_milk(w: float, h: float) -> void:
+	_steam(0.5, w, h)
+	var cream := Color(0.94, 0.87, 0.72)
+	draw_rect(Rect2(0.28 * w, 0.42 * h, 0.44 * w, 0.40 * h), cream)
+	draw_arc(Vector2(0.72 * w, 0.62 * h), 0.13 * w, -PI * 0.5, PI * 0.5, 16, cream, 0.07 * w, true)
+	draw_colored_polygon(_ellipse(0.5, 0.42, 0.22, 0.07, w, h), Color(0.80, 0.60, 0.38))
+	draw_circle(Vector2(0.44 * w, 0.70 * h), 0.05 * w, Color(0.72, 0.50, 0.30))
+	draw_circle(Vector2(0.58 * w, 0.64 * h), 0.035 * w, Color(0.72, 0.50, 0.30))
+	draw_rect(Rect2(0.28 * w, 0.76 * h, 0.44 * w, 0.06 * h), Color(0.80, 0.68, 0.50))
+
+
+func _draw_mushroom_soup(w: float, h: float) -> void:
+	_steam(0.5, w, h)
+	var bowl_pts := PackedVector2Array()
+	for i in 13:
+		var a := PI * float(i) / 12.0
+		bowl_pts.append(Vector2((0.5 + cos(a) * 0.36) * w, (0.50 + sin(a) * 0.28) * h))
+	draw_colored_polygon(bowl_pts, Color(0.45, 0.30, 0.20))
+	draw_colored_polygon(_ellipse(0.5, 0.50, 0.36, 0.10, w, h), CREAM)
+	draw_colored_polygon(_ellipse(0.5, 0.51, 0.31, 0.075, w, h), Color(0.86, 0.62, 0.32))
+	# Mushroom cap and stem riding the soup.
+	draw_rect(Rect2(0.38 * w, 0.46 * h, 0.09 * w, 0.09 * h), CREAM)
+	var cap_pts := PackedVector2Array()
+	for i in 10:
+		var a2 := PI + PI * float(i) / 9.0
+		cap_pts.append(Vector2((0.425 + cos(a2) * 0.14) * w, (0.47 + sin(a2) * 0.10) * h))
+	cap_pts.append(Vector2(0.565 * w, 0.47 * h))
+	cap_pts.append(Vector2(0.285 * w, 0.47 * h))
+	draw_colored_polygon(cap_pts, Color(0.72, 0.30, 0.20))
+	draw_circle(Vector2(0.63 * w, 0.53 * h), 0.055 * w, CREAM)
+	draw_rect(Rect2(0.38 * w, 0.76 * h, 0.24 * w, 0.06 * h), WOOD_DARK)
+
+
+func _draw_travel_pack(w: float, h: float) -> void:
+	var sack := Color(0.78, 0.60, 0.38)
+	draw_circle(Vector2(0.5 * w, 0.62 * h), 0.31 * w, sack)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0.40 * w, 0.46 * h), Vector2(0.60 * w, 0.46 * h),
+		Vector2(0.55 * w, 0.30 * h), Vector2(0.45 * w, 0.30 * h)]), sack)
+	draw_rect(Rect2(0.41 * w, 0.42 * h, 0.18 * w, 0.07 * h), RED)
+	# A loaf peeking out of the top, and an apple tucked on the front.
+	draw_circle(Vector2(0.64 * w, 0.30 * h), 0.13 * w, Color(0.85, 0.62, 0.34))
+	draw_line(Vector2(0.58 * w, 0.24 * h), Vector2(0.66 * w, 0.32 * h), Color(0.96, 0.86, 0.62), 0.04 * w, true)
+	draw_circle(Vector2(0.40 * w, 0.66 * h), 0.09 * w, Color(0.78, 0.22, 0.16))
+	draw_line(Vector2(0.40 * w, 0.58 * h), Vector2(0.44 * w, 0.50 * h), WOOD_DARK, 0.035 * w, true)
+	draw_rect(Rect2(0.56 * w, 0.72 * h, 0.14 * w, 0.12 * h), Color(0.68, 0.50, 0.30))
 
 
 func _post(x: float, w: float, h: float, top: float, bottom: float) -> void:

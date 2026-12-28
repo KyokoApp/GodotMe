@@ -380,6 +380,28 @@ func _run() -> void:
 		_check(bool(farm_ui.get("_flyout_open")), "the axe button slides the counters out")
 		_check(wood_label.text == str(int(farm.get("wood"))) and stone_label.text == str(int(farm.get("stone"))), "the counters show the gathered amounts")
 		await _shot("23_kapak")
+	# The counters drop below the axe button now, not out to the side.
+	var flyout := farm_ui.get("_flyout") as Control
+	_check(flyout != null and flyout.offset_top >= 64.0, "the axe counters drop below the button")
+	# Coin wallet beside the shop button: wood+stone, compact, uncapped.
+	var coin_label := scene.find_child("CoinCount", true, false) as Label
+	_check(coin_label != null, "the coin wallet sits by the shop button")
+	if farm != null and coin_label != null:
+		var keep_wood := int(farm.get("wood"))
+		var keep_stone := int(farm.get("stone"))
+		farm.set("wood", 999)
+		farm.set("stone", 1)
+		farm.emit_signal("counts_changed", 999, 1, "")
+		await _step(3)
+		_check(coin_label.text == "1k", "1000 coin displays as 1k (now %s)" % coin_label.text)
+		farm.set("wood", 1500)
+		farm.set("stone", 500)
+		farm.emit_signal("counts_changed", 1500, 500, "")
+		await _step(3)
+		_check(coin_label.text == "2k", "2000 coin displays as 2k (now %s)" % coin_label.text)
+		farm.set("wood", keep_wood)
+		farm.set("stone", keep_stone)
+		farm.emit_signal("counts_changed", keep_wood, keep_stone, "")
 	var home_v = _world.get("home")
 	var home_pos: Vector3 = home_v if home_v is Vector3 else Vector3.ZERO
 	var trees: Array = get_nodes_in_group("farm_tree")
@@ -955,6 +977,8 @@ func _run() -> void:
 		await _shot("50_menu_lavender")
 		var buy_soup := scene.find_child("LavBuy4", true, false) as Button
 		_check(buy_soup != null and not buy_soup.disabled, "the soup is for sale at her counter")
+		var lav_icon := scene.find_child("LavIcon0", true, false)
+		_check(lav_icon != null, "the menu carries a cute food icon per dish")
 		if buy_soup != null and not buy_soup.disabled:
 			buy_soup.pressed.emit()
 		await _step(10)

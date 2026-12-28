@@ -197,6 +197,7 @@ var _panel_root: Control
 var _wood_label: Label
 var _stone_label: Label
 var _feedback: Label
+var _coin_label: Label
 var _level_label: Label
 var _exp_label: Label
 var _level_bar: ProgressBar
@@ -290,6 +291,70 @@ func _build_button() -> void:
 	icon.offset_bottom = 16.0
 	button.add_child(icon)
 	button.pressed.connect(toggle_panel)
+	_build_coin_chip()
+
+
+# The coin wallet tight against the shop button's left: the gathered
+# wood+stone (the island's coin) as one uncapped amount, compacted
+# (999 stays, 1000 shows "1k", then "1.5k", "12k", "1M"...).
+func _build_coin_chip() -> void:
+	var chip := PanelContainer.new()
+	chip.name = "CoinChip"
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.anchor_left = 1.0
+	chip.anchor_right = 1.0
+	chip.anchor_top = 0.0
+	chip.anchor_bottom = 0.0
+	chip.offset_left = -374.0
+	chip.offset_right = -250.0
+	chip.offset_top = 16.0
+	chip.offset_bottom = 64.0
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.40, 0.26, 0.18, 0.94)
+	box.border_color = Color(0.84, 0.66, 0.50, 0.90)
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(10)
+	box.content_margin_left = 10.0
+	box.content_margin_right = 10.0
+	box.content_margin_top = 6.0
+	box.content_margin_bottom = 6.0
+	chip.add_theme_stylebox_override("panel", box)
+	add_child(chip)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	chip.add_child(row)
+	var coin = ITEM_ART.new()
+	coin.set("item_id", "coin")
+	coin.name = "CoinIcon"
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coin.custom_minimum_size = Vector2(28, 28)
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(coin)
+	_coin_label = Label.new()
+	_coin_label.name = "CoinCount"
+	_coin_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coin_label.text = "0"
+	_coin_label.add_theme_font_override("font", _font)
+	_coin_label.add_theme_font_size_override("font_size", 20)
+	_coin_label.add_theme_color_override("font_color", Color(0.98, 0.93, 0.85))
+	_coin_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_coin_label)
+
+
+func _compact_coin(n: int) -> String:
+	if n < 1000:
+		return str(n)
+	if n < 1000000:
+		return _trim1(float(n) / 1000.0) + "k"
+	return _trim1(float(n) / 1000000.0) + "M"
+
+
+func _trim1(v: float) -> String:
+	if absf(v - roundf(v)) < 0.05:
+		return str(int(roundf(v)))
+	return "%.1f" % v
 
 
 # ------------------------------------------------------------------- panel --
@@ -607,6 +672,8 @@ func _buy(index: int) -> void:
 
 
 func _on_counts(wood: int, stone: int, _kind: String) -> void:
+	if _coin_label != null:
+		_coin_label.text = _compact_coin(wood + stone)
 	if _wood_label != null:
 		_wood_label.text = str(wood)
 	if _stone_label != null:

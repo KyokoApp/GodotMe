@@ -1,8 +1,8 @@
 extends Control
 ## Farming tools, top-right corner: her axe button sits tight against the
-## character button and the settings gear. Pressing it slides the resource
-## counters out to the left of the axe (wood and stone, with the amounts
-## gathered); pressing again slides them back in. The counts themselves
+## character button and the settings gear. Pressing it drops the resource
+## counters down below the axe (wood and stone, with the amounts gathered);
+## pressing again tucks them back up under the button. The counts themselves
 ## live in the world (Farming.gd) and arrive over its counts_changed signal.
 
 const STYLE = preload("res://game/characters/HudStyle.gd")
@@ -90,10 +90,11 @@ func _build_flyout() -> void:
 	_flyout.anchor_right = 1.0
 	_flyout.anchor_top = 0.0
 	_flyout.anchor_bottom = 0.0
-	_flyout.offset_left = -398.0
-	_flyout.offset_right = -194.0
-	_flyout.offset_top = 16.0
-	_flyout.offset_bottom = 64.0
+	# Below the axe button (its bottom edge is at 64), right-aligned with it.
+	_flyout.offset_left = -354.0
+	_flyout.offset_right = -138.0
+	_flyout.offset_top = 70.0
+	_flyout.offset_bottom = 118.0
 	_flyout.modulate = Color(1, 1, 1, 0)
 	_flyout.visible = false
 	add_child(_flyout)
@@ -101,7 +102,7 @@ func _build_flyout() -> void:
 	_slide.name = "FlyoutSlide"
 	_slide.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slide.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_slide.position.x = 36.0
+	_slide.position.y = -34.0
 	_flyout.add_child(_slide)
 	var row := HBoxContainer.new()
 	row.name = "ResourceRow"
@@ -174,7 +175,7 @@ func _open_flyout() -> void:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.set_parallel(true)
-	_tween.tween_property(_slide, "position:x", 0.0, 0.38) \
+	_tween.tween_property(_slide, "position:y", 0.0, 0.38) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(_flyout, "modulate:a", 1.0, 0.3)
 
@@ -185,7 +186,7 @@ func _close_flyout() -> void:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.set_parallel(true)
-	_tween.tween_property(_slide, "position:x", 36.0, 0.3) \
+	_tween.tween_property(_slide, "position:y", -34.0, 0.3) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_property(_flyout, "modulate:a", 0.0, 0.25)
 	_tween.set_parallel(false)
