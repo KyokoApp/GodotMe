@@ -689,31 +689,23 @@ func _build_house() -> void:
 		part.mesh = WorldArtwork.with_lods(part.mesh)
 	add_child(house)
 	_house_walls(house, scale_up)
-	# The shell has no floor: the project's MegaKit flagstone tiles
-	# (stone_anime.png, already packed) laid inside, doorstep ramp included.
-	var floor_mi := MeshInstance3D.new()
-	floor_mi.name = "HouseTileFloor"
-	var floor_box := BoxMesh.new()
-	floor_box.size = Vector3(6.04, 0.05, 6.04)
-	floor_mi.mesh = floor_box
-	floor_mi.position = Vector3(0.0, 0.034, 0.0)
-	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_texture = WorldArtwork.tex(TEX_DIR + "stone_anime.png")
-	floor_mat.albedo_color = Color(0.94, 0.90, 0.84)
-	floor_mat.roughness = 0.95
-	floor_mat.set("texture_repeat", 1) # TEXTURE_REPEAT_ENABLED
-	floor_mat.uv1_scale = Vector3(3.0, 3.0, 1.0)
-	floor_mi.material_override = floor_mat
-	house.add_child(floor_mi)
-	var ramp_mi := MeshInstance3D.new()
-	ramp_mi.name = "HouseDoorRamp"
-	var ramp_box := BoxMesh.new()
-	ramp_box.size = Vector3(1.24, 0.03, 1.05)
-	ramp_mi.mesh = ramp_box
-	ramp_mi.position = Vector3(0.0, 0.014, 3.42)
-	ramp_mi.rotation_degrees = Vector3(3.9, 0.0, 0.0)
-	ramp_mi.material_override = floor_mat
-	house.add_child(ramp_mi)
+	# The shell has no floor: the MegaKit wooddark plank tiles (the same
+	# asset as the shop's interior floor) laid inside, pulled back from
+	# the doorway so nothing sticks out past the walls, plus a short
+	# wooden threshold tile centred on the door (local x = -0.62).
+	for ix in range(3):
+		for iz in range(3):
+			var tile: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
+			if tile != null:
+				tile.name = "HouseWoodTile"
+				tile.position = Vector3(-2.0 + ix * 2.0, 0.03, -2.45 + iz * 2.0)
+				house.add_child(tile)
+	var step: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
+	if step != null:
+		step.name = "HouseDoorStep"
+		step.scale = Vector3(0.62, 1.0, 0.42)
+		step.position = Vector3(-0.62, 0.03, 2.78)
+		house.add_child(step)
 	# The real front door: the GLB's own leaf (cut out above, frame and pane
 	# included) hinged at the left jamb, swung by _physics_process as she
 	# nears. Unscaled pivot so its collision box rotates cleanly with it.

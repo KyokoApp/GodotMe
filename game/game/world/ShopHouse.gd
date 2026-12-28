@@ -300,7 +300,7 @@ func lavender_is_walking() -> bool:
 
 
 func doorway_global() -> Vector3:
-	return global_position + Vector3(0, 0, 7.0)
+	return to_global(Vector3(0, 0, 7.0))
 
 
 func lavender_offers(pos: Vector3) -> Array:

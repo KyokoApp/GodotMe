@@ -5,10 +5,10 @@ class_name HouseInterior
 ## windows and front door all come from the house model itself (see Diorama);
 ## this node only stands the furniture inside it, at the house's position.
 
-const BED_CENTER := Vector3(-2.35, 0.0, -1.65)
+const BED_CENTER := Vector3(1.6, 0.0, -1.65)
 const BED_MATTRESS_Y := 0.63
-const BED_STAND_POS := Vector3(-1.05, 0.0, -1.45)
-const BED_WAKE_POS := Vector3(-0.95, 0.0, -1.35)
+const BED_STAND_POS := Vector3(1.6, 0.0, -0.3)
+const BED_WAKE_POS := Vector3(1.6, 0.0, 0.45)
 const BED_REACH := 2.35
 
 var built: bool = false
@@ -173,7 +173,7 @@ func _build_bed() -> void:
 	# Bedside nightstand with warm brass lantern & small ceramic cup
 	var stand := Node3D.new()
 	stand.name = "Nightstand"
-	stand.position = Vector3(-1.18, 0.0, -2.45)
+	stand.position = Vector3(0.5, 0.0, -2.45)
 	add_child(stand)
 	_box(stand, "StandBody", Vector3(0.64, 0.68, 0.62), Vector3(0.0, 0.34, 0.0), oak_mid)
 	_box(stand, "StandTop", Vector3(0.70, 0.06, 0.68), Vector3(0.0, 0.71, 0.0), oak_dark)
@@ -222,18 +222,18 @@ func _build_furniture() -> void:
 	_box(table, "ClosedJournal", Vector3(0.28, 0.045, 0.36), Vector3(0.04, 0.80, 0.26), _mat(Color(0.42, 0.34, 0.28)))
 
 	# Simple wooden stool tucked neatly near the table
-	_box(furn, "StoolTop", Vector3(0.46, 0.06, 0.46), Vector3(2.42, 0.45, -1.55), oak_mid)
+	_box(furn, "StoolTop", Vector3(0.46, 0.06, 0.46), Vector3(3.05, 0.45, -0.45), oak_mid)
 	for sx: float in [-0.16, 0.16]:
 		for sz: float in [-0.16, 0.16]:
-			_box(furn, "StoolLeg", Vector3(0.06, 0.42, 0.06), Vector3(2.42 + sx, 0.21, -1.55 + sz), oak_dark)
+			_box(furn, "StoolLeg", Vector3(0.06, 0.42, 0.06), Vector3(3.05 + sx, 0.21, -0.45 + sz), oak_dark)
 
 	# Woven doormat inside the front door
-	_box(furn, "DoorMat", Vector3(1.22, 0.015, 0.72), Vector3(1.45, 0.008, 3.14), _mat(Color(0.49, 0.41, 0.33), 0.98))
+	_box(furn, "DoorMat", Vector3(0.72, 0.015, 1.22), Vector3(-3.3, 0.008, -0.84), _mat(Color(0.49, 0.41, 0.33), 0.98))
 
 	# Quiet framed mountain ink print hanging on the north wall beside the bed
 	var art := Node3D.new()
 	art.name = "WallFrame"
-	art.position = Vector3(0.85, 1.72, -3.99)
+	art.position = Vector3(1.6, 1.72, -3.99)
 	add_child(art)
 	_box(art, "FrameOuter", Vector3(1.12, 0.84, 0.06), Vector3.ZERO, oak_dark)
 	_box(art, "FramePaper", Vector3(0.96, 0.68, 0.04), Vector3(0.0, 0.0, 0.015), _mat(Color(0.88, 0.84, 0.76)))
@@ -250,9 +250,9 @@ func _build_collisions() -> void:
 	# Furniture collisions (walk around cleanly, never walk through bed or table)
 	_add_static_box(_solids, "BedSolid", Vector3(1.58, 0.72, 2.34), Vector3(BED_CENTER.x, 0.36, BED_CENTER.z))
 	_add_static_box(_solids, "FootBenchSolid", Vector3(1.04, 0.42, 0.42), Vector3(BED_CENTER.x, 0.21, BED_CENTER.z + 1.62))
-	_add_static_box(_solids, "NightstandSolid", Vector3(0.72, 0.78, 0.70), Vector3(-1.18, 0.39, -2.45))
+	_add_static_box(_solids, "NightstandSolid", Vector3(0.72, 0.78, 0.70), Vector3(0.5, 0.39, -2.45))
 	_add_static_box(_solids, "TableSolid", Vector3(1.02, 0.80, 1.52), Vector3(3.35, 0.40, -1.65))
-	_add_static_box(_solids, "StoolSolid", Vector3(0.54, 0.52, 0.54), Vector3(2.42, 0.26, -1.55))
+	_add_static_box(_solids, "StoolSolid", Vector3(0.54, 0.52, 0.54), Vector3(3.05, 0.26, -0.45))
 func _add_static_box(parent: Node3D, box_name: String, size: Vector3, pos: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.name = box_name

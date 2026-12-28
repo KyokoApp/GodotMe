@@ -1395,7 +1395,7 @@ func wake_up_from_bed() -> void:
 		_zhao.set_sword_visible(false)
 	var world := get_parent()
 	var interior: Node3D = world.get("house_interior") if world != null else null
-	var wake_pos := Vector3(-0.95, 0.02, -1.35)
+	var wake_pos := Vector3(1.6, 0.02, 0.45)
 	if interior != null:
 		wake_pos = interior.global_position + interior.get("BED_WAKE_POS") + Vector3(0.0, 0.02, 0.0)
 	global_position = wake_pos
