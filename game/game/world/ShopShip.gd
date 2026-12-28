@@ -129,7 +129,7 @@ func _build_pier() -> void:
 	post_mesh.radial_segments = 10
 	for z in [38.9, 41.9, 44.9, 46.6]:
 		for side in [-1.35, 1.35]:
-			var x := PIER_X + side
+			var x: float = PIER_X + float(side)
 			var post := MeshInstance3D.new()
 			post.name = "PierPost"
 			post.mesh = post_mesh
@@ -444,12 +444,12 @@ func _build_harbour() -> void:
 		_bollard(Vector3(bx, APRON_TOP, 37.6), APRON_TOP, bol_mat)
 	for bz in [40.5, 43.5, 46.3]:
 		for side in [-1.5, 1.5]:
-			_bollard(Vector3(PIER_X + side, _deck_y(bz), bz), _deck_y(bz), bol_mat)
+			_bollard(Vector3(PIER_X + float(side), _deck_y(bz), bz), _deck_y(bz), bol_mat)
 	# Harbour lamps at the apron corners and the pier-end corners.
 	for spec in [Vector3(-125.4, APRON_TOP, 37.4), Vector3(-110.6, APRON_TOP, 37.4)]:
 		_lamp(spec)
 	for side in [-1.45, 1.45]:
-		_lamp(Vector3(PIER_X + side, _deck_y(46.4), 46.4))
+		_lamp(Vector3(PIER_X + float(side), _deck_y(46.4), 46.4))
 	# The Harbour rowboat rides at her mooring on the pier's west side,
 	# length along the pier, in the water off the deck edge.
 	var row := _piece("models/rowboat.glb", Vector3(-121.6, BOAT_Y, 42.0), 0.0)
