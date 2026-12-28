@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.112
-      VERSION: 0.5.112
+      TAG: demo-v0.5.113
+      VERSION: 0.5.113
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -137,7 +137,7 @@ jobs:
               'Terowongan kereta diperbaiki: mulut goa terbuka tanpa gundukan tanah menutup rel, tabung batu hanya di dalam bukit, dan terowongan kini bisa dimasuki berjalan kaki dari kedua mulut.',
               'Rumput di lereng kini menempel ke tanah: setiap helai ditanam pada tinggi tanah di akarnya, tidak lagi melayang sebagai rak datar di kemiringan.',
               'Bangku stasiun rata dengan dinding rumah dan titik turun dari kereta selalu diperiksa kelapangannya, jadi karakter tidak lagi terjepit miring di bangku saat turun dari kereta di stasiun.',
-              'Pembaruan dari 0.5.111: hanya pack yang berubah yang dikirim.',
+              'Pembaruan dari 0.5.112: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -177,17 +177,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.111 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.112 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.111, downloaded above).
+          # Measured against the previous release (0.5.112, downloaded above).
           # The cap stays at 15 MB of headroom from the 0.5.109 stage (owner-
-          # supplied character/furniture assets); this stage changes code, the
-          # rail plan and two painted pictures, far below it.
+          # supplied character/furniture assets); this stage changes code
+          # and two painted pictures, far below it.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=15000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -218,7 +218,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.112" --notes "Tahap ini tiga hal saja. (1) Dash ditahan: kalau tombol dash ditahan di tengah dash, sisa dash berubah menjadi serangan ExSpecial (Attack_ExSpecial_01 sampai animasi akhirnya) lengkap dengan damage, efek tebasan, dan suaranya seperti serangan Zhao lain — dash tap biasa tetap dash seperti sebelumnya. (2) Jalur kereta dua pulau dipendekkan: loop kini 2.471 m dengan stasiun Pulau Jauh di 1.655 m, memotong detour barat-laut yang panjang; sirkuit Pulau Jauh dan jalur laut pulang tetap. (3) Rumah dan Toko Lavender kini saling berhadapan: pintu rumah menghadap barat ke arah toko, pintu toko menghadap timur ke arah rumah, dihubungkan jalan tanah dari pintu ke pintu yang dilukis ulang di tanah dan di peta kecil; rumah tidak lagi menghadap tepi laut. Perluasan barat samping rumah, isi Toko Lavender, perbaikan rumput menempel tanah, perbaikan stasiun (turun tidak miring/nyangkut), UI, farming, hotbar, dan level tidak berubah. Versi ini 0.5.112, di atas 0.5.111. Pembaruan dari 0.5.111 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.113" --notes "Tahap ini perbaikan dari penilaian HP atas 0.5.112, enam hal. (1) Posisi kasur dan isi rumah: kasur dipindah dari jalur pintu barat ke ujung timur dinding utara, meja kecil, bangku, lampu meja samping kasur, keset (kini tepat di dalam pintu barat), dan figura dinding ditata ulang, tabrakan furniture diperbarui — jalan masuk kini bebas. (2) Pintu dan lantai rumah: ubin batu terang diganti ubin kayu gelap MegaKit (aset yang sama dengan lantai dalam Toko Lavender), dipasang di dalam dinding rumah tidak lagi menjorok keluar, dan ambang kayu di depan pintu kini sejajar di tengah pintu — kotak putih besar di depan rumah hilang. (3) Arah jalan ke toko: cabang jalan dari pintu barat rumah kini lurus menyambung ke barat lalu bercabang ke utara menuju gerbang teras Toko Lavender. (4) Jalan lama tidak terpotong lagi: jalan lama utara-selatan di samping rumah dan potongan jalan lama di depan toko lama dipertahankan dan disambung oleh cabang baru ini (sebelumnya repaint 0.5.112 memotong keduanya), halaman toko lama di selatan dihapus, peta kecil diperbarui mengikuti jaringan yang sama. (5) Pintu Toko Lavender kini bisa dibuka: titik deteksinya selama ini dihitung dari sisi selatan tanpa mengikuti rotasi toko, jadi pintu tidak pernah mendeteksi pemain yang datang dari teras timur — sekarang mengikuti posisi pintu sebenarnya, pintu membuka saat didekati dan jalan masuk teras bisa dilewati. Yang tidak berubah: ExSpecial dari dash ditahan, rel dua pulau yang pendek, rumah dan toko saling berhadapan, perbaikan rumput menempel tanah, perbaikan stasiun, UI, farming, hotbar, dan level. Versi ini 0.5.113, di atas 0.5.112. Pembaruan dari 0.5.112 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

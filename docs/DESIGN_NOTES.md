@@ -1026,3 +1026,26 @@ ground dan gambar minimap (`tools/repaint_house_shop_path.py`).
 Tes menyesuaikan: hud_review berdiri di clearing terbuka untuk skill
 (lompatan ULT bisa masuk lewat pintu yang terbuka), ContentSmoke
 mendekati pintu barat dari arah depan.
+
+## 0.5.113: tata interior rumah, lantai kayu, pintu toko, jaringan jalan cabang
+
+Perbaikan dari penilaian HP atas 0.5.112. Interior rumah
+(`HouseInterior.gd`): kasur dipindah dari jalur masuk pintu barat ke
+ujung timur dinding utara (kepala di utara, bangku kaki di selatan);
+nightstand, bangku, keset (sekarang tepat di dalam pintu barat), dan
+figura dinding ikut ditata; `BED_STAND_POS`/`BED_WAKE_POS` dan semua
+solid furniture diperbarui — Zhao berbaring dan bangun di posisi baru
+tanpa perubahan kode Player selain konstanta fallback wake. Lantai
+rumah (`Diorama.gd`): box batu terang + ramp pucat yang menjorok keluar
+dan geser dari pintu (ramp di x lokal 0 padahal pintu di -0,62) diganti
+9 ubin `shop_floor_wooddark.glb` MegaKit ditarik 0,45 ke dalam plus
+ubin ambang kayu yang sejajar pintu (skala z 0,42). Pintu Toko
+Lavender (`ShopHouse.gd`): `doorway_global()` memakai `to_global`
+sehingga titik deteksi ikut rotasi toko — sebelumnya selalu selatan
+tanpa rotasi, pintu tak pernah terbuka untuk pemain dari teras timur.
+Jalan (`tools/repaint_house_shop_path.py` ditulis ulang dari gambar
+0.5.111): jalan lama NS di samping rumah dan patch EW di depan toko
+lama dipertahankan, cabang baru dari pintu barat menyambung keduanya
+dan bercabang ke gerbang teras toko; yard selatan lama dihapus;
+minimap digambar ulang mengikuti jaringan yang sama. ContentSmoke
+diperbarui mengharapkan ubin kayu MegaKit, bukan box batu.
