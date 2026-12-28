@@ -33,12 +33,15 @@ const HORIZON_NIGHT := Color(0.22, 0.28, 0.42)
 const LIGHT_DAY := Color(0.74, 0.71, 0.88)
 const LIGHT_NIGHT := Color(0.44, 0.50, 0.70)
 const SUN_NOON := Color(1.0, 0.84, 0.64)
-const SUN_LOW := Color(1.0, 0.64, 0.42)
+const SUN_LOW := Color(1.0, 0.52, 0.26)
+const FOG_DUSK := Color(0.95, 0.56, 0.32)
 
 var player: Node3D
 var rain_intensity := 0.0 # 0 dry, 1 falling, while a rain spell is on.
 var wet := 0.0 # How much of the ground lies under puddles.
 var daylight := 1.0
+var dusk := 0.0 # 1 while the sun touches the horizon (dawn and sunset).
+var to_moon := Vector3(0.0, 1.0, 0.0)
 var ground_at: Callable # The island's ground height, from Diorama (for the ripples).
 var player_speed := 0.0 # 0 standing still, 1 running; read by the grass.
 var to_sun := Vector3(0.0, 1.0, 0.0)
@@ -56,6 +59,9 @@ var _debug_day := -1.0 # Set by the reviews only; below zero means the device's 
 var _forced_shower := -1 # Set by the reviews only; -1 means the clock decides.
 var _snap := false
 var _rain # NIMBLUX Lite rain (NimbluxRain3D).
+var _lamps: Array = [] # [OmniLight3D, base energy] adopted from the "warm_lamps" group.
+var _glows: Array = [] # [Sprite3D, base modulate] soft halos around those lamps.
+var _lamp_ids: Dictionary = {}
 
 func _ready() -> void:
 	name = "Weather"
@@ -77,6 +83,25 @@ func _ready() -> void:
 	_rain.area_size = RAIN_AREA
 	_rain.look_ahead = 0.0 # Centred on the camera; the grid in the shader is what keeps it still.
 	add_child(_rain)
+
+## One soft radial falloff shared by every lamp halo and the pet glow, so a
+## lamp spreads as haze, never as a hard disc. Built once, on first use.
+static var _glow_texture: ImageTexture = null
+
+
+static func glow_texture() -> ImageTexture:
+	if _glow_texture != null:
+		return _glow_texture
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	for y in size:
+		for x in size:
+			var d := Vector2(float(x) - size * 0.5 + 0.5, float(y) - size * 0.5 + 0.5).length() / (size * 0.5)
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a * (3.0 - 2.0 * a)))
+	_glow_texture = ImageTexture.create_from_image(img)
+	return _glow_texture
+
 
 ## Hands the world's own lights and sky to the clock. Called once by Diorama.
 func setup(env: Environment, sun: DirectionalLight3D, sky: ShaderMaterial) -> void:
@@ -146,6 +171,7 @@ func _process(delta: float) -> void:
 	var s := sin((_minutes / 60.0 - 6.0) / 24.0 * TAU)
 	daylight = smoothstep(-0.12, 0.14, s)
 	_light(s)
+	_drives_lamps()
 	_track_player(delta)
 	_push()
 	_show()
@@ -165,22 +191,59 @@ func _toward(value: float, target: float, delta: float, up: float, down: float, 
 	var rate := up if target > value else down
 	return move_toward(value, target, delta * rate)
 
-# The sun climbs to noon and sinks below the hills at night; the moon takes over.
+# The sun truly rises and sets: elevation crosses the horizon at 06:00 and
+# 18:00, peaks at noon, and the light turns orange as it touches the edge.
+# After sunset the moon crosses in the opposite azimuth until dawn.
 func _light(s: float) -> void:
-	var elevation := 18.0 + 30.0 * s
+	var elevation := 52.0 * s
 	var turn := Vector3(-elevation, SUN_YAW, 0.0)
 	to_sun = Basis.from_euler(turn * PI / 180.0).z
-	var warm := 1.0 - smoothstep(0.3, 0.9, s)
+	var warm := 1.0 - smoothstep(0.02, 0.45, absf(s))
+	dusk = 1.0 - smoothstep(0.03, 0.18, absf(s))
 	if _sun != null:
 		_sun.rotation_degrees = turn
 		_sun.light_color = SUN_NOON.lerp(SUN_LOW, warm)
-		_sun.light_energy = 1.32 * smoothstep(-0.05, 0.12, s)
-	_moon.light_energy = 0.34 * (1.0 - daylight)
+		_sun.light_energy = 1.32 * smoothstep(-0.02, 0.12, s)
+	var moon_s := sin((_minutes / 60.0 - 18.0) / 24.0 * TAU)
+	var mturn := Vector3(-50.0 * moon_s, SUN_YAW + 180.0, 0.0)
+	to_moon = Basis.from_euler(mturn * PI / 180.0).z
+	_moon.rotation_degrees = mturn
+	_moon.light_energy = 0.38 * smoothstep(-0.02, 0.12, moon_s)
 	if _env != null:
 		_env.ambient_light_color = LIGHT_NIGHT.lerp(LIGHT_DAY, daylight)
 		_env.ambient_light_energy = lerpf(0.60, 0.66, daylight)
-		_env.fog_light_color = HORIZON_NIGHT.lerp(HORIZON_DAY, daylight)
-		_env.fog_density = lerpf(0.0040, 0.0052, daylight)
+		_env.fog_light_color = HORIZON_NIGHT.lerp(HORIZON_DAY, daylight).lerp(FOG_DUSK, dusk * 0.7)
+		_env.fog_density = lerpf(0.0048, 0.0052, daylight) + dusk * 0.0012
+
+
+## Lamps breathe with the dark: banked to a gentle glow by day, full and
+## warm once the sun is gone. Builders register through the "warm_lamps"
+## group with meta base_energy / base_color; late-built lamps are adopted
+## on the next frame. No new shadow-casting lights on a phone.
+func _drives_lamps() -> void:
+	for node in get_tree().get_nodes_in_group("warm_lamps"):
+		var id := node.get_instance_id()
+		if _lamp_ids.has(id):
+			continue
+		_lamp_ids[id] = true
+		if node is OmniLight3D:
+			var omni := node as OmniLight3D
+			_lamps.append([omni, float(omni.get_meta("base_energy", omni.light_energy))])
+		elif node is Sprite3D:
+			var sprite := node as Sprite3D
+			_glows.append([sprite, sprite.get_meta("base_color", Color(1.0, 0.8, 0.55, 0.32))])
+	var dark := 1.0 - smoothstep(0.06, 0.45, daylight)
+	var factor := 0.55 + 0.85 * dark
+	for entry in _lamps:
+		var omni := entry[0] as OmniLight3D
+		if is_instance_valid(omni):
+			omni.light_energy = float(entry[1]) * factor
+	for entry in _glows:
+		var sprite := entry[0] as Sprite3D
+		if is_instance_valid(sprite):
+			var c: Color = entry[1]
+			c.a *= dark
+			sprite.modulate = c
 
 func _push() -> void:
 	var night := 1.0 - daylight
@@ -188,6 +251,8 @@ func _push() -> void:
 		material.set_shader_parameter("wet", wet)
 		material.set_shader_parameter("night", night)
 		material.set_shader_parameter("to_sun", to_sun)
+		material.set_shader_parameter("to_moon", to_moon)
+		material.set_shader_parameter("dusk", dusk)
 	var at := player.global_position if is_instance_valid(player) else Vector3(0.0, -1000.0, 0.0)
 	for material in _blades:
 		material.set_shader_parameter("player", at)

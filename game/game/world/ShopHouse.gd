@@ -7,6 +7,7 @@ class_name ShopHouse
 ## roams the room at her own GLB size, never scaled, and sells food and
 ## drink that mend Zhao on the spot (LavenderShop.gd).
 
+const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
 const CENTER := Vector2(-102.0, 16.0)
 const WALL_H := 3.12
 const PANEL_SCRIPT := "res://game/world/LavenderShop.gd"
@@ -260,6 +261,8 @@ func _build_door() -> void:
 
 
 func _build_lights() -> void:
+	# Warm lamps with soft halos: Weather banks their energy and halo alpha
+	# down by day and lets them bloom as the dark gathers (group "warm_lamps").
 	for spec in [[Vector3(0, 2.5, -4.6), 8.0, 0.85], [Vector3(0, 2.5, 1.5), 8.0, 0.7], [Vector3(0, 2.3, 9.2), 6.5, 0.55]]:
 		var omni := OmniLight3D.new()
 		omni.position = spec[0]
@@ -267,7 +270,22 @@ func _build_lights() -> void:
 		omni.light_energy = spec[2]
 		omni.light_color = Color(1.0, 0.83, 0.62)
 		omni.shadow_enabled = false
+		omni.add_to_group("warm_lamps")
+		omni.set_meta("base_energy", float(spec[2]))
 		add_child(omni)
+		var glow := Sprite3D.new()
+		glow.name = "LampGlow"
+		glow.texture = WEATHER_SCRIPT.glow_texture()
+		glow.pixel_size = float(spec[1]) * 0.3 / 128.0
+		glow.shaded = false
+		glow.transparent = true
+		glow.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+		glow.render_priority = 2
+		glow.modulate = Color(1.0, 0.78, 0.5, 0.0)
+		glow.position = spec[0]
+		glow.add_to_group("warm_lamps")
+		glow.set_meta("base_color", Color(1.0, 0.78, 0.5, 0.34))
+		add_child(glow)
 
 
 func _build_lavender() -> void:

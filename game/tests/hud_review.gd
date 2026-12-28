@@ -965,6 +965,39 @@ func _run() -> void:
 			lav_panel.call("close_panel")
 		await _step(10)
 		_check(not _player.shop_open, "her panel closes and lets Zhao move again")
+	# Orange evening, then night: the sun truly sets, the moon rises, and
+	# the pet's candle light comes on beside Zhao as the dark gathers.
+	weather.call("set_hour", 17.8)
+	await _step(45)
+	_check(float(weather.get("dusk")) > 0.55, "dusk gathers before sunset")
+	var sun_dir: Vector3 = weather.get("to_sun")
+	_check(sun_dir.y < 0.18, "the sun sits at the horizon at 17:48")
+	_teleport(Vector2(-60.0, 5.0))
+	await _step(45)
+	_player.velocity = Vector3.ZERO
+	_player._yaw = atan2(-sun_dir.x, -sun_dir.z)
+	_player._pitch = -0.04
+	_player._update_camera()
+	await _step(3)
+	await _shot("52_sore")
+	weather.call("set_hour", 20.5)
+	await _step(60)
+	_check(float(weather.get("daylight")) < 0.05, "full night by 20:30")
+	var moon_light := weather.get("_moon") as DirectionalLight3D
+	_check(moon_light != null and moon_light.light_energy > 0.15, "the moon is up at night")
+	var pet_glow := _player.get_node_or_null("DragonPet/PetGlow") as OmniLight3D
+	_check(pet_glow != null and pet_glow.light_energy > 0.8, "the pet's candle light is on at night")
+	var moon_dir: Vector3 = weather.get("to_moon")
+	_player._yaw = atan2(-moon_dir.x, -moon_dir.z)
+	_player._pitch = 0.30
+	_player._update_camera()
+	await _step(3)
+	await _shot("53_malam")
+	weather.call("set_hour", 12.0)
+	await _step(45)
+	_check(pet_glow == null or pet_glow.light_energy < 0.25, "the pet light sleeps by day")
+	weather.call("set_hour", 9.0)
+	await _step(10)
 	# The island is widened to the west: no canal, no boat, no board.
 	var plan_now: Dictionary = _world.get("_plan")
 	_check(str(plan_now.get("world")) == "[259.2, 105.6]", "the island spans its widened width")

@@ -5,6 +5,7 @@ class_name HouseInterior
 ## windows and front door all come from the house model itself (see Diorama);
 ## this node only stands the furniture inside it, at the house's position.
 
+const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
 const BED_CENTER := Vector3(1.6, 0.0, -1.65)
 const BED_MATTRESS_Y := 0.63
 const BED_STAND_POS := Vector3(1.6, 0.0, -0.3)
@@ -108,7 +109,10 @@ func _build_lighting() -> void:
 	pendant_light.omni_range = 12.0
 	pendant_light.omni_attenuation = 1.35
 	pendant_light.shadow_enabled = false
+	pendant_light.add_to_group("warm_lamps")
+	pendant_light.set_meta("base_energy", 1.75)
 	_interior_lights.add_child(pendant_light)
+	_halo(_interior_lights, pendant_light.position, 3.2, Color(1.0, 0.84, 0.62, 0.30))
 
 	# Gentle bedside warm lantern glow
 	var bed_lamp := OmniLight3D.new()
@@ -118,7 +122,28 @@ func _build_lighting() -> void:
 	bed_lamp.light_energy = 1.25
 	bed_lamp.omni_range = 5.4
 	bed_lamp.omni_attenuation = 1.5
+	bed_lamp.add_to_group("warm_lamps")
+	bed_lamp.set_meta("base_energy", 1.25)
 	_interior_lights.add_child(bed_lamp)
+	_halo(_interior_lights, bed_lamp.position, 1.7, Color(1.0, 0.78, 0.5, 0.34))
+# A soft halo sprite at a lamp head: Weather fades its alpha in as the
+# day darkens (group "warm_lamps"), so the light spreads as haze.
+func _halo(parent: Node3D, pos: Vector3, diameter: float, base_color: Color) -> void:
+	var glow := Sprite3D.new()
+	glow.name = "LampGlow"
+	glow.texture = WEATHER_SCRIPT.glow_texture()
+	glow.pixel_size = diameter / 128.0
+	glow.shaded = false
+	glow.transparent = true
+	glow.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	glow.render_priority = 2
+	glow.modulate = Color(base_color.r, base_color.g, base_color.b, 0.0)
+	glow.position = pos
+	glow.add_to_group("warm_lamps")
+	glow.set_meta("base_color", base_color)
+	parent.add_child(glow)
+
+
 func _build_bed() -> void:
 	var bed := Node3D.new()
 	bed.name = "Bed"

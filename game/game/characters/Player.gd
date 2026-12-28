@@ -88,6 +88,7 @@ var max_health := 1248.0
 var health := 1248.0
 var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
+const DRAGON_PET := preload("res://game/characters/DragonPet.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
 const ZHAO_SOUNDS := preload("res://game/characters/ZhaoSounds.gd")
@@ -278,6 +279,13 @@ func _ready() -> void:
 		else:
 			_zhao.queue_free()
 			_zhao = null
+
+	# Her dragon companion flies at her shoulder; at night she carries the
+	# candle light that appears as the day darkens (see DragonPet._build_glow).
+	var _pet: Node3D = DRAGON_PET.new() as Node3D
+	_pet.name = "DragonPet"
+	add_child(_pet)
+	_pet.call("configure", self)
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraRig"
