@@ -73,6 +73,7 @@ var look_sensitivity := 1.0 # Set from the settings: how far a drag turns the ca
 var full_map_open := false
 var _full_map: Control = null
 var inside_house := false
+var inside_shop := false
 var resting_on_bed := false
 var _bed_lerp := 0.0
 var _bed_yaw := 0.78
@@ -1506,6 +1507,7 @@ func _physics_process(world_delta: float) -> void:
 	var host_world := get_parent()
 	if host_world != null and host_world.has_method("is_in_house"):
 		inside_house = bool(host_world.call("is_in_house", global_position))
+		inside_shop = bool(host_world.call("is_in_shop", global_position))
 	if full_map_open:
 		velocity = Vector3.ZERO
 		return

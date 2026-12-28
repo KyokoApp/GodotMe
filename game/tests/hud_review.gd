@@ -131,6 +131,20 @@ func _run() -> void:
 	await _step(60)
 	_check(not _player.inside_house and rain_node.is_playing(), "rain falls again once she steps out")
 	weather.call("force_shower", -1)
+	# North-west of the house: the side porch deck; south-west: the old
+	# road linked around the corner to the door path.
+	_teleport(Vector2(-69.0, 17.5))
+	_player._yaw = atan2(-(-57.6 - _player.global_position.x), -(25.4 - _player.global_position.z))
+	_player._pitch = -0.35
+	_player._update_camera()
+	await _step(20)
+	await _shot("06h_porch_utara")
+	_teleport(Vector2(-65.5, 32.5))
+	_player._yaw = atan2(-(-58.0 - _player.global_position.x), -(28.5 - _player.global_position.z))
+	_player._pitch = -0.45
+	_player._update_camera()
+	await _step(20)
+	await _shot("06i_jalan_lama")
 	# Bed rest heals, then wake and walk out through the same door.
 	_player.global_position = iw + Vector3(-1.05, 0.1, -1.45)
 	await _step(12)
@@ -859,6 +873,17 @@ func _run() -> void:
 		_player.global_position = Vector3(center.x, center.y + 0.6, center.z + 4.4)
 		await _step(45)
 		await _shot("49_dalam_toko")
+		var pitch0: float = _player._pitch
+		_player._pitch = -0.95
+		_player._update_camera()
+		await _step(10)
+		await _shot("49b_lantai_toko")
+		_player._pitch = pitch0
+		_player._update_camera()
+		weather.call("force_shower", 1)
+		await _step(20)
+		_check(not rain_node.is_playing(), "rain stays out of the shop")
+		weather.call("force_shower", -1)
 		_player.health = 100.0
 		var lav_now: Vector3 = shophouse.call("lavender_global_position")
 		_player.global_position = Vector3(lav_now.x, lav_now.y + 0.4, lav_now.z + 1.2)

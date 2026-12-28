@@ -206,7 +206,7 @@ func _show() -> void:
 
 # Under the roof the rain is not heard or seen; the Lite rain has no roof of its own.
 func _indoors() -> bool:
-	return is_instance_valid(player) and (bool(player.get("inside_house")) or bool(player.get("resting_on_bed")) or player.get("train_walk") != null)
+	return is_instance_valid(player) and (bool(player.get("inside_house")) or bool(player.get("inside_shop")) or bool(player.get("resting_on_bed")) or player.get("train_walk") != null)
 
 ## Share of each calendar season at a day of the year: {rain, sunny}, adding
 ## up to one. Kept for the music check; the rain that falls now follows the

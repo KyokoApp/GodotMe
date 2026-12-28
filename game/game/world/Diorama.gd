@@ -480,8 +480,13 @@ func _cut_house_doorway(mesh: Mesh) -> Mesh:
 			var i0: int = indices[t * 3] if indexed else t * 3
 			var i1: int = indices[t * 3 + 1] if indexed else t * 3 + 1
 			var i2: int = indices[t * 3 + 2] if indexed else t * 3 + 2
-			var cen := (verts[i0] + verts[i1] + verts[i2]) / 3.0
-			if cen.z > 2.55 and absf(cen.x) < 0.62 and cen.y < 2.18:
+			var in_doorway := false
+			for vi in [i0, i1, i2]:
+				var v := verts[vi]
+				if v.z > 2.55 and absf(v.x) < 0.62 and v.y < 2.18:
+					in_doorway = true
+					break
+			if in_doorway:
 				cut_any = true
 				continue
 			for vi in [i0, i1, i2]:
@@ -700,7 +705,7 @@ func _build_house() -> void:
 			var tile: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
 			if tile != null:
 				tile.name = "HouseWoodTile"
-				tile.position = Vector3(-2.0 + ix * 2.0, 0.03, -2.45 + iz * 2.0)
+				tile.position = Vector3(-2.0 + ix * 2.0, 0.03, -2.04 + iz * 2.0)
 				house.add_child(tile)
 	# The shell's own side porch (local x < -3) renders pale: deck it with
 	# the same wooddark tiles so it reads as a wooden porch, posts kept.
@@ -714,7 +719,7 @@ func _build_house() -> void:
 	if door_step != null:
 		door_step.name = "HouseDoorStep"
 		door_step.scale = Vector3(0.62, 1.0, 0.42)
-		door_step.position = Vector3(-0.62, 0.03, 2.78)
+		door_step.position = Vector3(-0.62, 0.055, 3.02)
 		house.add_child(door_step)
 	# The real front door: the GLB's own leaf (cut out above, frame and pane
 	# included) hinged at the left jamb, swung by _physics_process as she
@@ -774,6 +779,11 @@ func is_in_house(pos: Vector3) -> bool:
 	var half := 2.98 * _house_scale
 	return absf(d.x) < half and absf(d.z) < half
 
+## Inside Toko Lavender's walls (for the rain gate; the shop is rotated,
+## so its interior is an axis-aligned rect in world space).
+func is_in_shop(pos: Vector3) -> bool:
+	return absf(pos.x + 102.0) < 6.6 and absf(pos.z - 16.0) < 4.6
+
 func ensure_house_interior() -> void:
 	if house_interior == null or not is_instance_valid(house_interior):
 		house_interior = HouseInterior.new()
@@ -814,6 +824,10 @@ func _build_nature() -> void:
 			var at := Vector2(prop[0], prop[1])
 			if StationPlace.in_the_way(at):
 				continue
+			if _in_house_footprint(at, 0.6):
+				continue
+			if at.x > -109.5 and at.x < -89.3 and at.y > 10.4 and at.y < 21.6:
+				continue
 			var block := Vector2i((at / PROP_CELL).floor())
 			if not blocks.has(block):
 				blocks[block] = [] as Array[Transform3D]
@@ -825,7 +839,12 @@ func _build_nature() -> void:
 	body.collision_layer = SOLID_LAYER
 	body.collision_mask = 0
 	for solid in _plan.solids:
-		if StationPlace.in_the_way(Vector2(solid[0], solid[1])):
+		var solid_at := Vector2(solid[0], solid[1])
+		if StationPlace.in_the_way(solid_at):
+			continue
+		if _in_house_footprint(solid_at, 0.6):
+			continue
+		if solid_at.x > -109.5 and solid_at.x < -89.3 and solid_at.y > 10.4 and solid_at.y < 21.6:
 			continue
 		var collision := CollisionShape3D.new()
 		var post := CylinderShape3D.new()
@@ -887,7 +906,7 @@ func _build_grass() -> void:
 	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"))
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-99.4, 16.0), Vector2(9.8, 5.6))
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:
