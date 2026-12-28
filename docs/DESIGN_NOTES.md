@@ -1133,3 +1133,47 @@ teleport), dan shot `51_lavender_jalan` menangkapnya mid-stride di
 jalur barat dari jarak 2,85 m (di luar radius sapa 2,6 m, dalam
 radius itu ia berhenti untuk menyapa). Jebakan tes: karena toko
 terotasi, spot bidik harus koordinat lokal via `to_global`.
+
+## 0.5.117: matahari terbenam sungguhan, bulan naik, cahaya lilin pet
+
+Rencana pemilik sesudah 0.5.116: cahaya volumetrik lembut dari
+matahari dan lampu (ringan di HP), matahari terbit/tenggelam nyata
+dengan sore oranye lalu bulan naik, dan pet cahaya kuning seperti
+nyala lilin yang muncul halus saat gelap, melayang menemani
+karakter dengan sebaran lembut. `Weather._light` ditulis ulang:
+elevasi matahari `52*s` menyeberangi horizon tepat 06:00/18:00
+(sebelumnya 18+30s, tidak pernah tenggelam); `warm` dari `absf(s)`
+sehingga fajar dan senja sama-sama oranye (`SUN_LOW` diperdalam ke
+(1.0,0.52,0.26)); faktor `dusk` baru menggerakkan `fog_light_color`
+ke oranye senja dan uniform `dusk` pada `day_sky.gdshader` yang kini
+melukis pita oranye horizon di sisi matahari sesudah campuran
+malam. Bulan menyeberang di azimuth berlawanan (`moon_s` dari
+18:00, elevasi 50 derajat, energi 0,38) dengan cakram pucat
+bertepian halus plus halo lebar di shader (`to_moon`).
+
+Lampu: `ShopHouse._build_lights` dan lampu HouseInterior
+mendaftar ke grup `warm_lamps` (meta `base_energy`/`base_color`);
+`Weather._drives_lamps` mengadopsi mereka tiap frame (termasuk
+yang dibangun belakangan) dan mengatur energi = base x
+(0,55..1,40 mengikuti gelap) plus alpha halo. Halo memakai satu
+tekstur radial bersama `Weather.glow_texture()` (Image 128x128,
+falloff smoothstep) sebagai `Sprite3D` shaded=false — tanpa
+lampu berbayangan baru.
+
+Pet: `DragonPet` (model dragon.glb + pengendali yang sudah ada)
+ternyata belum pernah di-instansiasi; kini dipasang Player di
+`_ready` (`configure(self)`) dan `pets/dragon.glb` +
+`DragonPet.gd` didaftarkan ke pack characters FixtureBuilder —
+tanpa itu pack tidak bisa boot (ContentSmoke Zhao menangkapnya:
+preload gagal di lingkungan pack). Cahaya lilin di
+`DragonPet._build_glow`: OmniLight hangat (range 6,5, atenuasi
+1,7, tanpa bayangan) + sprite halo, intensitas =
+`1-smoothstep(0.10,0.55,daylight)` dengan flicker kecil, padam
+siang hari.
+
+Verifikasi hud_review: paksa 17:57 (cek `dusk` dan `to_sun.y`,
+shot 52_sore dari kamera bebas di teras ke azimuth matahari) dan
+20:30 (cek malam penuh, energi bulan, energi PetGlow >0,8, shot
+53_malam ke azimuth bulan), lalu 12:00 cek pet padam. Handover
+Zhao diperkuat: install Pillow bila absen dan downscale bila
+tarball >9MB (blob API menolak 422).
