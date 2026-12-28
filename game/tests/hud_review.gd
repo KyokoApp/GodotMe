@@ -895,9 +895,9 @@ func _run() -> void:
 			# covers her in the third-person frame.
 			var to_lav := lav_now - _player.global_position
 			to_lav.y = 0.0
-			var aim := lav_now + Vector3(-to_lav.z, 0.0, to_lav.x).normalized() * 0.8
+			var aim := lav_now + Vector3(-to_lav.z, 0.0, to_lav.x).normalized() * 1.4
 			_player._yaw = atan2(-(aim.x - _player.global_position.x), -(aim.z - _player.global_position.z))
-			_player._pitch = -0.18
+			_player._pitch = -0.32
 			_player._update_camera()
 			lav_d = lav_now.distance_to(_player.global_position)
 			if i % 300 == 0:
