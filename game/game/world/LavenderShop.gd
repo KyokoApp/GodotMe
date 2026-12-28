@@ -6,6 +6,7 @@ extends Control
 
 const STYLE = preload("res://game/characters/HudStyle.gd")
 const ITEM_ART := preload("res://game/characters/ItemArt.gd")
+const WORLD_ART := preload("res://game/world/WorldArt.gd")
 
 # Icons: the kawaii cafe pack (ui/food, itch.io) where it has the dish
 # (bread, berry drink, warm spiced cup, travel pastry); the drawn ItemArt
@@ -252,7 +253,7 @@ func _build() -> void:
 		if png != "":
 			var tex := TextureRect.new()
 			tex.name = "LavIcon%d" % i
-			tex.texture = load("res://game/ui/food/" + png + ".png") as Texture2D
+			tex.texture = WORLD_ART.tex("res://game/ui/food/" + png + ".png")
 			tex.custom_minimum_size = Vector2(54, 54)
 			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

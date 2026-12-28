@@ -8,6 +8,8 @@ extends Node3D
 
 signal finished_line
 
+const STYLE := preload("res://game/characters/HudStyle.gd")
+
 const LINES: Array[String] = [
 	"lav01_sapaan", "lav02_tawaran", "lav03_makanan", "lav04_minuman",
 	"lav05_bayar", "lav06_terima_kasih", "lav07_sampai_jumpa", "lav08_malam",
@@ -29,6 +31,7 @@ var _player: AudioStreamPlayer3D = null
 var _label: Label3D = null
 var _left := 0.0
 var _current := 0
+var _streams: Dictionary = {}
 
 
 func _ready() -> void:
@@ -49,9 +52,7 @@ func _ready() -> void:
 	_label.outline_size = 18
 	_label.outline_modulate = Color(0.16, 0.10, 0.05, 0.95)
 	_label.modulate = Color(1.0, 0.98, 0.92)
-	var font := load("res://game/assets/PixelifySans.woff2") as Font
-	if font != null:
-		_label.font = font
+	_label.font = STYLE.font()
 	_label.visible = false
 	add_child(_label)
 
@@ -61,7 +62,13 @@ func _ready() -> void:
 func say(line: int) -> void:
 	if line < 1 or line > LINES.size():
 		return
-	var stream := load(DIR + LINES[line - 1] + ".mp3") as AudioStream
+	# From raw pack bytes, like every other sound in the game.
+	var stream: AudioStream = _streams.get(line) as AudioStream
+	if stream == null:
+		var bytes := FileAccess.get_file_as_bytes(DIR + LINES[line - 1] + ".mp3")
+		stream = AudioStreamMP3.load_from_buffer(bytes) if not bytes.is_empty() else null
+		if stream != null:
+			_streams[line] = stream
 	if stream == null:
 		push_error("LavenderVoice: missing line %d" % line)
 		return
@@ -70,7 +77,7 @@ func say(line: int) -> void:
 	_player.play()
 	_label.text = SUBTITLES[line - 1]
 	_label.visible = true
-	_left = stream.get_length() + 0.35
+	_left = stream.get_length() + 0.8
 
 
 func stop_line() -> void:

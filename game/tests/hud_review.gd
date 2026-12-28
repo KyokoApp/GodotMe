@@ -999,12 +999,9 @@ func _run() -> void:
 		_check(not _player.shop_open, "her panel closes and lets Zhao move again")
 		if voice != null:
 			_check(int(voice.call("current_line")) == 7, "she calls goodbye at the close")
-			var lav_now2: Vector3 = shophouse.call("lavender_global_position")
-			_player.global_position = Vector3(lav_now2.x, lav_now2.y + 0.3, lav_now2.z + 2.2)
-			_player.velocity = Vector3.ZERO
-			_player._yaw = atan2(lav_now2.x - _player.global_position.x, lav_now2.z - _player.global_position.z)
+			_player._yaw = atan2(lav_now.x - _player.global_position.x, lav_now.z - _player.global_position.z)
 			_player._update_camera()
-			await _step(4)
+			await _step(2)
 			await _shot("50b_suara_lavender")
 	# Orange evening, then night: the sun truly sets, the moon rises, and
 	# the pet's candle light comes on beside Zhao as the dark gathers.
@@ -1134,6 +1131,10 @@ func _run() -> void:
 	diag_cam.look_at(Vector3(-137.5, 0.2, 31.0), Vector3.UP)
 	await _step(4)
 	await _shot("61_kapal")
+	diag_cam.global_position = Vector3(house_at.x - 15.0, 3.0, house_at.y)
+	diag_cam.look_at(Vector3(house_at.x - 3.0, 1.8, house_at.y), Vector3.UP)
+	await _step(4)
+	await _shot("62_rumah_depan")
 	diag_cam.queue_free()
 	await _step(4)
 	if player_cam != null:
