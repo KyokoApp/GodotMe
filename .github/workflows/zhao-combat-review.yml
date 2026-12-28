@@ -45,21 +45,48 @@ jobs:
           done
           echo "::notice::size $(du -a /tmp/out | sort -rn | head -5 | tr '\n' ' ')"
           python3 - <<'PYEOF' || true
+          import glob, os, subprocess, sys
+          try:
+              from PIL import Image
+          except Exception:
+              subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', 'pillow'], check=False)
+              try:
+                  from PIL import Image
+              except Exception:
+                  raise SystemExit(0)
+          def convert(width, quality):
+              for f in glob.glob('/tmp/out/*.png') + glob.glob('/tmp/out/*.jpg'):
+                  try:
+                      im = Image.open(f).convert('RGB')
+                      if im.width > width:
+                          im = im.resize((width, int(im.height * width / im.width)))
+                      j = f.rsplit('.', 1)[0] + '.jpg'
+                      im.save(j, quality=quality)
+                      if os.path.getsize(j) > 0 and j != f:
+                          os.remove(f)
+                  except Exception:
+                      pass
+          convert(1280, 82)
+          PYEOF
+          tar -czf /tmp/review.tgz --exclude='combo_*_sparks*' -C /tmp/out .
+          if [ "$(stat -c %s /tmp/review.tgz)" -gt 9000000 ]; then
+            python3 - <<'PYEOF' || true
           import glob, os
           try:
               from PIL import Image
           except Exception:
               raise SystemExit(0)
-          for f in glob.glob('/tmp/out/*.png'):
-              j = f[:-4] + '.jpg'
+          for f in glob.glob('/tmp/out/*.jpg'):
               try:
-                  Image.open(f).convert('RGB').save(j, quality=82)
-                  if os.path.getsize(j) > 0:
-                      os.remove(f)
+                  im = Image.open(f).convert('RGB')
+                  if im.width > 854:
+                      im = im.resize((854, int(im.height * 854 / im.width)))
+                  im.save(f, quality=68)
               except Exception:
                   pass
           PYEOF
-          tar -czf /tmp/review.tgz --exclude='combo_*_sparks*' -C /tmp/out .
+            tar -czf /tmp/review.tgz --exclude='combo_*_sparks*' -C /tmp/out .
+          fi
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=""
           for attempt in 1 2 3; do
