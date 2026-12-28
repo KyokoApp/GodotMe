@@ -886,10 +886,10 @@ func _run() -> void:
 			_player._pitch = -0.18
 			_player._update_camera()
 			var lav_d := lav_now.distance_to(_player.global_position)
-			if bool(shophouse.call("lavender_is_walking")) and lav_d > 2.2 and lav_d < 4.5 and lav_local.z > -3.5:
+			if bool(shophouse.call("lavender_is_walking")) and lav_d > 1.6 and lav_d < 3.0 and lav_local.z > -2.0:
 				break
 			await _step(1)
-		await _step(2)
+		await _step(1)
 		_check(bool(shophouse.call("lavender_is_walking")), "Lavender caught mid-walk for the shot")
 		await _shot("51_lavender_jalan")
 		_player.velocity = Vector3.ZERO
