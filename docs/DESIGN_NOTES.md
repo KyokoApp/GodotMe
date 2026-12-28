@@ -1005,3 +1005,24 @@ seperti sebelum ada Pulau Tebing. Perluasan barat samping rumah, Toko
 Lavender, tekstur ketinggian rumput, dan perbaikan stasiun/respawn
 dari 0.5.110 tidak disentuh sama sekali. `rail_review` ditulis ulang
 untuk dua pulau (tanpa cek tunnel) dan HUD hijau.
+
+## 0.5.112: ExSpecial dari dash tahan, rel dipendekkan, rumah-toko berhadapan
+
+Dash ditahan memasang `Attack_ExSpecial_01` (+ `_End`, preload, dan
+cues/voice dari bank SwitchIn Ex): `Player` mencatat tombol dash
+ditahan (sentuh/mouse/kunci, meniru pola hold ATK) dan di 0,16 dtk
+mengubah sisa dash menjadi `_swing` ExSpecial yang dibidik assist —
+timing dua strike, power 0,85, damage/efek/suara lewat jalur serangan
+pedang yang sama. Tap tetap dash biasa (review combat membuktikan
+`EXSPECIAL_HOLD` hanya saat ditahan). Rel dua pulau dipendekkan dari
+2.783 m menjadi 2.471 m (38 titik, stasiun jauh 1.655 m, radius
+terketat ~33 m, tanpa menyentuh daratan di luar pantai) dengan
+memotong detour barat-laut dan menghaluskan jalur pulang; sirkuit
+Pulau Jauh utuh. Rumah diputar menghadap barat dan Toko Lavender ke
+timur supaya saling berhadapan — kulit, dinding tabrakan, daun pintu,
+dan koridor `keep_inside` ikut berputar, interior persegi tidak —
+dihubungkan jalan tanah pintu-ke-pintu yang dilukis ulang di mask
+ground dan gambar minimap (`tools/repaint_house_shop_path.py`).
+Tes menyesuaikan: hud_review berdiri di clearing terbuka untuk skill
+(lompatan ULT bisa masuk lewat pintu yang terbuka), ContentSmoke
+mendekati pintu barat dari arah depan.
