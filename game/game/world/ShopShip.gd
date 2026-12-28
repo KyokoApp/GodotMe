@@ -10,11 +10,11 @@ extends Node3D
 const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
 const PIER_Z := 28.0
 const DECK_X0 := -114.0 # Shore end of the ramp, on the sand.
-const DECK_X1 := -133.0 # Sea end.
+const DECK_X1 := -163.0 # Sea end, out where the beach falls to the sea.
 const DECK_Y0 := 0.10
 const DECK_Y1 := 0.55
 const DECK_W := 3.2
-const BERTH_X := -135.5
+const BERTH_X := -168.0
 const BERTH_Z := 31.6
 const SEA_X := -320.0
 const CRUISE := 3.4
@@ -60,7 +60,7 @@ func _deck_y(x: float) -> float:
 func _build_pier() -> void:
 	var slope := -atan2(DECK_Y1 - DECK_Y0, DECK_X0 - DECK_X1)
 	# Wooden deck tiles following the one gentle ramp.
-	var tiles := 10
+	var tiles := int(ceil((DECK_X0 - DECK_X1) / 1.9))
 	for i in tiles:
 		var t := (float(i) + 0.5) / float(tiles)
 		var x := lerpf(DECK_X0, DECK_X1, t)
@@ -76,8 +76,9 @@ func _build_pier() -> void:
 	post_mesh.top_radius = 0.09
 	post_mesh.bottom_radius = 0.11
 	post_mesh.radial_segments = 10
-	for i in 6:
-		var x := lerpf(DECK_X0 + 0.4, DECK_X1 - 0.4, float(i) / 5.0)
+	var post_count := int(ceil((DECK_X0 - DECK_X1) / 4.5)) + 1
+	for i in post_count:
+		var x := lerpf(DECK_X0 + 0.4, DECK_X1 - 0.4, float(i) / float(post_count - 1))
 		for side in [-1.35, 1.35]:
 			var post := MeshInstance3D.new()
 			post.name = "PierPost"

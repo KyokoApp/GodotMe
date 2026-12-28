@@ -1098,6 +1098,9 @@ func _run() -> void:
 		_check(String(ship.call("boat_state")) == "sail_out", "past her window she leaves again")
 		ship.call("debug_docked")
 		await _step(4)
+	var diag_voice: Node = shophouse.call("voice") as Node
+	if diag_voice != null:
+		diag_voice.call("stop_line")
 	var diag_cam := Camera3D.new()
 	diag_cam.fov = 55.0
 	_world.add_child(diag_cam)
@@ -1127,8 +1130,8 @@ func _run() -> void:
 	diag_cam.look_at(Vector3(-128.0, 0.4, 28.5), Vector3.UP)
 	await _step(4)
 	await _shot("60_dermaga")
-	diag_cam.global_position = Vector3(-124.0, 2.4, 39.5)
-	diag_cam.look_at(Vector3(-137.5, 0.2, 31.0), Vector3.UP)
+	diag_cam.global_position = Vector3(-152.0, 2.6, 41.0)
+	diag_cam.look_at(Vector3(-168.0, 0.3, 31.6), Vector3.UP)
 	await _step(4)
 	await _shot("61_kapal")
 	diag_cam.global_position = Vector3(house_at.x - 15.0, 3.0, house_at.y)
