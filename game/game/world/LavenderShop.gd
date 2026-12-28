@@ -7,13 +7,16 @@ extends Control
 const STYLE = preload("res://game/characters/HudStyle.gd")
 const ITEM_ART := preload("res://game/characters/ItemArt.gd")
 
+# Icons: the kawaii cafe pack (ui/food, itch.io) where it has the dish
+# (bread, berry drink, warm spiced cup, travel pastry); the drawn ItemArt
+# apple and soup bowl where the pack has no match.
 const MENU: Array = [
 	{"name": "Apel Segar", "note": "Petik dari kebun belakang", "heal": 80, "wood": 4, "stone": 0, "icon": "food_apple"},
-	{"name": "Roti Panggang", "note": "Hangat dari tungku", "heal": 150, "wood": 6, "stone": 0, "icon": "food_bread"},
-	{"name": "Jus Beri Hutan", "note": "Manis, dingin, berkilau", "heal": 210, "wood": 9, "stone": 2, "icon": "food_berry"},
-	{"name": "Susu Hangat Berempah", "note": "Untuk malam dingin", "heal": 260, "wood": 2, "stone": 8, "icon": "food_milk"},
+	{"name": "Roti Panggang", "note": "Hangat dari tungku", "heal": 150, "wood": 6, "stone": 0, "icon_png": "bread_loaf"},
+	{"name": "Jus Beri Hutan", "note": "Manis, dingin, berkilau", "heal": 210, "wood": 9, "stone": 2, "icon_png": "bubble_tea"},
+	{"name": "Susu Hangat Berempah", "note": "Untuk malam dingin", "heal": 260, "wood": 2, "stone": 8, "icon_png": "coffee_cup"},
 	{"name": "Sup Jamur Lavender", "note": "Resep andalan rumah ini", "heal": 420, "wood": 12, "stone": 6, "icon": "food_soup"},
-	{"name": "Paket Perjalanan Penuh", "note": "Roti, sup dan jus sekaligus", "heal": 9999, "wood": 18, "stone": 12, "icon": "food_travel"},
+	{"name": "Paket Perjalanan Penuh", "note": "Roti, sup dan jus sekaligus", "heal": 9999, "wood": 18, "stone": 12, "icon_png": "croissant"},
 ]
 
 var shop: Node3D = null
@@ -27,6 +30,15 @@ var _counts_label: Label = null
 var _status_label: Label = null
 var _buy_buttons: Array[Button] = []
 
+# Lavender's voice (ShopHouse owns the node; lines are 1..8, see
+# LavenderVoice.gd): greeting and suggestion on open, thanks on a buy,
+# how-to-pay when short, goodbye on close, night line after dark, and
+# the food/drink lines while Zhao browses.
+var _voice: Node = null
+var _line_queue: Array[int] = []
+var _idle_stage := 0
+var _idle_left := 0.0
+
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -34,6 +46,49 @@ func _ready() -> void:
 	_font = STYLE.font()
 	_build()
 	_root.visible = false
+
+
+func _resolve_voice() -> void:
+	if _voice == null and shop != null and shop.has_method("voice"):
+		_voice = shop.call("voice") as Node
+	if _voice != null and not _voice.is_connected("finished_line", _on_line_done):
+		_voice.connect("finished_line", _on_line_done)
+
+
+func _say(line: int) -> void:
+	if _voice != null:
+		_voice.call("say", line)
+
+
+func _say_next() -> void:
+	if _line_queue.is_empty():
+		return
+	_say(_line_queue.pop_front())
+
+
+func _on_line_done() -> void:
+	if not is_open:
+		return
+	if not _line_queue.is_empty():
+		_say_next()
+	elif _idle_stage < 2:
+		_idle_left = 3.5
+
+
+func _process(delta: float) -> void:
+	if not is_open or _voice == null or _idle_left <= 0.0:
+		return
+	if bool(_voice.call("is_speaking")) or not _line_queue.is_empty():
+		return
+	_idle_left -= delta
+	if _idle_left > 0.0:
+		return
+	if _idle_stage == 0:
+		_idle_stage = 1
+		_say(3) # Lapar nggak? Makanan pemulihnya, sementara Zhao membaca menu.
+	elif _idle_stage == 1:
+		_idle_stage = 2
+		_say(4) # Haus nggak? Minumannya.
 
 
 func _resolve() -> void:
@@ -51,17 +106,32 @@ func _resolve() -> void:
 
 func open_panel() -> void:
 	_resolve()
+	_resolve_voice()
 	is_open = true
 	_root.visible = true
 	_set_flag(true)
 	_sync("")
+	_idle_stage = 0
+	_idle_left = 0.0
+	var night := false
+	if shop != null and shop.has_method("is_night"):
+		night = bool(shop.call("is_night"))
+	_line_queue = [8, 2] if night else [1, 2]
+	_say_next()
 
 
 func close_panel() -> void:
+	if not is_open:
+		if _root != null:
+			_root.visible = false
+		return
 	is_open = false
+	_line_queue.clear()
+	_idle_left = 0.0
 	if _root != null:
 		_root.visible = false
 	_set_flag(false)
+	_say(7) # Sampai jumpa, hati-hati di jalan.
 
 
 func _set_flag(open: bool) -> void:
@@ -103,11 +173,13 @@ func _buy(index: int) -> void:
 		return
 	if not bool(_farm.call("spend", int(item.wood), int(item.stone))):
 		_sync("Kayu/batu tidak cukup; tebang dan tambang dulu ya.")
+		_say(5) # Bayarnya pakai kayu atau batu saja, boleh kok!
 		return
 	var before := float(_player.get("health"))
 	var cap := float(_player.get("max_health"))
 	_player.set("health", minf(cap, before + float(heal)))
 	_sync("Nyam! %s memulihkan %d HP." % [String(item.name), int(float(_player.get("health")) - before)])
+	_say(6) # Makasih! Nih, silakan! Selamat makan!
 
 
 func _label(text: String, size: int, color: Color) -> Label:
@@ -174,13 +246,25 @@ func _build() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		vbox.add_child(row)
-		var icon = ITEM_ART.new()
-		icon.set("item_id", String(item.get("icon", "")))
-		icon.name = "LavIcon%d" % i
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.custom_minimum_size = Vector2(54, 54)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(icon)
+		var png := String(item.get("icon_png", ""))
+		if png != "":
+			var tex := TextureRect.new()
+			tex.name = "LavIcon%d" % i
+			tex.texture = load("res://game/ui/food/" + png + ".png") as Texture2D
+			tex.custom_minimum_size = Vector2(54, 54)
+			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tex.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(tex)
+		else:
+			var icon = ITEM_ART.new()
+			icon.set("item_id", String(item.get("icon", "")))
+			icon.name = "LavIcon%d" % i
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon.custom_minimum_size = Vector2(54, 54)
+			icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(icon)
 		var texts := VBoxContainer.new()
 		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(texts)

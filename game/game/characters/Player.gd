@@ -228,6 +228,7 @@ var _hold := -1 # Finger, mouse or key on ATK.
 var _hold_time := 0.0
 var _evade_hold_by := -1 # Finger, mouse or key holding the dash button.
 var _evade_hold_time := 0.0
+var _evade_moving := false # The dash that is running started under the stick.
 var _heat := 0.0
 var parries := 0 # These three are for the tests.
 var counters := 0
@@ -487,6 +488,7 @@ func request_evade() -> void:
 	var saved := threat != null and _damage_invulnerability <= float(threat.call("blow_in"))
 	var stick := _stick_direction()
 	var moving := stick != Vector3.ZERO
+	_evade_moving = moving
 	if moving:
 		_evade_direction = stick
 		_visual.rotation.y = atan2(_evade_direction.x, _evade_direction.z)
@@ -872,7 +874,14 @@ func _try_exspecial() -> bool:
 		return false
 	_cancel_sword()
 	_evade_timer = 0.0
-	var direction := -_visual.global_basis.z.normalized()
+	# Aimed like the step she is taking: where the move stick points now,
+	# else along the dash she started, else straight ahead she faces.
+	# (It read -basis.z before, so a held dash struck backwards.)
+	var direction := _stick_direction()
+	if direction == Vector3.ZERO and _evade_moving:
+		direction = _evade_direction
+	if direction == Vector3.ZERO:
+		direction = _visual.global_basis.z.normalized()
 	direction.y = 0.0
 	_sword_target = _assist_target(direction, _sword_target if _is_target(_sword_target) else null)
 	if _sword_target != null:

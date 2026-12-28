@@ -8,6 +8,7 @@ class_name ShopHouse
 ## drink that mend Zhao on the spot (LavenderShop.gd).
 
 const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
+const VOICE_SCRIPT := preload("res://game/world/LavenderVoice.gd")
 const CENTER := Vector2(-102.0, 16.0)
 const WALL_H := 3.12
 const PANEL_SCRIPT := "res://game/world/LavenderShop.gd"
@@ -17,6 +18,7 @@ var _body: StaticBody3D = null
 var _door_pivot: Node3D = null
 var _door_angle := 0.0
 var _panel: Control = null
+var _voice: Node = null
 
 # Lavender, roaming.
 var _lav: CharacterBody3D = null
@@ -314,6 +316,26 @@ func _build_lavender() -> void:
 	_lav_target = LAV_LOOP[1]
 	_lav_last = LAV_LOOP[0]
 	_play_lav("Walk")
+	# Her voice rides along: LavenderVoice (sound + subtitle above her
+	# head), driven by the shop panel.
+	_voice = Node3D.new()
+	_voice.name = "Voice"
+	_voice.set_script(VOICE_SCRIPT)
+	_lav.add_child(_voice)
+
+
+## The LavenderVoice node on her, for the shop panel to drive.
+func voice() -> Node:
+	return _voice
+
+
+## True once the light has properly gone (she switches to the night line).
+func is_night() -> bool:
+	if _world != null:
+		var w: Node = _world.get("weather") as Node
+		if w != null:
+			return float(w.get("daylight")) < 0.35
+	return false
 
 
 func _play_lav(clip: String) -> void:

@@ -90,7 +90,10 @@ func _run() -> void:
 		await _step(6)
 	await _step(40)
 	print("== dash held: ExSpecial")
-	_player.set_move_input(Vector2.ZERO)
+	_player.set_move_input(Vector2(1, 0))
+	await _step(12)
+	var stick_before: Vector3 = _player._stick_direction()
+	print("EXSPECIAL_AIM stick_yaw=%.3f (stick %s)" % [atan2(stick_before.x, stick_before.z), stick_before])
 	_player.position = Vector3(4.0, 0.05, 8.0)
 	_player.velocity = Vector3.ZERO
 	var hold_key := InputEventKey.new()
@@ -99,7 +102,7 @@ func _run() -> void:
 	hold_key.pressed = true
 	Input.parse_input_event(hold_key)
 	await _step(20)
-	print("EXSPECIAL_HOLD clip=%s time=%.2f" % [_player._sword_clip, _player._sword_time])
+	print("EXSPECIAL_HOLD clip=%s time=%.2f facing=%.3f" % [_player._sword_clip, _player._sword_time, _player._visual.rotation.y])
 	await _shot("exspecial_hold")
 	var rel_key := InputEventKey.new()
 	rel_key.keycode = KEY_SPACE

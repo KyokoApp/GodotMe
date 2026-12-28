@@ -62,6 +62,7 @@ var player: CharacterBody3D
 var home := Vector3.ZERO # Where she starts, returns and revives.
 var station: Node3D
 var shop_house: Node3D # Toko Lavender; loaded by path (packs have no class cache).
+var shop_ship: Node3D # The ferry boat and pier by the shop beach.
 var far: FarIsland
 var railway: Node3D
 var _water: ShaderMaterial
@@ -114,6 +115,9 @@ func _ready() -> void:
 	railway = Railway.new()
 	add_child(railway)
 	railway.build(self)
+	shop_ship = load(WORLD_DIR + "ShopShip.gd").new() as Node3D
+	add_child(shop_ship)
+	shop_ship.call("build", self)
 	_build_home_point()
 	_build_player()
 	_build_fights()
@@ -201,6 +205,13 @@ func bare_ground_at(point: Vector2) -> float:
 	var beach := pow(maxf(0.0, 1.0 + sea / _beach_width), 1.5)
 	var bank := pow(maxf(0.0, 1.0 - lake / 1.7), 1.5)
 	var base := maxf(-2.2, SEA_LEVEL * (beach + bank))
+	# The field behind Toko Lavender (west of the shop) stays dead flat
+	# for the crops to come, blended in over a couple of metres so no
+	# step ever shows; the lane along its south edge leads to the pier.
+	var fw := smoothstep(-123.0, -120.5, point.x) * (1.0 - smoothstep(-110.0, -108.0, point.x))
+	fw *= smoothstep(4.5, 7.0, point.y) * (1.0 - smoothstep(25.0, 27.5, point.y))
+	if fw > 0.0:
+		base = lerpf(base, 0.0, fw)
 	return base
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
@@ -828,6 +839,9 @@ func _build_nature() -> void:
 				continue
 			if at.x > -109.5 and at.x < -89.3 and at.y > 10.4 and at.y < 21.6:
 				continue
+			# Nothing roots in the flat field behind the shop or its lane.
+			if at.x > -123.0 and at.x < -109.3 and at.y > 4.5 and at.y < 31.0:
+				continue
 			var block := Vector2i((at / PROP_CELL).floor())
 			if not blocks.has(block):
 				blocks[block] = [] as Array[Transform3D]
@@ -845,6 +859,8 @@ func _build_nature() -> void:
 		if _in_house_footprint(solid_at, 0.6):
 			continue
 		if solid_at.x > -109.5 and solid_at.x < -89.3 and solid_at.y > 10.4 and solid_at.y < 21.6:
+			continue
+		if solid_at.x > -123.0 and solid_at.x < -109.3 and solid_at.y > 4.5 and solid_at.y < 31.0:
 			continue
 		var collision := CollisionShape3D.new()
 		var post := CylinderShape3D.new()

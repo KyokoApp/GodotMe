@@ -979,16 +979,33 @@ func _run() -> void:
 		_check(buy_soup != null and not buy_soup.disabled, "the soup is for sale at her counter")
 		var lav_icon := scene.find_child("LavIcon0", true, false)
 		_check(lav_icon != null, "the menu carries a cute food icon per dish")
+		var lav_tex := scene.find_child("LavIcon1", true, false) as TextureRect
+		_check(lav_tex != null and lav_tex.texture != null, "the cafe pack icon rides the bread row")
+		var voice: Node = shophouse.call("voice") as Node
+		_check(voice != null and bool(voice.call("is_speaking")) and int(voice.call("current_line")) == 1, "Lavender greets aloud as her panel opens")
+		var sub := voice.call("subtitle_label") as Label3D if voice != null else null
+		_check(sub != null and sub.visible and sub.text.begins_with("Selamat datang"), "her Indonesian subtitle floats up")
 		if buy_soup != null and not buy_soup.disabled:
 			buy_soup.pressed.emit()
 		await _step(10)
 		_check(_player.health > 100.0, "the soup mends Zhao")
 		_check(farm2 != null and int(farm2.get("wood")) == 28 and int(farm2.get("stone")) == 34, "the soup costs 12 wood and 6 stone")
+		if voice != null:
+			_check(int(voice.call("current_line")) == 6, "she thanks Zhao for the buy")
 		var lav_panel := shophouse.get_node_or_null("LavenderLayer/LavenderPanel")
 		if lav_panel != null:
 			lav_panel.call("close_panel")
 		await _step(10)
 		_check(not _player.shop_open, "her panel closes and lets Zhao move again")
+		if voice != null:
+			_check(int(voice.call("current_line")) == 7, "she calls goodbye at the close")
+			var lav_now2: Vector3 = shophouse.call("lavender_global_position")
+			_player.global_position = Vector3(lav_now2.x, lav_now2.y + 0.3, lav_now2.z + 2.2)
+			_player.velocity = Vector3.ZERO
+			_player._yaw = atan2(lav_now2.x - _player.global_position.x, lav_now2.z - _player.global_position.z)
+			_player._update_camera()
+			await _step(4)
+			await _shot("50b_suara_lavender")
 	# Orange evening, then night: the sun truly sets, the moon rises, and
 	# the pet's candle light comes on beside Zhao as the dark gathers.
 	weather.call("force_shower", 0)
@@ -1015,6 +1032,14 @@ func _run() -> void:
 	_check(float(weather.get("daylight")) < 0.05, "full night by 20:30")
 	var moon_light := weather.get("_moon") as DirectionalLight3D
 	_check(moon_light != null and moon_light.light_energy > 0.15, "the moon is up at night")
+	shophouse.call("open_shop")
+	await _step(8)
+	var night_voice: Node = shophouse.call("voice") as Node
+	_check(night_voice != null and int(night_voice.call("current_line")) == 8, "after dark she starts with the night line")
+	var night_panel := shophouse.get_node_or_null("LavenderLayer/LavenderPanel")
+	if night_panel != null:
+		night_panel.call("close_panel")
+	await _step(5)
 	var pet_glow := _player.get_node_or_null("DragonPet/PetGlow") as OmniLight3D
 	_check(pet_glow != null and pet_glow.light_energy > 0.8, "the pet's candle light is on at night")
 	var moon_dir: Vector3 = weather.get("to_moon")
@@ -1030,10 +1055,91 @@ func _run() -> void:
 	weather.call("force_shower", -1)
 	weather.call("set_hour", 9.0)
 	await _step(10)
+	# The flat field behind the shop, the pier and her ferry, and a
+	# diagnostic sweep of the house and shop shells (the hole hunt).
+	weather.call("force_shower", 0)
+	weather.call("set_hour", 10.0)
+	await _step(20)
+	var field_lo := 999.0
+	var field_hi := -999.0
+	var fx := -119.0
+	while fx <= -111.0:
+		var fz := 9.0
+		while fz <= 23.0:
+			var fy: float = float(_world.call("bare_ground_at", Vector2(fx, fz)))
+			field_lo = minf(field_lo, fy)
+			field_hi = maxf(field_hi, fy)
+			fz += 1.0
+		fx += 1.0
+	_check(field_hi - field_lo < 0.02, "the field behind the shop is dead flat (span %.3f)" % (field_hi - field_lo))
+	var field_props := 0
+	var nature := _world.get_node_or_null("Nature")
+	if nature != null:
+		for child in nature.get_children():
+			if child is MeshInstance3D:
+				var pp: Vector3 = (child as MeshInstance3D).global_position
+				if pp.x > -121.0 and pp.x < -109.3 and pp.z > 7.0 and pp.z < 25.0:
+					field_props += 1
+			elif child is MultiMeshInstance3D:
+				var mm := (child as MultiMeshInstance3D).multimesh
+				if mm != null:
+					for ti in mm.get_instance_count():
+						var pp2: Vector3 = mm.get_instance_transform(ti).origin
+						if pp2.x > -121.0 and pp2.x < -109.3 and pp2.z > 7.0 and pp2.z < 25.0:
+							field_props += 1
+	_check(field_props == 0, "no tree or stone roots in the field (saw %d)" % field_props)
+	var ship: Node = _world.get("shop_ship") as Node
+	_check(ship != null, "the ferry boat and pier stand by the shop beach")
+	if ship != null:
+		ship.call("debug_docked")
+		await _step(6)
+		_check(String(ship.call("boat_state")) == "dwell", "the boat ties up at the pier")
+		weather.call("set_hour", 12.0)
+		await _step(30)
+		_check(String(ship.call("boat_state")) == "sail_out", "past her window she leaves again")
+		ship.call("debug_docked")
+		await _step(4)
+	var diag_cam := Camera3D.new()
+	diag_cam.fov = 55.0
+	_world.add_child(diag_cam)
+	diag_cam.current = true
+	var house_at: Vector2 = _world.get("_house_pos")
+	diag_cam.global_position = Vector3(house_at.x + 14.0, 3.2, house_at.y)
+	diag_cam.look_at(Vector3(house_at.x, 1.6, house_at.y), Vector3.UP)
+	await _step(6)
+	await _shot("54_rumah_belakang")
+	diag_cam.global_position = Vector3(house_at.x + 8.0, 10.0, house_at.y + 10.0)
+	diag_cam.look_at(Vector3(house_at.x, 1.8, house_at.y), Vector3.UP)
+	await _step(4)
+	await _shot("55_rumah_atas")
+	diag_cam.global_position = Vector3(-87.0, 4.0, 31.0)
+	diag_cam.look_at(Vector3(-102.0, 1.6, 16.0), Vector3.UP)
+	await _step(4)
+	await _shot("56_toko_sisi")
+	diag_cam.global_position = Vector3(-97.5, 2.1, 16.0)
+	diag_cam.look_at(Vector3(-107.0, 3.4, 16.0), Vector3.UP)
+	await _step(4)
+	await _shot("57_toko_dalam_atas")
+	diag_cam.global_position = Vector3(-99.0, 5.5, 16.0)
+	diag_cam.look_at(Vector3(-118.0, 0.2, 16.0), Vector3.UP)
+	await _step(4)
+	await _shot("58_belakang_toko")
+	diag_cam.global_position = Vector3(-103.0, 3.4, 39.0)
+	diag_cam.look_at(Vector3(-128.0, 0.4, 28.5), Vector3.UP)
+	await _step(4)
+	await _shot("60_dermaga")
+	diag_cam.global_position = Vector3(-124.0, 2.4, 39.5)
+	diag_cam.look_at(Vector3(-137.5, 0.2, 31.0), Vector3.UP)
+	await _step(4)
+	await _shot("61_kapal")
+	diag_cam.queue_free()
+	await _step(4)
+	if player_cam != null:
+		player_cam.current = true
 	# The island is widened to the west: no canal, no boat, no board.
 	var plan_now: Dictionary = _world.get("_plan")
 	_check(str(plan_now.get("world")) == "[259.2, 105.6]", "the island spans its widened width")
-	_check(_world.get_node_or_null("Canal") == null, "no canal, boat or board stands anywhere")
+	_check(_world.get_node_or_null("Canal") == null, "no canal waterway stands anywhere")
 	_check(float(_world.ground_at(Vector2(-60.0, 5.0))) > -0.6, "the west shore is whole land again")
 	var canal_cam := Camera3D.new()
 	canal_cam.fov = 55.0

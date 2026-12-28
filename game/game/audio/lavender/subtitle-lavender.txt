@@ -1,0 +1,33 @@
+Suara NPC Lavender — cewek cempreng tinggi bahasa Jepang, subtitle Indonesia untuk di atas kepala NPC
+
+01-sapaan-selamat-datang.mp3
+JP: いらっしゃいませー！ラベンダーのお店へようこそ！ゆっくりしていってね！
+ID: Selamat datang! Selamat datang di Toko Lavender! Santai saja di sini ya!
+
+02-tawaran-menu.mp3
+JP: 今日のおすすめはね、温かいスープと甘いベリージュースだよ！
+ID: Rekomendasi hari ini sup hangat dan jus beri manis!
+
+03-makanan-pemulih.mp3
+JP: お腹すいてない？美味しいごはん食べたら、きっと元気になるよ！
+ID: Lapar nggak? Makan yang enak pasti bikin kamu segar lagi!
+
+04-minuman.mp3
+JP: 喉、渇いてない？冷たいお茶もあるよー！
+ID: Haus nggak? Ada teh dingin juga loh!
+
+05-pembayaran.mp3
+JP: お支払いは、木材か石で大丈夫だよ！
+ID: Bayarnya pakai kayu atau batu saja, boleh kok!
+
+06-terima-kasih-beli.mp3
+JP: ありがとうー！はい、どうぞ！召し上がれ！
+ID: Makasih! Nih, silakan! Selamat makan!
+
+07-sampai-jumpa.mp3
+JP: またいつでも来てね！気をつけて、行ってらっしゃーい！
+ID: Datang lagi kapan saja ya! Hati-hati di jalan!
+
+08-malam-tutup.mp3
+JP: もう夜だねー。温かい飲み物で、ほっと一息つかない？
+ID: Sudah malam ya. Mau istirahat sebentar dengan minuman hangat?
