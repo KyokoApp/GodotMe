@@ -649,6 +649,8 @@ func _house_walls(house: Node3D, s: float) -> void:
 	var lintel_base := 2.18 * s
 	_add_wall_box(body, "WallLintel", Vector3(2.0 * door_half, height - lintel_base, thick), Vector3(0.0, (height + lintel_base) * 0.5, half))
 	_add_wall_box(body, "HouseFloor", Vector3(2.0 * half, 0.1, 2.0 * half), Vector3(0.0, 0.03, 0.0))
+	# Porch deck slab under the wooden tiles (top at deck height).
+	_add_wall_box(body, "PorchDeck", Vector3(2.11, 0.34, 4.05), Vector3(-5.10, 0.15, 1.01))
 	# Gentle threshold ramp from the doorstep up to the tile floor.
 	var ramp := CollisionShape3D.new()
 	ramp.name = "DoorRamp"
@@ -700,6 +702,14 @@ func _build_house() -> void:
 				tile.name = "HouseWoodTile"
 				tile.position = Vector3(-2.0 + ix * 2.0, 0.03, -2.45 + iz * 2.0)
 				house.add_child(tile)
+	# The shell's own side porch (local x < -3) renders pale: deck it with
+	# the same wooddark tiles so it reads as a wooden porch, posts kept.
+	for pz in range(2):
+		var porch_deck_tile: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
+		if porch_deck_tile != null:
+			porch_deck_tile.name = "HousePorchDeck"
+			porch_deck_tile.position = Vector3(-3.78, 0.18, -0.25 + pz * 2.0)
+			house.add_child(porch_deck_tile)
 	var door_step: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
 	if door_step != null:
 		door_step.name = "HouseDoorStep"

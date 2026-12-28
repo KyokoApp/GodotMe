@@ -848,6 +848,14 @@ func _run() -> void:
 		_player.global_position = Vector3(center.x, center.y + 0.6, center.z + 12.6)
 		await _step(30)
 		await _shot("48_teras")
+		# The shop door swings open as she approaches the terrace doorway.
+		var doorway: Vector3 = shophouse.call("doorway_global")
+		var outward: Vector3 = shophouse.global_transform.basis * Vector3(0, 0, 1.6)
+		_player.global_position = doorway + outward + Vector3(0, 0.3, 0)
+		_player.velocity = Vector3.ZERO
+		await _step(45)
+		var shop_door_pivot: Node3D = shophouse.get("_door_pivot")
+		_check(shop_door_pivot != null and shop_door_pivot.rotation.y > 1.2, "the shop door swings open as she approaches")
 		_player.global_position = Vector3(center.x, center.y + 0.6, center.z + 4.4)
 		await _step(45)
 		await _shot("49_dalam_toko")
