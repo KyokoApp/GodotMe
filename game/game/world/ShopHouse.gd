@@ -355,7 +355,11 @@ func _physics_process(delta: float) -> void:
 	if near_player and is_instance_valid(player):
 		_lav_walking = false
 		_play_lav("Idle")
-		var want := atan2(player.global_position.x - _lav.global_position.x, player.global_position.z - _lav.global_position.z)
+		# Face Zhao in her own (the shop's rotated) frame.
+		var to_player_g := player.global_position - _lav.global_position
+		to_player_g.y = 0.0
+		var to_player_l: Vector3 = _lav.get_parent().get_global_transform().basis.inverse() * to_player_g
+		var want := atan2(to_player_l.x, to_player_l.z)
 		_lav_face = lerp_angle(_lav_face, want, 1.0 - exp(-8.0 * delta))
 		_lav.rotation.y = _lav_face
 		_lav.velocity = Vector3.ZERO
@@ -379,13 +383,19 @@ func _physics_process(delta: float) -> void:
 	_lav_walking = true
 	_play_lav("Walk")
 	var dir := to_target.normalized()
-	# Walk the flat floor with velocity + slide, and face where she
-	# actually travels (along a wall she brushes, she still faces her
-	# path, not through it). Feet stay at floor height.
-	_lav.velocity = Vector3(dir.x * LAV_SPEED, 0.0, dir.z * LAV_SPEED)
+	# Walk the flat floor with velocity + slide. The shophouse is
+	# rotated (door east), so the loop is in shop-local space while
+	# velocity is global: rotate the intended pace into world space
+	# through the parent basis, or she walks 90 degrees off her
+	# target and orbits it forever. Feet stay at floor height.
+	var parent_basis := _lav.get_parent().get_global_transform().basis
+	var gvel: Vector3 = parent_basis * Vector3(dir.x * LAV_SPEED, 0.0, dir.z * LAV_SPEED)
+	gvel.y = 0.0
+	_lav.velocity = gvel
 	_lav.move_and_slide()
 	_lav.position.y = 0.0
-	var hv := Vector2(_lav.velocity.x, _lav.velocity.z)
+	var lvel: Vector3 = parent_basis.inverse() * _lav.velocity
+	var hv := Vector2(lvel.x, lvel.z)
 	if hv.length() > 0.05:
 		_lav_face = lerp_angle(_lav_face, atan2(hv.x, hv.y), 1.0 - exp(-8.0 * delta))
 		_lav.rotation.y = _lav_face
