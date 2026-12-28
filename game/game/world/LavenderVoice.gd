@@ -40,9 +40,9 @@ func _ready() -> void:
 	_label.name = "Subtitle"
 	_label.position = Vector3(0.0, SUBTITLE_Y, 0.0)
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.font_size = 80
-	_label.pixel_size = 0.002
-	_label.width = 430.0
+	_label.font_size = 64
+	_label.pixel_size = 0.0016
+	_label.width = 720.0
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -765,6 +765,125 @@ func _build_house() -> void:
 	door_shape.position = Vector3(0.62, 1.06, 0.0) * scale_up
 	door_body.add_child(door_shape)
 	_door_pivot.add_child(door_body)
+	# Glass in the window openings (the shell's panes never arrived, so
+	# every window stood open), flower boxes under the front pair,
+	# lanterns by the door and a woodpile by the side porch.
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.albedo_color = Color(0.62, 0.78, 0.86, 0.38)
+	glass_mat.roughness = 0.12
+	glass_mat.metallic = 0.05
+	var glass_specs: Array = [
+		[Vector3(0.0, 1.75, -2.98), Vector3(1.02, 1.38, 0.04)],
+		[Vector3(-1.55, 1.62, 2.98), Vector3(0.98, 1.38, 0.04)],
+		[Vector3(1.55, 1.62, 2.98), Vector3(0.98, 1.38, 0.04)],
+		[Vector3(-2.98, 1.62, 0.2), Vector3(0.04, 1.38, 1.02)],
+		[Vector3(2.98, 1.62, 0.2), Vector3(0.04, 1.38, 1.02)],
+	]
+	for spec in glass_specs:
+		var pane := MeshInstance3D.new()
+		pane.name = "WindowGlass"
+		var pbm := BoxMesh.new()
+		pbm.size = spec[1]
+		pane.mesh = pbm
+		pane.material_override = glass_mat
+		pane.position = spec[0]
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		house.add_child(pane)
+	var box_wood := StandardMaterial3D.new()
+	box_wood.albedo_color = Color(0.38, 0.28, 0.20)
+	box_wood.roughness = 0.9
+	var leaf_mat2 := StandardMaterial3D.new()
+	leaf_mat2.albedo_color = Color(0.36, 0.50, 0.36)
+	leaf_mat2.roughness = 0.95
+	var bloom_mat := StandardMaterial3D.new()
+	bloom_mat.albedo_color = Color(0.92, 0.55, 0.62)
+	bloom_mat.roughness = 0.7
+	for fx in [-1.55, 1.55]:
+		var fbox := MeshInstance3D.new()
+		fbox.name = "FlowerBox"
+		var fbm := BoxMesh.new()
+		fbm.size = Vector3(1.05, 0.22, 0.26)
+		fbox.mesh = fbm
+		fbox.material_override = box_wood
+		fbox.position = Vector3(fx, 0.92, 3.14)
+		house.add_child(fbox)
+		for k in 3:
+			var bush := MeshInstance3D.new()
+			bush.name = "FlowerBush"
+			var sm := SphereMesh.new()
+			sm.radius = 0.13
+			sm.height = 0.26
+			sm.radial_segments = 10
+			sm.rings = 6
+			bush.mesh = sm
+			bush.material_override = leaf_mat2
+			bush.scale = Vector3(1.2, 0.75, 0.9)
+			bush.position = Vector3(fx - 0.32 + k * 0.32, 1.06, 3.14)
+			house.add_child(bush)
+			var bloom := MeshInstance3D.new()
+			bloom.name = "FlowerBloom"
+			var bm2 := SphereMesh.new()
+			bm2.radius = 0.045
+			bm2.height = 0.09
+			bm2.radial_segments = 8
+			bm2.rings = 4
+			bloom.mesh = bm2
+			bloom.material_override = bloom_mat
+			bloom.position = Vector3(fx - 0.3 + k * 0.32, 1.16, 3.22)
+			house.add_child(bloom)
+	var lamp_glass := StandardMaterial3D.new()
+	lamp_glass.albedo_color = Color(0.98, 0.90, 0.72)
+	lamp_glass.emission_enabled = true
+	lamp_glass.emission = Color(1.0, 0.86, 0.62)
+	lamp_glass.emission_energy_multiplier = 1.5
+	for lx in [-1.12, 1.12]:
+		var lamp := MeshInstance3D.new()
+		lamp.name = "PorchLantern"
+		var lbm := BoxMesh.new()
+		lbm.size = Vector3(0.17, 0.25, 0.17)
+		lamp.mesh = lbm
+		lamp.material_override = lamp_glass
+		lamp.position = Vector3(lx, 2.05, 3.12)
+		house.add_child(lamp)
+		var cap := MeshInstance3D.new()
+		cap.name = "PorchLanternCap"
+		var cbm := BoxMesh.new()
+		cbm.size = Vector3(0.24, 0.05, 0.24)
+		cap.mesh = cbm
+		cap.material_override = box_wood
+		cap.position = Vector3(lx, 2.20, 3.12)
+		house.add_child(cap)
+		var omni := OmniLight3D.new()
+		omni.name = "PorchLampLight"
+		omni.position = Vector3(lx, 2.05, 3.35)
+		omni.light_color = Color(1.0, 0.85, 0.64)
+		omni.light_energy = 0.9
+		omni.omni_range = 4.0
+		omni.shadow_enabled = false
+		omni.add_to_group("warm_lamps")
+		omni.set_meta("base_energy", 0.9)
+		house.add_child(omni)
+	# A neat woodpile by the side porch (local x < -3).
+	var log_mat := StandardMaterial3D.new()
+	log_mat.albedo_color = Color(0.46, 0.34, 0.24)
+	log_mat.roughness = 0.95
+	for row in 3:
+		var count := 3 if row < 2 else 2
+		for k in count:
+			var log := MeshInstance3D.new()
+			log.name = "WoodpileLog"
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.09
+			cm.bottom_radius = 0.09
+			cm.height = 0.85
+			cm.radial_segments = 8
+			log.mesh = cm
+			log.material_override = log_mat
+			log.rotation.z = PI * 0.5
+			log.rotation.y = 0.12
+			log.position = Vector3(-3.48, 0.10 + row * 0.16, 2.35 + (k - (count - 1) * 0.5) * 0.19)
+			house.add_child(log)
 	# The bed and furniture stand inside the GLB walls from the start.
 	ensure_house_interior()
 
@@ -840,7 +959,7 @@ func _build_nature() -> void:
 			if at.x > -109.5 and at.x < -89.3 and at.y > 10.4 and at.y < 21.6:
 				continue
 			# Nothing roots in the flat field behind the shop or its lane.
-			if at.x > -123.0 and at.x < -109.3 and at.y > 4.5 and at.y < 31.0:
+			if at.x > -134.0 and at.x < -109.3 and at.y > 4.5 and at.y < 34.5:
 				continue
 			var block := Vector2i((at / PROP_CELL).floor())
 			if not blocks.has(block):
@@ -860,7 +979,7 @@ func _build_nature() -> void:
 			continue
 		if solid_at.x > -109.5 and solid_at.x < -89.3 and solid_at.y > 10.4 and solid_at.y < 21.6:
 			continue
-		if solid_at.x > -123.0 and solid_at.x < -109.3 and solid_at.y > 4.5 and solid_at.y < 31.0:
+		if solid_at.x > -134.0 and solid_at.x < -109.3 and solid_at.y > 4.5 and solid_at.y < 34.5:
 			continue
 		var collision := CollisionShape3D.new()
 		var post := CylinderShape3D.new()

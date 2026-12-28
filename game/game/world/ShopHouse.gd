@@ -147,6 +147,24 @@ func _build_shell() -> void:
 	_piece("kitmodels/shop_roof_roundtiles_8x14.glb", Vector3(0, WALL_H + 0.22, 0))
 	_piece("kitmodels/shop_roof_front_brick8.glb", Vector3(0, WALL_H - 0.43, 7.06))
 	_piece("kitmodels/shop_roof_front_brick8.glb", Vector3(0, WALL_H - 0.43, -7.06), PI)
+	# Barge beams along both gable slopes: the brick fronts are 8 m wide
+	# under a 10 m span, so daylight striped past their sloped edges.
+	# These timbers seal the seam and read as roof carpentry.
+	var beam_mat := StandardMaterial3D.new()
+	beam_mat.albedo_color = Color(0.34, 0.25, 0.19)
+	beam_mat.roughness = 0.85
+	var slope_ang := atan2(2.38, 4.0)
+	for gz in [6.92, -6.92]:
+		for sgn in [-1.0, 1.0]:
+			var beam := MeshInstance3D.new()
+			beam.name = "GableBeam"
+			var bm := BoxMesh.new()
+			bm.size = Vector3(5.3, 0.5, 0.24)
+			beam.mesh = bm
+			beam.material_override = beam_mat
+			beam.position = Vector3(sgn * 2.0, 4.31, gz)
+			beam.rotation.z = -sgn * slope_ang
+			add_child(beam)
 	# Wall collision: four runs, the south one split around the doorway.
 	_box(Vector3(10.44, WALL_H, 0.44), Vector3(0, WALL_H * 0.5, -7), "WallNorth")
 	_box(Vector3(0.44, WALL_H, 14.44), Vector3(-5, WALL_H * 0.5, 0), "WallWest")

@@ -116,7 +116,9 @@ func open_panel() -> void:
 	var night := false
 	if shop != null and shop.has_method("is_night"):
 		night = bool(shop.call("is_night"))
-	_line_queue = [8, 2] if night else [1, 2]
+	_line_queue.clear()
+	_line_queue.append(8 if night else 1)
+	_line_queue.append(2)
 	_say_next()
 
 

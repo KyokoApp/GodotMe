@@ -1078,19 +1078,21 @@ func _run() -> void:
 		for child in nature.get_children():
 			if child is MeshInstance3D:
 				var pp: Vector3 = (child as MeshInstance3D).global_position
-				if pp.x > -121.0 and pp.x < -109.3 and pp.z > 7.0 and pp.z < 25.0:
+				if pp.x > -133.0 and pp.x < -109.3 and pp.z > 7.0 and pp.z < 33.0:
 					field_props += 1
 			elif child is MultiMeshInstance3D:
 				var mm := (child as MultiMeshInstance3D).multimesh
 				if mm != null:
 					for ti in mm.get_instance_count():
 						var pp2: Vector3 = mm.get_instance_transform(ti).origin
-						if pp2.x > -121.0 and pp2.x < -109.3 and pp2.z > 7.0 and pp2.z < 25.0:
+						if pp2.x > -133.0 and pp2.x < -109.3 and pp2.z > 7.0 and pp2.z < 33.0:
 							field_props += 1
 	_check(field_props == 0, "no tree or stone roots in the field (saw %d)" % field_props)
 	var ship: Node = _world.get("shop_ship") as Node
 	_check(ship != null, "the ferry boat and pier stand by the shop beach")
 	if ship != null:
+		weather.call("set_hour", 8.0)
+		await _step(4)
 		ship.call("debug_docked")
 		await _step(6)
 		_check(String(ship.call("boat_state")) == "dwell", "the boat ties up at the pier")

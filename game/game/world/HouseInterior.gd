@@ -252,6 +252,9 @@ func _build_furniture() -> void:
 		for sz: float in [-0.16, 0.16]:
 			_box(furn, "StoolLeg", Vector3(0.06, 0.42, 0.06), Vector3(3.05 + sx, 0.21, -0.45 + sz), oak_dark)
 
+	# Woven rug over the plank floor between bed and table.
+	_box(furn, "Rug", Vector3(2.3, 0.018, 2.7), Vector3(1.1, 0.012, -0.5), _mat(Color(0.55, 0.32, 0.24), 0.98))
+	_box(furn, "RugBand", Vector3(2.3, 0.02, 0.28), Vector3(1.1, 0.013, -0.5), _mat(Color(0.72, 0.52, 0.34), 0.98))
 	# Woven doormat inside the front door
 	_box(furn, "DoorMat", Vector3(0.72, 0.015, 1.22), Vector3(-3.3, 0.008, -0.84), _mat(Color(0.49, 0.41, 0.33), 0.98))
 

@@ -14,7 +14,7 @@ const DECK_X1 := -133.0 # Sea end.
 const DECK_Y0 := 0.10
 const DECK_Y1 := 0.55
 const DECK_W := 3.2
-const BERTH_X := -137.5
+const BERTH_X := -139.0
 const BERTH_Z := 31.6
 const SEA_X := -320.0
 const CRUISE := 3.4
@@ -31,7 +31,7 @@ var _state_time := 0.0
 var _speed := 0.0
 var _clock := 0.0
 var _x := SEA_X
-var _yaw := PI * 0.5 # Bow (+Z local) east, toward the pier, while arriving.
+var _yaw := -PI * 0.5 # Bow (+Z local) east, toward the pier, while arriving.
 
 
 func build(world: Node3D) -> void:
@@ -110,9 +110,9 @@ func _build_pier() -> void:
 	body.add_child(shape)
 	add_child(body)
 	# Crates and a barrel waiting by the shore end, off the lane.
-	for spec in [["shophouse/crate_wooden.glb", Vector3(-112.6, 0.0, PIER_Z - 3.6), 0.4],
-			["shophouse/barrel.glb", Vector3(-112.9, 0.0, PIER_Z + 3.5), 0.0],
-			["shophouse/crate_wooden.glb", Vector3(-113.4, 0.0, PIER_Z + 3.3), 1.1]]:
+	for spec in [["shophouse/crate_wooden.glb", Vector3(-114.6, 0.0, PIER_Z - 2.4), 0.4],
+			["shophouse/barrel.glb", Vector3(-115.0, 0.0, PIER_Z + 2.3), 0.0],
+			["shophouse/crate_wooden.glb", Vector3(-115.6, 0.0, PIER_Z + 2.2), 1.1]]:
 		var at := Vector2(spec[1].x, spec[1].z)
 		var y := float(_world.call("ground_at", at))
 		_piece(spec[0], Vector3(spec[1].x, y + 0.02, spec[1].z), spec[2])
