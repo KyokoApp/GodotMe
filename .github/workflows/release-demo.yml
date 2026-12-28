@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.119
-      VERSION: 0.5.119
+      TAG: demo-v0.5.120
+      VERSION: 0.5.120
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,12 +134,11 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Suara Lavender kini berbunyi: 8 rekaman suara Jepang dari paket pemilik diputar apa adanya (sapaan, tawaran hari ini, dua celoteh menu, kurang bayar, terima kasih, sampai jumpa, dan sapaan malam), dengan subtitle bahasa Indonesia di atas kepalanya sesuai file subtitle paket.',
-              'Menu Lavender memakai ikon makanan paket kawaii-cafe untuk Roti Panggang, Jus Beri, Susu Berempah, dan Paket Penuh (harga tetap kayu/batu); Apel Segar dan Sup Jamur tetap memakai ikon bawaan game.',
-              'Dash ditahan kini menyerang ke depan searah analog gerak, tidak lagi membelakangi arah jalan.',
-              'Rumah dan toko ditutup rapat: kaca jendela rumah, lampu teras menyala, kotak bunga, tumpukan kayu bakar, karpet ruang dalam, dan flashing plester yang menutup celah cahaya di gable toko.',
-              'Kapal feri datang dua kali sehari (kurang lebih pukul 07:40 dan 15:40) ke dermaga baru di pantai barat dekat toko: dermaganya memanjang sampai ke laut dan kapal merapat di ujungnya. Tanah di belakang toko diratakan untuk ladang tanaman nanti.',
-              'Pembaruan dari 0.5.118: hanya pack yang berubah yang dikirim.',
+              'Menu Toko Lavender kini 11 hidangan: lima ikon makanan kawaii-cafe dari paket (permen, donat, cupcake, makaron, sushi) terpakai semua, daftarnya bisa digeser di dalam panel, tombol Beli tetap terjangkau.',
+              'Atap toko dirapikan: flashing miring keliru dibuang, brick gable dinaikkan mengikuti profil atap GLB dan ditutup strip plester se-slereng, jadi tidak ada lagi bidang yang menyeberangi ruang dalam.',
+              'Dermaga dan kapal feri pindah ke barat daya dekat toko: satu ramp landai dari quay ke air dalam, fish shop kit di tepi quay, rowboat Harbour, dan properti pelabuhan (bench, barrel, crate, bollard, lampu, buoy) - kapalnya tetap datang dua kali sehari dan merapat di air dalam.',
+              'Layar muat baru meniru gameplay di stasiun: gerbong kereta berjalan terus tanpa batas di tepi peron, UI dan karakter disembunyikan, sisi kiri hanya teks (judul, info update, tombol START) tanpa kotak atau panel; START memulai game sesudah loading selesai.',
+              'Pembaruan dari 0.5.119: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -179,21 +178,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.118 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.119 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.118, downloaded above).
-          # The cap was 15 MB of headroom from the 0.5.109 stage. This
-          # stage legitimately changes four whole packs (the measured
-          # differential is 25,564,724 bytes: code, the sounds pack with
-          # Lavender's 8 clips, the ui_art pack with the cafe icons, and
-          # the world_art pack with the ferry boat), so the cap is 30 MB
-          # for this release; UPDATE_BYTES below still prints the exact
-          # figure measured against 0.5.118.
+          # Measured against the previous release (0.5.119, downloaded above).
+          # The cap is 30 MB of headroom from the 0.5.119 stage (owner-
+          # supplied voice clips, cafe icons and the ferry boat); this
+          # stage changes the code pack, the ui_art pack (new cafe
+          # icons) and the world_art pack (Harbour rowboat), so the
+          # cap stays at 30 MB and UPDATE_BYTES below still prints the
+          # exact figure measured against 0.5.119.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=30000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -224,7 +222,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.119" --notes "Perbaikan dan tambahan dari rencana pemilik sesudah 0.5.118, satu rilis. (1) Suara Lavender: 8 rekaman Jepang dari paket pemilik diputar apa adanya — sapaan dan tawaran saat panel dibuka (sapaan malam khusus saat gelap), dua celoteh saat menu dibaca, kurang bayar, terima kasih saat pembelian berhasil, sampai jumpa saat panel ditutup — dengan subtitle Indonesia di atas kepalanya persis file subtitle paket. (2) Ikon menu: Roti Panggang, Jus Beri, Susu Berempah, dan Paket Penuh kini memakai ikon makanan kawaii-cafe dari paket yang sama (harga dan khasiat tidak berubah); Apel Segar dan Sup Jamur tetap ikon bawaan game. (3) Dash ditahan sekarang menyerang ke depan searah analog gerak, bukan ke belakang. (4) Rumah dan toko yang bolong ditutup: jendela rumah berkaca dengan kotak bunga dan lampu teras menyala, kayu bakar menumpuk di samping rumah, karpet di ruang dalam, dan celah cahaya di segitiga gable toko ditutup flashing plester. (5) Kapal feri dua kali sehari: berangkat dari laut jauh, merapat di ujung dermaga baru di pantai barat dekat toko sekitar pukul 07:40 dan 15:40 waktu game (pulang sebelum 09:30 dan 17:30), lalu pergi lagi; dermaganya satu ramp landai tanpa perlu lompat. Tanah di belakang toko diratakan bersih tanpa pohon/batu, siap jadi ladang tanaman. Verifikasi otomatis: tes HUD memeriksa suara/subtitle/ikon cafe, ladang datar tanpa properti, dan kapal merapat-pergi, dengan foto rumah, dalam toko, suara di atas kepala Lavender, dermaga, dan kapal; tes combat memeriksa arah dash ditahan. Yang tidak berubah: semua isi 0.5.118 termasuk coin dan flyout kapak. Versi ini 0.5.119, di atas 0.5.118. Pembaruan dari 0.5.118 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.120" --notes "Empat perbaikan dari rencana pemilik sesudah 0.5.119, satu rilis. (1) Menu Toko Lavender: dari 6 menjadi 11 hidangan — semua ikon makanan kawaii-cafe dari paket kini terpakai (permen +40 HP seharga 2 kayu, donat, cupcake, makaron, sushi) bergabung dengan enam hidangan lama, urut menaik menurut khasiat, harga kayu/batu tetap tampil; daftar panjangnya bisa digeser di dalam panel tanpa menutupi tombol Beli, dan topi chef paket menghiasi judulnya. (2) Atap: flashing miring keliru yang menyeberangi ruang dalam toko dibuang; brick gable dinaikkan mengikuti profil GLB yang diukur sampai menancap ke underside atap dan ditutup strip plester se-slereng — bersih dari dalam dan luar, tanpa bidang tumpang tindih. (3) Dermaga dan kapal: dermaga dipindah ke sudut barat daya, titik pantai terdekat ke air dalam dari toko, jadi jalurnya pendek dan jelas dari toko dengan jarak yang tetap lega — satu ramp landai tanpa lompat dari quay ke ujung pier, fish shop kit di tepi quay, rowboat dari pack Cartoon 3D Harbour, dan properti pelabuhan lengkap (bench, barrel, fish crate, bollard, rope coil, lobster trap, buoy, lampu harbour, container); kapal feri ukuran normal tetap datang dua kali sehari dan merapat di air dalam di ujung pier. Lahan rata belakang toko untuk farming tidak berubah. (4) Layar muat: gerbong kereta berjalan terus tanpa batas di tepi peron seperti video gameplay referensi — UI gameplay dan karakter disembunyikan, sisi kiri hanya teks polos (judul, info update, caption) tanpa kotak/panel, dan tombol START (teks saja) memulai game sesudah loading selesai; veil teleport tetap otomatis. Verifikasi otomatis: tes HUD memeriksa ikon dan scroll menu, atap dalam toko dan rumah, dermaga dari arah toko dan dari ujung pier, kapal merapat lalu pergi, dan layar muat gerbong (181 CHECK); tes Rail dan combat juga hijau. Yang tidak berubah: semua isi 0.5.119 termasuk suara Lavender, dash ke depan, dan ladang belakang toko. Versi ini 0.5.120, di atas 0.5.119. Pembaruan dari 0.5.119 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

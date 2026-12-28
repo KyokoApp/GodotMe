@@ -1256,3 +1256,60 @@ kapal merapat lalu pergi; foto `50b_suara_lavender` (subtitle di atas
 kepala), `54/55` rumah, `56/57` toko (gable tertutup), `58` belakang
 toko, `60_dermaga`, `61_kapal` (kapal mengapung di laut), dan
 `62_rumah_depan` (kaca, flowerbox, lentera).
+
+## 0.5.120: menu 11 hidangan, atap toko rapat, harbour barat daya, loading gerbong
+
+Menu Toko Lavender diperluas dari 6 menjadi 11 hidangan memakai semua
+ikon makanan kawaii-cafe yang sudah ada di paket, apa adanya: Permen
+Warna-warni (+40 HP, 2 kayu), Donat Gula Hangat (+110 HP, 5 kayu),
+Cupcake Krim Beri (+185 HP, 7 kayu + 1 batu), Makaron Warna-warni
+(+330 HP, 3 kayu + 7 batu), dan Sushi Pantai Barat (+370 HP, 10 kayu +
+3 batu) bergabung dengan Apel, Roti, Jus, Susu, Sup, dan Paket yang
+sudah ada — urutan menu menaik menurut khasiat dan biaya kayu/batu
+yang masuk akal. `cash_register` dan `menu_board` dikeluarkan dari
+pack karena tidak terpakai sebagai ikon makanan; `chef_hat` kini
+menghiasi baris judul panel. Daftar yang panjang digeser rapi di
+dalam panel lewat `ScrollContainer` `LavenderScroll` + `LavenderRows`,
+tombol Beli selalu terjangkau.
+
+Atap toko dirapikan ulang: flashing miring lama (sudut ~31° dari
+perkiraan keliru) dibuang. Dengan profil underside GLB yang diukur,
+brick front gable dinaikkan 0,38 m sampai menancap ke underside atap
+dan strip plester `GableStrip` mengikuti lereng ~51° menutup sisa
+segitiga ke arah eaves — tidak ada lagi bidang yang menyeberangi
+ruang dalam toko.
+
+Dermaga dan kapal dipindah ke sudut barat daya, titik pantai terdekat
+ke air dalam dari toko, jadi jalur dari toko pendek: quay land end di
+(-132, 38) dan ujung pier di air dalam (-152, 47.5), satu ramp landai
+tanpa lompat. Fish shop kit 6x4 dibangun di tepi quay dengan pintu
+menghadap dermaga; rowboat dari pack Cartoon 3D Harbour di Drive
+diduduhkan apa adanya; bench, barrel, dan fish crate dari kit
+shophouse; bollard, rope coil, lobster trap, buoy, lampu harbour,
+dan container dibuat prosedural sepalet. Kapal feri `fishing_boat`
+tetap, tetap datang dua kali sehari (jendela game-clock yang sama)
+dan merapat di air dalam di samping ujung pier sepanjang garis pier.
+Lahan rata belakang toko untuk farming tidak berubah; zona bebas
+properti di `Diorama` diperpanjang menutupi area harbour baru
+(x -162..-116, z 30..54).
+
+Layar muat dibangun ulang meniru foto gameplay stasiun dari pemilik:
+kamera tetap setinggi peron di viewport 3D sendiri, kereta memakai
+model `train.glb` yang sama dengan susunan mobil `Train.gd` (lokomotif,
+tender, dua gerbong) dengan daun pintu tertutup, berjalan terus dari
+kiri ke kanan — roda berputar, badan bergoyang halus — lalu berputar
+halus kembali dari sisi jauh tanpa putus. UI gameplay dan Zhao
+disembunyikan `Main` selama veil naik. Sisi kiri hanya teks polos
+tanpa kotak/panel: judul, info update 0.5.120, dan caption tahap;
+tombol START juga teks saja, bangun setelah loading benar-benar
+selesai dan memulai game; veil teleport tetap otomatis. Model sumber
+GLB dibebaskan setelah cloning agar tidak bocor saat keluar
+(PagedAllocator gate di tes HUD).
+
+Verifikasi `hud_review` (181 CHECK): ikon cafe baru per baris,
+scroll menu (`50c_menu_bawah`), atap dalam toko (`63_toko_bawah_atap`)
+dan rumah (`64_rumah_dalam_atap`), dermaga dari arah toko
+(`65_dermaga_dari_toko`) dan ujung pier (`66_dermaga_ujung`), kapal
+merapat di berth baru (`61_kapal`), dan layar muat gerbong
+(`06c_layar_muat`). Lisensi Cartoon 3D Harbour disimpan di
+`game/game/world/models/LICENSE-cartoon-3d-harbour.txt`.
