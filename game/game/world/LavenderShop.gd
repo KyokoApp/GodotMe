@@ -137,7 +137,7 @@ func _build() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(center)
 	var panel := Panel.new()
-	panel.custom_minimum_size = Vector2(600, 430)
+	panel.custom_minimum_size = Vector2(600, 540)
 	var outer := StyleBoxFlat.new()
 	outer.bg_color = Color(0.32, 0.20, 0.13, 0.98)
 	outer.border_color = Color(0.78, 0.61, 0.42)
