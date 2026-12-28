@@ -436,6 +436,10 @@ func _build_loading_train() -> void:
 					var src := model.find_child(part_name, true, false) as MeshInstance3D
 					if src != null:
 						_clone_part(leaf, src, paint_mat, inside_mat, glass_mat)
+	# The source model never entered the tree, so nothing would free
+	# it (plain Objects are not refcounted): its nodes and meshes
+	# leaked at exit. The clones hold the meshes, so free it now.
+	model.free()
 	_place_train()
 
 
