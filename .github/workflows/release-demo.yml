@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.115
-      VERSION: 0.5.115
+      TAG: demo-v0.5.116
+      VERSION: 0.5.116
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -137,7 +137,7 @@ jobs:
               'Terowongan kereta diperbaiki: mulut goa terbuka tanpa gundukan tanah menutup rel, tabung batu hanya di dalam bukit, dan terowongan kini bisa dimasuki berjalan kaki dari kedua mulut.',
               'Rumput di lereng kini menempel ke tanah: setiap helai ditanam pada tinggi tanah di akarnya, tidak lagi melayang sebagai rak datar di kemiringan.',
               'Bangku stasiun rata dengan dinding rumah dan titik turun dari kereta selalu diperiksa kelapangannya, jadi karakter tidak lagi terjepit miring di bangku saat turun dari kereta di stasiun.',
-              'Pembaruan dari 0.5.114: hanya pack yang berubah yang dikirim.',
+              'Pembaruan dari 0.5.115: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -177,17 +177,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.114 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.115 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.114, downloaded above).
+          # Measured against the previous release (0.5.115, downloaded above).
           # The cap stays at 15 MB of headroom from the 0.5.109 stage (owner-
-          # supplied character/furniture assets); this stage changes code
-          # and two painted pictures, far below it.
+          # supplied character/furniture assets); this stage changes the
+          # shopkeeper's movement and furniture layout code only, far below it.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=15000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -218,7 +218,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.115" --notes "Perbaikan teliti dari penilaian HP atas 0.5.114, lima hal plus sapuan bug lain di area yang sama. (1) Rumput di dalam Toko Lavender: rumput tidak pernah dikecualikan dari lahan toko, jadi helai-helainya menembus lantai kayu dan teras. Shader rumput kini punya zona bersih persegi untuk toko (termasuk teras) seperti rumah — interior toko sekarang bersih ubin kayu penuh, terverifikasi screenshot dari dalam. (2) Batu pucat di lantai rumah: data sebar props menaruh dua batu hias tepat di dalam rumah; penempatan props dan tabrakannya kini melewati footprint rumah dan toko, batu-batu itu tidak muncul lagi. (3) Ubin rumah di daerah pintu: baris ubin terdepan berhenti 0,55 m sebelum bidang pintu sehingga ada celah gelap di ambang; grid digeser sampai ke pintu penuh dan ambang kayu dipasang rata menempel fasad. (4) Pondasi/pintu rumah kurang rapi: potongan lubang pintu memakai uji titik-tengah segitiga, menyisakan gigi-gigi segitiga melengkung menggantung di lengkung atas pintu; uji diganti per-vertex sehingga bingkai lengkung pintu mulus, dan hujan kini juga berhenti di dalam toko (sebelumnya hujan terlihat turun di dalam toko). (5) Jalan bekas menuju rumah lama: sambungan lama sebenarnya menembus di bawah rumah sehingga dari sudut barat-daya jalan lama tampak terputus di dinding; kini dilukis sambungan tanah mengelilingi sudut rumah dari jalan lama ke jalan pintu, dan ujung jalan diagonal lama diperpanjang sampai ke pantai danau. Peta kecil diperbarui. Shot-shot diagnostik baru (porch utara, sambungan jalan lama, lantai toko dilihat dari atas) ditambahkan ke tes HUD agar semua ini terverifikasi otomatis tiap build. Yang tidak berubah: tata interior rumah dan kasur, lantai ubin kayu, cabang jalan rumah-toko, pintu toko yang membuka saat didekati, ExSpecial dari dash ditahan, rel pendek, rumah-toko berhadapan. Versi ini 0.5.115, di atas 0.5.114. Pembaruan dari 0.5.114 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.116" --notes "Perbaikan dari penilaian HP atas 0.5.115: bar Toko Lavender dan gerak Lavender. (1) Bar menghalangi jalan keluar-masuk: counter bar dipersingkat dan digeser ke timur, kabinet kelima dipindah ke back-bar timur laut, bookcase dirapatkan ke pojok barat-laut, dan meja sofa barat-laut yang tadinya berdiri persis di jalur keluar bar dipindah ke dinding barat-daya — memakai potongan kit yang sama, tanpa aset baru. Celah barat bar kini lebar dan rute jalan Lavender diarah ulang melewatinya dengan ruang kapsul yang lega dari semua collider perabot. (2) Lavender kadang pindah sendiri tanpa animasi jalan: biang utamanya ketemu — loop jalannya dalam ruang lokal toko, sedangkan velocity selalu global, dan toko terotasi 90 derajat, jadi ia selama ini berjalan 90 derajat melenceng dari targetnya, mengorbit target sambil clip Walk menyala, lalu mekanisme pemulihan lama memindahkannya dengan teleport. Kini kecepatan selalu diterjemahkan ke ruang dunia lewat basis parent tokonya, arah hadap mengikuti gerak nyata, dan pemulihan macet hanya maju ke titik berikutnya untuk dijalani berjalan — posisi tidak pernah lagi di-snap/teleport. (3) Verifikasi otomatis di tes HUD: Lavender harus memainkan clip Walk saat bergerak, langkah per-frame maksimumnya di-sample dan harus di bawah 0,12 m (terukur 0,019 m), dan shot 51_lavender_jalan menangkapnya sedang melangkah di jalur barat toko. Yang tidak berubah: rumput toko bersih, perbaikan lantai/ambang/arch pintu rumah, hujan berhenti di dalam toko, sambungan jalan lama, dan semua isi 0.5.115. Versi ini 0.5.116, di atas 0.5.115. Pembaruan dari 0.5.115 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

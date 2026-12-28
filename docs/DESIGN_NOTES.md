@@ -1099,3 +1099,37 @@ dan cek hujan di toko. Step handover `zhao-combat-review` gagal
 tiga kali berturut (semua suite lolos) karena tarball PNG terlalu
 besar untuk blob API — kini PNG dikonversi JPG (bila Pillow ada)
 dan upload di-retry; hijau lagi.
+
+## 0.5.116: bar Toko Lavender dibuka jalurnya, Lavender berjalan dengan benar
+
+Penilaian HP 0.5.115: bar menghalangi Lavender keluar-masuk dan ia
+kadang berpindah tanpa animasi jalan. Bar ditata ulang memakai
+potongan yang sama: counter `BarCounter` dipersingkat ke 5,7 m dan
+digeser ke x 0,35, empat kabinet di counter, kabinet kelima sebagai
+`BackBarCabinet` di (3.5,-6.62); bookcase dirapatkan ke pojok
+barat-laut (-4.62,-6.72); `_sofa_set(..., with_table=false)` untuk
+set barat-laut — mejanya kini berdiri sendiri sebagai `SofaTableSW`
+di (-3.35,5.2); props belakang bar (chest kedua, farmcrate_carrot,
+candlestick barat) digeser agar koridor belakang bar lega.
+`LAV_LOOP` diarahkan ulang lewat celah barat yang lebar dengan
+jarak kapsul (r 0,3) dari semua collider.
+
+Biang gerak: loop berjalan dalam koordinat lokal ShopHouse, tapi
+`velocity` bersifat global dan ShopHouse terotasi PI/2 (pintu
+menghadap timur) — Lavender berjalan 90 derajat melenceng dari
+targetnya, mengorbit target (log trajektori hud_review: 60 detik
+penuh di indeks 4, `walk=true`, melingkar ±0,5 m dari target),
+geraknya tampak meluncur/menempel dinding, dan recovery lama
+men-teleport posisinya. Kini pace diterjemahkan ke ruang dunia
+lewat basis global parent (`_lav.get_parent()`), facing memakai
+velocity lokal aktual (`parent_basis.inverse()`), dan sapaan ke
+Zhao juga dihitung dalam ruang lokal. `move_and_collide` manual
+diganti `velocity` + `move_and_slide`; recovery macet kini hanya
+`_advance_lav()` lalu berjalan kaki — tidak ada penetapan posisi.
+
+Verifikasi `hud_review`: cek clip Walk saat bergerak, sample
+langkah per-frame maksimum 0,019 m (batas 0,12 — tidak ada
+teleport), dan shot `51_lavender_jalan` menangkapnya mid-stride di
+jalur barat dari jarak 2,85 m (di luar radius sapa 2,6 m, dalam
+radius itu ia berhenti untuk menyapa). Jebakan tes: karena toko
+terotasi, spot bidik harus koordinat lokal via `to_global`.
