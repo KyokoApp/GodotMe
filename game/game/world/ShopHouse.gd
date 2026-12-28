@@ -155,15 +155,15 @@ func _build_shell() -> void:
 	flash_mat.albedo_color = Color(0.85, 0.79, 0.71)
 	flash_mat.roughness = 0.95
 	var slope_ang := atan2(2.4, 4.0)
-	for gz in [6.95, -6.95]:
+	for gz in [6.75, -6.75]:
 		for sgn in [-1.0, 1.0]:
 			var slab := MeshInstance3D.new()
 			slab.name = "GableFlashing"
 			var bm := BoxMesh.new()
-			bm.size = Vector3(5.8, 0.62, 0.3)
+			bm.size = Vector3(6.0, 0.66, 0.3)
 			slab.mesh = bm
 			slab.material_override = flash_mat
-			slab.position = Vector3(sgn * 2.16, 4.62, gz)
+			slab.position = Vector3(sgn * 2.30, 4.88, gz)
 			slab.rotation.z = -sgn * slope_ang
 			add_child(slab)
 	# Wall collision: four runs, the south one split around the doorway.

@@ -25,7 +25,7 @@ const SUBTITLES: Array[String] = [
 	"Sudah malam ya. Mau istirahat sebentar dengan minuman hangat?",
 ]
 const DIR := "res://game/audio/lavender/"
-const SUBTITLE_Y := 1.85
+const SUBTITLE_Y := 2.4
 
 var _player: AudioStreamPlayer3D = null
 var _label: Label3D = null

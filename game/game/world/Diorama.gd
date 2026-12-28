@@ -837,14 +837,14 @@ func _build_house() -> void:
 	lamp_glass.emission_enabled = true
 	lamp_glass.emission = Color(1.0, 0.86, 0.62)
 	lamp_glass.emission_energy_multiplier = 1.5
-	for lx in [-1.12, 1.12]:
+	for lx in [-1.02, 1.02]:
 		var lamp := MeshInstance3D.new()
 		lamp.name = "PorchLantern"
 		var lbm := BoxMesh.new()
 		lbm.size = Vector3(0.17, 0.25, 0.17)
 		lamp.mesh = lbm
 		lamp.material_override = lamp_glass
-		lamp.position = Vector3(lx, 2.05, 3.12)
+		lamp.position = Vector3(lx, 2.05, 3.40)
 		house.add_child(lamp)
 		var cap := MeshInstance3D.new()
 		cap.name = "PorchLanternCap"
@@ -852,11 +852,11 @@ func _build_house() -> void:
 		cbm.size = Vector3(0.24, 0.05, 0.24)
 		cap.mesh = cbm
 		cap.material_override = box_wood
-		cap.position = Vector3(lx, 2.20, 3.12)
+		cap.position = Vector3(lx, 2.20, 3.40)
 		house.add_child(cap)
 		var omni := OmniLight3D.new()
 		omni.name = "PorchLampLight"
-		omni.position = Vector3(lx, 2.05, 3.35)
+		omni.position = Vector3(lx, 2.05, 3.58)
 		omni.light_color = Color(1.0, 0.85, 0.64)
 		omni.light_energy = 0.9
 		omni.omni_range = 4.0
