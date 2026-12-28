@@ -878,9 +878,13 @@ func _run() -> void:
 		# her, and shoot while she strides past on the open floor.
 		# The window spans a full round (~60 s), so the pass cannot
 		# be missed.
-		_player.global_position = Vector3(center.x + 1.6, center.y + 0.3, center.z + 4.9)
+		var lav_stand := Vector3(center.x + 1.6, center.y + 0.35, center.z + 4.9)
+		_player.global_position = lav_stand
 		_player.velocity = Vector3.ZERO
 		await _step(45)
+		# Pin the player for the tracking: her round is a full minute
+		# and any drift would lose the framing.
+		_player.set_physics_process(false)
 		var lav_d := 99.0
 		var lav_local := Vector3.ZERO
 		for i in 3600:
@@ -893,7 +897,8 @@ func _run() -> void:
 			if bool(shophouse.call("lavender_is_walking")) and lav_d > 1.5 and lav_d < 3.2 and lav_local.z > 2.5:
 				break
 			await _step(1)
-		print("LAVSHOT d=", snappedf(lav_d, 0.01), " local=", lav_local)
+		print("LAVSHOT d=", snappedf(lav_d, 0.01), " local=", lav_local, " player_local=", shophouse.to_local(_player.global_position))
+		_player.set_physics_process(true)
 		await _step(1)
 		_check(bool(shophouse.call("lavender_is_walking")), "Lavender caught mid-walk for the shot")
 		await _shot("51_lavender_jalan")
