@@ -381,7 +381,7 @@ func begin(title_text: String, subtitle_text: String, icon_key: String = "island
 	if _start_button != null:
 		_start_button.visible = require_start
 		_start_button.disabled = true
-	_modulate.a = 1.0
+	modulate.a = 1.0
 	_refresh_texts()
 	began.emit()
 

@@ -1005,7 +1005,7 @@ func _run() -> void:
 		_check(farm2 != null and int(farm2.get("wood")) == 28 and int(farm2.get("stone")) == 34, "the soup costs 12 wood and 6 stone")
 		var buy_candy := scene.find_child("LavBuy0", true, false) as Button
 		_check(buy_candy != null and not buy_candy.disabled, "the candy is for sale at her counter too")
-		var hp_before_candy := _player.health
+		var hp_before_candy: float = float(_player.health)
 		if buy_candy != null and not buy_candy.disabled:
 			buy_candy.pressed.emit()
 		await _step(6)
