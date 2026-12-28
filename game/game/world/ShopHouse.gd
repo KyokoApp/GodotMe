@@ -388,7 +388,7 @@ func _physics_process(delta: float) -> void:
 	# velocity is global: rotate the intended pace into world space
 	# through the parent basis, or she walks 90 degrees off her
 	# target and orbits it forever. Feet stay at floor height.
-	var parent_basis := _lav.get_parent().get_global_transform().basis
+	var parent_basis: Basis = _lav.get_parent().get_global_transform().basis
 	var gvel: Vector3 = parent_basis * Vector3(dir.x * LAV_SPEED, 0.0, dir.z * LAV_SPEED)
 	gvel.y = 0.0
 	_lav.velocity = gvel
