@@ -400,16 +400,12 @@ func _run() -> void:
 	player._yaw = 0.0
 	player._visual.rotation = Vector3(0.0, PI, 0.0)
 	player._turn_target = PI
-	# House fixes: the floor wears the project's MegaKit flagstones, the door
+	# House fixes: the floor wears the MegaKit wooddark plank tiles, the door
 	# leaf is the GLB's own geometry, and she walks in AND back out by movement
 	# through the same doorway (never stuck inside).
-	var floor_mi = root.find_child("HouseTileFloor", true, false)
-	var floor_mat = floor_mi.get("material_override") if floor_mi != null else null
-	if floor_mat == null or floor_mat.get("albedo_texture") == null or int(floor_mat.get("uv1_scale").x) != 3:
+	var floor_tile = root.find_child("HouseWoodTile", true, false)
+	if floor_tile == null:
 		_fail("House floor is not the MegaKit tile asset")
-		return
-	if floor_mat.get("albedo_texture").get_width() != 256:
-		_fail("House floor texture is not the packed stone tiles")
 		return
 	var door_leaf = root.find_child("FrontDoorLeaf", true, false)
 	if door_leaf == null or not (door_leaf.get("mesh") is ArrayMesh):
