@@ -1200,3 +1200,59 @@ dimulai: paket 8 suara dan file subtitle masih menyusul lewat tautan
 terpisah. Verifikasi hud_review: flyout di bawah tombol, format coin
 1k/2k (kontor dikembalikan), ikon `LavIcon0` ada di menu; foto final
 menu + kapak di `docs/menu-0.5.118.jpg` dan `docs/kapak-0.5.118.jpg`.
+
+## 0.5.119: suara Lavender + subtitle, ikon cafe, dash ke depan, rumah-toko rapat, feri dua kali sehari
+
+Paket Drive pemilik (`paket-lavender-suara-ikon.zip`) kini dipakai apa
+adanya: 8 rekaman suara Jepang Lavender diputar `LavenderVoice` lewat
+`AudioStreamPlayer3D` dengan subtitle Indonesia `Label3D` billboard di
+atas kepalanya, teks persis `subtitle-lavender.txt` paket. Pemetaan
+momen di `LavenderShop`: panel dibuka = sapaan lalu tawaran rekomendasi
+(saat malam, sapaan malam lebih dulu), lama membaca menu = dua celoteh
+menu, kurang bayar = baris kayu/batu, beli sukses = terima kasih,
+panel ditutup = sampai jumpa. Karena pack hanya menyimpan byte mentah
+tanpa `.import`, font subtitle dimuat dari byte `HudStyle.font()`,suara
+dari byte `AudioStreamMP3.load_from_buffer`, dan ikon cafe lewat
+`WorldArt.tex()` — pola yang sama dengan loader byte lain di game.
+
+Menu memakai ikon kawaii-cafe paket untuk Roti Panggang
+(`bread_loaf`), Jus Beri (`bubble_tea`), Susu Berempah (`coffee_cup`),
+dan Paket Penuh (`croissant`); Apel Segar dan Sup Jamur tetap ikon
+prosedural `ItemArt` karena paket tidak membawa apel/sup. Harga dan
+khasiat tidak berubah. Lisensi kawaii-cafe (personal/commercial,
+kredit diapresiasi, tanpa redistribusi mentah) disimpan di
+`game/game/ui/food/LICENSE-kawaii-cafe.txt`.
+
+Dash ditahan (`Player._try_exspecial`) kini menyerang ke depan searah
+analog gerak: arah analog ditangkap `request_evade` ke
+`_evade_direction`, dan tanda minus pada `-basis.z` yang membalik 180°
+dihapus. Probe `zhao_combat_review` memeriksa `EXSPECIAL_AIM` dari
+arah stick dan facing saat dash ditahan.
+
+Rumah dan toko yang bolong ditutup. Rumah mendapat 5 pane kaca
+`WindowGlass`, 2 kotak bunga, 2 lentera teras emissive + `OmniLight3D`
+grup `warm_lamps`, tumpukan kayu bakar di sisi barat, dan karpet di
+ruang dalam (`HouseInterior`). Celah cahaya segitiga gable toko
+(brick front 8 m vs bentang 10 m) ditutup slab flashing plester
+`GableFlashing` mengikuti garis lereng di kedua ujung — di dalam
+membaca sebagai trim segitiga yang bersih.
+
+`ShopShip` menggantikan dermaga pendek lama: pantai barat dekat toko
+garis airnya di x≈-162 (dihitung dari fungsi `bare_ground_at`), jadi
+dermaga kini ramp landai tunggal (satu slab collision miring, tanpa
+lompat) dari x=-114 memanjang ke x=-163 dengan tiang masuk air dan
+lampu ujung `warm_lamps`. Kapal feri (aset `fishing_boat.glb` pulihan
+kit harbour) berlayar dari x=-320, merapat di berth x=-168 (air 1,4 m)
+di samping ujung dermaga pada jendela game-clock [[7.67,9.5],
+[15.67,17.5]] — kurang lebih 07:40 dan 15:40, sesuai dua kali sehari
+di Weather.hour. Tanah di belakang toko x-123..-108, z4,5..27,5
+diratakan y=0 dengan blend smoothstep (tanpa pijakan), dan
+`_build_nature` melewatkan properti+solid dari x-168..-109,3,
+z4,5..34,5 agar ladang dan jalur dermaga bersih untuk farming nanti.
+
+Verifikasi `hud_review`: cek ikon cafe, sapaan/subtitle/terima kasih/
+sampai jumpa/malam, ladang datar (span 0.000) tanpa properti mengakar,
+kapal merapat lalu pergi; foto `50b_suara_lavender` (subtitle di atas
+kepala), `54/55` rumah, `56/57` toko (gable tertutup), `58` belakang
+toko, `60_dermaga`, `61_kapal` (kapal mengapung di laut), dan
+`62_rumah_depan` (kaca, flowerbox, lentera).

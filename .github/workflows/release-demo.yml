@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.118
-      VERSION: 0.5.118
+      TAG: demo-v0.5.119
+      VERSION: 0.5.119
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,10 +134,12 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Terowongan kereta diperbaiki: mulut goa terbuka tanpa gundukan tanah menutup rel, tabung batu hanya di dalam bukit, dan terowongan kini bisa dimasuki berjalan kaki dari kedua mulut.',
-              'Rumput di lereng kini menempel ke tanah: setiap helai ditanam pada tinggi tanah di akarnya, tidak lagi melayang sebagai rak datar di kemiringan.',
-              'Bangku stasiun rata dengan dinding rumah dan titik turun dari kereta selalu diperiksa kelapangannya, jadi karakter tidak lagi terjepit miring di bangku saat turun dari kereta di stasiun.',
-              'Pembaruan dari 0.5.116: hanya pack yang berubah yang dikirim.',
+              'Suara Lavender kini berbunyi: 8 rekaman suara Jepang dari paket pemilik diputar apa adanya (sapaan, tawaran hari ini, dua celoteh menu, kurang bayar, terima kasih, sampai jumpa, dan sapaan malam), dengan subtitle bahasa Indonesia di atas kepalanya sesuai file subtitle paket.',
+              'Menu Lavender memakai ikon makanan paket kawaii-cafe untuk Roti Panggang, Jus Beri, Susu Berempah, dan Paket Penuh (harga tetap kayu/batu); Apel Segar dan Sup Jamur tetap memakai ikon bawaan game.',
+              'Dash ditahan kini menyerang ke depan searah analog gerak, tidak lagi membelakangi arah jalan.',
+              'Rumah dan toko ditutup rapat: kaca jendela rumah, lampu teras menyala, kotak bunga, tumpukan kayu bakar, karpet ruang dalam, dan flashing plester yang menutup celah cahaya di gable toko.',
+              'Kapal feri datang dua kali sehari (kurang lebih pukul 07:40 dan 15:40) ke dermaga baru di pantai barat dekat toko: dermaganya memanjang sampai ke laut dan kapal merapat di ujungnya. Tanah di belakang toko diratakan untuk ladang tanaman nanti.',
+              'Pembaruan dari 0.5.118: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -177,17 +179,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.116 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.118 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.116, downloaded above).
+          # Measured against the previous release (0.5.118, downloaded above).
           # The cap stays at 15 MB of headroom from the 0.5.109 stage (owner-
-          # supplied character/furniture assets); this stage changes light
-          # and weather code and packs the dragon pet asset, far below it.
+          # supplied character/furniture assets); this stage adds
+          # Lavender's voice clips and cafe icons, the ferry boat, and
+          # the house/shop fixes, far below it.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=15000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -218,7 +221,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.118" --notes "Perbaikan dan tambahan cahaya dari rencana pemilik sesudah 0.5.116, satu rilis. (1) Cahaya volumetrik lembut: matahari kini punya halo lebar yang makin menyebar dan hangat saat rendah, lampu toko dan lampu rumah mendapat sprite halo radial lembut yang menyatu dengan cahaya omni-nya — cahayanya menyebar sebagai kabut cahaya, bukan lingkaran keras. Semua tetap ringan di HP: tidak ada lampu berbayangan baru, halo adalah sprite satu tekstur radial yang dipakai bersama. (2) Matahari terbit dan tenggelam seperti dunia nyata: elevasinya melewati horizon tepat pukul 06:00 dan 18:00 dengan puncak 52 derajat di siang hari; sore hari langit dan kabut memerah oranye di sisi matahari, lalu bulan naik di azimuth berlawanan dan menyeberangi langit semalaman — cakram bulan pucat berhalo halus kini terlihat di langit malam berbintang. (3) Pet cahaya lilin: dragon pendamping kini benar-benar terbang di bahu Zhao (model dan pengendali lamanya memang sudah disediakan, sekarang dipasang dan dimasukkan ke pack), dan saat hari mulai gelap cahaya kuning hangat seperti nyala lilin muncul perlahan darinya — omni tanpa bayangan plus halo yang berdenyut kecil seperti api lilin — menerangi area di sekitar Zhao dengan sebaran lembut, lalu padam sendiri saat siang. Verifikasi otomatis: tes HUD memaksa pukul 17:57 (cek dusk dan matahari di horizon, shot 52_sore) dan 20:30 (cek malam penuh, energi bulan, dan energi cahaya pet, shot 53_malam), plus cek cahaya pet padam di siang hari; ketiganya hijau. Yang tidak berubah: semua isi 0.5.116 termasuk bar Lavender dan gerak jalannya. Versi ini 0.5.118, di atas 0.5.116. Pembaruan dari 0.5.116 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.119" --notes "Perbaikan dan tambahan dari rencana pemilik sesudah 0.5.118, satu rilis. (1) Suara Lavender: 8 rekaman Jepang dari paket pemilik diputar apa adanya — sapaan dan tawaran saat panel dibuka (sapaan malam khusus saat gelap), dua celoteh saat menu dibaca, kurang bayar, terima kasih saat pembelian berhasil, sampai jumpa saat panel ditutup — dengan subtitle Indonesia di atas kepalanya persis file subtitle paket. (2) Ikon menu: Roti Panggang, Jus Beri, Susu Berempah, dan Paket Penuh kini memakai ikon makanan kawaii-cafe dari paket yang sama (harga dan khasiat tidak berubah); Apel Segar dan Sup Jamur tetap ikon bawaan game. (3) Dash ditahan sekarang menyerang ke depan searah analog gerak, bukan ke belakang. (4) Rumah dan toko yang bolong ditutup: jendela rumah berkaca dengan kotak bunga dan lampu teras menyala, kayu bakar menumpuk di samping rumah, karpet di ruang dalam, dan celah cahaya di segitiga gable toko ditutup flashing plester. (5) Kapal feri dua kali sehari: berangkat dari laut jauh, merapat di ujung dermaga baru di pantai barat dekat toko sekitar pukul 07:40 dan 15:40 waktu game (pulang sebelum 09:30 dan 17:30), lalu pergi lagi; dermaganya satu ramp landai tanpa perlu lompat. Tanah di belakang toko diratakan bersih tanpa pohon/batu, siap jadi ladang tanaman. Verifikasi otomatis: tes HUD memeriksa suara/subtitle/ikon cafe, ladang datar tanpa properti, dan kapal merapat-pergi, dengan foto rumah, dalam toko, suara di atas kepala Lavender, dermaga, dan kapal; tes combat memeriksa arah dash ditahan. Yang tidak berubah: semua isi 0.5.118 termasuk coin dan flyout kapak. Versi ini 0.5.119, di atas 0.5.118. Pembaruan dari 0.5.118 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
