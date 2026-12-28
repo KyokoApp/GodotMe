@@ -749,19 +749,6 @@ func _build_house() -> void:
 	door_shape.position = Vector3(0.62, 1.06, 0.0) * scale_up
 	door_body.add_child(door_shape)
 	_door_pivot.add_child(door_body)
-	# Calm stone doorstep right outside the +Z front door so the entrance is clear and inviting.
-	var step := MeshInstance3D.new()
-	step.name = "HouseDoorstep"
-	var step_box := BoxMesh.new()
-	step_box.size = Vector3(1.85, 0.14, 1.25)
-	step.mesh = step_box
-	var step_mat := StandardMaterial3D.new()
-	step_mat.albedo_color = Color(0.56, 0.52, 0.47)
-	step_mat.roughness = 0.94
-	step.material_override = step_mat
-	var door_out := house_door_pos()
-	step.position = Vector3(door_out.x, ground_at(Vector2(door_out.x, door_out.z)) - 0.03, door_out.z - 0.55)
-	add_child(step)
 	# The bed and furniture stand inside the GLB walls from the start.
 	ensure_house_interior()
 
