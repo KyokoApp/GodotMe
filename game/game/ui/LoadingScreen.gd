@@ -367,9 +367,13 @@ func _build_train_scene() -> void:
 
 
 func _clone_part(parent: Node3D, part: MeshInstance3D, paint_mat: Material, inside_mat: Material, glass_mat: Material) -> MeshInstance3D:
+	# Meshes are shared with the model (as in Train._put) and each
+	# part wears a single surface material, so assigning surfaces on
+	# the shared mesh is safe - and avoids duplicated mesh resources
+	# leaking at exit.
 	var copy := MeshInstance3D.new()
 	copy.name = part.name
-	copy.mesh = part.mesh.duplicate() as Mesh
+	copy.mesh = part.mesh
 	copy.transform = part.transform
 	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in copy.mesh.get_surface_count():
