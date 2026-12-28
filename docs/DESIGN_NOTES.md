@@ -1069,3 +1069,33 @@ plus collision `PorchDeck` di `_house_walls` setinggi dek.
 ambang via `doorway_global`) — lolos `CHECK ok the shop door swings
 open as she approaches`. Satu kegagalan Zhao di tengah jalan adalah
 step `Hand review files over` (infra), bukan tes; rerun hijau.
+
+## 0.5.115: rumput toko, props dalam rumah, celah lantai pintu, arch pintu, jalan lama tersambung
+
+Sapuan teliti dari penilaian HP 0.5.114. Rumput: `toon_grass.gdshader`
+mendapat `shop_clear` seperti `house_clear`; `Grass.build` menerima
+rect toko (pusat dunia (-99.4,16), half (9.8,5.6) mencakup teras)
+sehingga tidak ada helai berakar di dalam toko — sebelumnya interior
+penuh rumput menembus ubin kayu. Props: `_build_nature` melewati
+`_in_house_footprint(at, 0.6)` dan rect toko untuk props maupun
+solids — dua `Pebble_Round_1` dari `island.json` yang mendarat di
+dalam rumah (blob pucat di lantai) dan satu bunga di teras kini
+dibuang di runtime. Lantai rumah: grid ubin digeser +0,41 ke bidang
+pintu (pusat z -2.04..) dan `HouseDoorStep` dinaikkan 0,055 di z
+3.02 — tidak ada lagi celah gelap di ambang dan tidak z-fight.
+Pintu rumah: `_cut_house_doorway` memakai uji any-vertex di dalam
+rect pintu (sebelumnya centroid meninggalkan fringe segitiga di
+lengkung atas yang terlihat seperti gigi gergaji). Hujan: flag
+`inside_shop` baru (`Diorama.is_in_shop`, rect interior toko)
+ditambahkan ke gerbang `_indoors()` Weather — hujan tidak lagi
+turun di dalam toko. Jalan: `tools/repaint_old_road_link.py`
+melukis konektor tanah mengelilingi sudut barat-daya rumah dari
+stub lama ke jalan pintu (sebelumnya sambungan 0.5.113 berjalan di
+bawah footprint rumah sehingga tampak terputus di dinding) dan
+memperpanjang ujung jalan diagonal lama ke pantai danau; minimap
+diperbarui. `hud_review` menambah shot diagnostik 06h (porch
+utara), 06i (sambungan jalan lama), 49b (lantai toko dari atas)
+dan cek hujan di toko. Step handover `zhao-combat-review` gagal
+tiga kali berturut (semua suite lolos) karena tarball PNG terlalu
+besar untuk blob API — kini PNG dikonversi JPG (bila Pillow ada)
+dan upload di-retry; hijau lagi.
