@@ -1,24 +1,29 @@
 extends Node3D
-## The little harbour on the south-west beach: Fish Shop, quay, pier and
-## the ferry, built from the Cartoon 3D Harbour pack that is in this
-## project (models/fishing_boat.glb, models/rowboat.glb; credit in
-## models/LICENSE-cartoon-3d-harbour.txt) and the Medieval kit pieces
-## already packed (shophouse props, kitmodels). The island's west shore
-## falls away quickest at its south-west corner, so the pier runs
-## diagonally from the quay there out to deep water: from the shop
-## terrace it is a short, clear walk south-west past the flat field
-## (the field stays untouched), and the pier itself is one gentle ramp
-## with a single sloped collision slab, so Zhao walks it dry-shod with
-## no jump anywhere. Twice a day by the game clock the fishing boat
-## sails in along the pier line, ties up alongside the pier end in
-## deep water, waits, and leaves again.
+## The little harbour beside Toko Lavender: Fish Shop, yard, pier and
+## the ferry, laid out on the island's grid right against the shop's
+## south-west corner. Everything is axis-aligned - the yard apron,
+## the pier running due south over the beach, the buildings in one
+## neat row along the yard's back edge, bollards and lamps in even
+## rows - built from the assets already in this project: the Harbour
+## pack's fishing boat and rowboat (models/), the Medieval kit fish
+## shop and shophouse props (bench, barrels, crates). The pier is one
+## gentle ramp with a single sloped collision slab, so Zhao walks it
+## dry-shod with no jump anywhere. Twice a day by the game clock the
+## fishing boat sails in from the south, ties up alongside the pier
+## end in deep water, waits, and leaves again. The flat field behind
+## the shop (x -123..-108, z 4.5..27.5) is untouched: the whole
+## harbour sits south of it.
 
 const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
-const A2 := Vector2(-132.0, 38.0) # Quay anchor, land end of the pier.
-const B2 := Vector2(-152.0, 47.5) # Sea end of the pier.
-const DECK_W := 3.2
+const PIER_X := -118.0 # Centreline of yard and pier (due south).
+const APRON_TOP := 0.10 # Walking height of the yard deck.
+const PIER_Z0 := 38.0 # Apron south edge: the ramp starts here.
+const PIER_Z1 := 47.0 # Sea end of the pier.
+const DECK_W := 3.4
 const BOAT_Y := -0.15
-const FAR_OFF := 170.0 # How far out to sea (along the pier line) she starts.
+const BERTH2 := Vector2(-114.3, 46.0) # East side of the pier end, deep water.
+const BOAT_YAW := PI # Bow (-Z world) north, toward the pier while arriving.
+const FAR_OFF := 170.0 # How far out to sea (due south) she starts.
 const CRUISE := 3.4
 const ACCEL := 0.6
 const WALL_H := 3.12
@@ -32,25 +37,14 @@ var _state := "away" # away, sail_in, dwell, sail_out
 var _state_time := 0.0
 var _speed := 0.0
 var _clock := 0.0
-var _off := FAR_OFF # Distance from the berth along the pier line, seaward.
-var _dir := Vector2(-1.0, 0.0) # Seaward unit along Vector2(x, z).
-var _perp := Vector2(0.0, 1.0) # Unit toward the boat side of the pier.
-var _yaw := 0.0 # Boat yaw: bow (+Z local) toward the quay while arriving.
-var _berth2 := Vector2.ZERO
-var _a0 := Vector2.ZERO # Deck start, a little landward of the quay anchor.
-var _deck_len := 1.0
+var _off := FAR_OFF # Distance from the berth along +Z (seaward, south).
 var _bobbers: Array = [] # [{node, y, phase, amp, roll}] riding the swell.
 
 
 func build(world: Node3D) -> void:
 	_world = world
 	name = "ShopShip"
-	_dir = (B2 - A2).normalized()
-	_perp = Vector2(_dir.y, -_dir.x)
-	_a0 = A2 - _dir * 4.0
-	_deck_len = _a0.distance_to(B2)
-	_berth2 = B2 + _perp * 3.4 + _dir * 0.8
-	_yaw = atan2(-_dir.x, -_dir.y)
+	_build_yard()
 	_build_pier()
 	_build_harbour()
 	_build_boat()
@@ -92,74 +86,75 @@ func _ground(at: Vector2) -> float:
 	return float(_world.call("ground_at", at))
 
 
-func _deck_y(s: float) -> float:
-	return lerpf(0.10, 0.55, clampf(s / _deck_len, 0.0, 1.0))
+func _deck_y(z: float) -> float:
+	return lerpf(APRON_TOP, 0.55, clampf((z - PIER_Z0) / (PIER_Z1 - PIER_Z0), 0.0, 1.0))
 
 
-func _axis_pos(s: float, side: float) -> Vector3:
-	var p := _a0 + _dir * s + _perp * side
-	return Vector3(p.x, 0.0, p.y)
+func _build_yard() -> void:
+	# The yard apron: one level wooden deck (kit floor tiles on a
+	# dark slab) that the fish shop, container and props all sit on,
+	# so every base is level and nothing leans on the beach slope.
+	var wood_mat := _mat(Color(0.36, 0.26, 0.18))
+	_box(self, Vector3(16.2, 0.55, 10.2), Vector3(PIER_X, APRON_TOP - 0.32, 33.0), wood_mat, "YardSlab")
+	for ix in 8:
+		for iz in 5:
+			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-125.0 + float(ix) * 2.0, APRON_TOP - 0.05, 29.0 + float(iz) * 2.0))
+	var body := StaticBody3D.new()
+	body.name = "YardCollision"
+	var shape := CollisionShape3D.new()
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(16.0, 0.3, 10.0)
+	shape.shape = slab
+	shape.position = Vector3(PIER_X, APRON_TOP - 0.15, 33.0)
+	body.add_child(shape)
+	add_child(body)
 
 
 func _build_pier() -> void:
-	var yaw_x := atan2(-_dir.y, _dir.x) # Local +X along the pier, seaward.
-	var slope := atan2(0.45, _deck_len)
+	var slope := atan2(0.55 - APRON_TOP, PIER_Z1 - PIER_Z0)
 	var wood_mat := _mat(Color(0.36, 0.26, 0.18))
-	# Wooden deck tiles following the one gentle ramp.
-	var tiles := int(ceil(_deck_len / 1.9))
+	# Wooden deck tiles following the one gentle ramp, due south.
+	var tiles := 5
 	for i in tiles:
-		var s := (float(i) + 0.5) / float(tiles) * _deck_len
-		var p := _axis_pos(s, 0.0)
-		var tile := _piece("kitmodels/shop_floor_wooddark.glb", Vector3(p.x, _deck_y(s) - 0.05, p.z))
+		var z := PIER_Z0 + (float(i) + 0.5) / float(tiles) * (PIER_Z1 - PIER_Z0)
+		var tile := _piece("kitmodels/shop_floor_wooddark.glb", Vector3(PIER_X, _deck_y(z) - 0.05, z))
 		if tile != null:
-			tile.scale = Vector3(1.0, 1.0, 1.6)
-			tile.rotation = Vector3(0.0, yaw_x, slope)
-	# Round support posts marching into the water, feet buried below
-	# the seabed where she stands.
+			tile.scale = Vector3(1.7, 1.0, 1.35)
+			tile.rotation = Vector3(-slope, 0.0, 0.0)
+	# Round support posts in straight pairs marching into the water,
+	# feet buried below the seabed where they stand.
 	var post_mesh := CylinderMesh.new()
 	post_mesh.top_radius = 0.09
 	post_mesh.bottom_radius = 0.11
 	post_mesh.radial_segments = 10
-	var post_count := int(ceil(_deck_len / 4.4)) + 1
-	for i in post_count:
-		var s := lerpf(0.4, _deck_len - 0.4, float(i) / float(post_count - 1))
+	for z in [38.9, 41.9, 44.9, 46.6]:
 		for side in [-1.35, 1.35]:
-			var p := _axis_pos(s, side)
+			var x := PIER_X + side
 			var post := MeshInstance3D.new()
 			post.name = "PierPost"
 			post.mesh = post_mesh
 			post.material_override = wood_mat
-			var top := _deck_y(s) - 0.12
-			var bottom := _ground(Vector2(p.x, p.z)) - 1.0
+			var top := _deck_y(z) - 0.12
+			var bottom := _ground(Vector2(x, z)) - 1.0
 			post.scale = Vector3(1.0, top - bottom, 1.0)
-			post.position = Vector3(p.x, (top + bottom) * 0.5, p.z)
+			post.position = Vector3(x, (top + bottom) * 0.5, z)
 			add_child(post)
-	# Edge beams under the deck lip.
-	for side in [-1.5, 1.5]:
-		var mid := _axis_pos(_deck_len * 0.5, side)
-		_box(self, Vector3(_deck_len + 0.6, 0.18, 0.16), Vector3(mid.x, _deck_y(_deck_len * 0.5) - 0.16, mid.z), wood_mat, "PierBeam", Vector3(0.0, yaw_x, slope))
+	# Edge beams under the deck lip, straight and parallel.
+	for side in [-1.55, 1.55]:
+		var zmid := (PIER_Z0 + PIER_Z1) * 0.5
+		_box(self, Vector3(0.16, 0.18, PIER_Z1 - PIER_Z0 + 0.8), Vector3(PIER_X + side, _deck_y(zmid) - 0.16, zmid), wood_mat, "PierBeam", Vector3(-slope, 0.0, 0.0))
 	# One sloped slab does the walking surface's collision.
 	var body := StaticBody3D.new()
 	body.name = "PierCollision"
 	var shape := CollisionShape3D.new()
 	var slab := BoxShape3D.new()
-	slab.size = Vector3(_deck_len + 0.8, 0.2, DECK_W)
+	slab.size = Vector3(DECK_W, 0.2, PIER_Z1 - PIER_Z0 + 0.8)
 	shape.shape = slab
-	var cmid := _axis_pos(_deck_len * 0.5, 0.0)
-	shape.position = Vector3(cmid.x, _deck_y(_deck_len * 0.5) - 0.14, cmid.z)
-	shape.rotation = Vector3(0.0, yaw_x, slope)
+	var zmid := (PIER_Z0 + PIER_Z1) * 0.5
+	shape.position = Vector3(PIER_X, _deck_y(zmid) - 0.14, zmid)
+	shape.rotation = Vector3(-slope, 0.0, 0.0)
 	body.add_child(shape)
 	add_child(body)
-	# Lantern posts at the sea end, lit like the shop's lamps.
-	for side in [-1.45, 1.45]:
-		var p := _axis_pos(_deck_len - 0.3, side)
-		_lamp(Vector3(p.x, _deck_y(_deck_len - 0.3), p.z))
-	# Bollards along the boat-side edge and a rope coil by the start.
-	var bol_mat := _mat(Color(0.16, 0.17, 0.19), 0.6, 0.35)
-	for s in [4.0, 9.0, 14.0, 19.0, 24.0]:
-		if s <= _deck_len - 1.0:
-			_bollard(_axis_pos(s, 1.5), _deck_y(s), bol_mat)
-	_rope_coil(_axis_pos(2.5, 1.0), _deck_y(2.5) + 0.05, 1.0)
 
 
 func _bollard(pos: Vector3, base_y: float, mat: Material) -> void:
@@ -256,14 +251,14 @@ func _hut_wall(holder: Node3D, kind: String, pos: Vector3, rot_y: float = 0.0) -
 
 
 func _fish_shop() -> void:
-	# The fish shop: a small kit-built hut (6 x 4 m) whose door faces
-	# the quay. Built from the same Medieval pieces as Toko Lavender;
-	# the door leaf stays closed, so the hut is dressed scenery.
+	# The fish shop: a small kit-built hut (6 x 4 m) in the yard's
+	# back row, door due south facing the pier. Built from the same
+	# Medieval pieces as Toko Lavender; the door leaf stays closed,
+	# so the hut is dressed scenery.
 	var holder := Node3D.new()
 	holder.name = "FishShop"
-	var c := Vector2(-129.0, 33.0)
-	holder.position = Vector3(c.x, _ground(c) + 0.02, c.y)
-	holder.rotation.y = atan2(_perp.x, _perp.y)
+	holder.position = Vector3(-121.0, APRON_TOP, 31.5)
+	holder.rotation.y = 0.0
 	add_child(holder)
 	for ix in 3:
 		for iz in 2:
@@ -289,9 +284,6 @@ func _fish_shop() -> void:
 	_hut_piece(holder, "kitmodels/shop_roof_roundtiles_6x4.glb", Vector3(0, WALL_H + 0.22, -2.35))
 	_hut_piece(holder, "kitmodels/shop_roof_front_brick6.glb", Vector3(0, WALL_H - 0.05, 2.06))
 	_hut_piece(holder, "kitmodels/shop_roof_front_brick6.glb", Vector3(0, WALL_H - 0.05, -2.06), PI)
-	# A little counter shelf under the front window side and crates by
-	# the door are dressed in _build_harbour; collision here is plain:
-	# four wall runs, door leaf shut.
 	var body := StaticBody3D.new()
 	body.name = "FishShopCollision"
 	holder.add_child(body)
@@ -331,13 +323,15 @@ func _fish_shop() -> void:
 
 
 func _container(at: Vector2) -> void:
+	# The harbour container in the yard's back row, due east of the
+	# fish shop and parallel to it, sitting level on the apron deck.
 	var holder := Node3D.new()
 	holder.name = "Container"
-	holder.position = Vector3(at.x, _ground(at) + 0.02, at.y)
-	holder.rotation.y = atan2(-_dir.y, _dir.x)
+	holder.position = Vector3(at.x, APRON_TOP, at.y)
+	holder.rotation.y = 0.0
 	add_child(holder)
-	var red := _mat(Color(0.60, 0.27, 0.21), 0.75, 0.15)
-	var dark := _mat(Color(0.42, 0.19, 0.15), 0.8, 0.1)
+	var red := _mat(Color(0.52, 0.26, 0.20), 0.75, 0.15)
+	var dark := _mat(Color(0.36, 0.18, 0.14), 0.8, 0.1)
 	_box(holder, Vector3(6.0, 2.6, 2.44), Vector3(0, 1.3, 0), red, "ContainerBody")
 	for i in 9:
 		var x := -2.6 + float(i) * 0.65
@@ -426,38 +420,45 @@ func _buoy(at: Vector2, phase: float) -> void:
 
 func _build_harbour() -> void:
 	_fish_shop()
-	_container(Vector2(-123.5, 37.0))
-	var yaw_x := atan2(-_dir.y, _dir.x)
-	# Bench facing the water by the quay, barrels and fish crates by
-	# the fish shop door, lobster traps stacked at the quay edge.
-	var bench_at := Vector2(-133.2, 40.2)
-	_piece("shophouse/bench.glb", Vector3(bench_at.x, _ground(bench_at) + 0.02, bench_at.y), atan2(_perp.x, _perp.y) + PI * 0.5)
-	for spec in [[Vector2(-126.3, 36.0), 0.0], [Vector2(-125.5, 36.8), 0.7]]:
-		var p: Vector2 = spec[0]
-		_piece("shophouse/barrel.glb", Vector3(p.x, _ground(p) + 0.02, p.y), float(spec[1]))
-	var crate_spots := [[Vector2(-127.6, 36.3), "shophouse/crate_wooden.glb", 0.4], [Vector2(-127.0, 35.6), "shophouse/farmcrate_apple.glb", 1.1], [Vector2(-128.3, 35.4), "shophouse/farmcrate_carrot.glb", 0.2]]
-	for spec in crate_spots:
-		var p2: Vector2 = spec[0]
-		_piece(String(spec[1]), Vector3(p2.x, _ground(p2) + 0.02, p2.y), float(spec[2]))
-	var trap_at := Vector2(-131.3, 35.0)
-	_lobster_trap(trap_at, _ground(trap_at) + 0.02, yaw_x)
-	_lobster_trap(trap_at + Vector2(0.15, 0.10), _ground(trap_at) + 0.48, yaw_x + 0.45)
-	var coil_at := Vector2(-134.6, 39.2)
-	_rope_coil(Vector3(coil_at.x, _ground(coil_at) + 0.02, coil_at.y), _ground(coil_at) + 0.02, 1.25)
+	_container(Vector2(-113.5, 30.0))
+	# Bench on the apron facing the water, its length along the yard.
+	_piece("shophouse/bench.glb", Vector3(PIER_X, APRON_TOP, 36.4), 0.0)
+	# Barrels in an even row along the container's south face.
+	for spec in [[-115.5, "shophouse/barrel.glb"], [-114.3, "shophouse/barrel_apples.glb"], [-113.1, "shophouse/barrel.glb"]]:
+		_piece(String(spec[1]), Vector3(float(spec[0]), APRON_TOP, 31.9), 0.0)
+	# Fish crates stacked neatly by the fish shop door.
+	_piece("shophouse/crate_wooden.glb", Vector3(-122.7, APRON_TOP, 34.4), 0.0)
+	_piece("shophouse/farmcrate_apple.glb", Vector3(-122.7, APRON_TOP + 0.55, 34.4), 0.0)
+	_piece("shophouse/farmcrate_carrot.glb", Vector3(-123.8, APRON_TOP, 34.4), 0.0)
+	# Lobster traps stacked square at the yard's south-west corner.
+	var trap_at := Vector2(-124.6, 36.3)
+	_lobster_trap(trap_at, APRON_TOP, 0.0)
+	_lobster_trap(trap_at, APRON_TOP + 0.46, 0.0)
+	# Rope coils flat on the deck where hands need them.
+	_rope_coil(Vector3(-119.9, APRON_TOP, 34.8), APRON_TOP, 1.25)
+	_rope_coil(Vector3(PIER_X + 1.1, _deck_y(40.2), 40.2), _deck_y(40.2), 1.0)
+	# Bollards in even rows: three along the apron edge, pairs every
+	# three metres along both pier edges.
 	var bol_mat := _mat(Color(0.16, 0.17, 0.19), 0.6, 0.35)
-	for spec in [Vector2(-135.5, 37.6), Vector2(-133.8, 41.8)]:
-		_bollard(Vector3(spec.x, _ground(spec), spec.y), _ground(spec), bol_mat)
-	# Harbour lamps lighting the quay.
-	for spec in [Vector2(-135.0, 36.8), Vector2(-131.0, 41.5)]:
-		_lamp(Vector3(spec.x, _ground(spec) + 0.02, spec.y))
-	# The rowboat rides at her own mooring off the quay's sea side.
-	var row_at := A2 + _dir * 8.0 + _perp * 4.6
-	var row := _piece("models/rowboat.glb", Vector3(row_at.x, BOAT_Y, row_at.y), atan2(_dir.x, _dir.y))
+	for bx in [-124.5, PIER_X, -111.5]:
+		_bollard(Vector3(bx, APRON_TOP, 37.6), APRON_TOP, bol_mat)
+	for bz in [40.5, 43.5, 46.3]:
+		for side in [-1.5, 1.5]:
+			_bollard(Vector3(PIER_X + side, _deck_y(bz), bz), _deck_y(bz), bol_mat)
+	# Harbour lamps at the apron corners and the pier-end corners.
+	for spec in [Vector3(-125.4, APRON_TOP, 37.4), Vector3(-110.6, APRON_TOP, 37.4)]:
+		_lamp(spec)
+	for side in [-1.45, 1.45]:
+		_lamp(Vector3(PIER_X + side, _deck_y(46.4), 46.4))
+	# The Harbour rowboat rides at her mooring on the pier's west side,
+	# length along the pier, in the water off the deck edge.
+	var row := _piece("models/rowboat.glb", Vector3(-121.6, BOAT_Y, 42.0), 0.0)
 	if row != null:
 		_bobbers.append({"node": row, "y": BOAT_Y, "phase": 0.7, "amp": 0.045, "roll": 0.025})
-	# Channel buoys bobbing in the deep water off the pier end.
-	_buoy(Vector2(_berth2.x, _berth2.y) + _perp * 5.0 + _dir * 3.0, 0.0)
-	_buoy(A2 + _dir * 20.0 - _perp * 6.0, 2.1)
+	# Channel buoys in an even row off the pier end, one marking the
+	# ferry's approach lane.
+	for spec in [[Vector2(-122.0, 50.5), 0.0], [Vector2(-118.0, 50.5), 1.3], [Vector2(-114.0, 50.5), 2.6], [Vector2(-114.3, 55.0), 0.7]]:
+		_buoy(spec[0], float(spec[1]))
 
 
 func _build_boat() -> void:
@@ -466,7 +467,7 @@ func _build_boat() -> void:
 		boat = Node3D.new()
 	_boat = boat
 	_boat.name = "ShopBoat"
-	_boat.rotation.y = _yaw
+	_boat.rotation.y = BOAT_YAW
 	_boat.visible = false
 	_place_boat()
 	add_child(_boat)
@@ -474,8 +475,7 @@ func _build_boat() -> void:
 
 func _place_boat() -> void:
 	if _boat != null:
-		var p := _berth2 + _dir * _off
-		_boat.position = Vector3(p.x, BOAT_Y, p.y)
+		_boat.position = Vector3(BERTH2.x, BOAT_Y, BERTH2.y + _off)
 
 
 func _window_at(hour: float) -> Array:
@@ -483,7 +483,6 @@ func _window_at(hour: float) -> Array:
 		if hour >= float(w[0]) and hour < float(w[1]):
 			return w
 	return []
-
 
 func _set_state(state: String) -> void:
 	_state = state
@@ -540,7 +539,7 @@ func _physics_process(delta: float) -> void:
 	# Harbour swell, a touch livelier while under way.
 	var sway := 0.05 + _speed * 0.02
 	_boat.position.y = BOAT_Y + sway * sin(_clock * 1.35 + 1.0)
-	_boat.rotation = Vector3(0.016 * sin(_clock * 1.05) + _speed * 0.012, _yaw, 0.02 * sin(_clock * 0.85 + 0.6))
+	_boat.rotation = Vector3(0.016 * sin(_clock * 1.05) + _speed * 0.012, BOAT_YAW, 0.02 * sin(_clock * 0.85 + 0.6))
 
 
 # ------------------------------------------------------------ review hooks ----
@@ -554,7 +553,7 @@ func boat_node() -> Node3D:
 
 
 func berth() -> Vector3:
-	return Vector3(_berth2.x, BOAT_Y, _berth2.y)
+	return Vector3(BERTH2.x, BOAT_Y, BERTH2.y)
 
 
 func debug_docked() -> void:
@@ -567,6 +566,6 @@ func debug_docked() -> void:
 	_place_boat()
 
 
-## Test hook: her offset from the berth along the pier line (0 = tied up).
+## Test hook: her offset from the berth due south (0 = tied up).
 func boat_offset() -> float:
 	return _off

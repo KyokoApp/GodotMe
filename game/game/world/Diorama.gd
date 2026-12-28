@@ -959,7 +959,7 @@ func _build_nature() -> void:
 			if at.x > -109.5 and at.x < -89.3 and at.y > 10.4 and at.y < 21.6:
 				continue
 			# Nothing roots in the flat field behind the shop or its lane.
-			if (at.x > -168.0 and at.x < -109.3 and at.y > 4.5 and at.y < 34.5) or (at.x > -162.0 and at.x < -116.0 and at.y > 30.0 and at.y < 54.0):
+			if (at.x > -168.0 and at.x < -109.3 and at.y > 4.5 and at.y < 34.5) or (at.x > -130.0 and at.x < -107.0 and at.y > 34.0 and at.y < 50.0):
 				continue
 			var block := Vector2i((at / PROP_CELL).floor())
 			if not blocks.has(block):
@@ -979,7 +979,7 @@ func _build_nature() -> void:
 			continue
 		if solid_at.x > -109.5 and solid_at.x < -89.3 and solid_at.y > 10.4 and solid_at.y < 21.6:
 			continue
-		if (solid_at.x > -168.0 and solid_at.x < -109.3 and solid_at.y > 4.5 and solid_at.y < 34.5) or (solid_at.x > -162.0 and solid_at.x < -116.0 and solid_at.y > 30.0 and solid_at.y < 54.0):
+		if (solid_at.x > -168.0 and solid_at.x < -109.3 and solid_at.y > 4.5 and solid_at.y < 34.5) or (solid_at.x > -130.0 and solid_at.x < -107.0 and solid_at.y > 34.0 and solid_at.y < 50.0):
 			continue
 		var collision := CollisionShape3D.new()
 		var post := CylinderShape3D.new()

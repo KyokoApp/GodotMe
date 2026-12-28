@@ -1,11 +1,11 @@
 extends Control
 class_name RpgLoadingScreen
-## Loading veil for Re - Traveller: the train runs endlessly past the
-## camera like the gameplay shot at the station - the railway's own
-## train model in the same car layout as Train.gd (loco, tender and
-## two coaches) seen side-on from the platform, rolling across the
-## frame on turning wheels and looping back in without a break.
-## Gameplay UI and Zhao stay
+## Loading veil for Re - Traveller: a recording of the gameplay at
+## the station - the coach (gerbong) itself rolling past the camera
+## from the platform, in three-quarter view like the owner's
+## reference shot. Only coaches stream by (no locomotive), spaced
+## evenly and wrapping far down the track, so the consist never
+## ends, like a video that never runs out. Gameplay UI and Zhao stay
 ## hidden behind it (Main hides the HUD layer and her model while the
 ## veil is up). The left side carries plain text only - title, update
 ## info, stage caption - with no boxes or panels, plus the START button
@@ -19,17 +19,19 @@ signal began
 
 const STYLE := preload("res://game/characters/HudStyle.gd")
 const TRAIN_PATH := "res://game/world/railway/train.glb"
-const TRAIN_SPEED := 6.0
-const TRAIN_START_X := -30.0
-const TRAIN_END_X := 20.0
-const TRAIN_PHASE0 := 24.0
+const TRAIN_SPEED := 6.5
+const COACH_COUNT := 10
+const COACH_SPACING := 8.6
+const TRAIN_MIN_X := -16.0
+const TRAIN_SPAN := COACH_COUNT * COACH_SPACING
+const TRAIN_PHASE0 := 38.0
 
 const INFO_LINES := [
-	"Baru di 0.5.120:",
-	"- Menu Toko Lavender kini 11 hidangan",
-"- Dermaga dan kapal feri pindah ke barat daya",
+	"Baru di 0.5.121:",
+	"- Dermaga dan kapal kini di samping Toko Lavender",
+	"- Layar muat: gerbong berjalan tanpa henti",
 	"- Atap rumah dan toko dirapikan",
-	"- Layar muat baru: kereta berjalan",
+	"- Menu Lavender kini 11 hidangan",
 ]
 
 var active: bool = false
@@ -51,6 +53,7 @@ var _font: Font = null
 
 var _viewport: SubViewport = null
 var _train_holder: Node3D = null
+var _coaches: Array = []
 var _wheels: Array = []
 var _train_distance: float = TRAIN_PHASE0
 var _title_label: Label = null
@@ -228,10 +231,10 @@ func _build_train_scene() -> void:
 	deck_mat.roughness = 1.0
 	var deck := MeshInstance3D.new()
 	var dm := BoxMesh.new()
-	dm.size = Vector3(240.0, 0.24, 5.4)
+	dm.size = Vector3(240.0, 0.24, 7.2)
 	deck.mesh = dm
 	deck.material_override = deck_mat
-	deck.position = Vector3(0, 0.0, 4.6)
+	deck.position = Vector3(0, 0.0, 5.2)
 	_viewport.add_child(deck)
 	var plank_mat := StandardMaterial3D.new()
 	plank_mat.albedo_color = Color(0.44, 0.30, 0.18)
@@ -242,12 +245,12 @@ func _build_train_scene() -> void:
 		pm.size = Vector3(240.0, 0.02, 0.05)
 		plank.mesh = pm
 		plank.material_override = plank_mat
-		plank.position = Vector3(0, 0.13, 2.3 + float(i) * 0.75)
+		plank.position = Vector3(0, 0.13, 2.0 + float(i) * 0.95)
 		_viewport.add_child(plank)
 	var pole_mat := StandardMaterial3D.new()
 	pole_mat.albedo_color = Color(0.32, 0.22, 0.15)
 	pole_mat.roughness = 1.0
-	for px in [6.0, -12.0]:
+	for px in [4.5, 22.0]:
 		var pole := MeshInstance3D.new()
 		var pom := CylinderMesh.new()
 		pom.top_radius = 0.07
@@ -283,7 +286,7 @@ func _build_train_scene() -> void:
 	var scenery: Array = [
 		[-40.0, -5.0, 1.0], [-31.0, -7.0, 1.3], [-22.0, -4.2, 0.85], [-13.0, -8.0, 1.45],
 		[-4.0, -4.6, 0.95], [5.0, -7.5, 1.25], [14.0, -4.4, 0.9], [23.0, -8.5, 1.4],
-		[32.0, -5.2, 1.05], [41.0, -6.8, 1.2],
+		[32.0, -5.2, 1.05], [41.0, -6.8, 1.2], [50.0, -5.6, 1.1], [59.0, -8.0, 1.35], [68.0, -5.4, 1.0],
 	]
 	for spec in scenery:
 		var tree := Node3D.new()
@@ -310,7 +313,7 @@ func _build_train_scene() -> void:
 		crown.position = Vector3(0, 1.65 * sc, 0)
 		tree.add_child(crown)
 		_viewport.add_child(tree)
-	for spec in [[-36.0, -2.6], [-16.0, -2.9], [3.0, -2.5], [19.0, -3.0], [37.0, -2.6]]:
+	for spec in [[-36.0, -2.6], [-16.0, -2.9], [3.0, -2.5], [19.0, -3.0], [37.0, -2.6], [52.0, -2.8], [64.0, -2.6]]:
 		var rock := MeshInstance3D.new()
 		var sm2 := SphereMesh.new()
 		sm2.radius = 0.42
@@ -335,7 +338,7 @@ func _build_train_scene() -> void:
 	var hill_mat := StandardMaterial3D.new()
 	hill_mat.albedo_color = Color(0.52, 0.66, 0.58)
 	hill_mat.roughness = 1.0
-	for spec in [[-26.0, -24.0, 9.0], [2.0, -28.0, 12.0], [30.0, -23.0, 8.0]]:
+	for spec in [[-26.0, -24.0, 9.0], [2.0, -28.0, 12.0], [30.0, -23.0, 8.0], [58.0, -30.0, 11.0]]:
 		var hill := MeshInstance3D.new()
 		var hm := SphereMesh.new()
 		hm.radius = float(spec[2])
@@ -350,7 +353,7 @@ func _build_train_scene() -> void:
 	cloud_mat.albedo_color = Color(0.90, 0.94, 0.97)
 	cloud_mat.roughness = 1.0
 	cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for spec in [[-18.0, 10.5, -38.0, 4.5], [6.0, 12.0, -42.0, 6.0], [24.0, 9.5, -36.0, 3.8], [-2.0, 13.5, -46.0, 5.0]]:
+	for spec in [[-18.0, 10.5, -38.0, 4.5], [6.0, 12.0, -42.0, 6.0], [24.0, 9.5, -36.0, 3.8], [-2.0, 13.5, -46.0, 5.0], [42.0, 11.0, -40.0, 5.5], [62.0, 12.5, -44.0, 6.5]]:
 		var cloud := MeshInstance3D.new()
 		var cm2 := SphereMesh.new()
 		cm2.radius = float(spec[3])
@@ -367,13 +370,9 @@ func _build_train_scene() -> void:
 
 
 func _clone_part(parent: Node3D, part: MeshInstance3D, paint_mat: Material, inside_mat: Material, glass_mat: Material) -> MeshInstance3D:
-	# Meshes are shared with the model (as in Train._put) and each
-	# part wears a single surface material, so assigning surfaces on
-	# the shared mesh is safe - and avoids duplicated mesh resources
-	# leaking at exit.
 	var copy := MeshInstance3D.new()
 	copy.name = part.name
-	copy.mesh = part.mesh
+	copy.mesh = part.mesh.duplicate() as Mesh
 	copy.transform = part.transform
 	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in copy.mesh.get_surface_count():
@@ -390,11 +389,11 @@ func _clone_part(parent: Node3D, part: MeshInstance3D, paint_mat: Material, insi
 
 
 func _build_loading_train() -> void:
-	# The same cars and spacing as Train.gd (AHEAD): loco, tender and
-	# two coaches cloned from the railway model, vertex colours as the
-	# albedo so the coaches wear their gameplay green-and-red paint.
-	# Only the modelled Track/Leaf originals are left behind; the
-	# door leaves are cloned shut onto each coach.
+	# Coaches only, cloned from the railway model (Coach parts and
+	# shut door leaves, as Train.gd builds them), spaced one coach
+	# length apart so the stream never ends: each coach rolls in
+	# from far down the track, passes the platform camera and wraps
+	# behind it. No locomotive, no tender - just the gerbong.
 	var model := _load_model_buffer(TRAIN_PATH)
 	if model == null:
 		return
@@ -410,21 +409,17 @@ func _build_loading_train() -> void:
 	glass_mat.roughness = 0.15
 	_train_holder = Node3D.new()
 	_train_holder.name = "LoadingTrain"
-	_train_holder.rotation.y = PI * 0.5
 	_viewport.add_child(_train_holder)
-	var ahead := {"Loco": 13.45, "Tender": 6.85, "Coach": 0.0, "Coach2": -8.45}
-	for car_name in ahead.keys():
-		var kind := String(car_name).trim_suffix("2")
+	for ci in COACH_COUNT:
 		var car := Node3D.new()
-		car.name = String(car_name)
-		car.position = Vector3(0, 0, float(ahead[car_name]))
+		car.name = "LoadingCoach%d" % ci
+		car.rotation.y = PI * 0.5
 		_train_holder.add_child(car)
-		for part: MeshInstance3D in model.find_children(kind + "*", "MeshInstance3D", true, false):
+		_coaches.append(car)
+		for part: MeshInstance3D in model.find_children("Coach*", "MeshInstance3D", true, false):
 			var copy := _clone_part(car, part, paint_mat, inside_mat, glass_mat)
 			if String(part.name).contains("Wheels"):
 				_wheels.append([copy, maxf(0.1, part.mesh.get_aabb().size.y * 0.5)])
-		if kind != "Coach":
-			continue
 		for side in [-1.0, 1.0]:
 			for way in [-1.0, 1.0]:
 				var leaf := Node3D.new()
@@ -440,30 +435,33 @@ func _build_loading_train() -> void:
 	# it (plain Objects are not refcounted): its nodes and meshes
 	# leaked at exit. The clones hold the meshes, so free it now.
 	model.free()
-	_place_train()
+	_place_coaches()
 
 
-func _place_train() -> void:
+func _place_coaches() -> void:
 	if _train_holder == null:
 		return
-	var span := TRAIN_END_X - TRAIN_START_X
-	var tx := TRAIN_START_X + fmod(_train_distance, span)
-	_train_holder.position = Vector3(tx, 0.19 + sin(_train_distance * 2.1) * 0.008, 0)
+	for i in _coaches.size():
+		var car := _coaches[i] as Node3D
+		var x := TRAIN_MIN_X + wrapf(TRAIN_PHASE0 + float(i) * COACH_SPACING - _train_distance - TRAIN_MIN_X, 0.0, TRAIN_SPAN)
+		car.position = Vector3(x, 0.19 + sin(_train_distance * 2.1 + float(i) * 1.7) * 0.008, 0)
 	for wheel in _wheels:
-		(wheel[0] as Node3D).rotation.x = -_train_distance / float(wheel[1])
+		(wheel[0] as Node3D).rotation.x = _train_distance / float(wheel[1])
 
 
 func _setup_camera() -> void:
-	# Platform-level side view like the reference gameplay shot: the
-	# sky stays above the roofs for the title text, the wooden deck
-	# below the wheels for START, the train fills the middle band.
+	# Gameplay camera on the platform like the reference shot: eye
+	# height over the deck, looking diagonally along the track so
+	# the coaches stream in from the right distance, grow large
+	# passing the centre and leave behind the camera. The left of
+	# the frame stays sky and deck for the texts.
 	var cam := Camera3D.new()
 	cam.name = "TrainCamera"
 	cam.fov = 42.0
 	cam.current = true
-	cam.position = Vector3(-3.0, 3.0, 15.0)
+	cam.position = Vector3(-8.5, 2.1, 7.8)
 	_viewport.add_child(cam)
-	cam.look_at(Vector3(-3.0, 1.9, 0.0), Vector3.UP)
+	cam.look_at(Vector3(7.0, 1.5, 0.0), Vector3.UP)
 
 
 func begin(title_text: String, subtitle_text: String, icon_key: String = "island", min_duration: float = 0.55, require_start: bool = false) -> void:
@@ -483,7 +481,7 @@ func begin(title_text: String, subtitle_text: String, icon_key: String = "island
 	_alpha = 1.0
 	_ready_to_close = false
 	_train_distance = TRAIN_PHASE0
-	_place_train()
+	_place_coaches()
 	active = true
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -528,7 +526,7 @@ func _process(delta: float) -> void:
 		return
 	_elapsed += delta
 	_train_distance += delta * TRAIN_SPEED
-	_place_train()
+	_place_coaches()
 	_display_progress = move_toward(_display_progress, _target_progress, delta * 3.2)
 	if _start_button != null and _require_start:
 		_start_button.disabled = not (_ready_to_close and _display_progress >= 0.985)
