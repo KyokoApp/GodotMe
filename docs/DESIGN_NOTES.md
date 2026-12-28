@@ -1177,3 +1177,26 @@ shot 52_sore dari kamera bebas di teras ke azimuth matahari) dan
 53_malam ke azimuth bulan), lalu 12:00 cek pet padam. Handover
 Zhao diperkuat: install Pillow bila absen dan downscale bila
 tarball >9MB (blob API menolak 422).
+
+
+## 0.5.118: ikon makanan lucu di menu Lavender, dompet coin, flyout kapak turun ke bawah
+
+Menu Toko Lavender kini membawa ikon makanan/minuman lucu per hidangan
+(apel, roti panggang, jus beri, susu berempah, sup jamur, paket perjalanan)
+yang digambar prosedural di `ItemArt` — ikon saja; harga tetap kayu/batu
+seperti semula. Panel menu dipertinggi (430→540) agar baris keenam tidak
+meluber keluar panel.
+
+Deretan kanan atas mendapat chip dompet coin di kiri tombol toko: ikon
+coin emas + total kayu+batu sebagai "coin" pulau, tanpa batas, format
+ringkas (999; 1000 tampil `1k`; 1500 `1.5k`; lalu `M`). Angka mengikuti
+signal `counts_changed` Farming seperti label kayu/batu.
+
+Flyout sumber daya kapak (kayu/batu) kini muncul ke bawah tombol kapak,
+bukan meluncur ke kiri.
+
+Suara Jepang Lavender + subtitle Indonesia di atas kepalanya belum
+dimulai: paket 8 suara dan file subtitle masih menyusul lewat tautan
+terpisah. Verifikasi hud_review: flyout di bawah tombol, format coin
+1k/2k (kontor dikembalikan), ikon `LavIcon0` ada di menu; foto final
+menu + kapak di `docs/menu-0.5.118.jpg` dan `docs/kapak-0.5.118.jpg`.
