@@ -28,19 +28,21 @@ var _lav_stuck := 0.0
 var _lav_i := 1
 var _lav_last := Vector3.ZERO
 const LAV_SPEED := 1.15
-# Her round: behind the bar, out through the gap at its west end
-# (between the counter corner and the first sofa table), down the
-# west seats, to the door, up the east seats, and back the same way.
+# Her round: behind the bar, out through the wide gap at its west
+# end (counter shortened, bookcase tucked in the north-west corner,
+# the north-west sofa table moved south so the lane stays open),
+# down the west seats, to the door, up the east seats, and back.
+# Every point keeps her capsule (r 0.3) clear of all furniture.
 const LAV_LOOP: Array[Vector3] = [
-	Vector3(-2.5, 0.0, -6.15), Vector3(2.1, 0.0, -6.15), Vector3(-2.5, 0.0, -6.15),
-	Vector3(-3.5, 0.0, -6.02), Vector3(-4.1, 0.0, -5.85), Vector3(-3.65, 0.0, -5.29),
-	Vector3(-2.45, 0.0, -5.18),
-	Vector3(-2.3, 0.0, -3.6), Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, 3.6),
+	Vector3(-2.5, 0.0, -6.05), Vector3(2.1, 0.0, -6.05), Vector3(-2.5, 0.0, -6.05),
+	Vector3(-3.85, 0.0, -5.95), Vector3(-3.25, 0.0, -5.5), Vector3(-3.2, 0.0, -3.4),
+	Vector3(-2.3, 0.0, -1.8),
+	Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, 3.6),
 	Vector3(0.0, 0.0, 3.8), Vector3(0.0, 0.0, 5.9), Vector3(0.0, 0.0, 3.8),
 	Vector3(2.3, 0.0, 4.4), Vector3(2.3, 0.0, -0.4), Vector3(0.0, 0.0, 0.4),
-	Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, -3.6), Vector3(-2.45, 0.0, -5.18),
-	Vector3(-3.65, 0.0, -5.29),
-	Vector3(-4.1, 0.0, -5.85),
+	Vector3(-2.3, 0.0, 0.0), Vector3(-2.3, 0.0, -1.8), Vector3(-3.2, 0.0, -3.4),
+	Vector3(-3.25, 0.0, -5.5),
+	Vector3(-3.85, 0.0, -5.95),
 ]
 
 
@@ -161,18 +163,24 @@ func _furn_cyl(name: String, pos: Vector3, radius: float, height: float) -> void
 	_cyl(radius, height, pos + Vector3(0, height * 0.5, 0), name)
 
 
-func _sofa_set(x: float, z: float, side: float) -> void:
+func _sofa_set(x: float, z: float, side: float, with_table := true) -> void:
 	# Bench-sofa against the wall, its table in front of it.
 	_piece("shophouse/bench.glb", Vector3(x, 0.02, z), PI * 0.5)
 	_box(Vector3(0.53, 0.55, 2.78), Vector3(x, 0.3, z), "SofaBench")
-	_piece("shophouse/table_large.glb", Vector3(x + side * 1.17, 0.02, z), PI * 0.5)
-	_box(Vector3(0.95, 0.82, 2.85), Vector3(x + side * 1.17, 0.43, z), "SofaTable")
+	if with_table:
+		_piece("shophouse/table_large.glb", Vector3(x + side * 1.17, 0.02, z), PI * 0.5)
+		_box(Vector3(0.95, 0.82, 2.85), Vector3(x + side * 1.17, 0.43, z), "SofaTable")
 
 
 func _build_furniture() -> void:
-	# West wall: three sofa sets. East wall: two.
-	for z in [-3.6, 0.0, 3.6]:
+	# West wall: three sofa benches. The north-west set keeps only its
+	# bench: its table stood in Lavender's lane out of the bar gap, so
+	# that table now stands alone by the south-west wall.
+	_sofa_set(-4.52, -3.6, 1.0, false)
+	for z in [0.0, 3.6]:
 		_sofa_set(-4.52, z, 1.0)
+	_piece("shophouse/table_large.glb", Vector3(-3.35, 0.02, 5.2), PI * 0.5)
+	_box(Vector3(0.95, 0.82, 2.85), Vector3(-3.35, 0.43, 5.2), "SofaTableSW")
 	for z in [-3.6, 0.0]:
 		_sofa_set(4.52, z, -1.0)
 	# The L-sofa in the south-east corner with a crate for a side table.
@@ -181,27 +189,32 @@ func _build_furniture() -> void:
 	_piece("shophouse/bench.glb", Vector3(3.35, 0.02, 6.42), 0.0)
 	_box(Vector3(2.78, 0.55, 0.53), Vector3(3.35, 0.3, 6.42), "LSofaSouth")
 	_furn("crate_wooden", Vector3(3.3, 0.06, 5.2), 0.3, Vector2(0.84, 0.91), 0.93)
-	# The long bar: five cabinets, four stools, bottles on the north wall.
-	_box(Vector3(6.4, 1.0, 0.4), Vector3(0, 0.52, -5.35), "BarCounter")
-	for i in 5:
-		_piece("shophouse/cabinet.glb", Vector3(-2.72 + i * 1.36, 0.02, -5.35))
+	# The bar: four cabinets on a shortened counter (west end pulled
+	# east so her gap out is wide), the fifth cabinet joins the back-bar
+	# storage at the north-east corner. Bookcase tucked hard into the
+	# north-west corner so the behind-bar corridor stays clear.
+	_box(Vector3(5.7, 1.0, 0.4), Vector3(0.35, 0.52, -5.35), "BarCounter")
+	for i in 4:
+		_piece("shophouse/cabinet.glb", Vector3(-1.82 + i * 1.36, 0.02, -5.35))
+	_piece("shophouse/cabinet.glb", Vector3(3.5, 0.02, -6.62))
+	_box(Vector3(1.3, 1.1, 0.4), Vector3(3.5, 0.55, -6.62), "BackBarCabinet")
 	for x in [-2.55, -0.85, 0.85, 2.55]:
 		_furn_cyl("stool", Vector3(x, 0.02, -4.55), 0.25, 0.6)
 	for x in [-2.3, 0.0, 2.3]:
 		_piece("shophouse/shelf_small_bottles.glb", Vector3(x, 1.62, -6.6))
 	_piece("shophouse/shelf_simple.glb", Vector3(-3.7, 1.95, -6.62))
 	_piece("shophouse/shelf_simple.glb", Vector3(3.7, 1.95, -6.62))
-	_piece("shophouse/bookcase_2.glb", Vector3(-4.05, 0.02, -6.5), 0.0)
-	_box(Vector3(1.46, 2.54, 0.43), Vector3(-4.05, 1.29, -6.5), "Bookcase")
+	_piece("shophouse/bookcase_2.glb", Vector3(-4.62, 0.02, -6.72), 0.0)
+	_box(Vector3(1.46, 2.54, 0.43), Vector3(-4.62, 1.29, -6.72), "Bookcase")
 	# Storage, north-east: two chests, barrels and farm crates.
 	_furn("chest_wood", Vector3(4.1, 0.04, -5.95), -0.5, Vector2(1.28, 0.76), 0.72)
-	_furn("chest_wood", Vector3(3.3, 0.04, -6.35), 0.15, Vector2(1.28, 0.76), 0.72)
+	_furn("chest_wood", Vector3(4.35, 0.04, -6.5), 0.15, Vector2(1.28, 0.76), 0.72)
 	_furn_cyl("barrel", Vector3(4.45, 0.02, -4.85), 0.36, 0.9)
 	_piece("shophouse/barrel.glb", Vector3(3.75, 0.02, -5.15))
-	_piece("shophouse/farmcrate_carrot.glb", Vector3(-4.3, 0.02, -5.85))
+	_piece("shophouse/farmcrate_carrot.glb", Vector3(4.4, 0.02, -5.5))
 	_furn_cyl("nightstand_shelf", Vector3(-4.35, 0.02, -4.6), 0.32, 1.22)
 	# Candle stands flanking the bar.
-	_piece("shophouse/candlestick_stand.glb", Vector3(-3.55, 0.02, -4.35))
+	_piece("shophouse/candlestick_stand.glb", Vector3(-4.55, 0.02, -5.35))
 	_piece("shophouse/candlestick_stand.glb", Vector3(3.55, 0.02, -4.35))
 
 
@@ -291,6 +304,13 @@ func _play_lav(clip: String) -> void:
 			_lav_anim.play(clip)
 
 
+func _advance_lav() -> void:
+	_lav_i = (_lav_i + 1) % LAV_LOOP.size()
+	_lav_target = LAV_LOOP[_lav_i]
+	_lav_last = _lav.position
+	_lav_stuck = 0.0
+
+
 func lavender_global_position() -> Vector3:
 	return _lav.global_position if _lav != null else Vector3.ZERO
 
@@ -354,32 +374,27 @@ func _physics_process(delta: float) -> void:
 		if randf() < 0.12:
 			_lav_wait = 1.4
 			_play_lav("Wave")
-		_lav_i = (_lav_i + 1) % LAV_LOOP.size()
-		_lav_target = LAV_LOOP[_lav_i]
-		_lav_last = _lav.position
-		_lav_stuck = 0.0
+		_advance_lav()
 		return
 	_lav_walking = true
 	_play_lav("Walk")
 	var dir := to_target.normalized()
-	_lav_face = lerp_angle(_lav_face, atan2(dir.x, dir.z), 1.0 - exp(-8.0 * delta))
-	_lav.rotation.y = _lav_face
-	# The shop floor is flat, so she walks it directly: one collide
-	# step, one slide along whatever she brushes, feet kept at floor.
-	var step := dir * LAV_SPEED * delta
-	var hit := _lav.move_and_collide(step, false, 0.04)
-	if hit != null:
-		var remain := step - hit.get_normal() * step.dot(hit.get_normal())
-		_lav.move_and_collide(remain, false, 0.04)
+	# Walk the flat floor with velocity + slide, and face where she
+	# actually travels (along a wall she brushes, she still faces her
+	# path, not through it). Feet stay at floor height.
+	_lav.velocity = Vector3(dir.x * LAV_SPEED, 0.0, dir.z * LAV_SPEED)
+	_lav.move_and_slide()
 	_lav.position.y = 0.0
-	# Wedged somewhere anyway: step back to the point she came from
-	# and take the next one, rather than grind in a corner.
+	var hv := Vector2(_lav.velocity.x, _lav.velocity.z)
+	if hv.length() > 0.05:
+		_lav_face = lerp_angle(_lav_face, atan2(hv.x, hv.y), 1.0 - exp(-8.0 * delta))
+		_lav.rotation.y = _lav_face
+	# Wedged somehow despite the wide lane: take the next point and
+	# walk there. Her position is never snapped or teleported.
 	_lav_stuck += delta
-	if _lav_stuck >= 1.5:
-		if _lav.position.distance_to(_lav_last) < 0.1:
-			_lav.position = LAV_LOOP[( _lav_i - 1 + LAV_LOOP.size()) % LAV_LOOP.size()]
-			_lav_i = (_lav_i + 1) % LAV_LOOP.size()
-			_lav_target = LAV_LOOP[_lav_i]
+	if _lav_stuck >= 0.75:
+		if _lav.position.distance_to(_lav_last) < 0.06:
+			_advance_lav()
 			_lav_wait = 0.3
 		_lav_last = _lav.position
 		_lav_stuck = 0.0

@@ -858,6 +858,35 @@ func _run() -> void:
 		await _step(240)
 		var lav_pos1: Vector3 = shophouse.call("lavender_global_position")
 		_check(lav_pos0.distance_to(lav_pos1) > 0.1 and bool(shophouse.call("lavender_is_walking")) or lav_pos0.distance_to(lav_pos1) > 0.4, "Lavender roams the shop on her own")
+		# She walks every step of her round: the Walk clip while moving,
+		# and no per-frame jump anywhere (she is never teleported).
+		var lav_anim: AnimationPlayer = shophouse.get("_lav_anim")
+		var max_lav_step := 0.0
+		var saw_walk_clip := false
+		var prev_lav: Vector3 = shophouse.call("lavender_global_position")
+		for i in 600:
+			await _step(1)
+			var now_lav: Vector3 = shophouse.call("lavender_global_position")
+			max_lav_step = maxf(max_lav_step, now_lav.distance_to(prev_lav))
+			prev_lav = now_lav
+			if bool(shophouse.call("lavender_is_walking")) and lav_anim != null and lav_anim.current_animation == "Walk":
+				saw_walk_clip = true
+		_check(saw_walk_clip, "Lavender plays Walk while she moves")
+		_check(max_lav_step < 0.12, "Lavender never teleports (max step %.3f m)" % max_lav_step)
+		# Catch her mid-stride from across the room for the record.
+		_player.global_position = Vector3(center.x, center.y + 0.6, center.z + 4.4)
+		_player.velocity = Vector3.ZERO
+		for i in 900:
+			if bool(shophouse.call("lavender_is_walking")) and shophouse.call("lavender_global_position").distance_to(_player.global_position) > 3.0:
+				break
+			await _step(1)
+		var lav_shot_pos: Vector3 = shophouse.call("lavender_global_position")
+		_player._yaw = atan2(-(lav_shot_pos.x - _player.global_position.x), -(lav_shot_pos.z - _player.global_position.z))
+		_player._pitch = -0.3
+		_player._update_camera()
+		await _step(2)
+		_check(bool(shophouse.call("lavender_is_walking")), "Lavender caught mid-walk for the shot")
+		await _shot("51_lavender_jalan")
 		_player.velocity = Vector3.ZERO
 		_player.global_position = Vector3(center.x, center.y + 0.6, center.z + 12.6)
 		await _step(30)
