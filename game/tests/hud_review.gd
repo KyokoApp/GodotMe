@@ -891,7 +891,12 @@ func _run() -> void:
 			lav_local = shophouse.to_local(lav_now)
 			if lav_local.z > -2.0 and lav_local.x < -0.5:
 				_player.global_position = shophouse.to_global(Vector3(lav_local.x + 2.85, 0.05, lav_local.z))
-			_player._yaw = atan2(-(lav_now.x - _player.global_position.x), -(lav_now.z - _player.global_position.z))
+			# Aim beside her, not at her, or Zhao's own model
+			# covers her in the third-person frame.
+			var to_lav := lav_now - _player.global_position
+			to_lav.y = 0.0
+			var aim := lav_now + Vector3(-to_lav.z, 0.0, to_lav.x).normalized() * 0.8
+			_player._yaw = atan2(-(aim.x - _player.global_position.x), -(aim.z - _player.global_position.z))
 			_player._pitch = -0.18
 			_player._update_camera()
 			lav_d = lav_now.distance_to(_player.global_position)
