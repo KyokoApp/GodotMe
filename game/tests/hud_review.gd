@@ -874,7 +874,10 @@ func _run() -> void:
 		await _step(45)
 		await _shot("49_dalam_toko")
 		var pitch0: float = _player._pitch
-		_player._pitch = -0.95
+		_player.global_position = Vector3(center.x, center.y + 0.6, center.z)
+		_player._yaw = -PI * 0.5
+		_player.velocity = Vector3.ZERO
+		_player._pitch = -0.55
 		_player._update_camera()
 		await _step(10)
 		await _shot("49b_lantai_toko")
