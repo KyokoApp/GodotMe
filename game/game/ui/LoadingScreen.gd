@@ -24,7 +24,7 @@ const COACH_COUNT := 10
 const COACH_SPACING := 8.6
 const TRAIN_MIN_X := -16.0
 const TRAIN_SPAN := COACH_COUNT * COACH_SPACING
-const TRAIN_PHASE0 := 38.0
+const TRAIN_PHASE0 := 42.5
 
 const INFO_LINES := [
 	"Baru di 0.5.121:",
@@ -459,9 +459,9 @@ func _setup_camera() -> void:
 	cam.name = "TrainCamera"
 	cam.fov = 42.0
 	cam.current = true
-	cam.position = Vector3(-8.5, 2.1, 7.8)
+	cam.position = Vector3(-11.0, 2.1, 6.5)
 	_viewport.add_child(cam)
-	cam.look_at(Vector3(7.0, 1.5, 0.0), Vector3.UP)
+	cam.look_at(Vector3(9.0, 1.7, 0.0), Vector3.UP)
 
 
 func begin(title_text: String, subtitle_text: String, icon_key: String = "island", min_duration: float = 0.55, require_start: bool = false) -> void:

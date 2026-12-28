@@ -257,7 +257,7 @@ func _fish_shop() -> void:
 	# so the hut is dressed scenery.
 	var holder := Node3D.new()
 	holder.name = "FishShop"
-	holder.position = Vector3(-121.0, APRON_TOP, 31.5)
+	holder.position = Vector3(-114.0, APRON_TOP, 31.5)
 	holder.rotation.y = 0.0
 	add_child(holder)
 	for ix in 3:
@@ -323,12 +323,13 @@ func _fish_shop() -> void:
 
 
 func _container(at: Vector2) -> void:
-	# The harbour container in the yard's back row, due east of the
-	# fish shop and parallel to it, sitting level on the apron deck.
+	# The harbour container at the yard's west end, length due south
+	# (turned 90 degrees), in the same back row as the fish shop and
+	# sitting level on the apron deck.
 	var holder := Node3D.new()
 	holder.name = "Container"
 	holder.position = Vector3(at.x, APRON_TOP, at.y)
-	holder.rotation.y = 0.0
+	holder.rotation.y = PI * 0.5
 	add_child(holder)
 	var red := _mat(Color(0.52, 0.26, 0.20), 0.75, 0.15)
 	var dark := _mat(Color(0.36, 0.18, 0.14), 0.8, 0.1)
@@ -420,22 +421,22 @@ func _buoy(at: Vector2, phase: float) -> void:
 
 func _build_harbour() -> void:
 	_fish_shop()
-	_container(Vector2(-113.5, 30.0))
+	_container(Vector2(-124.0, 32.0))
 	# Bench on the apron facing the water, its length along the yard.
 	_piece("shophouse/bench.glb", Vector3(PIER_X, APRON_TOP, 36.4), 0.0)
-	# Barrels in an even row along the container's south face.
-	for spec in [[-115.5, "shophouse/barrel.glb"], [-114.3, "shophouse/barrel_apples.glb"], [-113.1, "shophouse/barrel.glb"]]:
-		_piece(String(spec[1]), Vector3(float(spec[0]), APRON_TOP, 31.9), 0.0)
+	# Barrels in an even row along the container's east face.
+	for spec in [[30.6, "shophouse/barrel.glb"], [31.8, "shophouse/barrel_apples.glb"], [33.0, "shophouse/barrel.glb"]]:
+		_piece(String(spec[1]), Vector3(-122.4, APRON_TOP, float(spec[0])), 0.0)
 	# Fish crates stacked neatly by the fish shop door.
-	_piece("shophouse/crate_wooden.glb", Vector3(-122.7, APRON_TOP, 34.4), 0.0)
-	_piece("shophouse/farmcrate_apple.glb", Vector3(-122.7, APRON_TOP + 0.55, 34.4), 0.0)
-	_piece("shophouse/farmcrate_carrot.glb", Vector3(-123.8, APRON_TOP, 34.4), 0.0)
+	_piece("shophouse/crate_wooden.glb", Vector3(-112.7, APRON_TOP, 34.4), 0.0)
+	_piece("shophouse/farmcrate_apple.glb", Vector3(-112.7, APRON_TOP + 0.55, 34.4), 0.0)
+	_piece("shophouse/farmcrate_carrot.glb", Vector3(-111.6, APRON_TOP, 34.4), 0.0)
 	# Lobster traps stacked square at the yard's south-west corner.
 	var trap_at := Vector2(-124.6, 36.3)
 	_lobster_trap(trap_at, APRON_TOP, 0.0)
 	_lobster_trap(trap_at, APRON_TOP + 0.46, 0.0)
 	# Rope coils flat on the deck where hands need them.
-	_rope_coil(Vector3(-119.9, APRON_TOP, 34.8), APRON_TOP, 1.25)
+	_rope_coil(Vector3(-115.8, APRON_TOP, 34.6), APRON_TOP, 1.25)
 	_rope_coil(Vector3(PIER_X + 1.1, _deck_y(40.2), 40.2), _deck_y(40.2), 1.0)
 	# Bollards in even rows: three along the apron edge, pairs every
 	# three metres along both pier edges.
