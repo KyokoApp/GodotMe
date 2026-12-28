@@ -1049,3 +1049,23 @@ lama dipertahankan, cabang baru dari pintu barat menyambung keduanya
 dan bercabang ke gerbang teras toko; yard selatan lama dihapus;
 minimap digambar ulang mengikuti jaringan yang sama. ContentSmoke
 diperbarui mengharapkan ubin kayu MegaKit, bukan box batu.
+
+## 0.5.114: kotak ambang batu dihapus, porch samping didek ubin kayu
+
+Verifikasi screenshot HUD atas 0.5.113 menunjukkan interior, lantai
+kayu, dan jalan sudah benar, tetapi "kotak putih" di depan rumah
+masih ada. Investigasi: slab pucat itu bukan lantai rumah (sudah
+diganti ubin kayu) dan bukan porch samping model (sudah parse bounds
+GLB: platform WoodTrim lokal x<-3,0, dunia utara) — biangnya adalah
+box ambang lama `HouseDoorstep` di `_build_house`: BoxMesh polos
+1,85x1,25 m abu pucat yang ditaruh 1,35 m di depan fasad barat
+dengan celah rumput di antaranya. Box itu dihapus; ubin ambang
+kayu `HouseDoorStep` yang menempel di dasar pintu menjadi pijakan
+resmi. Porch samping rumah (platform + tiang + balok sampai y 2,61
+lokal) ditutup dua ubin `shop_floor_wooddark.glb` di y lokal 0,18
+plus collision `PorchDeck` di `_house_walls` setinggi dek.
+`hud_review` kini juga memeriksa pintu Toko Lavender berayun
+(`_door_pivot.rotation.y > 1,2` setelah menaruh Zhao 1,6 m di luar
+ambang via `doorway_global`) — lolos `CHECK ok the shop door swings
+open as she approaches`. Satu kegagalan Zhao di tengah jalan adalah
+step `Hand review files over` (infra), bukan tes; rerun hijau.
