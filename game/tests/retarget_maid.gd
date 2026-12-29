@@ -148,6 +148,19 @@ func _run() -> void:
 			continue
 		mrows.append([zi, mi, ms.get_bone_parent(mi), _depth(ms, mi)])
 	mrows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[3]) < int(b[3]))
+	var arcs: Dictionary = {}
+	for row in mrows:
+		var zi2: int = row[0]
+		var mi2: int = row[1]
+		var dm := _bone_dir(ms, mi2)
+		var dz := _bone_dir(zs, zi2)
+		arcs[mi2] = Quaternion(dm, dz) if dm != Vector3.ZERO and dz != Vector3.ZERO else Quaternion.IDENTITY
+		row.append(arcs[mi2])
+	var prop_mi := ms.find_bone("Bip001 Prop1")
+	if prop_mi >= 0 and arcs.has(mhand):
+		for row in mrows:
+			if int(row[1]) == prop_mi:
+				row[4] = arcs[mhand]
 	for row in mrows:
 		var zi: int = row[0]
 		var mi: int = row[1]
@@ -213,7 +226,7 @@ func _run() -> void:
 				var mp: int = row[2]
 				var gz: Transform3D = zglobals[zi]
 				var gm := ms.get_bone_global_rest(mi) * (zs.get_bone_global_rest(zi).inverse() * gz)
-				var gm_basis := (gz.basis * zs.get_bone_global_rest(zi).basis.inverse() * ms.get_bone_global_rest(mi).basis).orthonormalized()
+				var gm_basis := (gz.basis * Basis(row[4] as Quaternion)).orthonormalized()
 				gm = Transform3D(gm_basis, gm.origin)
 				var parent_gm: Transform3D = mglobals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
 				var local: Transform3D = parent_gm.inverse() * gm
@@ -348,6 +361,18 @@ func _hand_scale(zs: Skeleton3D, ms: Skeleton3D, zhand: int, mhand: int) -> floa
 	var zd := zs.get_bone_global_rest(zhand).origin.distance_to(zs.get_bone_global_rest(zroot).origin)
 	var md := ms.get_bone_global_rest(mhand).origin.distance_to(ms.get_bone_global_rest(mroot).origin)
 	return md / maxf(zd, 0.0001)
+
+func _bone_dir(skel: Skeleton3D, idx: int) -> Vector3:
+	var child := _rest_child(skel, idx)
+	if child >= 0:
+		var d: Vector3 = skel.get_bone_rest(child).origin
+		if d.length_squared() > 0.0000001:
+			return d.normalized()
+	var own: Vector3 = skel.get_bone_rest(idx).origin
+	if own.length_squared() > 0.0000001:
+		return own.normalized()
+	return Vector3.ZERO
+
 
 func _rest_child(skel: Skeleton3D, idx: int) -> int:
 	var best := -1
