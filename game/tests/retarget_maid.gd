@@ -192,14 +192,14 @@ func _run() -> void:
 				var zp: int = zr[1]
 				var bname := String(zs.get_bone_name(zi))
 				var rest := zs.get_bone_rest(zi)
-				var lrot := rest.basis.get_rotation_quaternion()
+				var lrot := Quaternion.IDENTITY
 				if rot_track.has(bname):
 					lrot = src.rotation_track_interpolate(int(rot_track[bname]), t)
-				var lpos := rest.origin
+				var lpos := Vector3.ZERO
 				if pos_track.has(bname):
 					lpos = src.position_track_interpolate(int(pos_track[bname]), t)
 				var parent_g: Transform3D = zglobals.get(zp, Transform3D.IDENTITY) if zchain.has(zp) else Transform3D.IDENTITY
-				zglobals[zi] = parent_g * Transform3D(Basis(lrot), lpos)
+				zglobals[zi] = parent_g * rest * Transform3D(Basis(lrot), lpos)
 			var mglobals: Dictionary = {}
 			for row in mrows:
 				var zi: int = row[0]
@@ -208,7 +208,7 @@ func _run() -> void:
 				var gz: Transform3D = zglobals[zi]
 				var gm := ms.get_bone_global_rest(mi) * (zs.get_bone_global_rest(zi).inverse() * gz)
 				var parent_gm: Transform3D = mglobals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
-				var local: Transform3D = parent_gm.inverse() * gm
+				var local: Transform3D = ms.get_bone_rest(mi).inverse() * (parent_gm.inverse() * gm)
 				var lb := local.basis.orthonormalized()
 				mglobals[mi] = Transform3D(gm.basis.orthonormalized(), gm.origin)
 				var q := lb.get_rotation_quaternion().normalized()
@@ -236,7 +236,7 @@ func _run() -> void:
 				out.track_insert_key(tr, float(key[0]), Quaternion(float(key[1]), float(key[2]), float(key[3]), float(key[4])).normalized())
 			out_keys += rk.size()
 			var pk_all: Array = pos_keys[mi]
-			var rest_o := ms.get_bone_rest(mi).origin
+			var rest_o := Vector3.ZERO
 			var moves := false
 			for key in pk_all:
 				var kp := Vector3(float(key[1]), float(key[2]), float(key[3]))
