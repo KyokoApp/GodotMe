@@ -1,6 +1,8 @@
 name: Zhao skin review
 on:
   workflow_dispatch:
+  push:
+    branches: ["arena/dbc491ec-godotme"]
 permissions:
   contents: write
 jobs:
