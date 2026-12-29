@@ -253,6 +253,7 @@ func _run() -> void:
 				var parent_g: Transform3D = zglobals.get(zp, Transform3D.IDENTITY) if zchain.has(zp) else Transform3D.IDENTITY
 				zglobals[zi] = parent_g * Transform3D(Basis(lrot), lpos)
 			var mglobals: Dictionary = {}
+			var sim_locals: Dictionary = {}
 			for row in mrows:
 				var zi: int = row[0]
 				var mi: int = row[1]
@@ -277,6 +278,27 @@ func _run() -> void:
 						q = -q
 				rk.append([t, q.x, q.y, q.z, q.w])
 				pos_keys[mi].append([t, local.origin.x, local.origin.y, local.origin.z])
+				if clip_name == "MainCity_Idle_Loop" and s == 0:
+					sim_locals[mi] = local
+		if clip_name == "MainCity_Idle_Loop" and not sim_locals.is_empty():
+			for mi9 in sim_locals.keys():
+				var lt9: Transform3D = sim_locals[mi9]
+				ms.set_bone_pose_rotation(int(mi9), lt9.basis.get_rotation_quaternion())
+				ms.set_bone_pose_position(int(mi9), lt9.origin)
+			for side9 in ["L", "R"]:
+				var ua9 := ms.find_bone("J_Bip_" + side9 + "_UpperArm")
+				var la9 := ms.find_bone("J_Bip_" + side9 + "_LowerArm")
+				var ha9 := ms.find_bone("J_Bip_" + side9 + "_Hand")
+				var sh9 := ms.find_bone("J_Bip_" + side9 + "_Shoulder")
+				if ua9 >= 0 and la9 >= 0 and ha9 >= 0:
+					var pu9: Vector3 = ms.get_bone_global_pose(ua9).origin
+					var pl9: Vector3 = ms.get_bone_global_pose(la9).origin
+					var ph9: Vector3 = ms.get_bone_global_pose(ha9).origin
+					_say("SIMARM %s upper_dir=%s fore_dir=%s shoulder_basis=%s upper_basis=%s" % [side9, (pl9 - pu9).normalized(), (ph9 - pl9).normalized(), ms.get_bone_global_pose(sh9).basis if sh9 >= 0 else Basis.IDENTITY, ms.get_bone_global_pose(ua9).basis])
+			for i9 in ms.get_bone_count():
+				var rest9 := ms.get_bone_rest(i9)
+				ms.set_bone_pose_rotation(i9, rest9.basis.get_rotation_quaternion())
+				ms.set_bone_pose_position(i9, rest9.origin)
 		var out := Animation.new()
 		out.resource_name = clip_name
 		out.length = length
