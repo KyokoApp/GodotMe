@@ -390,6 +390,106 @@ func _run() -> void:
 			var rest9 := ms.get_bone_rest(i9)
 			ms.set_bone_pose_rotation(i9, rest9.basis.get_rotation_quaternion())
 			ms.set_bone_pose_position(i9, rest9.origin)
+		for sidep in ["L", "R"]:
+			var chip := ms.get_bone_parent(ms.find_bone("J_Bip_" + sidep + "_UpperArm"))
+			var chainp: Array[String] = []
+			var curp := chip
+			var guardp := 0
+			while curp >= 0 and guardp < 40:
+				chainp.append(String(ms.get_bone_name(curp)) + ("*" if maincity_locals.has(curp) else "?"))
+				curp = ms.get_bone_parent(curp)
+				guardp += 1
+			_say("ANCESTOR %s %s" % [sidep, " <- ".join(chainp)])
+		var gpmap: Dictionary = {}
+		for mip in maincity_locals.keys():
+			var ltp: Transform3D = maincity_locals[mip]
+			var parp := ms.get_bone_parent(int(mip))
+			var gparp: Transform3D = Transform3D.IDENTITY
+			if parp >= 0 and gpmap.has(parp):
+				gparp = gpmap[parp]
+			elif parp >= 0:
+				var stackp: Array = []
+				var curpp := parp
+				var basep: Transform3D = Transform3D.IDENTITY
+				var guardp2 := 0
+				while curpp >= 0 and guardp2 < 40:
+					if gpmap.has(curpp):
+						basep = gpmap[curpp]
+						break
+					stackp.append(curpp)
+					curpp = ms.get_bone_parent(curpp)
+					guardp2 += 1
+				var gpp: Transform3D = basep
+				stackp.reverse()
+				for sp in stackp:
+					gpp = gpp * ms.get_bone_rest(int(sp))
+				gparp = gpp
+			gpmap[mip] = gparp * ltp
+		for sidep2 in ["L", "R"]:
+			var uap := ms.find_bone("J_Bip_" + sidep2 + "_UpperArm")
+			var lap := ms.find_bone("J_Bip_" + sidep2 + "_LowerArm")
+			var hap := ms.find_bone("J_Bip_" + sidep2 + "_Hand")
+			if uap >= 0 and lap >= 0 and hap >= 0 and gpmap.has(uap) and gpmap.has(lap) and gpmap.has(hap):
+				var pup: Vector3 = gpmap[uap].origin
+				var plp: Vector3 = gpmap[lap].origin
+				var php: Vector3 = gpmap[hap].origin
+				_say("MANUALARM %s upper_dir=%s fore_dir=%s" % [sidep2, (plp - pup).normalized(), (php - plp).normalized()])
+		for mip2 in maincity_locals.keys():
+			var ltp2: Transform3D = maincity_locals[mip2]
+			ms.set_bone_pose_rotation(int(mip2), ltp2.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(int(mip2), ltp2.origin)
+		var chkp := ms.find_bone("J_Bip_L_UpperArm")
+		var chpar := ms.get_bone_parent(chkp)
+		var gpchk: Transform3D = ms.get_bone_global_pose(chkp)
+		var gppar: Transform3D = ms.get_bone_global_pose(chpar)
+		var restchk: Transform3D = ms.get_bone_rest(chkp)
+		var posechk: Transform3D = Transform3D(Basis(ms.get_bone_pose_rotation(chkp)), ms.get_bone_pose_position(chkp))
+		_say("READBACK gp=%s par=%s rest=%s pose=%s candA=%s candB=%s candC=%s" % [gpchk, gppar, restchk, posechk, gppar * posechk, gppar * restchk * posechk, gppar * posechk * restchk])
+		for i10 in ms.get_bone_count():
+			var rest10 := ms.get_bone_rest(i10)
+			ms.set_bone_pose_rotation(i10, rest10.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(i10, rest10.origin)
+		for mi10 in maincity_locals.keys():
+			var lt10: Transform3D = maincity_locals[mi10]
+			var rel10: Basis = ms.get_bone_rest(int(mi10)).basis.inverse() * lt10.basis
+			ms.set_bone_pose_rotation(int(mi10), rel10.get_rotation_quaternion())
+			ms.set_bone_pose_position(int(mi10), lt10.origin)
+		for side10 in ["L", "R"]:
+			var ua10 := ms.find_bone("J_Bip_" + side10 + "_UpperArm")
+			var la10 := ms.find_bone("J_Bip_" + side10 + "_LowerArm")
+			var ha10 := ms.find_bone("J_Bip_" + side10 + "_Hand")
+			if ua10 >= 0 and la10 >= 0 and ha10 >= 0:
+				var pu10: Vector3 = ms.get_bone_global_pose(ua10).origin
+				var pl10: Vector3 = ms.get_bone_global_pose(la10).origin
+				var ph10: Vector3 = ms.get_bone_global_pose(ha10).origin
+				_say("SIMARMC %s upper_dir=%s fore_dir=%s" % [side10, (pl10 - pu10).normalized(), (ph10 - pl10).normalized()])
+		for i11 in ms.get_bone_count():
+			var rest11 := ms.get_bone_rest(i11)
+			ms.set_bone_pose_rotation(i11, rest11.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(i11, rest11.origin)
+		var zap := AnimationPlayer.new()
+		zap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		zs.add_child(zap)
+		zap.root_node = NodePath("..")
+		var zsrc2 := ResourceLoader.load(ZHAO_CLIPS + "MainCity_Idle_Loop.res", "Animation", ResourceLoader.CACHE_MODE_IGNORE) as Animation
+		if zsrc2 != null:
+			var zlib := AnimationLibrary.new()
+			zlib.add_animation("MainCity_Idle_Loop", zsrc2)
+			zap.add_animation_library("", zlib)
+			zap.play("MainCity_Idle_Loop")
+			zap.seek(0.0, true)
+			zap.advance(0.0)
+			var zup := zs.find_bone("Bip001 L UpperArm")
+			var ztrackq: Quaternion = Quaternion.IDENTITY
+			for tz in zsrc2.get_track_count():
+				if String(zsrc2.track_get_path(tz)) == ".:Bip001 L UpperArm" and zsrc2.track_get_type(tz) == Animation.TYPE_ROTATION_3D and zsrc2.track_get_key_count(tz) > 0:
+					ztrackq = zsrc2.rotation_track_interpolate(tz, 0.0)
+			_say("ZHAOAPPLY trackq=%s poseq=%s restq=%s relq=%s" % [ztrackq, zs.get_bone_pose_rotation(zup), zs.get_bone_rest(zup).basis.get_rotation_quaternion(), zs.get_bone_rest(zup).basis.inverse() * Basis(ztrackq)])
+			var zupar := zs.get_bone_parent(zup)
+			_say("ZHAOGP gp=%s par=%s rest=%s pose=%s" % [zs.get_bone_global_pose(zup), zs.get_bone_global_pose(zupar), zs.get_bone_rest(zup), Transform3D(Basis(zs.get_bone_pose_rotation(zup)), zs.get_bone_pose_position(zup))])
+		zap.stop()
+		zs.remove_child(zap)
+		zap.free()
 		for t in verify.get_track_count():
 			var pth3 := String(verify.track_get_path(t))
 			if not pth3.begins_with(".:"):
