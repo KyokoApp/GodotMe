@@ -87,6 +87,12 @@ func _run() -> void:
 	_say("ZHAO bones=%d" % zs.get_bone_count())
 	_say("ZHAO_HEIGHT %.4f" % _scene_height(zmodel))
 	_say("MAID_HEIGHT %.4f" % _scene_height(mmodel))
+	_say("FORWARD_ZHAO %s" % _forward_of(zs))
+	_say("FORWARD_MAID %s" % _forward_of(ms))
+	_say("ROOTREST_ZHAO %s" % zs.get_bone_global_rest(zs.find_bone("Bip001")).origin)
+	_say("ROOTREST_MAID %s" % ms.get_bone_global_rest(ms.find_bone("Root")).origin)
+	_say("HIPSREST_ZHAO %s" % zs.get_bone_global_rest(zs.find_bone("Bip001 Pelvis")).origin)
+	_say("HIPSREST_MAID %s" % ms.get_bone_global_rest(ms.find_bone("J_Bip_C_Hips")).origin)
 	_match_fingers(zs, ms)
 	var zprop := zs.find_bone("Bip001 Prop1")
 	var zprop_rest := zs.get_bone_rest(zprop)
@@ -262,6 +268,8 @@ func _scene_height(model: Node3D) -> float:
 	var bottom := 999.0
 	for mi_v in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := mi_v as MeshInstance3D
+		if "Weapon" in String(mi.name):
+			continue
 		var aabb := mi.get_aabb()
 		for cx in [aabb.position.x, aabb.position.x + aabb.size.x]:
 			for cy in [aabb.position.y, aabb.position.y + aabb.size.y]:
@@ -291,37 +299,52 @@ func _rest_child(skel: Skeleton3D, idx: int) -> int:
 				best = i
 	return best
 
+func _forward_of(skel: Skeleton3D) -> String:
+	var foot := skel.find_bone("Bip001 L Foot")
+	var toe := skel.find_bone("Bip001 L Toe0")
+	if foot < 0:
+		foot = skel.find_bone("J_Bip_L_Foot")
+		toe = skel.find_bone("J_Bip_L_ToeBase")
+	if foot < 0 or toe < 0:
+		return "none"
+	var d: Vector3 = skel.get_bone_global_rest(toe).origin - skel.get_bone_global_rest(foot).origin
+	return str(d)
+
 func _match_fingers(zs: Skeleton3D, ms: Skeleton3D) -> void:
+	# Match in hand space: finger root offset from the hand bone, expressed in
+	# the hand's rest frame, is anatomical and pose independent.
 	for side in ["L", "R"]:
 		var zhand := zs.find_bone("Bip001 %s Hand" % side)
 		var mhand := ms.find_bone("J_Bip_%s_Hand" % side)
-		var zo := zs.get_bone_global_rest(zhand).origin
-		var mo := ms.get_bone_global_rest(mhand).origin
-		var mcands := ["Thumb", "Index", "Middle", "Ring", "Little"]
+		var zg := zs.get_bone_global_rest(zhand)
+		var mg := ms.get_bone_global_rest(mhand)
+		var mcands: Array[String] = []
+		var mpos: Dictionary = {}
+		for cand in ["Thumb", "Index", "Middle", "Ring", "Little"]:
+			var mi := ms.find_bone("J_Bip_%s_%s1" % [side, cand])
+			if mi >= 0:
+				mcands.append(cand)
+				mpos[cand] = mg.basis.inverse() * (ms.get_bone_global_rest(mi).origin - mg.origin)
 		var used := {}
 		for fi in 5:
 			var zbase := "Bip001 %s Finger%d" % [side, fi]
 			var zi := zs.find_bone(zbase)
 			if zi < 0:
 				continue
-			var zd := (zs.get_bone_global_rest(zi).origin - zo).normalized()
+			var zp: Vector3 = zg.basis.inverse() * (zs.get_bone_global_rest(zi).origin - zg.origin)
 			var best := ""
-			var best_cos := -2.0
+			var best_d := INF
 			for cand in mcands:
 				if used.has(side + cand):
 					continue
-				var mi := ms.find_bone("J_Bip_%s_%s1" % [side, cand])
-				if mi < 0:
-					continue
-				var md := (ms.get_bone_global_rest(mi).origin - mo).normalized()
-				var c := zd.dot(md)
-				if c > best_cos:
-					best_cos = c
+				var d: float = (mpos[cand] as Vector3).distance_to(zp)
+				if d < best_d:
+					best_d = d
 					best = cand
 			if best.is_empty():
 				continue
 			used[side + best] = true
-			_say("FINGER %s Finger%d -> %s cos=%.3f" % [side, fi, best, best_cos])
+			_say("FINGER %s Finger%d -> %s dist=%.4f zpos=%s" % [side, fi, best, best_d, zp])
 			_map[zbase] = "J_Bip_%s_%s1" % [side, best]
 			if zs.find_bone(zbase + "1") >= 0:
 				_map["Bip001 %s Finger%d1" % [side, fi]] = "J_Bip_%s_%s2" % [side, best]

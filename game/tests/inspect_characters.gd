@@ -97,7 +97,7 @@ func _inspect_glb(path: String, tag: String) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var bytes := FileAccess.get_file_as_bytes(path)
-	if bytes.is_empty() or doc.append_from_buffer(bytes, path, state) != OK:
+	if bytes.is_empty() or doc.append_from_buffer(bytes, "", state) != OK:
 		_say("%s load failed" % tag)
 		return
 	var model := doc.generate_scene(state)
@@ -117,6 +117,16 @@ func _inspect_glb(path: String, tag: String) -> void:
 				if shown > 70:
 					_say("%s  ...(more)" % tag)
 					break
+	for rig_v in model.find_children("*", "Skeleton3D", true, false):
+		var sk2 := rig_v as Skeleton3D
+		for i in sk2.get_bone_count():
+			var bn := String(sk2.get_bone_name(i)).to_lower()
+			if "katana" in bn or "wpn" in bn or "weapon" in bn or "blade" in bn or "sheath" in bn or "scabbard" in bn:
+				_say("%s  weaponbone %s parent=%s" % [tag, sk2.get_bone_name(i), sk2.get_bone_name(sk2.get_bone_parent(i)) if sk2.get_bone_parent(i) >= 0 else "-"])
+		var foot2 := sk2.find_bone("Bip001 L Foot")
+		var toe2 := sk2.find_bone("Bip001 L Toe0")
+		if foot2 >= 0 and toe2 >= 0:
+			_say("%s  forward=%s pelvis=%s head=%s" % [tag, sk2.get_bone_global_rest(toe2).origin - sk2.get_bone_global_rest(foot2).origin, sk2.get_bone_global_rest(sk2.find_bone("Bip001 Pelvis")).origin if sk2.find_bone("Bip001 Pelvis") >= 0 else "?", sk2.get_bone_global_rest(sk2.find_bone("Bip001 Head")).origin if sk2.find_bone("Bip001 Head") >= 0 else "?"])
 	for p_v in model.find_children("*", "AnimationPlayer", true, false):
 		var player := p_v as AnimationPlayer
 		_say("%s AnimationPlayer %s root=%s anims=%d" % [tag, player.name, player.root_node, player.get_animation_list().size()])
