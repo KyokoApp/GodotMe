@@ -313,7 +313,7 @@ func _ready() -> void:
 	var fill := SpotLight3D.new()
 	fill.name = "CharacterFill"
 	fill.light_color = Color(1.0, 0.98, 0.94)
-	fill.light_energy = 2.8
+	fill.light_energy = 1.15
 	fill.spot_range = 30.0
 	fill.spot_angle = 55.0
 	fill.spot_attenuation = 0.8
@@ -518,7 +518,7 @@ func _brighten_character(root: Node) -> void:
 				if mat != null:
 					if mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 						mat.emission_enabled = true
-						mat.emission_energy_multiplier = 0.42
+						mat.emission_energy_multiplier = 0.18
 						if mat.albedo_texture != null:
 							var lifted := _lifted_emission_image(mat.albedo_texture)
 							mat.emission_texture = lifted if lifted != null else mat.albedo_texture
@@ -533,7 +533,7 @@ func _brighten_character(root: Node) -> void:
 					var tint_v: Variant = sm.get_shader_parameter("albedo_tint")
 					if tint_v is Color:
 						var tint: Color = tint_v
-						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5, tint.a))
+						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.12, tint.g * 1.12, tint.b * 1.12, tint.a))
 					if sm.shader != null and sm.shader.get_shader_uniform_list().has("emission_lift"):
 						sm.set_shader_parameter("emission_lift", 0.5 if is_maid else 0.15)
 					raw.set_meta("character_brightened", true)
