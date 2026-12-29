@@ -156,11 +156,7 @@ func _run() -> void:
 		var dz := _bone_dir(zs, zi2)
 		arcs[mi2] = Quaternion(dm, dz) if dm != Vector3.ZERO and dz != Vector3.ZERO else Quaternion.IDENTITY
 		row.append(arcs[mi2])
-	var prop_mi := ms.find_bone("Bip001 Prop1")
-	if prop_mi >= 0 and arcs.has(mhand):
-		for row in mrows:
-			if int(row[1]) == prop_mi:
-				row[4] = arcs[mhand]
+	var arm_bones := ["J_Bip_L_Shoulder", "J_Bip_R_Shoulder", "J_Bip_L_UpperArm", "J_Bip_R_UpperArm", "J_Bip_L_LowerArm", "J_Bip_R_LowerArm", "J_Bip_L_Hand", "J_Bip_R_Hand"]
 	for row in mrows:
 		var zi: int = row[0]
 		var mi: int = row[1]
@@ -226,7 +222,9 @@ func _run() -> void:
 				var mp: int = row[2]
 				var gz: Transform3D = zglobals[zi]
 				var gm := ms.get_bone_global_rest(mi) * (zs.get_bone_global_rest(zi).inverse() * gz)
-				var gm_basis := (gz.basis * Basis(row[4] as Quaternion)).orthonormalized()
+				var gm_basis := (gz.basis * zs.get_bone_global_rest(zi).basis.inverse() * ms.get_bone_global_rest(mi).basis).orthonormalized()
+				if arm_bones.has(String(ms.get_bone_name(mi))):
+					gm_basis = (gz.basis * Basis(row[4] as Quaternion)).orthonormalized()
 				gm = Transform3D(gm_basis, gm.origin)
 				var parent_gm: Transform3D = mglobals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
 				var local: Transform3D = parent_gm.inverse() * gm

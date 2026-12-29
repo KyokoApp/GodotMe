@@ -368,6 +368,7 @@ func _run() -> void:
 			for w_v in maid_weapons:
 				maid_sword_out = maid_sword_out or (w_v as Node3D).visible
 			_check(maid_sword_out, "Maid sword is out while she fights")
+			await _step(8)
 			await _shot("75_maid_serang")
 			var maid_wait := 0
 			while _player._zhao._native_action and maid_wait < 600:
