@@ -1123,7 +1123,10 @@ func _run() -> void:
 		for i in 3600:
 			var lav_now: Vector3 = shophouse.call("lavender_global_position")
 			lav_local = shophouse.to_local(lav_now)
-			if lav_local.z > -2.0 and lav_local.x < -0.5:
+			# Lavender stops to serve when Zhao is within 2.6 m, so keep
+			# Zhao clear of her or she freezes mid-round and never walks.
+			var lav_dist0 := lav_now.distance_to(_player.global_position)
+			if lav_local.z > -2.0 and (lav_local.x < -0.5 or lav_dist0 < 2.9):
 				_player.global_position = shophouse.to_global(Vector3(lav_local.x + 2.85, 0.05, lav_local.z))
 			# Aim beside her, not at her, or Zhao's own model
 			# covers her in the third-person frame.
