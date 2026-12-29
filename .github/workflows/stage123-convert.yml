@@ -40,6 +40,12 @@ jobs:
           godot --version
           godot --headless --path game --import > /tmp/import.log 2>&1 || true
           mkdir -p /tmp/stage_out/logs
+          { echo "== dirs =="; find /tmp/pack -maxdepth 2 -type d | sort; echo "== asli/mod files =="; find /tmp/pack -type f | grep -iE "asli|mod" | head -80; } > /tmp/stage_out/packlist.txt 2>&1 || true
+          mkdir -p /tmp/stage_out/modasli
+          ASLI_DIR=$(find /tmp/pack -maxdepth 2 -type d -iname "*asli*" | head -1)
+          echo "ASLI_DIR=$ASLI_DIR"
+          if [ -n "$ASLI_DIR" ]; then cp -r "$ASLI_DIR"/. /tmp/stage_out/modasli/ 2>/dev/null || true; fi
+          find /tmp/stage_out/modasli -type f -printf "%s %p\n" 2>/dev/null | sort -rn | head -60 >> /tmp/stage_out/packlist.txt || true
           cp /tmp/import.log /tmp/stage_out/logs/ 2>/dev/null || true
           echo "::notice::IMPORT $(tail -c 1200 /tmp/import.log | tr '\n' '|')"
           mkdir -p /tmp/stage_out/runs /tmp/stage_out/maid_anims
