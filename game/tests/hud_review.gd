@@ -530,25 +530,22 @@ func _run() -> void:
 	# The counters drop below the axe button now, not out to the side.
 	var flyout := farm_ui.get("_flyout") as Control
 	_check(flyout != null and flyout.offset_top >= 64.0, "the axe counters drop below the button")
-	# Coin wallet beside the shop button: wood+stone, compact, uncapped.
+	# Coin wallet beside the shop button: the separate coin purse (from
+	# selling wood/stone at Lavender's), compact, uncapped.
 	var coin_label := scene.find_child("CoinCount", true, false) as Label
 	_check(coin_label != null, "the coin wallet sits by the shop button")
 	if farm != null and coin_label != null:
-		var keep_wood := int(farm.get("wood"))
-		var keep_stone := int(farm.get("stone"))
-		farm.set("wood", 999)
-		farm.set("stone", 1)
-		farm.emit_signal("counts_changed", 999, 1, "")
+		var keep_coins := int(farm.get("coins"))
+		farm.set("coins", 1000)
+		farm.emit_signal("counts_changed", int(farm.get("wood")), int(farm.get("stone")), "coins")
 		await _step(3)
 		_check(coin_label.text == "1k", "1000 coin displays as 1k (now %s)" % coin_label.text)
-		farm.set("wood", 1500)
-		farm.set("stone", 500)
-		farm.emit_signal("counts_changed", 1500, 500, "")
+		farm.set("coins", 2000)
+		farm.emit_signal("counts_changed", int(farm.get("wood")), int(farm.get("stone")), "coins")
 		await _step(3)
 		_check(coin_label.text == "2k", "2000 coin displays as 2k (now %s)" % coin_label.text)
-		farm.set("wood", keep_wood)
-		farm.set("stone", keep_stone)
-		farm.emit_signal("counts_changed", keep_wood, keep_stone, "")
+		farm.set("coins", keep_coins)
+		farm.emit_signal("counts_changed", int(farm.get("wood")), int(farm.get("stone")), "coins")
 	var home_v = _world.get("home")
 	var home_pos: Vector3 = home_v if home_v is Vector3 else Vector3.ZERO
 	var trees: Array = get_nodes_in_group("farm_tree")
@@ -1122,9 +1119,22 @@ func _run() -> void:
 			farm2.set("wood", 40)
 			farm2.set("stone", 40)
 		shophouse.call("open_shop")
-		await _step(15)
+		await _step(70)
 		_check(_player.shop_open, "her panel opens and holds Zhao still")
 		await _shot("50_menu_lavender")
+		var lav_panel2 := shophouse.get_node_or_null("LavenderLayer/LavenderPanel") as Control
+		var vp_size: Vector2 = scene.get_viewport().get_visible_rect().size
+		if lav_panel2 != null:
+			print("PANELDBG viewport=", vp_size, " panel=", lav_panel2.get_global_rect(), " root=", (lav_panel2.get_parent() as Control).get_global_rect())
+			var sell_btn := scene.find_child("LavSellWood", true, false) as Button
+			if sell_btn != null:
+				print("PANELDBG sell_rect=", sell_btn.get_global_rect())
+		var cam_node := _player.get("_camera") as Camera3D
+		if cam_node != null:
+			print("PANELDBG h_offset=", cam_node.h_offset)
+		_check(lav_panel2 != null and lav_panel2.get_global_rect().position.y >= 0.0 and lav_panel2.get_global_rect().end.y <= vp_size.y + 1.0, "the Lavender panel fits on screen")
+		var sell_btn2 := scene.find_child("LavSellWood", true, false) as Button
+		_check(sell_btn2 != null and sell_btn2.get_global_rect().position.y >= 0.0 and sell_btn2.get_global_rect().end.y <= vp_size.y, "the sell row sits on screen")
 		var buy_soup := scene.find_child("LavBuy9", true, false) as Button
 		_check(buy_soup != null and not buy_soup.disabled, "the soup is for sale at her counter")
 		var lav_icon := scene.find_child("LavIcon0", true, false)
@@ -1154,6 +1164,13 @@ func _run() -> void:
 		await _step(6)
 		_check(_player.health == hp_before_candy + 40.0, "the candy mends a little (40 HP)")
 		_check(farm2 != null and int(farm2.get("wood")) == 26, "the candy costs 2 wood")
+		var coins_before_sell := int(farm2.get("coins")) if farm2 != null else 0
+		var sell_wood := scene.find_child("LavSellWood", true, false) as Button
+		_check(sell_wood != null and not sell_wood.disabled, "wood can be sold at her counter")
+		if sell_wood != null and not sell_wood.disabled:
+			sell_wood.pressed.emit()
+		await _step(6)
+		_check(farm2 != null and int(farm2.get("wood")) == 25 and int(farm2.get("coins")) == coins_before_sell + 2, "selling 1 wood pays 2 coins into the separate purse")
 		var lav_scroll := scene.find_child("LavenderScroll", true, false) as ScrollContainer
 		if lav_scroll != null:
 			lav_scroll.scroll_vertical = 100000

@@ -313,7 +313,7 @@ func _ready() -> void:
 	var fill := SpotLight3D.new()
 	fill.name = "CharacterFill"
 	fill.light_color = Color(1.0, 0.98, 0.94)
-	fill.light_energy = 1.6
+	fill.light_energy = 2.2
 	fill.spot_range = 30.0
 	fill.spot_angle = 55.0
 	fill.spot_attenuation = 0.8
@@ -473,6 +473,10 @@ func set_wardrobe_open(value: bool) -> void:
 ## emission tinted by each material's own albedo keeps her readable in
 ## shade, dusk and night while the world keeps its own lighting.
 func _brighten_character(root: Node) -> void:
+	# Character-only lift so Zhao/Maid stay readable at dusk/night without
+	# brightening the world: standard materials get a soft self-emission
+	# from their own albedo; Zhao's toon shader material gets a brighter
+	# albedo tint instead (surface overrides hide the mesh materials).
 	if root == null:
 		return
 	var seen: Dictionary = {}
@@ -481,20 +485,30 @@ func _brighten_character(root: Node) -> void:
 		if mi == null or mi.mesh == null:
 			continue
 		for si in mi.mesh.get_surface_count():
-			var mat := mi.mesh.surface_get_material(si) as StandardMaterial3D
-			if mat == null or seen.has(mat.get_rid()):
-				continue
-			seen[mat.get_rid()] = true
-			if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-				continue
-			mat.emission_enabled = true
-			mat.emission_energy_multiplier = 0.30
-			if mat.albedo_texture != null:
-				mat.emission_texture = mat.albedo_texture
-				mat.emission = Color(1.0, 1.0, 1.0)
-			else:
-				mat.emission_texture = null
-				mat.emission = mat.albedo_color
+			var mats: Array = [mi.mesh.surface_get_material(si), mi.get_surface_override_material(si)]
+			for raw_v in mats:
+				var raw := raw_v as Material
+				if raw == null or seen.has(raw.get_rid()):
+					continue
+				seen[raw.get_rid()] = true
+				var mat := raw as StandardMaterial3D
+				if mat != null:
+					if mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+						mat.emission_enabled = true
+						mat.emission_energy_multiplier = 0.30
+						if mat.albedo_texture != null:
+							mat.emission_texture = mat.albedo_texture
+							mat.emission = Color(1.0, 1.0, 1.0)
+						else:
+							mat.emission_texture = null
+							mat.emission = mat.albedo_color
+					continue
+				var sm := raw as ShaderMaterial
+				if sm != null:
+					var tint_v: Variant = sm.get_shader_parameter("albedo_tint")
+					if tint_v is Color:
+						var tint: Color = tint_v
+						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.35, tint.g * 1.35, tint.b * 1.35, tint.a))
 
 
 ## Smooth sideways camera shift while the food shop panel is open, so
