@@ -3,9 +3,24 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: The variable type is being inferred from a Variant value, so it will be typed as Variant. (Warning treated as error.)
-          at: GDScript::reload (res://tests/zhao_skin_review.gd:70)
-ERROR: Failed to load script "res://tests/zhao_skin_review.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3607101620>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
+[GAME] boot_ok ditulis untuk versi 0.1.0
+CHECK ok Zhao visual and animator are ready
+ZHAO_SKIN_SHOT zhao_day_front
+ZHAO_SKIN_SHOT zhao_day_right
+ZHAO_SKIN_SHOT zhao_day_left
+ZHAO_SKIN_SHOT zhao_day_back
+ZHAO_SKIN_SHOT zhao_night_front
+ZHAO_SKIN_SHOT zhao_night_right
+ZHAO_SKIN_SHOT zhao_night_left
+ZHAO_SKIN_SHOT zhao_night_back
+ZHAO_SKIN_SHOT zhao_ingame_day_front
+ZHAO_SKIN_SHOT zhao_ingame_night_front
+ZHAO_SKIN_SHOT pose_zhao_idle
+ZHAO_SKIN_SHOT pose_maid_idle
+ZHAO_SKIN_SHOT pose_zhao_walk
+ZHAO_SKIN_SHOT pose_maid_walk
+ZHAO_SKIN_SHOT pose_zhao_run
+ZHAO_SKIN_SHOT pose_maid_run
+ZHAO_SKIN_SHOT pose_zhao_attack
+ZHAO_SKIN_SHOT pose_maid_attack
+ZHAO_SKIN_REVIEW_OK
