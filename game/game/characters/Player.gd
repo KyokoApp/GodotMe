@@ -472,6 +472,23 @@ func set_wardrobe_open(value: bool) -> void:
 ## Gentle self-illumination for the playable character only: a low
 ## emission tinted by each material's own albedo keeps her readable in
 ## shade, dusk and night while the world keeps its own lighting.
+func _lifted_emission_image(tex: Texture2D) -> Texture2D:
+	# Emission copy of the albedo with shadows lifted toward a dim grey, so
+	# near-black cloth/hair (Maid's dress and hair at night) keeps a readable
+	# form instead of vanishing into the dark. One alpha blend over a
+	# duplicate: blacks rise toward ~0.15, whites barely move.
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return null
+	var out_img := img.duplicate() as Image
+	if out_img == null:
+		return null
+	out_img.convert(Image.FORMAT_RGBA8)
+	var veil := Image.create(out_img.get_width(), out_img.get_height(), false, Image.FORMAT_RGBA8)
+	veil.fill(Color(0.30, 0.30, 0.34, 0.5))
+	out_img.blend_rect(veil, Rect2i(0, 0, out_img.get_width(), out_img.get_height()), Vector2i.ZERO)
+	return ImageTexture.create_from_image(out_img)
+
 func _brighten_character(root: Node) -> void:
 	# Character-only lift so Zhao/Maid stay readable at dusk/night without
 	# brightening the world: standard materials get a soft self-emission
@@ -491,25 +508,29 @@ func _brighten_character(root: Node) -> void:
 				if raw == null or seen.has(raw.get_rid()):
 					continue
 				seen[raw.get_rid()] = true
+				if raw.has_meta("character_brightened"):
+					continue
 				var mat := raw as StandardMaterial3D
 				if mat != null:
 					if mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 						mat.emission_enabled = true
-						mat.emission_energy_multiplier = 0.30
+						mat.emission_energy_multiplier = 0.42
 						if mat.albedo_texture != null:
-							mat.emission_texture = mat.albedo_texture
+							var lifted := _lifted_emission_image(mat.albedo_texture)
+							mat.emission_texture = lifted if lifted != null else mat.albedo_texture
 							mat.emission = Color(1.0, 1.0, 1.0)
 						else:
 							mat.emission_texture = null
-							mat.emission = mat.albedo_color
+							mat.emission = mat.albedo_color.lightened(0.35)
+					raw.set_meta("character_brightened", true)
 					continue
 				var sm := raw as ShaderMaterial
-				if sm != null and not sm.has_meta("character_brightened"):
+				if sm != null:
 					var tint_v: Variant = sm.get_shader_parameter("albedo_tint")
 					if tint_v is Color:
 						var tint: Color = tint_v
 						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5, tint.a))
-						sm.set_meta("character_brightened", true)
+					raw.set_meta("character_brightened", true)
 
 
 ## Smooth sideways camera shift while the food shop panel is open, so
