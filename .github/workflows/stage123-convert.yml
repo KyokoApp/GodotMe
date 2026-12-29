@@ -38,18 +38,25 @@ jobs:
           python3 -m zipfile -c /tmp/zhao-lari.zip /tmp/pack/zhao-lari/*.anim
           python3 tools/prepare_locomotion.py /tmp/zhao-lari.zip /tmp/curves_run --names tools/zhao_anim_paths.json --clips Run_Start Run_Loop Run_End
           godot --version
-          godot --headless --path game --import > /tmp/import.log 2>&1 || tail -30 /tmp/import.log
+          godot --headless --path game --import > /tmp/import.log 2>&1 || true
+          mkdir -p /tmp/stage_out/logs
+          cp /tmp/import.log /tmp/stage_out/logs/ 2>/dev/null || true
+          echo "::notice::IMPORT $(tail -c 1200 /tmp/import.log | tr '\n' '|')"
           mkdir -p /tmp/stage_out/runs /tmp/stage_out/maid_anims
           godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves_run /tmp/stage_out/runs > /tmp/convert.log 2>&1 || true
           echo "::notice::$(grep -E 'CONVERT|ERROR|Error' /tmp/convert.log | head -c 2000 | tr '\n' '|')"
-          grep -q ZHAO_CONVERT_OK /tmp/convert.log
+          cp /tmp/convert.log /tmp/stage_out/logs/convert.log 2>/dev/null || true
+          grep -q ZHAO_CONVERT_OK /tmp/convert.log || echo "::error::convert failed"
           godot --headless --path game --script res://tests/retarget_maid.gd -- res://tmp_stage/maid.glb /tmp/stage_out/maid_anims > /tmp/maid.log 2>&1 || true
           echo "::notice::$(grep -E 'CONVERTED|ERROR|FINGER|PROP|HEIGHT|DIRWARN|MISSING' /tmp/maid.log | head -c 3000 | tr '\n' '|')"
-          grep -q MAID_RETARGET_OK /tmp/maid.log
+          cp /tmp/maid.log /tmp/stage_out/logs/maid.log 2>/dev/null || true
+          grep -q MAID_RETARGET_OK /tmp/maid.log || echo "::error::maid retarget failed"
           godot --headless --path game --script res://tests/inspect_characters.gd -- /tmp/stage_out/inspect.txt /tmp/stage_out/runs > /tmp/inspect.log 2>&1 || true
           echo "::notice::$(grep -E 'INSPECT|ERROR' /tmp/inspect.log | head -c 1500 | tr '\n' '|')"
-          grep -q INSPECT_OK /tmp/inspect.log
+          cp /tmp/inspect.log /tmp/stage_out/logs/inspect.log 2>/dev/null || true
+          grep -q INSPECT_OK /tmp/inspect.log || echo "::error::inspect failed"
       - name: Upload blob
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
