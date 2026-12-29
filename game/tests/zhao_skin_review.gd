@@ -157,7 +157,7 @@ func _run() -> void:
 	# Plain green camera background so the character can be masked out in post.
 	# A camera-level Environment overrides the diorama's WorldEnvironment.
 	_bg_env = Environment.new()
-	_bg_env.background_mode = Environment.BACKGROUND_MODE_PLAIN_COLOR
+	_bg_env.background_mode = Environment.BG_PLAIN_COLOR
 	_bg_env.background_color = Color(0.0, 1.0, 0.0)
 	_bg_env.ambient_light_color = Color(1.0, 1.0, 1.0)
 	_bg_env.ambient_light_energy = 0.35
