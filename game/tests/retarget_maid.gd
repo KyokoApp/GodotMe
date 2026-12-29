@@ -206,6 +206,7 @@ func _run() -> void:
 				var cosang := zd.normalized().dot(md.normalized())
 				if cosang < 0.85:
 					_say("DIRWARN %s cos=%.3f" % [zs.get_bone_name(zi), cosang])
+	var maincity_locals: Dictionary = {}
 	var files: Array[String] = []
 	for f in DirAccess.get_files_at(ZHAO_CLIPS):
 		if f.ends_with(".res"):
@@ -253,7 +254,6 @@ func _run() -> void:
 				var parent_g: Transform3D = zglobals.get(zp, Transform3D.IDENTITY) if zchain.has(zp) else Transform3D.IDENTITY
 				zglobals[zi] = parent_g * Transform3D(Basis(lrot), lpos)
 			var mglobals: Dictionary = {}
-			var sim_locals: Dictionary = {}
 			for row in mrows:
 				var zi: int = row[0]
 				var mi: int = row[1]
@@ -279,26 +279,7 @@ func _run() -> void:
 				rk.append([t, q.x, q.y, q.z, q.w])
 				pos_keys[mi].append([t, local.origin.x, local.origin.y, local.origin.z])
 				if clip_name == "MainCity_Idle_Loop" and s == 0:
-					sim_locals[mi] = local
-		if clip_name == "MainCity_Idle_Loop" and not sim_locals.is_empty():
-			for mi9 in sim_locals.keys():
-				var lt9: Transform3D = sim_locals[mi9]
-				ms.set_bone_pose_rotation(int(mi9), lt9.basis.get_rotation_quaternion())
-				ms.set_bone_pose_position(int(mi9), lt9.origin)
-			for side9 in ["L", "R"]:
-				var ua9 := ms.find_bone("J_Bip_" + side9 + "_UpperArm")
-				var la9 := ms.find_bone("J_Bip_" + side9 + "_LowerArm")
-				var ha9 := ms.find_bone("J_Bip_" + side9 + "_Hand")
-				var sh9 := ms.find_bone("J_Bip_" + side9 + "_Shoulder")
-				if ua9 >= 0 and la9 >= 0 and ha9 >= 0:
-					var pu9: Vector3 = ms.get_bone_global_pose(ua9).origin
-					var pl9: Vector3 = ms.get_bone_global_pose(la9).origin
-					var ph9: Vector3 = ms.get_bone_global_pose(ha9).origin
-					_say("SIMARM %s upper_dir=%s fore_dir=%s shoulder_basis=%s upper_basis=%s" % [side9, (pl9 - pu9).normalized(), (ph9 - pl9).normalized(), ms.get_bone_global_pose(sh9).basis if sh9 >= 0 else Basis.IDENTITY, ms.get_bone_global_pose(ua9).basis])
-			for i9 in ms.get_bone_count():
-				var rest9 := ms.get_bone_rest(i9)
-				ms.set_bone_pose_rotation(i9, rest9.basis.get_rotation_quaternion())
-				ms.set_bone_pose_position(i9, rest9.origin)
+					maincity_locals[mi] = local
 		var out := Animation.new()
 		out.resource_name = clip_name
 		out.length = length
@@ -338,6 +319,77 @@ func _run() -> void:
 		_say("CONVERTED %s tracks=%d keys=%d" % [clip_name, out.get_track_count(), out_keys])
 	var verify := ResourceLoader.load(args[1].path_join("MainCity_Idle_Loop.res"), "Animation", ResourceLoader.CACHE_MODE_IGNORE) as Animation
 	if verify != null:
+		for bn6 in ["J_Bip_L_Shoulder", "J_Bip_R_Shoulder", "J_Bip_L_UpperArm", "J_Bip_R_UpperArm", "J_Bip_L_LowerArm", "J_Bip_R_LowerArm", "J_Bip_L_Hand", "J_Bip_R_Hand"]:
+			var bi6 := ms.find_bone(bn6)
+			if bi6 >= 0 and maincity_locals.has(bi6):
+				var lt6: Transform3D = maincity_locals[bi6]
+				_say("LOCAL0 %s q=%s o=%s" % [bn6, lt6.basis.get_rotation_quaternion(), lt6.origin])
+		for t6 in verify.get_track_count():
+			if verify.track_get_type(t6) == Animation.TYPE_ROTATION_3D and verify.track_get_key_count(t6) > 0:
+				var bn6b := String(verify.track_get_path(t6)).substr(2)
+				if bn6b in ["J_Bip_L_Shoulder", "J_Bip_R_Shoulder", "J_Bip_L_UpperArm", "J_Bip_R_UpperArm", "J_Bip_L_LowerArm", "J_Bip_R_LowerArm", "J_Bip_L_Hand", "J_Bip_R_Hand"]:
+					_say("KEY0 %s q=%s" % [bn6b, verify.track_get_key_value(t6, 0)])
+		var ap := AnimationPlayer.new()
+		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		ms.add_child(ap)
+		ap.root_node = NodePath("..")
+		var lib6 := AnimationLibrary.new()
+		lib6.add_animation("MainCity_Idle_Loop", verify)
+		ap.add_animation_library("", lib6)
+		ap.play("MainCity_Idle_Loop")
+		ap.seek(0.0, true)
+		ap.advance(0.0)
+		for side6 in ["L", "R"]:
+			var ua6 := ms.find_bone("J_Bip_" + side6 + "_UpperArm")
+			var la6 := ms.find_bone("J_Bip_" + side6 + "_LowerArm")
+			var ha6 := ms.find_bone("J_Bip_" + side6 + "_Hand")
+			if ua6 >= 0 and la6 >= 0 and ha6 >= 0:
+				var pu6: Vector3 = ms.get_bone_global_pose(ua6).origin
+				var pl6: Vector3 = ms.get_bone_global_pose(la6).origin
+				var ph6: Vector3 = ms.get_bone_global_pose(ha6).origin
+				_say("APPLYARM %s upper_dir=%s fore_dir=%s" % [side6, (pl6 - pu6).normalized(), (ph6 - pl6).normalized()])
+		ap.stop()
+		ms.remove_child(ap)
+		ap.free()
+		for i6 in ms.get_bone_count():
+			var rest6 := ms.get_bone_rest(i6)
+			ms.set_bone_pose_rotation(i6, rest6.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(i6, rest6.origin)
+		for mi8 in maincity_locals.keys():
+			var lt8: Transform3D = maincity_locals[mi8]
+			ms.set_bone_pose_rotation(int(mi8), lt8.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(int(mi8), lt8.origin)
+		for side8 in ["L", "R"]:
+			var ua8 := ms.find_bone("J_Bip_" + side8 + "_UpperArm")
+			var la8 := ms.find_bone("J_Bip_" + side8 + "_LowerArm")
+			var ha8 := ms.find_bone("J_Bip_" + side8 + "_Hand")
+			if ua8 >= 0 and la8 >= 0 and ha8 >= 0:
+				var pu8: Vector3 = ms.get_bone_global_pose(ua8).origin
+				var pl8: Vector3 = ms.get_bone_global_pose(la8).origin
+				var ph8: Vector3 = ms.get_bone_global_pose(ha8).origin
+				_say("SIMARMA %s upper_dir=%s fore_dir=%s" % [side8, (pl8 - pu8).normalized(), (ph8 - pl8).normalized()])
+		for i8 in ms.get_bone_count():
+			var rest8 := ms.get_bone_rest(i8)
+			ms.set_bone_pose_rotation(i8, rest8.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(i8, rest8.origin)
+		for mi9 in maincity_locals.keys():
+			var lt9: Transform3D = maincity_locals[mi9]
+			var rel9: Transform3D = ms.get_bone_rest(int(mi9)).inverse() * lt9
+			ms.set_bone_pose_rotation(int(mi9), rel9.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(int(mi9), rel9.origin)
+		for side9 in ["L", "R"]:
+			var ua9 := ms.find_bone("J_Bip_" + side9 + "_UpperArm")
+			var la9 := ms.find_bone("J_Bip_" + side9 + "_LowerArm")
+			var ha9 := ms.find_bone("J_Bip_" + side9 + "_Hand")
+			if ua9 >= 0 and la9 >= 0 and ha9 >= 0:
+				var pu9: Vector3 = ms.get_bone_global_pose(ua9).origin
+				var pl9: Vector3 = ms.get_bone_global_pose(la9).origin
+				var ph9: Vector3 = ms.get_bone_global_pose(ha9).origin
+				_say("SIMARMB %s upper_dir=%s fore_dir=%s" % [side9, (pl9 - pu9).normalized(), (ph9 - pl9).normalized()])
+		for i9 in ms.get_bone_count():
+			var rest9 := ms.get_bone_rest(i9)
+			ms.set_bone_pose_rotation(i9, rest9.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(i9, rest9.origin)
 		for t in verify.get_track_count():
 			var pth3 := String(verify.track_get_path(t))
 			if not pth3.begins_with(".:"):
