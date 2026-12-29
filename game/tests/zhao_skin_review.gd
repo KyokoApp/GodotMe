@@ -61,7 +61,7 @@ func _shot(label: String) -> void:
 
 
 func _animator_of(visual: Node) -> AnimationPlayer:
-	if visual.has("native_animator"):
+	if visual.has_property("native_animator"):
 		return visual.get("native_animator") as AnimationPlayer
 	return visual.get("animator") as AnimationPlayer
 
@@ -89,19 +89,19 @@ func _camera_front(offset: Vector3) -> void:
 
 
 func _hide_world_meshes() -> void:
-	# Hide the diorama's geometry and sky so only the character and lights remain.
+	# Hide the diorama's geometry and lights so only the character remains.
+	# The camera-level Environment already overrides the WorldEnvironment.
 	for node in _world.get_children():
 		if node == _player:
 			continue
-		if node is MeshInstance3D or node is WorldEnvironment or node is Node:
-			# Walk the subtree hiding meshes; keep lights and the player.
+		if node is Node:
 			_hide_meshes_recursive(node)
 
 
 func _hide_meshes_recursive(node: Node) -> void:
 	for child in node.get_children():
 		_hide_meshes_recursive(child)
-	if node is MeshInstance3D or node is Light3D or node is WorldEnvironment:
+	if node is MeshInstance3D or node is Light3D:
 		if not node.is_visible_in_tree():
 			return
 		node.visible = false
@@ -157,6 +157,7 @@ func _run() -> void:
 	# Plain green camera background so the character can be masked out in post.
 	# A camera-level Environment overrides the diorama's WorldEnvironment.
 	_bg_env = Environment.new()
+	_bg_env.background_mode = Environment.BACKGROUND_MODE_PLAIN_COLOR
 	_bg_env.background_color = Color(0.0, 1.0, 0.0)
 	_bg_env.ambient_light_color = Color(1.0, 1.0, 1.0)
 	_bg_env.ambient_light_energy = 0.35
