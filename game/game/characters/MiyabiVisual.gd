@@ -124,6 +124,9 @@ func setup() -> bool:
 	_tip_bone = skeleton.find_bone("Bn_katana_burst04")
 	# Her loops must loop like Zhao's do.
 	var lib := animator.get_animation_library("")
+	if lib == null:
+		push_error("Miyabi animation library missing")
+		return false
 	for actual in ["Idle", "MainCity_Stand_Idle", "Walk", "Run", "MainCity_Sprint"]:
 		var anim := animator.get_animation(StringName(actual))
 		if anim != null and anim.loop_mode != Animation.LOOP_LINEAR:
@@ -143,7 +146,7 @@ func setup() -> bool:
 		dup2.set_meta("turn", curve)
 		lib.remove_animation(StringName("TurnBack"))
 		lib.add_animation(StringName("TurnBack"), dup2)
-	for mi_v in skeleton.find_children("*", "MeshInstance3D", false, false):
+	for mi_v in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := mi_v as MeshInstance3D
 		if not String(mi.name).begins_with("Unagi_Weapon"):
 			continue

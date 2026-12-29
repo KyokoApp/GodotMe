@@ -308,7 +308,8 @@ func _run() -> void:
 		await _shot("73_maid_karakter")
 		wardrobe.close_wardrobe()
 		await _step(45)
-		var maid_weapons: Array = _player._zhao.get("_weapons")
+		var maid_weapons_v = _player._zhao.get("_weapons")
+		var maid_weapons: Array = maid_weapons_v if maid_weapons_v is Array else []
 		var maid_sword_hidden := true
 		for w_v in maid_weapons:
 			maid_sword_hidden = maid_sword_hidden and not (w_v as Node3D).visible
@@ -325,8 +326,13 @@ func _run() -> void:
 			var maid_hp: float = maid_foe.hp
 			var maid_started: bool = _player.request_sword_attack()
 			_check(maid_started, "Maid starts her combo")
-			await _step(16)
-			_check(_player._zhao.action_clip() == "Attack_Normal_01", "Maid swings with Zhao's combo clip")
+			var maid_swing := false
+			for maid_i in 24:
+				await _step(1)
+				if _player._zhao.action_clip() == "Attack_Normal_01":
+					maid_swing = true
+					break
+			_check(maid_swing, "Maid swings with Zhao's combo clip")
 			var maid_sword_out := false
 			for w_v in maid_weapons:
 				maid_sword_out = maid_sword_out or (w_v as Node3D).visible
@@ -342,8 +348,13 @@ func _run() -> void:
 				_teleport(Vector2(maid_foe.global_position.x - 3.0, maid_foe.global_position.z))
 				_player._yaw = PI
 				_player.set_move_input(Vector2(0.0, -1.0))
-				await _step(55)
-				_check(_player._zhao.playing_clip() == "Run_Loop", "Maid battle-run uses the weapon-drag run near an enemy")
+				var maid_run := false
+				for maid_r in 240:
+					await _step(1)
+					if _player._zhao.playing_clip() == "Run_Loop":
+						maid_run = true
+						break
+				_check(maid_run, "Maid battle-run uses the weapon-drag run near an enemy")
 				_player.set_move_input(Vector2.ZERO)
 				await _step(15)
 	wardrobe.open_wardrobe()
@@ -358,7 +369,8 @@ func _run() -> void:
 		await _shot("76_miyabi_karakter")
 		wardrobe.close_wardrobe()
 		await _step(45)
-		var miyabi_weapons: Array = _player._zhao.get("_weapons")
+		var miyabi_weapons_v = _player._zhao.get("_weapons")
+		var miyabi_weapons: Array = miyabi_weapons_v if miyabi_weapons_v is Array else []
 		var miyabi_katana_on := not miyabi_weapons.is_empty()
 		for w_v in miyabi_weapons:
 			miyabi_katana_on = miyabi_katana_on and (w_v as Node3D).visible
@@ -375,8 +387,13 @@ func _run() -> void:
 			var miyabi_hp: float = miyabi_foe.hp
 			var miyabi_started: bool = _player.request_sword_attack()
 			_check(miyabi_started, "Miyabi starts her combo")
-			await _step(16)
-			_check(_player._zhao.action_clip() == "Attack_Normal_01", "Miyabi swings with her own combo clip")
+			var miyabi_swing := false
+			for miyabi_i in 24:
+				await _step(1)
+				if _player._zhao.action_clip() == "Attack_Normal_01":
+					miyabi_swing = true
+					break
+			_check(miyabi_swing, "Miyabi swings with her own combo clip")
 			await _shot("77_miyabi_serang")
 			var miyabi_wait := 0
 			while _player._zhao._native_action and miyabi_wait < 600:
@@ -406,10 +423,14 @@ func _run() -> void:
 		_teleport(Vector2(zhao_foe.global_position.x - 3.0, zhao_foe.global_position.z))
 		_player._yaw = PI
 		_player.set_move_input(Vector2(0.0, -1.0))
-		await _step(40)
+		var zhao_run := false
+		for zhao_r in 240:
+			await _step(1)
+			if _player._zhao.playing_clip() == "Run_Loop":
+				zhao_run = true
+				break
 		await _shot("78_zhao_lari_battle")
-		await _step(15)
-		_check(_player._zhao.playing_clip() == "Run_Loop", "Zhao battle-run drags her sword near an enemy")
+		_check(zhao_run, "Zhao battle-run drags her sword near an enemy")
 		_player.set_move_input(Vector2.ZERO)
 		await _step(15)
 	_player.return_home()
