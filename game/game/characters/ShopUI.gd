@@ -673,7 +673,7 @@ func _buy(index: int) -> void:
 
 func _on_counts(wood: int, stone: int, _kind: String) -> void:
 	if _coin_label != null:
-		_coin_label.text = _compact_coin(wood + stone)
+		_coin_label.text = _compact_coin(int(farm.get("coins")) if farm != null else 0)
 	if _wood_label != null:
 		_wood_label.text = str(wood)
 	if _stone_label != null:

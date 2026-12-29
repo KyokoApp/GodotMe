@@ -28,6 +28,11 @@ const MENU: Array = [
 	{"name": "Paket Perjalanan Penuh", "note": "Roti, sup dan jus sekaligus", "heal": 9999, "wood": 18, "stone": 12, "icon_png": "croissant"},
 ]
 
+# Selling gathered stock back: coins are a separate purse (the HUD coin
+# chip); food still trades in wood/stone, so no buy/sell loop can profit.
+const WOOD_SELL := 2 # Coins per wood.
+const STONE_SELL := 4 # Coins per stone.
+
 var shop: Node3D = null
 var is_open := false
 
@@ -119,6 +124,8 @@ func open_panel() -> void:
 	is_open = true
 	_root.visible = true
 	_set_flag(true)
+	if _player != null and _player.has_method("set_shop_framing"):
+		_player.call("set_shop_framing", true)
 	_sync("")
 	_idle_stage = 0
 	_idle_left = 0.0
@@ -142,6 +149,8 @@ func close_panel() -> void:
 	if _root != null:
 		_root.visible = false
 	_set_flag(false)
+	if _player != null and _player.has_method("set_shop_framing"):
+		_player.call("set_shop_framing", false)
 	_say(7) # Sampai jumpa, hati-hati di jalan.
 
 
@@ -162,9 +171,25 @@ func _on_counts(_w: int, _s: int, _kind: String) -> void:
 		_sync("")
 
 
+func _coins() -> int:
+	return int(_farm.get("coins")) if _farm != null else 0
+
+
+func _sell(w: int, s: int) -> void:
+	_resolve()
+	if _farm == null:
+		return
+	if not bool(_farm.call("spend", w, s)):
+		_sync("Kayu/batu tidak cukup untuk dijual.")
+		return
+	var gain := w * WOOD_SELL + s * STONE_SELL
+	_farm.call("add_coins", gain)
+	_sync("Terjual! Masuk %d coin." % gain)
+
+
 func _sync(status: String) -> void:
 	var c := _counts()
-	_counts_label.text = "Kayu %d    Batu %d" % [c.x, c.y]
+	_counts_label.text = "Kayu %d    Batu %d    Coin %d" % [c.x, c.y, _coins()]
 	_status_label.text = status
 	var full := _player != null and float(_player.get("health")) >= float(_player.get("max_health"))
 	for i in MENU.size():
@@ -215,11 +240,18 @@ func _build() -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 			close_panel())
 	_root.add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(center)
+	# Docked left with a margin from the edge and lowered a touch, so
+	# Zhao stays framed beside it (her camera glides left on open).
 	var panel := Panel.new()
+	panel.name = "LavenderPanel"
+	panel.anchor_left = 0.0
+	panel.anchor_top = 0.5
+	panel.anchor_right = 0.0
+	panel.anchor_bottom = 0.5
+	panel.offset_left = 56.0
+	panel.offset_right = 656.0
+	panel.offset_top = -214.0
+	panel.offset_bottom = 326.0
 	panel.custom_minimum_size = Vector2(600, 540)
 	var outer := StyleBoxFlat.new()
 	outer.bg_color = Color(0.32, 0.20, 0.13, 0.98)
@@ -227,7 +259,7 @@ func _build() -> void:
 	outer.set_border_width_all(3)
 	outer.set_corner_radius_all(8)
 	panel.add_theme_stylebox_override("panel", outer)
-	center.add_child(panel)
+	_root.add_child(panel)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 22)
@@ -261,9 +293,25 @@ func _build() -> void:
 	vbox.add_child(_label("Makanan dan minuman hangat, langsung habis di tempat.", 16, Color(0.88, 0.80, 0.66)))
 	_counts_label = _label("", 17, Color(0.95, 0.87, 0.70))
 	vbox.add_child(_counts_label)
+	var sell_row := HBoxContainer.new()
+	sell_row.name = "SellRow"
+	sell_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(sell_row)
+	sell_row.add_child(_label("Jual:", 16, Color(0.95, 0.88, 0.72)))
+	var sell_specs := [["LavSellWood", "Kayu +%d" % WOOD_SELL, 1, 0], ["LavSellWood5", "5 Kayu +%d" % (5 * WOOD_SELL), 5, 0], ["LavSellStone", "Batu +%d" % STONE_SELL, 0, 1], ["LavSellStone5", "5 Batu +%d" % (5 * STONE_SELL), 0, 5]]
+	for spec_v in sell_specs:
+		var spec: Array = spec_v
+		var btn := Button.new()
+		btn.name = String(spec[0])
+		btn.text = String(spec[1])
+		var bw := int(spec[2])
+		var bs := int(spec[3])
+		btn.pressed.connect(func() -> void: _sell(bw, bs))
+		STYLE.dress_rpg(btn, _font, 16)
+		sell_row.add_child(btn)
 	var scroll := ScrollContainer.new()
 	scroll.name = "LavenderScroll"
-	scroll.custom_minimum_size = Vector2(0, 330)
+	scroll.custom_minimum_size = Vector2(0, 288)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vbox.add_child(scroll)

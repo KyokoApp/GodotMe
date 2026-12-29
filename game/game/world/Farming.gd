@@ -17,6 +17,7 @@ const BLOWS := 6 # Strikes before a tree falls or a rock breaks.
 var player: CharacterBody3D
 var wood := 0
 var stone := 0
+var coins := 0
 var tree_respawn := 90.0 # Seconds a felled tree stays gone.
 var rock_respawn := 60.0 # Seconds a broken rock stays gone.
 
@@ -468,12 +469,14 @@ func _load_counts() -> void:
 	if cfg.load(SAVE_PATH) == OK:
 		wood = int(cfg.get_value("farm", "wood", 0))
 		stone = int(cfg.get_value("farm", "stone", 0))
+		coins = int(cfg.get_value("farm", "coins", 0))
 
 
 func _save_counts() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("farm", "wood", wood)
 	cfg.set_value("farm", "stone", stone)
+	cfg.set_value("farm", "coins", coins)
 	cfg.save(SAVE_PATH)
 
 
@@ -486,3 +489,11 @@ func spend(wood_cost: int, stone_cost: int) -> bool:
 	_save_counts()
 	counts_changed.emit(wood, stone, "")
 	return true
+
+
+## Coins from selling gathered stock at Lavender's; a purse separate
+## from the wood/stone she spends, so selling can never mint resources.
+func add_coins(n: int) -> void:
+	coins += n
+	_save_counts()
+	counts_changed.emit(wood, stone, "coins")
