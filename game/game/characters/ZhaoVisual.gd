@@ -160,10 +160,6 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	skeleton = rigs[0] as Skeleton3D
 	weapon = model.find_child("XiaoZhao_Weapon", true, false) as Node3D
 	weapon02 = model.find_child("XiaoZhao_Weapon02", true, false) as Node3D
-	for diag_bone in ["Bip001 Spine", "Bip001 Head", "Bip001 L Hand", "Bip001 R Hand", "Bip001 L Foot", "Bip001 R Foot"]:
-		var db_idx := skeleton.find_bone(diag_bone)
-		print("DUSTDIAG rest ", diag_bone, " idx=", db_idx, " origin=", skeleton.get_bone_global_rest(db_idx).origin if db_idx >= 0 else Vector3.ZERO)
-	print("DUSTDIAG skeleton_bones=", skeleton.get_bone_count())
 	if not _apply_dust_bunny(model):
 		return false
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
@@ -232,9 +228,10 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 # Zhao's body, hair, face and sword meshes. Her skeleton, animations,
 # effects and sounds stay exactly as they are: the mod GLB carries the
 # same bind pose and per-part JOINTS_0 palettes in the FBX cluster order
-# of the original meshes, but its geometry is mirrored in X (converted
-# from the source buffers), so X is flipped back and the winding
-# reversed to fit the skeleton. JOINTS_0 slots map to the original
+# of the original meshes, but its geometry comes from the source buffers
+# in mirrored Y-up space, while the ufbx-imported bind space stays Z-up
+# like the raw FBX: vertices convert as (x, y, z) -> (-x, -z, y) and the
+# winding reverses with the mirror. JOINTS_0 slots map to the original
 # meshes' Skin binds by bone name.
 func _apply_dust_bunny(model: Node3D) -> bool:
 	var bytes := FileAccess.get_file_as_bytes(DUST_BUNNY_MODEL)
@@ -331,7 +328,6 @@ func _glb_read(accessors: Array, buffer_views: Array, bin: PackedByteArray, inde
 
 func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bones: Array, buffer_views: Array, accessors: Array, materials: Array, images: Array, textures: Array, bin: PackedByteArray) -> bool:
 	var skin := target.skin
-	print("DUSTDIAG part=", target.name, " orig_aabb=", target.get_aabb(), " binds=", skin.get_bind_count(), " parent=", target.get_parent().name if target.get_parent() else "null", " local_origin=", target.transform.origin)
 	var remap := PackedInt32Array()
 	remap.resize(slot_bones.size())
 	for slot in slot_bones.size():
@@ -354,8 +350,6 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 			push_error("Dust Bunny bone not in the original skin: " + String(slot_bones[slot]) + " (binds=" + str(skin.get_bind_count()) + ")")
 			return false
 		remap[slot] = bind
-		if slot < 3 or wanted == "Bip001 Head":
-			print("DUSTDIAG slot=", slot, " bone=", wanted, " bind=", bind, " bind_name=", skin.get_bind_name(bind), " bind_bone=", skin.get_bind_bone(bind), " bone_name=", skeleton.get_bone_name(skin.get_bind_bone(bind)))
 	var rebuilt := ArrayMesh.new()
 	for prim_v in mod_mesh.get("primitives", []):
 		var prim: Dictionary = prim_v
@@ -380,8 +374,8 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 		var weights := PackedFloat32Array()
 		weights.resize(count * 4)
 		for i in count:
-			verts[i] = Vector3(-posf[i * 3], posf[i * 3 + 1], posf[i * 3 + 2])
-			normals[i] = Vector3(-nrmf[i * 3], nrmf[i * 3 + 1], nrmf[i * 3 + 2])
+			verts[i] = Vector3(-posf[i * 3], -posf[i * 3 + 2], posf[i * 3 + 1])
+			normals[i] = Vector3(-nrmf[i * 3], -nrmf[i * 3 + 2], nrmf[i * 3 + 1])
 			uvs[i] = Vector2(uvf[i * 2], uvf[i * 2 + 1])
 			for k in 4:
 				bones[i * 4 + k] = remap[int(jouf[i * 4 + k] + 0.5)]
@@ -422,7 +416,6 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 		arrays[Mesh.ARRAY_WEIGHTS] = weights
 		rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, 0)
 		rebuilt.surface_set_material(rebuilt.get_surface_count() - 1, _dust_bunny_material(prim, materials, images, textures, buffer_views, bin))
-	print("DUSTDIAG rebuilt_aabb=", rebuilt.get_aabb())
 	target.mesh = rebuilt
 	return true
 
