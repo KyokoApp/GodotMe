@@ -45,8 +45,8 @@ jobs:
             timeout 300 godot --headless --path game --import > "/tmp/out/$label/import.log" 2>&1 || true
             timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_orientation_probe.gd -- "/tmp/out/$label" idle > "/tmp/out/$label/visual.log" 2>&1 || true
           }
-          run_variant originalGeometryCandidateMaterial 277cd6229caaf0f5efcf902ec491eafe11f9d41d
-          run_variant candidateGeometryOriginalMaterial 60af0492d79997aeb9a324f519fefb4b6ce3afd6
+          run_variant candidateSolid f16900fcf4cf2409aa7d6a44f36596238c789ec8
+          run_variant candidateFlip dc706e75ebfabffc0597722e8dcafa238164e4a0
       - name: Hand review files over
         if: always()
         run: |
