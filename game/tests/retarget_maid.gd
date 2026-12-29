@@ -109,6 +109,17 @@ func _run() -> void:
 	_say("ROOTREST_MAID %s" % ms.get_bone_global_rest(ms.find_bone("Root")).origin)
 	_say("HIPSREST_ZHAO %s" % zs.get_bone_global_rest(zs.find_bone("Bip001 Pelvis")).origin)
 	_say("HIPSREST_MAID %s" % ms.get_bone_global_rest(ms.find_bone("J_Bip_C_Hips")).origin)
+	_semantics_probe(zs, "Bip001 R UpperArm")
+	_semantics_probe(zs, "Bip001 Spine")
+	_semantics_probe(zs, "Bip001")
+	_semantics_probe(ms, "J_Bip_R_UpperArm")
+	_semantics_probe(ms, "J_Bip_C_Head")
+	var probe_anim := ResourceLoader.load(ZHAO_CLIPS + "Idle_Loop.res", "Animation", ResourceLoader.CACHE_MODE_IGNORE) as Animation
+	if probe_anim != null:
+		for t in probe_anim.get_track_count():
+			var pth := String(probe_anim.track_get_path(t))
+			if pth in [".:Bip001", ".:Bip001 Pelvis", ".:Bip001 Spine", ".:Bip001 R UpperArm"] and probe_anim.track_get_key_count(t) > 0:
+				_say("TRACKVAL %s type=%d first=%s" % [pth, probe_anim.track_get_type(t), probe_anim.track_get_key_value(t, 0)])
 	_match_fingers(zs, ms)
 	var zprop := zs.find_bone("Bip001 Prop1")
 	var zprop_rest := zs.get_bone_rest(zprop)
@@ -362,6 +373,26 @@ func _forward_of(skel: Skeleton3D) -> String:
 		return "none"
 	var d: Vector3 = skel.get_bone_global_rest(toe).origin - skel.get_bone_global_rest(foot).origin
 	return str(d)
+
+func _semantics_probe(skel: Skeleton3D, bone_name: String) -> void:
+	var idx := skel.find_bone(bone_name)
+	if idx < 0:
+		_say("SEMANTICS %s missing" % bone_name)
+		return
+	var rest := skel.get_bone_rest(idx)
+	var parent := skel.get_bone_parent(idx)
+	var parent_gp := skel.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
+	var q := Quaternion(Vector3(0.2, 0.3, 1.0).normalized(), 0.7)
+	var pos := Vector3(0.11, 0.02, -0.03)
+	skel.set_bone_pose_rotation(idx, q)
+	skel.set_bone_pose_position(idx, pos)
+	var gp := skel.get_bone_global_pose(idx)
+	var pred_a: Transform3D = parent_gp * rest * Transform3D(Basis(q), pos)
+	var pred_b: Transform3D = parent_gp * Transform3D(Basis(q), pos) * rest
+	_say("SEMANTICS %s rest_basis=%s rest_origin=%s | gp_o=%s predA_o=%s predB_o=%s | gp_b=%s predA_b=%s predB_b=%s" % [bone_name, rest.basis, rest.origin, gp.origin, pred_a.origin, pred_b.origin, gp.basis, pred_a.basis, pred_b.basis])
+	skel.set_bone_pose_rotation(idx, Quaternion.IDENTITY)
+	skel.set_bone_pose_position(idx, Vector3.ZERO)
+
 
 func _match_fingers(zs: Skeleton3D, ms: Skeleton3D) -> void:
 	# Thumb root sits closest to the hand origin in both rigs; the other four
