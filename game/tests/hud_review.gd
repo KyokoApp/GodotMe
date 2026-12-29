@@ -389,6 +389,9 @@ func _run() -> void:
 				_check(maid_run, "Maid battle-run uses the weapon-drag run near an enemy")
 				_player.set_move_input(Vector2.ZERO)
 				await _step(15)
+	_player.set_move_input(Vector2.ZERO)
+	_player.return_home()
+	await _step(60)
 	wardrobe.open_wardrobe()
 	await _step(60)
 	var miyabi_button := wardrobe.find_child("CharacterMiyabi", true, false) as Button
@@ -407,10 +410,11 @@ func _run() -> void:
 			var mi := mi_v as MeshInstance3D
 			var ga: AABB = mi.global_transform * mi.get_aabb()
 			print("MIYABIMESH ", mi.name, " vis=", mi.visible, " size=", ga.size, " pos=", ga.position)
-		var miyabi_katana_on := not miyabi_weapons.is_empty()
+		var miyabi_worn := false
 		for w_v in miyabi_weapons:
-			miyabi_katana_on = miyabi_katana_on and (w_v as Node3D).visible
-		_check(miyabi_katana_on, "Miyabi katana is worn following her animations")
+			if String((w_v as Node3D).name) == "Unagi_Weapon02":
+				miyabi_worn = (w_v as Node3D).visible
+		_check(miyabi_worn, "Miyabi sheathed katana stays worn at her hip")
 		var miyabi_foe: Node3D = _pick_foe()
 		if miyabi_foe != null:
 			miyabi_foe.hp = miyabi_foe.max_hp
@@ -430,6 +434,11 @@ func _run() -> void:
 					miyabi_swing = true
 					break
 			_check(miyabi_swing, "Miyabi swings with her own combo clip")
+			var miyabi_drawn := false
+			for w_v in miyabi_weapons:
+				if String((w_v as Node3D).name) in ["Unagi_Weapon01", "Unagi_Weapon05"] and (w_v as Node3D).visible:
+					miyabi_drawn = true
+			_check(miyabi_drawn, "Miyabi drawn blade follows her attack")
 			await _shot("77_miyabi_serang")
 			var miyabi_wait := 0
 			while _player._zhao._native_action and miyabi_wait < 600:

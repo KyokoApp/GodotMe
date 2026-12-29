@@ -80,6 +80,8 @@ const LOGICAL_LENGTHS := {
 }
 
 var _heat_mats: Array = [] # {mat, base}
+var _worn_weapons: Array = [] # sheathed katana at her hip, always worn
+var _drawn_weapons: Array = [] # blade in hand, only while attacking
 
 
 func setup() -> bool:
@@ -151,6 +153,17 @@ func setup() -> bool:
 		if not String(mi.name).begins_with("Unagi_Weapon"):
 			continue
 		_weapons.append(mi)
+		# The GLB lost Unity's animator visibility toggles: Weapon02 is the
+		# sheathed katana worn at her hip, Weapon01/04/05 are the drawn
+		# blade set, and Weapon03 is a charge effect mesh. Show the sheath
+		# always, the drawn set only while she fights, and never the effect.
+		if String(mi.name) == "Unagi_Weapon02":
+			_worn_weapons.append(mi)
+		elif String(mi.name) == "Unagi_Weapon03":
+			mi.visible = false
+			continue
+		else:
+			_drawn_weapons.append(mi)
 		for surface in mi.mesh.get_surface_count():
 			var base := mi.mesh.surface_get_material(surface) as StandardMaterial3D
 			if base == null:
@@ -187,9 +200,17 @@ func _pace_factor(clip: String) -> float:
 	return clampf(_anim_len(_actual(clip)) / logical_len, 0.4, 2.5)
 
 
-func _sword_effective(_value: bool) -> bool:
-	# Her weapons follow her own animations; only the bed/bench poses hide them.
-	return pose_mode == "none"
+func set_sword_visible(_value: bool) -> void:
+	# The sheath stays worn following her hip animations; the drawn blade
+	# appears only for attacks. Bed/bench poses hide everything.
+	var grown := pose_mode == "none"
+	var drawn_on := grown and (_native_action or _locomotion_state in ["attack_end", "action"])
+	for w in _worn_weapons:
+		if is_instance_valid(w):
+			(w as Node3D).visible = grown
+	for w in _drawn_weapons:
+		if is_instance_valid(w):
+			(w as Node3D).visible = drawn_on
 
 
 func heat_blade(amount: float) -> void:
