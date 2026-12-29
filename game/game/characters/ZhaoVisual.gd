@@ -238,7 +238,11 @@ func _apply_dust_bunny(model: Node3D) -> bool:
 		push_error("Dust Bunny GLB missing or unreadable")
 		return false
 	var json_len := bytes.decode_u32(12)
-	var gltf: Dictionary = JSON.parse_string(bytes.slice(16, 16 + json_len).get_string_from_utf8())
+	var gltf_v: Variant = JSON.parse_string(bytes.slice(20, 20 + json_len).get_string_from_utf8())
+	if typeof(gltf_v) != TYPE_DICTIONARY:
+		push_error("Dust Bunny GLB header unreadable")
+		return false
+	var gltf: Dictionary = gltf_v
 	if gltf.is_empty():
 		push_error("Dust Bunny GLB header unreadable")
 		return false
