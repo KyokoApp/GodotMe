@@ -326,6 +326,50 @@ func _glb_read(accessors: Array, buffer_views: Array, bin: PackedByteArray, inde
 	return out
 
 
+func _half_to_float(h: int) -> float:
+	var sign := -1.0 if (h & 0x8000) != 0 else 1.0
+	var exp: int = (h >> 10) & 0x1F
+	var frac: int = h & 0x3FF
+	if exp == 0:
+		return sign * float(frac) / 1024.0 * pow(2.0, -14.0)
+	if exp == 31:
+		return sign * (INF if frac == 0 else NAN)
+	return sign * (1.0 + float(frac) / 1024.0) * pow(2.0, float(exp - 15))
+
+
+func _read_uvs(accessors: Array, buffer_views: Array, bin: PackedByteArray, index: int, count: int) -> PackedVector2Array:
+	# The Dust Bunny Body/Hair/Sword UV accessors declare float32 pairs but
+	# store half-float pairs (plus 4 spare bytes per vertex) with V measured
+	# from the bottom; the Face accessor is genuine float32. Reading the
+	# packed form as float32 collapses U to ~0 and smears the outfit (the
+	# mismatched left shoe). Islands match the original FBX UVs exactly
+	# under (u, 1 - v), which is how the packed form is decoded here.
+	var out := PackedVector2Array()
+	out.resize(count)
+	var acc: Dictionary = accessors[index]
+	var bv: Dictionary = buffer_views[int(acc.get("bufferView", 0))]
+	var start: int = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+	var stride: int = int(bv.get("byteStride", 0))
+	if stride <= 0 and count > 0:
+		stride = int(bv.get("byteLength", 0)) / count
+	var packed := count > 0 and stride >= 4
+	if packed:
+		var sample: int = mini(count, 256)
+		for i in sample:
+			var o: int = start + i * stride
+			if o + 4 > bin.size() or bin.decode_float(o) > 0.02:
+				packed = false
+				break
+	if packed:
+		for i in count:
+			var oo: int = start + i * stride
+			out[i] = Vector2(_half_to_float(bin.decode_u16(oo)), 1.0 - _half_to_float(bin.decode_u16(oo + 2)))
+	else:
+		var uvf := _glb_read(accessors, buffer_views, bin, index)
+		for i in count:
+			out[i] = Vector2(uvf[i * 2], uvf[i * 2 + 1])
+	return out
+
 func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bones: Array, buffer_views: Array, accessors: Array, materials: Array, images: Array, textures: Array, bin: PackedByteArray) -> bool:
 	var skin := target.skin
 	var remap := PackedInt32Array()
@@ -359,7 +403,6 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 			return false
 		var posf := _glb_read(accessors, buffer_views, bin, int(attrs["POSITION"]))
 		var nrmf := _glb_read(accessors, buffer_views, bin, int(attrs["NORMAL"]))
-		var uvf := _glb_read(accessors, buffer_views, bin, int(attrs["TEXCOORD_0"]))
 		var jouf := _glb_read(accessors, buffer_views, bin, int(attrs["JOINTS_0"]))
 		var weif := _glb_read(accessors, buffer_views, bin, int(attrs["WEIGHTS_0"]))
 		var count := posf.size() / 3
@@ -367,8 +410,7 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 		verts.resize(count)
 		var normals := PackedVector3Array()
 		normals.resize(count)
-		var uvs := PackedVector2Array()
-		uvs.resize(count)
+		var uvs := _read_uvs(accessors, buffer_views, bin, int(attrs["TEXCOORD_0"]), count)
 		var bones := PackedInt32Array()
 		bones.resize(count * 4)
 		var weights := PackedFloat32Array()
@@ -376,7 +418,6 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 		for i in count:
 			verts[i] = Vector3(-posf[i * 3], -posf[i * 3 + 2], posf[i * 3 + 1])
 			normals[i] = Vector3(-nrmf[i * 3], -nrmf[i * 3 + 2], nrmf[i * 3 + 1])
-			uvs[i] = Vector2(uvf[i * 2], uvf[i * 2 + 1])
 			for k in 4:
 				bones[i * 4 + k] = remap[int(jouf[i * 4 + k] + 0.5)]
 				weights[i * 4 + k] = weif[i * 4 + k]
