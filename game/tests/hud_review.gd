@@ -1414,11 +1414,19 @@ func _run() -> void:
 	diag_cam.look_at(Vector3(-118.0, 0.8, 45.0), Vector3.UP)
 	await _step(4)
 	await _shot("68_jalur_pier")
-	# Dust Bunny skin: ears in a front idle, mid-stride walk and a scythe
-	# attack, with the skeleton, clips and sounds unchanged.
-	_check(bool(_player._zhao.get("dust_bunny_applied")), "the Dust Bunny skin is applied to Zhao")
+	# Zhao's original supplied outfit (the fan Dust Bunny mod skin was
+	# removed): original meshes and XiaoZhao diffuse maps, with the
+	# skeleton, clips and sounds unchanged.
+	var body_node := _world.find_child("XiaoZhao_Body_1", true, false) as MeshInstance3D
+	var body_tex_ok := false
+	if body_node != null and body_node.mesh != null and body_node.mesh.get_surface_count() > 0:
+		var body_mat := body_node.get_surface_override_material(0) as ShaderMaterial
+		if body_mat != null:
+			var body_tex := body_mat.get_shader_parameter("albedo_tex") as Texture2D
+			body_tex_ok = body_tex != null and "XiaoZhao_Body_Map1_D" in body_tex.resource_path
+	_check(body_tex_ok, "Zhao wears her original XiaoZhao outfit texture")
 	var hair_node := _world.find_child("XiaoZhao_Body_2", true, false) as MeshInstance3D
-	_check(hair_node != null and hair_node.get_aabb().position.z + hair_node.get_aabb().size.z > 1.24, "the bunny-ear hair mesh stands taller than the old hair")
+	_check(hair_node != null, "Zhao original hair mesh is present")
 	_teleport(Vector2(-115.0, 14.0))
 	_player._yaw = PI
 	_player._visual.rotation.y = PI
