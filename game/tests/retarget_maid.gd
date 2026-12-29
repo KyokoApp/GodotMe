@@ -158,6 +158,42 @@ func _run() -> void:
 		row.append(arcs[mi2])
 	var arm_bones := ["J_Bip_L_Shoulder", "J_Bip_R_Shoulder", "J_Bip_L_UpperArm", "J_Bip_R_UpperArm", "J_Bip_L_LowerArm", "J_Bip_R_LowerArm", "J_Bip_L_Hand", "J_Bip_R_Hand"]
 	for row in mrows:
+		if arm_bones.has(String(ms.get_bone_name(int(row[1])))):
+			_say("ARC %s dm=%s dz=%s q=%s" % [String(ms.get_bone_name(int(row[1]))), _bone_dir(ms, int(row[1])), _bone_dir(zs, int(row[0])), row[4]])
+	var check_src := ResourceLoader.load(ZHAO_CLIPS + "Idle_Loop.res", "Animation", ResourceLoader.CACHE_MODE_IGNORE) as Animation
+	if check_src != null:
+		var crot: Dictionary = {}
+		var cpos: Dictionary = {}
+		for t in check_src.get_track_count():
+			var pth2 := String(check_src.track_get_path(t))
+			if not pth2.begins_with(".:"):
+				continue
+			if check_src.track_get_type(t) == Animation.TYPE_ROTATION_3D and check_src.track_get_key_count(t) > 0:
+				crot[pth2.substr(2)] = check_src.rotation_track_interpolate(t, 0.0)
+			elif check_src.track_get_type(t) == Animation.TYPE_POSITION_3D and check_src.track_get_key_count(t) > 0:
+				cpos[pth2.substr(2)] = check_src.position_track_interpolate(t, 0.0)
+		var cglobals: Dictionary = {}
+		for zr in zrows:
+			var zi3: int = zr[0]
+			var zp3: int = zr[1]
+			var bn3 := String(zs.get_bone_name(zi3))
+			var rest3 := zs.get_bone_rest(zi3)
+			var lr3: Quaternion = crot.get(bn3, rest3.basis.get_rotation_quaternion())
+			var lp3: Vector3 = cpos.get(bn3, rest3.origin)
+			var pg3: Transform3D = cglobals.get(zp3, Transform3D.IDENTITY) if zchain.has(zp3) else Transform3D.IDENTITY
+			cglobals[zi3] = pg3 * Transform3D(Basis(lr3), lp3)
+		for row in mrows:
+			var zi4: int = row[0]
+			var mi4: int = row[1]
+			if arm_bones.has(String(ms.get_bone_name(mi4))) and cglobals.has(zi4):
+				var gz4: Transform3D = cglobals[zi4]
+				var dm4 := _bone_dir(ms, mi4)
+				var dz4 := _bone_dir(zs, zi4)
+				var dir_zhao: Vector3 = gz4.basis * dz4
+				var dir_arc: Vector3 = (gz4.basis * Basis(row[4] as Quaternion)) * dm4
+				var dir_bind: Vector3 = (gz4.basis * zs.get_bone_global_rest(zi4).basis.inverse()) * dm4
+				_say("DIRCHK %s zhao=%s arc=%s bind=%s" % [String(ms.get_bone_name(mi4)), dir_zhao, dir_arc, dir_bind])
+	for row in mrows:
 		var zi: int = row[0]
 		var mi: int = row[1]
 		var zchild := _rest_child(zs, zi)
