@@ -59,6 +59,7 @@ jobs:
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::warning::ZHAO_SKIN_REVIEW_BLOB $sha"
           echo "::notice::ZHAO_SKIN_REVIEW_BLOB $sha"
       - uses: actions/upload-artifact@v4
         if: always()
