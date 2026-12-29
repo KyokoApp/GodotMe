@@ -54,6 +54,12 @@ jobs:
           echo "ASLI_DIR=$ASLI_DIR" >> /tmp/stage_out/packlist.txt
           if [ -n "$ASLI_DIR" ]; then find "$ASLI_DIR" -type f -printf "%s %p\n" 2>/dev/null | sort -rn | head -120 >> /tmp/stage_out/packlist.txt || true; fi
           echo "== dustbunny textures/models ==" >> /tmp/stage_out/packlist.txt; find /tmp/dustbunny -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.tga" -o -iname "*.fbx" -o -iname "*.glb" -o -iname "*.gltf" -o -iname "*.blend" -o -iname "*.obj" -o -iname "*.dds" -o -iname "*.psd" \) -printf "%s %p\n" 2>/dev/null | sort -rn | head -80 >> /tmp/stage_out/packlist.txt || true
+          mkdir -p /tmp/stage_out/modasli_subset
+          cp /tmp/dustbunny/mod-asli/Zhao.ini /tmp/stage_out/modasli_subset/ 2>/dev/null || true
+          cp /tmp/dustbunny/mod-asli/*.buf /tmp/dustbunny/mod-asli/*.ib /tmp/stage_out/modasli_subset/ 2>/dev/null || true
+          cp /tmp/dustbunny/mod-asli/*Diffuse.dds /tmp/dustbunny/mod-asli/*Diffuse.jpg /tmp/dustbunny/mod-asli/*NormalMap.jpg /tmp/stage_out/modasli_subset/ 2>/dev/null || true
+          cp /tmp/dustbunny/dust-bunny-zhao.glb /tmp/stage_out/modasli_subset/ 2>/dev/null || true
+          du -sh /tmp/stage_out/modasli_subset >> /tmp/stage_out/packlist.txt 2>/dev/null || true
           cp /tmp/import.log /tmp/stage_out/logs/ 2>/dev/null || true
           echo "::notice::IMPORT $(tail -c 1200 /tmp/import.log | tr '\n' '|')"
           mkdir -p /tmp/stage_out/runs /tmp/stage_out/maid_anims
