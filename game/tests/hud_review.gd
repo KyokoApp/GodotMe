@@ -1237,7 +1237,7 @@ func _run() -> void:
 	_player._visual.rotation.y = PI
 	await _step(8)
 	_player.request_sword_attack()
-	await _step(16)
+	await _step(11)
 	diag_cam.global_position = Vector3(-113.3, 1.35, 16.3)
 	diag_cam.look_at(_player.global_position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
 	await _step(3)
