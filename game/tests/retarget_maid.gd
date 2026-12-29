@@ -1,16 +1,20 @@
 extends SceneTree
-## Maid retarget v6: world-space direction copy.
+## Maid retarget v7: full-orientation world-space transfer.
 ## Zhao faces +Z, Maid faces -Z and their bind poses differ (Zhao arms hang,
-## Maid is a T-pose), so rest-relative transfer (v5) mirrored and twisted
-## every limb. Instead, for each mapped bone pair:
-##   maid_global_basis = R_y(180deg) * zhao_global_basis * Arc_bone
-## Arc_bone is the shortest arc taking the Maid bone's limb direction
-## (bone-local, toward its primary child) onto Zhao's, which makes every
-## bone-to-child direction match Zhao's exactly at all times regardless of
-## bind pose. Twist comes from Zhao's own global orientation (shortest-arc
-## alignment). Root/Pelvis positions are world deltas scaled by the
-## hip-height ratio. Maid secondary bones (skirt/hair/ears) map onto Zhao's
-## Ctr_* skirt/hair/ear chains semantically; the rest follow their parent.
+## Maid is a T-pose), so rest-relative transfer (v5) mirrored limbs and the
+## direction-only copy (v6, shortest arc per bone) matched joint positions
+## but left every bone's roll/twist arbitrary, visibly twisting Maid.
+## Instead, for each mapped bone pair:
+##   maid_global_basis = R_y(180deg) * zhao_global_basis * K_bone
+## K_bone is a fixed per-bone correction: the shortest arc taking the Maid
+## bone's limb direction (bone-local, toward its primary child) onto Zhao's,
+## followed by a twist about Zhao's limb axis that aligns the facing
+## secondary axis. Maid's posed orientation then equals Zhao's mapped
+## orientation exactly (direction AND roll) at all times, regardless of
+## bind pose. Prop1 keeps a bind-relative grip (world-delta K) so the sword
+## rest matches MaidVisual. Root/Pelvis positions are world deltas scaled
+## by the hip-height ratio. Maid secondary bones (skirt/hair/ears) map onto
+## Zhao's Ctr_* skirt/hair/ear chains semantically; the rest follow parent.
 ## Run: --script res://tests/retarget_maid.gd -- <maid_glb_res_path> <out_dir>
 
 const ZHAO_MODEL := "res://game/characters/zhao/Zhao.fbx"
@@ -51,7 +55,12 @@ var _ms: Skeleton3D
 var _fmap := {} # maid bone idx -> zhao bone idx (core + secondary)
 var _core_m := {} # maid bone idx -> zhao bone idx (core only)
 var _core_z := {} # zhao bone idx -> maid bone idx (core only)
-var _arc := {} # maid bone idx -> Basis
+var _arc := {} # maid bone idx -> Basis (shortest arc only, for logging)
+var _kbasis := {} # maid bone idx -> Basis (full-orientation correction K)
+var _prop_mi := -1
+var _prop_zi := -1
+const FACE_M := Vector3(0, 0, -1) # Maid skeleton space facing (toes -Z)
+const FACE_Z := Vector3(0, 0, 1) # Zhao skeleton space facing (verified v6)
 var _zrot := {}
 var _zpos := {}
 var _zsrc: Animation
@@ -131,6 +140,8 @@ func _run() -> void:
 	var prop_idx := _ms.add_bone("Bip001 Prop1")
 	_ms.set_bone_parent(prop_idx, mhand)
 	_ms.set_bone_rest(prop_idx, Transform3D(_zs.get_bone_rest(zprop).basis, grip_off))
+	_prop_mi = prop_idx
+	_prop_zi = zprop
 	_say("PROP idx=%d grip=%s" % [prop_idx, grip_off])
 	# Core map (maid -> zhao).
 	for zname in _map.keys():
@@ -160,7 +171,8 @@ func _run() -> void:
 		if "Hair" in mn or "CatEar" in mn:
 			_say("SECMAP %s -> %s" % [mn, zname2])
 	_say("SECMAP count=%d total_tracked=%d" % [sec_count, _fmap.size()])
-	# Per-bone arcs from limb directions.
+	# Per-bone correction K: shortest arc (limb directions) + twist about
+	# Zhao's limb axis aligning the facing secondary axis (full orientation).
 	for mi3 in _fmap.keys():
 		var zi3: int = _fmap[mi3]
 		var is_core := _core_m.has(mi3)
@@ -170,6 +182,18 @@ func _run() -> void:
 		if u_m.length_squared() > 0.000001 and u_z.length_squared() > 0.000001:
 			q = Quaternion(u_m, u_z)
 		_arc[int(mi3)] = Basis(q)
+		var k := Basis(q)
+		if int(mi3) == _prop_mi:
+			# Sword grip is authored bind-relative in MaidVisual: world-delta K.
+			k = _zs.get_bone_global_rest(zi3).basis.inverse() * _R.transposed() * _ms.get_bone_global_rest(int(mi3)).basis
+		elif u_m.length_squared() > 0.000001 and u_z.length_squared() > 0.000001:
+			var s_m := _secondary_local(_ms.get_bone_global_rest(int(mi3)).basis, FACE_M, u_m)
+			var s_z := _secondary_local(_zs.get_bone_global_rest(zi3).basis, FACE_Z, u_z)
+			if s_m.length_squared() > 0.000001 and s_z.length_squared() > 0.000001:
+				var a_s: Vector3 = (k * s_m).normalized()
+				var phi := atan2(u_z.normalized().dot(a_s.cross(s_z)), a_s.dot(s_z))
+				k = Basis(u_z.normalized(), phi) * k
+		_kbasis[int(mi3)] = k.orthonormalized()
 	_say("ARC L_UpperArm=%s R_UpperArm=%s" % [_arc.get(_ms.find_bone("J_Bip_L_UpperArm"), Basis.IDENTITY).get_rotation_quaternion(), _arc.get(_ms.find_bone("J_Bip_R_UpperArm"), Basis.IDENTITY).get_rotation_quaternion()])
 	# Depth-ordered rows over every Maid bone for FK.
 	for bi in _ms.get_bone_count():
@@ -194,6 +218,20 @@ func _invert(d: Dictionary) -> Dictionary:
 	for k in d.keys():
 		out[int(d[k])] = int(k)
 	return out
+
+func _secondary_local(rest_gb: Basis, facing_world: Vector3, limb_local: Vector3) -> Vector3:
+	# Bone-local facing direction (world facing at rest, pulled into bone
+	# space), orthonormalized against the limb direction. Falls back to
+	# world-up when the limb points along facing (toes, fingers).
+	var u := limb_local.normalized()
+	var s: Vector3 = rest_gb.inverse() * facing_world
+	s = s - u * s.dot(u)
+	if s.length_squared() < 0.0025:
+		s = rest_gb.inverse() * Vector3.UP
+		s = s - u * s.dot(u)
+	if s.length_squared() < 0.0025:
+		return Vector3.ZERO
+	return s.normalized()
 
 func _limb_dir(skel: Skeleton3D, idx: int, mapped: Dictionary, is_maid: bool) -> Vector3:
 	# Direction from this bone to its primary child, in bone-local space.
@@ -402,17 +440,17 @@ func _convert_clip(file: String, out_dir: String) -> void:
 			if _fmap.has(mi):
 				var gz := _zglobal(int(_fmap[mi]), t)
 				var arc_b: Basis = _arc.get(mi, Basis.IDENTITY)
+				var kb: Basis = _kbasis.get(mi, arc_b)
 				if mi == _root_mi:
-					var dz := gz.basis * zroot_rest.basis.inverse()
-					var gb := (_R * dz * _R.transposed() * mroot_rest.basis).orthonormalized()
+					var gb := (_R * gz.basis * kb).orthonormalized()
 					var go := mroot_rest.origin + _R * ((gz.origin - zroot_rest.origin) * _scale)
 					gm = Transform3D(gb, go)
 				elif mi == _hips_mi:
-					var gb2 := (_R * gz.basis * arc_b).orthonormalized()
+					var gb2 := (_R * gz.basis * kb).orthonormalized()
 					var go2 := mhip_rest.origin + _R * ((gz.origin - zpelv_rest.origin) * _scale)
 					gm = Transform3D(gb2, go2)
 				else:
-					var gb3 := (_R * gz.basis * arc_b).orthonormalized()
+					var gb3 := (_R * gz.basis * kb).orthonormalized()
 					var go3 := parent_gm.origin + parent_gm.basis * _ms.get_bone_rest(mi).origin
 					gm = Transform3D(gb3, go3)
 			else:
@@ -529,6 +567,17 @@ func _verify(out_dir: String) -> void:
 			var gz_root := _zglobal(_zroot, tt)
 			var expect_root: Vector3 = _ms.get_bone_global_rest(_root_mi).origin + _R * ((gz_root.origin - _zs.get_bone_global_rest(_zroot).origin) * _scale)
 			_say("V6CHK %s t=%.2f ROOT maid=%s expect=%s err=%.4f MAXANG=%.2f" % [clip_name, tt, root_pos, expect_root, root_pos.distance_to(expect_root), max_ang])
+			# v7 twist check: posed global basis vs R * zhao_gb * K per bone.
+			for tb in [["J_Bip_L_UpperArm", "Bip001 L UpperArm"], ["J_Bip_R_UpperArm", "Bip001 R UpperArm"], ["J_Bip_L_LowerArm", "Bip001 L Forearm"], ["J_Bip_C_Head", "Bip001 Head"], ["J_Bip_L_UpperLeg", "Bip001 L Thigh"], ["J_Bip_R_Foot", "Bip001 R Foot"]]:
+				var mb2 := _ms.find_bone(String(tb[0]))
+				var zb2 := _zs.find_bone(String(tb[1]))
+				if mb2 < 0 or zb2 < 0 or not _kbasis.has(mb2):
+					continue
+				var expect_gb: Basis = (_R * _zglobal(zb2, tt).basis * _kbasis[mb2]).orthonormalized()
+				var qa: Quaternion = _ms.get_bone_global_pose(mb2).basis.get_rotation_quaternion()
+				var qe: Quaternion = expect_gb.get_rotation_quaternion()
+				var tang := rad_to_deg(2.0 * acos(minf(1.0, absf(qa.dot(qe)))))
+				_say("V7TWIST %s t=%.2f %s ang=%.2f" % [clip_name, tt, String(tb[0]), tang])
 		ap.stop()
 		_ms.remove_child(ap)
 		ap.free()
