@@ -162,7 +162,6 @@ func _run() -> void:
 	_bg_env.ambient_light_energy = 0.35
 	var _orig_env := _cam.environment
 	_cam.environment = _bg_env
-	root.get_viewport().clear_color = Color(0.0, 1.0, 0.0)
 	# Stop the player and the visual from driving the camera/animator.
 	_freeze(_player)
 	var visual := _player.get("_zhao") as Node3D
