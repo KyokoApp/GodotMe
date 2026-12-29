@@ -1122,14 +1122,14 @@ func _run() -> void:
 		await _step(70)
 		_check(_player.shop_open, "her panel opens and holds Zhao still")
 		await _shot("50_menu_lavender")
-		var lav_panel2 := shophouse.get_node_or_null("LavenderLayer/LavenderPanel") as Control
+		var lav_shop_node := shophouse.get_node_or_null("LavenderLayer/LavenderPanel") as Control
+		var lav_panel2: Control = null
+		if lav_shop_node != null:
+			lav_panel2 = lav_shop_node.find_child("LavenderPanel", true, false) as Control
 		var vp_size: Vector2 = scene.get_viewport().get_visible_rect().size
 		if lav_panel2 != null:
-			var par_node := lav_panel2.get_parent()
-			var root_rect := Rect2()
-			if par_node is Control:
-				root_rect = (par_node as Control).get_global_rect()
-			print("PANELDBG viewport=", vp_size, " panel=", lav_panel2.get_global_rect(), " parent=", par_node.get_class() if par_node != null else "null", " root_rect=", root_rect)
+			var proot := lav_panel2.get_parent() as Control
+			print("PANELDBG viewport=", vp_size, " panel=", lav_panel2.get_global_rect(), " root_rect=", proot.get_global_rect() if proot != null else Rect2(), " shop_rect=", lav_shop_node.get_global_rect())
 			var sell_btn := scene.find_child("LavSellWood", true, false) as Button
 			if sell_btn != null:
 				print("PANELDBG sell_rect=", sell_btn.get_global_rect())
