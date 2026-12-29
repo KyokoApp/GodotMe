@@ -75,6 +75,7 @@ func _run() -> void:
 		return
 	var mmodel := mdoc.generate_scene(mstate)
 	root.add_child(mmodel)
+	await process_frame
 	var ms: Skeleton3D = null
 	for rig_v in mmodel.find_children("*", "Skeleton3D", true, false):
 		var rig := rig_v as Skeleton3D
@@ -85,6 +86,15 @@ func _run() -> void:
 		return
 	_say("MAID bones=%d" % ms.get_bone_count())
 	_say("ZHAO bones=%d" % zs.get_bone_count())
+	var maid_rigs := mmodel.find_children("*", "Skeleton3D", true, false)
+	_say("MAID_SKELS count=%d" % maid_rigs.size())
+	for rig_v in maid_rigs:
+		var r := rig_v as Skeleton3D
+		_say("MAID_SKEL name=%s bones=%d parent=%s path=%s" % [r.name, r.get_bone_count(), r.get_parent().name if r.get_parent() != null else "-", r.get_parent().get_path() if r.get_parent() != null else "-"])
+	_say("SKELSCALE_ZHAO %s" % zs.global_transform.basis.get_scale())
+	_say("SKELSCALE_MAID %s" % ms.global_transform.basis.get_scale())
+	_say("BONEHEIGHT_ZHAO %.4f" % _bone_height(zs))
+	_say("BONEHEIGHT_MAID %.4f" % _bone_height(ms))
 	_say("ZHAO_HEIGHT %.4f" % _scene_height(zmodel))
 	_say("MAID_HEIGHT %.4f" % _scene_height(mmodel))
 	_say("FORWARD_ZHAO %s" % _forward_of(zs))
@@ -253,6 +263,15 @@ func _fail(message: String) -> void:
 		_log_file.flush()
 		_log_file.close()
 	quit(1)
+
+func _bone_height(skel: Skeleton3D) -> float:
+	var top := -999.0
+	var bottom := 999.0
+	for i in skel.get_bone_count():
+		var wp: Vector3 = skel.global_transform * skel.get_bone_global_rest(i).origin
+		top = maxf(top, wp.y)
+		bottom = minf(bottom, wp.y)
+	return top - bottom
 
 func _depth(skel: Skeleton3D, idx: int) -> int:
 	var d := 0
