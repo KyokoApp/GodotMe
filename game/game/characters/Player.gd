@@ -535,7 +535,7 @@ func _brighten_character(root: Node) -> void:
 						var tint: Color = tint_v
 						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5, tint.a))
 					if sm.shader != null and sm.shader.get_shader_uniform_list().has("emission_lift"):
-						sm.set_shader_parameter("emission_lift", 1.0 if is_maid else 0.4)
+						sm.set_shader_parameter("emission_lift", 0.5 if is_maid else 0.15)
 					raw.set_meta("character_brightened", true)
 
 

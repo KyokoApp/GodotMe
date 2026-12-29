@@ -339,11 +339,12 @@ func _half_to_float(h: int) -> float:
 
 func _read_uvs(accessors: Array, buffer_views: Array, bin: PackedByteArray, index: int, count: int) -> PackedVector2Array:
 	# The Dust Bunny Body/Hair/Sword UV accessors declare float32 pairs but
-	# store half-float pairs (plus 4 spare bytes per vertex) with V measured
-	# from the bottom; the Face accessor is genuine float32. Reading the
-	# packed form as float32 collapses U to ~0 and smears the outfit (the
-	# mismatched left shoe). Islands match the original FBX UVs exactly
-	# under (u, 1 - v), which is how the packed form is decoded here.
+	# store half-float pairs (plus 4 spare bytes per vertex); the Face
+	# accessor is genuine float32. Reading the packed form as float32
+	# collapses U to ~0 and smears the outfit. Sample the packed pairs
+	# directly (u, v): the bunny textures are painted for direct sampling
+	# (flipping V here samples the wrong islands: purple shoes, striped
+	# legs). Detection: packed float32 reinterpretation reads near zero.
 	var out := PackedVector2Array()
 	out.resize(count)
 	var acc: Dictionary = accessors[index]
