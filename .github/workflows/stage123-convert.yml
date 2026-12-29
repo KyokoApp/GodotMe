@@ -40,12 +40,16 @@ jobs:
           godot --version
           godot --headless --path game --import > /tmp/import.log 2>&1 || true
           mkdir -p /tmp/stage_out/logs
-          { echo "== dirs =="; find /tmp/pack -maxdepth 2 -type d | sort; echo "== asli/mod files =="; find /tmp/pack -type f | grep -iE "asli|mod" | head -80; } > /tmp/stage_out/packlist.txt 2>&1 || true
+          { echo "== pack all files =="; find /tmp/pack -type f -printf "%s %p\n" | sort -rn | head -200; echo "== pack dirs =="; find /tmp/pack -type d | sort; } > /tmp/stage_out/packlist.txt 2>&1 || true
+          curl -fLsS --retry 3 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/zhaoasli.zip || true
+          { echo "== zhao-animasi-asli.zip listing =="; unzip -l /tmp/zhaoasli.zip 2>&1 | head -120; } >> /tmp/stage_out/packlist.txt 2>&1 || true
+          mkdir -p /tmp/zhaoasli && unzip -q /tmp/zhaoasli.zip -d /tmp/zhaoasli 2>/dev/null || true
+          { echo "== zhaoasli dirs =="; find /tmp/zhaoasli -maxdepth 3 -type d | sort | head -60; echo "== zhaoasli top files =="; find /tmp/zhaoasli -type f -printf "%s %p\n" | sort -rn | head -100; } >> /tmp/stage_out/packlist.txt 2>&1 || true
           mkdir -p /tmp/stage_out/modasli
-          ASLI_DIR=$(find /tmp/pack -maxdepth 2 -type d -iname "*asli*" | head -1)
+          ASLI_DIR=$(find /tmp/zhaoasli /tmp/pack -type d -iname "*asli*" 2>/dev/null | head -1)
           echo "ASLI_DIR=$ASLI_DIR"
           if [ -n "$ASLI_DIR" ]; then cp -r "$ASLI_DIR"/. /tmp/stage_out/modasli/ 2>/dev/null || true; fi
-          find /tmp/stage_out/modasli -type f -printf "%s %p\n" 2>/dev/null | sort -rn | head -60 >> /tmp/stage_out/packlist.txt || true
+          find /tmp/stage_out/modasli -type f -printf "%s %p\n" 2>/dev/null | sort -rn | head -80 >> /tmp/stage_out/packlist.txt || true
           cp /tmp/import.log /tmp/stage_out/logs/ 2>/dev/null || true
           echo "::notice::IMPORT $(tail -c 1200 /tmp/import.log | tr '\n' '|')"
           mkdir -p /tmp/stage_out/runs /tmp/stage_out/maid_anims
