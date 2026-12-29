@@ -169,8 +169,8 @@ func _run() -> void:
 				var gm_rest := ms.get_bone_global_rest(mi)
 				var gz_rest := zs.get_bone_global_rest(zi)
 				var gm := gm_rest * (gz_rest.inverse() * gz)
-				var parent_gm := globals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
-				var local := parent_gm.inverse() * gm
+				var parent_gm: Transform3D = globals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
+				var local: Transform3D = parent_gm.inverse() * gm
 				globals[mi] = Transform3D(local.basis.orthonormalized(), local.origin)
 				var q := local.basis.orthonormalized().get_rotation_quaternion().normalized()
 				var rk: Array = rot_keys[mi]

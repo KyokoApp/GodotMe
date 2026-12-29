@@ -8,7 +8,7 @@ on:
       - game/tests/inspect_characters.gd
       - tools/zhao_anim_paths.json
 permissions:
-  contents: read
+  contents: write
 jobs:
   convert:
     runs-on: ubuntu-latest
