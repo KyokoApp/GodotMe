@@ -399,8 +399,18 @@ func _run() -> void:
 						maid_run = true
 						break
 				_check(maid_run, "Maid battle-run uses the weapon-drag run near an enemy")
+				for maid_f in 3:
+					await _step(7)
+					await _shot("76_maid_lari%d" % maid_f)
 				_player.set_move_input(Vector2.ZERO)
 				await _step(15)
+				if weather != null:
+					weather.call("set_hour", 20.5)
+				await _step(45)
+				await _shot("79_maid_malam")
+				if weather != null:
+					weather.call("set_hour", 10.0)
+				await _step(30)
 	_player.set_move_input(Vector2.ZERO)
 	_player.return_home()
 	await _step(60)
