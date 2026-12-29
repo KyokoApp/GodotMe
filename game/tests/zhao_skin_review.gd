@@ -20,7 +20,11 @@ var _world: Node3D
 var _weather: Node
 var _cam: Camera3D
 var _fill: SpotLight3D
-var _key: DirectionalLight3D
+var _sun: DirectionalLight3D
+var _sun_orig_rot: Vector3
+var _sun_orig_shadow: bool
+var _sun_orig_energy: float
+var _sun_orig_color: Color
 var _bg_env: Environment
 var _out := ""
 var _hidden: Array = []
@@ -61,9 +65,14 @@ func _shot(label: String) -> void:
 
 
 func _animator_of(visual: Node) -> AnimationPlayer:
-	if visual.has_property("native_animator"):
-		return visual.get("native_animator") as AnimationPlayer
-	return visual.get("animator") as AnimationPlayer
+	# This Godot build lacks Object.has/has_property, so scan the property list.
+	for prop in visual.get_property_list():
+		var pname := prop.get("name", "")
+		if pname == "native_animator":
+			return visual.get("native_animator") as AnimationPlayer
+		if pname == "animator":
+			return visual.get("animator") as AnimationPlayer
+	return null
 
 
 func _freeze(node: Node) -> void:
@@ -89,8 +98,8 @@ func _camera_front(offset: Vector3) -> void:
 
 
 func _hide_world_meshes() -> void:
-	# Hide the diorama's geometry and lights so only the character remains.
-	# The camera-level Environment already overrides the WorldEnvironment.
+	# Hide the diorama's geometry so only the character and lights remain.
+	# World lights stay on (repositioned by _set_lighting) to light the sheets.
 	for node in _world.get_children():
 		if node == _player:
 			continue
@@ -101,7 +110,7 @@ func _hide_world_meshes() -> void:
 func _hide_meshes_recursive(node: Node) -> void:
 	for child in node.get_children():
 		_hide_meshes_recursive(child)
-	if node is MeshInstance3D or node is Light3D:
+	if node is MeshInstance3D:
 		if not node.is_visible_in_tree():
 			return
 		node.visible = false
@@ -116,14 +125,20 @@ func _restore_hidden() -> void:
 
 
 func _set_lighting(day: bool) -> void:
+	if _sun == null:
+		return
+	# Reposition the world sun to light the character from front-top so the
+	# clean sheets are evenly lit regardless of the diorama's afternoon angle.
+	_sun.look_at_from_position(_player.global_position + Vector3(0.0, 4.0, 3.2), _player.global_position)
+	_sun.shadow_enabled = false
 	if day:
-		_key.light_energy = 1.15
-		_key.light_color = Color(1.0, 0.99, 0.96)
-		_bg_env.ambient_light_energy = 0.35
+		_sun.light_energy = 1.5
+		_sun.light_color = Color(1.0, 0.98, 0.94)
+		_bg_env.ambient_light_energy = 0.45
 	else:
-		_key.light_energy = 0.12
-		_key.light_color = Color(0.45, 0.55, 0.80)
-		_bg_env.ambient_light_energy = 0.07
+		_sun.light_energy = 0.2
+		_sun.light_color = Color(0.5, 0.6, 0.85)
+		_bg_env.ambient_light_energy = 0.12
 
 
 func _run() -> void:
@@ -146,14 +161,14 @@ func _run() -> void:
 		quit(1)
 		return
 	_fill = _cam.find_child("CharacterFill", true, false) as SpotLight3D
-	# Own key/ambient for the clean sheets, independent of the diorama's sun.
-	_key = DirectionalLight3D.new()
-	_key.name = "ReviewKey"
-	_key.light_energy = 1.15
-	_key.shadow_enabled = false
-	root.add_child(_key)
-	_key.global_position = Vector3(2.0, 6.0, 3.0)
-	_key.look_at(Vector3.ZERO, Vector3.UP)
+	# Use the diorama's own sun for the clean sheets (proven portrait pattern):
+	# keep world lights on, hide only meshes, and reposition the sun front-top.
+	_sun = _world.find_child("Sunlight", true, false) as DirectionalLight3D
+	if _sun != null:
+		_sun_orig_rot = _sun.rotation_degrees
+		_sun_orig_shadow = _sun.shadow_enabled
+		_sun_orig_energy = _sun.light_energy
+		_sun_orig_color = _sun.light_color
 	# Plain green camera background so the character can be masked out in post.
 	# A camera-level Environment overrides the diorama's WorldEnvironment.
 	_bg_env = Environment.new()
@@ -195,7 +210,11 @@ func _run() -> void:
 	# ---- In-game day/night front (world visible) for readability ----
 	_restore_hidden()
 	_cam.environment = _orig_env
-	_key.light_energy = 0.0
+	if _sun != null:
+		_sun.rotation_degrees = _sun_orig_rot
+		_sun.shadow_enabled = _sun_orig_shadow
+		_sun.light_energy = _sun_orig_energy
+		_sun.light_color = _sun_orig_color
 	_bg_env.ambient_light_energy = 0.0
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):
