@@ -1125,7 +1125,11 @@ func _run() -> void:
 		var lav_panel2 := shophouse.get_node_or_null("LavenderLayer/LavenderPanel") as Control
 		var vp_size: Vector2 = scene.get_viewport().get_visible_rect().size
 		if lav_panel2 != null:
-			print("PANELDBG viewport=", vp_size, " panel=", lav_panel2.get_global_rect(), " root=", (lav_panel2.get_parent() as Control).get_global_rect())
+			var par_node := lav_panel2.get_parent()
+			var root_rect := Rect2()
+			if par_node is Control:
+				root_rect = (par_node as Control).get_global_rect()
+			print("PANELDBG viewport=", vp_size, " panel=", lav_panel2.get_global_rect(), " parent=", par_node.get_class() if par_node != null else "null", " root_rect=", root_rect)
 			var sell_btn := scene.find_child("LavSellWood", true, false) as Button
 			if sell_btn != null:
 				print("PANELDBG sell_rect=", sell_btn.get_global_rect())
