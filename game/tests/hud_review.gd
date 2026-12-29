@@ -1212,14 +1212,14 @@ func _run() -> void:
 	# attack, with the skeleton, clips and sounds unchanged.
 	_check(bool(_player._zhao.get("dust_bunny_applied")), "the Dust Bunny skin is applied to Zhao")
 	var hair_node := _world.find_child("XiaoZhao_Body_2", true, false) as MeshInstance3D
-	_check(hair_node != null and hair_node.get_aabb().position.y + hair_node.get_aabb().size.y > 1.24, "the bunny-ear hair mesh stands taller than the old hair")
+	_check(hair_node != null and hair_node.get_aabb().position.z + hair_node.get_aabb().size.z > 1.24, "the bunny-ear hair mesh stands taller than the old hair")
 	_teleport(Vector2(-115.0, 14.0))
 	_player._yaw = PI
 	_player._visual.rotation.y = PI
 	_player._pitch = -0.12
 	_player._update_camera()
 	await _step(12)
-	diag_cam.global_position = Vector3(-115.0, 1.5, 17.9)
+	diag_cam.global_position = Vector3(-115.0, 1.35, 16.7)
 	diag_cam.look_at(Vector3(-115.0, 1.05, 14.0), Vector3.UP)
 	await _step(3)
 	await _shot("69_zhao_bunny_idle")
@@ -1228,8 +1228,8 @@ func _run() -> void:
 	_player.set_move_input(Vector2(0.0, -1.0))
 	await _step(35)
 	_player.set_move_input(Vector2.ZERO)
-	diag_cam.global_position = _player.global_position + Vector3(0.5, 1.7, -4.2)
-	diag_cam.look_at(_player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	diag_cam.global_position = _player.global_position + Vector3(0.4, 1.35, -2.7)
+	diag_cam.look_at(_player.global_position + Vector3(0.0, 0.85, 0.0), Vector3.UP)
 	await _step(3)
 	await _shot("70_zhao_bunny_jalan")
 	_teleport(Vector2(-115.0, 14.0))
@@ -1238,8 +1238,8 @@ func _run() -> void:
 	await _step(8)
 	_player.request_sword_attack()
 	await _step(16)
-	diag_cam.global_position = Vector3(-112.6, 1.6, 17.6)
-	diag_cam.look_at(_player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	diag_cam.global_position = Vector3(-113.3, 1.35, 16.3)
+	diag_cam.look_at(_player.global_position + Vector3(0.0, 0.9, 0.0), Vector3.UP)
 	await _step(3)
 	await _shot("71_zhao_bunny_serang")
 	diag_cam.queue_free()
