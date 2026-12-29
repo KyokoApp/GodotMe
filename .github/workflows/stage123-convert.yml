@@ -47,11 +47,11 @@ jobs:
           echo "::notice::$(grep -E 'CONVERT|ERROR|Error' /tmp/convert.log | head -c 2000 | tr '\n' '|')"
           cp /tmp/convert.log /tmp/stage_out/logs/convert.log 2>/dev/null || true
           grep -q ZHAO_CONVERT_OK /tmp/convert.log || echo "::error::convert failed"
-          godot --headless --path game --script res://tests/retarget_maid.gd -- res://tmp_stage/maid.glb /tmp/stage_out/maid_anims > /tmp/maid.log 2>&1 || true
+          timeout 900 godot --headless --path game --script res://tests/retarget_maid.gd -- res://tmp_stage/maid.glb /tmp/stage_out/maid_anims > /tmp/maid.log 2>&1 || true
           echo "::notice::$(grep -E 'CONVERTED|ERROR|FINGER|PROP|HEIGHT|DIRWARN|MISSING' /tmp/maid.log | head -c 3000 | tr '\n' '|')"
           cp /tmp/maid.log /tmp/stage_out/logs/maid.log 2>/dev/null || true
           grep -q MAID_RETARGET_OK /tmp/maid.log || echo "::error::maid retarget failed"
-          godot --headless --path game --script res://tests/inspect_characters.gd -- /tmp/stage_out/inspect.txt /tmp/stage_out/runs > /tmp/inspect.log 2>&1 || true
+          timeout 300 godot --headless --path game --script res://tests/inspect_characters.gd -- /tmp/stage_out/inspect.txt /tmp/stage_out/runs > /tmp/inspect.log 2>&1 || true
           echo "::notice::$(grep -E 'INSPECT|ERROR' /tmp/inspect.log | head -c 1500 | tr '\n' '|')"
           cp /tmp/inspect.log /tmp/stage_out/logs/inspect.log 2>/dev/null || true
           grep -q INSPECT_OK /tmp/inspect.log || echo "::error::inspect failed"

@@ -1,14 +1,14 @@
 extends SceneTree
 ## Offline Maid retarget: Zhao's clips onto the Maid (J_Bip) skeleton.
-## Samples each Zhao clip at 60 Hz in Godot space, maps every bone's global
-## pose through (maid_rest * zhao_rest^-1 * zhao_pose), converts back to maid
-## locals, thins the keys and saves one .res per clip. A "Bip001 Prop1" bone
-## is added under her right hand so the sword tracks ride along.
+## For every clip, samples the authored local tracks at 60 Hz, builds Zhao
+## global bone poses by FK, maps each through (maid_rest * zhao_rest^-1 *
+## zhao_pose), converts back to maid locals, thins keys and saves a .res.
+## A "Bip001 Prop1" bone is added under her right hand so sword tracks ride.
 ## Run: --script res://tests/retarget_maid.gd -- <maid_glb_res_path> <out_dir>
 
 const ZHAO_MODEL := "res://game/characters/zhao/Zhao.fbx"
 const ZHAO_CLIPS := "res://game/characters/zhao/animations/"
-const ROT_TOL := 0.0013 # ~0.15 degrees on quaternion components
+const ROT_TOL := 0.0013
 const POS_TOL := 0.0004
 
 var _map := {
@@ -38,21 +38,24 @@ var _map := {
 	"Bip001 Prop1": "Bip001 Prop1",
 }
 
-var _log: Array[String] = []
+var _log_file: FileAccess
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _say(line: String) -> void:
-	_log.append(line)
 	print(line)
+	if _log_file != null:
+		_log_file.store_line(line)
+		_log_file.flush()
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() != 2:
 		_fail("expected maid glb path and output dir")
 		return
-	# --- Zhao rig ---
+	DirAccess.make_dir_recursive_absolute(args[1])
+	_log_file = FileAccess.open(args[1].path_join("retarget_log.txt"), FileAccess.WRITE)
 	var zdoc := FBXDocument.new()
 	var zstate := FBXState.new()
 	if zdoc.append_from_file(ZHAO_MODEL, zstate) != OK:
@@ -65,7 +68,6 @@ func _run() -> void:
 		_fail("expected one Zhao skeleton")
 		return
 	var zs := zrigs[0] as Skeleton3D
-	# --- Maid rig ---
 	var mdoc := GLTFDocument.new()
 	var mstate := GLTFState.new()
 	if mdoc.append_from_buffer(FileAccess.get_file_as_bytes(args[0]), "", mstate) != OK:
@@ -85,9 +87,7 @@ func _run() -> void:
 	_say("ZHAO bones=%d" % zs.get_bone_count())
 	_say("ZHAO_HEIGHT %.4f" % _scene_height(zmodel))
 	_say("MAID_HEIGHT %.4f" % _scene_height(mmodel))
-	# Finger matching by rest direction from the hand.
 	_match_fingers(zs, ms)
-	# Prop1 bone under the Maid right hand (rest mirrors Zhao's, scaled to her hand).
 	var zprop := zs.find_bone("Bip001 Prop1")
 	var zprop_rest := zs.get_bone_rest(zprop)
 	var mhand := ms.find_bone("J_Bip_R_Hand")
@@ -98,25 +98,28 @@ func _run() -> void:
 	var prop_local := Transform3D(zprop_rest.basis, zprop_rest.origin * mscale)
 	ms.set_bone_rest(prop_idx, prop_local)
 	_say("PROP idx=%d parent=%d scale=%.4f origin=%s basis=%s" % [prop_idx, mhand, mscale, prop_local.origin, prop_local.basis])
-	# Mapped bone list ordered by maid depth (parents first).
-	var rows: Array = []
+	# Rows ordered by maid depth so parents are computed before children.
+	var zrows: Array = [] # zhao FK chain: [bone_idx, parent_idx_in_chain_or_-1, depth]
+	var zchain: Dictionary = {}
 	for zname in _map.keys():
-		var mname: String = _map[zname]
 		var zi := zs.find_bone(zname)
+		if zi >= 0:
+			zchain[zi] = true
+	for zi in zchain.keys():
+		var parent := zs.get_bone_parent(int(zi))
+		zrows.append([int(zi), parent, _depth(zs, int(zi))])
+	zrows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[2]) < int(b[2]))
+	var mrows: Array = [] # [zhao_idx, maid_idx, maid_parent_idx, depth]
+	for ri in zrows.size():
+		var zi: int = zrows[ri][0]
+		var mname: String = _map[String(zs.get_bone_name(zi))]
 		var mi := ms.find_bone(mname)
-		if zi < 0 or mi < 0:
-			_say("MISSING %s -> %s (z=%d m=%d)" % [zname, mname, zi, mi])
+		if mi < 0:
+			_say("MISSING maid bone for %s -> %s" % [zs.get_bone_name(zi), mname])
 			continue
-		var depth := 0
-		var p := mi
-		while ms.get_bone_parent(p) >= 0:
-			p = ms.get_bone_parent(p)
-			depth += 1
-		var mp := ms.get_bone_parent(mi)
-		rows.append([zi, mi, mp, depth])
-	rows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[3]) < int(b[3]))
-	# Rest direction sanity for the main chain.
-	for row in rows:
+		mrows.append([zi, mi, ms.get_bone_parent(mi), _depth(ms, mi)])
+	mrows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[3]) < int(b[3]))
+	for row in mrows:
 		var zi: int = row[0]
 		var mi: int = row[1]
 		var zchild := _rest_child(zs, zi)
@@ -128,13 +131,6 @@ func _run() -> void:
 				var cosang := zd.normalized().dot(md.normalized())
 				if cosang < 0.85:
 					_say("DIRWARN %s cos=%.3f" % [zs.get_bone_name(zi), cosang])
-	# --- Convert every Zhao clip ---
-	var player := AnimationPlayer.new()
-	player.root_node = NodePath("..")
-	zs.add_child(player)
-	var lib := AnimationLibrary.new()
-	player.add_animation_library("", lib)
-	DirAccess.make_dir_recursive_absolute(args[1])
 	var files: Array[String] = []
 	for f in DirAccess.get_files_at(ZHAO_CLIPS):
 		if f.ends_with(".res"):
@@ -146,40 +142,59 @@ func _run() -> void:
 		if src == null:
 			_fail("could not load " + file)
 			return
-		lib.clear()
-		lib.add_animation(clip_name, src)
-		player.play(clip_name)
+		var rot_track: Dictionary = {}
+		var pos_track: Dictionary = {}
+		for t in src.get_track_count():
+			var pth := String(src.track_get_path(t))
+			if not pth.begins_with(".:"):
+				continue
+			var bname := pth.substr(2)
+			if src.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+				rot_track[bname] = t
+			elif src.track_get_type(t) == Animation.TYPE_POSITION_3D:
+				pos_track[bname] = t
 		var length := src.length
 		var steps := maxi(1, int(round(length * 60.0)))
 		var rot_keys: Dictionary = {}
 		var pos_keys: Dictionary = {}
-		for row in rows:
+		for row in mrows:
 			rot_keys[int(row[1])] = []
 			pos_keys[int(row[1])] = []
-		var total_keys := 0
 		for s in range(steps + 1):
 			var t := minf(float(s) / 60.0, length)
-			player.seek(t, true)
-			var globals: Dictionary = {}
-			for row in rows:
+			# Zhao globals by FK from authored locals.
+			var zglobals: Dictionary = {}
+			for zr in zrows:
+				var zi: int = zr[0]
+				var zp: int = zr[1]
+				var bname := String(zs.get_bone_name(zi))
+				var rest := zs.get_bone_rest(zi)
+				var lrot := rest.basis.get_rotation_quaternion()
+				if rot_track.has(bname):
+					lrot = src.rotation_track_interpolate(int(rot_track[bname]), t)
+				var lpos := rest.origin
+				if pos_track.has(bname):
+					lpos = src.position_track_interpolate(int(pos_track[bname]), t)
+				var parent_g: Transform3D = zglobals.get(zp, Transform3D.IDENTITY) if zchain.has(zp) else Transform3D.IDENTITY
+				zglobals[zi] = parent_g * Transform3D(Basis(lrot), lpos)
+			var mglobals: Dictionary = {}
+			for row in mrows:
 				var zi: int = row[0]
 				var mi: int = row[1]
 				var mp: int = row[2]
-				var gz := Transform3D(zs.get_bone_global_pose(zi).basis.orthonormalized(), zs.get_bone_global_pose(zi).origin)
-				var gm_rest := ms.get_bone_global_rest(mi)
-				var gz_rest := zs.get_bone_global_rest(zi)
-				var gm := gm_rest * (gz_rest.inverse() * gz)
-				var parent_gm: Transform3D = globals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
+				var gz: Transform3D = zglobals[zi]
+				var gm := ms.get_bone_global_rest(mi) * (zs.get_bone_global_rest(zi).inverse() * gz)
+				var parent_gm: Transform3D = mglobals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
 				var local: Transform3D = parent_gm.inverse() * gm
-				globals[mi] = Transform3D(local.basis.orthonormalized(), local.origin)
-				var q := local.basis.orthonormalized().get_rotation_quaternion().normalized()
+				var lb := local.basis.orthonormalized()
+				mglobals[mi] = Transform3D(lb, local.origin)
+				var q := lb.get_rotation_quaternion().normalized()
 				var rk: Array = rot_keys[mi]
 				if not rk.is_empty():
 					var last_q: Array = rk[rk.size() - 1]
 					if float(last_q[1]) * q.x + float(last_q[2]) * q.y + float(last_q[3]) * q.z + float(last_q[4]) * q.w < 0.0:
 						q = -q
 				rk.append([t, q.x, q.y, q.z, q.w])
-				total_keys += 1
 				pos_keys[mi].append([t, local.origin.x, local.origin.y, local.origin.z])
 		var out := Animation.new()
 		out.resource_name = clip_name
@@ -188,7 +203,7 @@ func _run() -> void:
 		for k in src.get_meta_list():
 			out.set_meta(k, src.get_meta(k))
 		var out_keys := 0
-		for row in rows:
+		for row in mrows:
 			var mi: int = row[1]
 			var rk := _thin(rot_keys[mi], ROT_TOL)
 			var tr := out.add_track(Animation.TYPE_ROTATION_3D)
@@ -217,17 +232,30 @@ func _run() -> void:
 		if save_error != OK:
 			_fail("saving " + clip_name)
 			return
-		_say("CONVERTED %s tracks=%d keys=%d sampled=%d" % [clip_name, out.get_track_count(), out_keys, total_keys])
-	var f := FileAccess.open(args[1].path_join("retarget_log.txt"), FileAccess.WRITE)
-	for line in _log:
-		f.store_line(line)
-	f.close()
+		_say("CONVERTED %s tracks=%d keys=%d" % [clip_name, out.get_track_count(), out_keys])
+	_say("MAID_RETARGET_OK")
+	if _log_file != null:
+		_log_file.close()
 	print("MAID_RETARGET_OK")
 	quit(0)
 
 func _fail(message: String) -> void:
 	printerr("MAID_RETARGET_ERROR ", message)
+	if _log_file != null:
+		_log_file.store_line("ERROR " + message)
+		_log_file.flush()
+		_log_file.close()
 	quit(1)
+
+func _depth(skel: Skeleton3D, idx: int) -> int:
+	var d := 0
+	var p := idx
+	while skel.get_bone_parent(p) >= 0:
+		p = skel.get_bone_parent(p)
+		d += 1
+		if d > 400:
+			break
+	return d
 
 func _scene_height(model: Node3D) -> float:
 	var top := -999.0
@@ -295,11 +323,9 @@ func _match_fingers(zs: Skeleton3D, ms: Skeleton3D) -> void:
 			used[side + best] = true
 			_say("FINGER %s Finger%d -> %s cos=%.3f" % [side, fi, best, best_cos])
 			_map[zbase] = "J_Bip_%s_%s1" % [side, best]
-			var z1 := zs.find_bone(zbase + "1")
-			var z2 := zs.find_bone(zbase + "2")
-			if z1 >= 0:
+			if zs.find_bone(zbase + "1") >= 0:
 				_map["Bip001 %s Finger%d1" % [side, fi]] = "J_Bip_%s_%s2" % [side, best]
-			if z2 >= 0:
+			if zs.find_bone(zbase + "2") >= 0:
 				_map["Bip001 %s Finger%d2" % [side, fi]] = "J_Bip_%s_%s3" % [side, best]
 
 func _thin(keys: Array, tol: float) -> Array:
