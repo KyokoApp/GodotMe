@@ -5,7 +5,6 @@ extends Node3D
 
 const DIR := "res://game/world/railway/"
 const StationPlace = preload("res://game/world/Station.gd")
-const SOUTH_END := -88.0 # Half way over the sea; whatever lies north of it is here.
 const CELL := 1.6
 const FOOT := 0.5 # The ground climbs this much to meet the mountain,
 const FOOT_WIDTH := 6.0 # over so many metres.
@@ -33,7 +32,7 @@ var _trees: Array[Array] = [] # Node, the batch of light ones, its number there.
 var _batches := [] # Each batch of light trees with how many stand in it.
 var _next_tree := 0
 # The station is the first one's, turned to face west.
-var _station_at := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(13.45, 0.0, -150.0))
+var _station_at := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(195.85, 0.0, -386.4))
 
 func _init() -> void:
 	name = "FarIsland"
@@ -44,9 +43,6 @@ func _init() -> void:
 	_width = _plan.width
 	_peak = at + Vector2(_plan.peak[0], _plan.peak[1])
 	_rim = PackedFloat32Array(_plan.rim)
-
-static func holds(p: Vector2) -> bool:
-	return p.y < SOUTH_END
 
 func shore_distance(p: Vector2) -> float:
 	var q := (p - at).abs() - _half + Vector2.ONE * _corner
@@ -73,6 +69,10 @@ func ground_at(p: Vector2) -> float:
 	return StationPlace.height_at(q, bare) if StationPlace.covers(q) else bare
 
 func keep_inside(p: Vector2) -> Vector2:
+	# The station yard stands in the shallows west of the waterline (its deck and
+	# the train's door lie beyond the ankle-deep limit): she walks it freely.
+	if Rect2(27.0, -44.4, 27.0, 19.4).has_point(_in_station(p)):
+		return p
 	var core := _half - Vector2.ONE * _corner
 	var nearest := (p - at).clamp(-core, core) + at
 	p = nearest + (p - nearest).limit_length(_corner + 0.7)
@@ -92,7 +92,7 @@ func build(world: Node3D, ground: ShaderMaterial, water: ShaderMaterial) -> void
 	water.set_shader_parameter("far_at", at)
 	water.set_shader_parameter("far_half", _half)
 	water.set_shader_parameter("far_corner", _corner)
-	var land: ArrayMesh = world.land_mesh(at, _half + Vector2.ONE * 5.0, CELL)
+	var land: ArrayMesh = world.land_mesh(at, _half + Vector2.ONE * 45.0, CELL)
 	var surface := MeshInstance3D.new()
 	surface.name = "FarGround"
 	surface.mesh = world.WorldArtwork.with_lods(land)
@@ -119,7 +119,7 @@ func build(world: Node3D, ground: ShaderMaterial, water: ShaderMaterial) -> void
 	grass.set_script(load("res://game/world/Grass.gd"))
 	grass.position = Vector3(at.x, 0.0, at.y)
 	add_child(grass)
-	grass.call("build", blades, picture, _world_size(), _half)
+	grass.call("build", blades, picture, _world_size(), _half, Vector2(99999.0, 99999.0), 0.0, Callable(), Callable(self, "ground_at"))
 
 func _world_size() -> Vector2:
 	return Vector2(_plan.world[0], _plan.world[1])

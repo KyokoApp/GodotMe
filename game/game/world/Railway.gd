@@ -1,6 +1,7 @@
 extends Node3D
-## The track of the loop on its timber piles, with rings of ripples where they
-## stand in the sea, and the edge that keeps her off the line on both beaches.
+## The track of the loop on its timber piles and tall trestles where the line
+## climbs and dives over the sea, with rings of ripples where they stand in
+## the water, and the edge that keeps her off the line on the beaches.
 
 const RailLine = preload("res://game/world/RailLine.gd")
 const Train = preload("res://game/world/Train.gd")
@@ -9,24 +10,17 @@ const CHUNK := 6
 const NEAR := 55.0
 const EDGE := 1.05 # From the middle of the track to where she is stopped.
 const SOLID := 8
-# Lowered track elevation: on beach/stations it sits low and flush with the land
-# while preserving platform clearance, and over the sea the wooden sleepers sit
-# right at the water surface (flush with SEA_LEVEL = -0.50, never deeply submerged).
-const BEACH_TRACK_Y := -0.32
-const SLEEPER_BOTTOM := 0.280
-const SLEEPER_WATER_CLEARANCE := 0.015
+const SLEEPER_BOTTOM := 0.30 # The bed of the track piece under its origin.
+const TRESTLE_MIN := 2.0 # Clear height over ground where a bent is built.
 
 var line := RailLine.new()
 var train: Node3D
 var _world: Node3D
 
+# The line carries its own height (RailLine.gd): low on the beaches, climbing
+# to the cave mouth, through the tunnel and down to the far island.
 func track_y_at(s: float) -> float:
-	if _world == null:
-		return 0.0
-	var p: Vector2 = line.at(s)
-	var wet: float = smoothstep(-1.0, 1.8, float(_world.shore_distance(p)))
-	var water_y: float = _world.SEA_LEVEL - SLEEPER_BOTTOM + SLEEPER_WATER_CLEARANCE
-	return lerpf(BEACH_TRACK_Y, water_y, wet)
+	return line.height_at(s)
 
 func track_transform_at(s: float, y_offset: float = 0.0) -> Transform3D:
 	var a: Vector2 = line.at(s - 0.5)
@@ -51,6 +45,7 @@ func build(world: Node3D) -> void:
 	timber.set_shader_parameter("horizon", world.HORIZON)
 	world._share_ground(timber)
 	_build_track(model, timber)
+	_build_trestles(world, timber)
 	_build_rings(world)
 	_build_edge(world)
 	train = Train.new()
@@ -117,6 +112,73 @@ func _build_rings(world: Node3D) -> void:
 	rings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rings)
 
+# Tall timber bents under the high line: where the track rides more than
+# TRESTLE_MIN over the ground or the sea floor, a bent of posts and beams
+# stands under it every piece length. The mesh is one bent, a metre tall
+# from its top beam to its feet; each instance stretches to its ground.
+func _build_trestles(world: Node3D, timber: Material) -> void:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	_box(verts, normals, colors, indices, Vector3(-1.12, -0.5, 0.0), Vector3(0.34, 1.0, 0.34), Basis.IDENTITY, Color(0.40, 0.32, 0.23))
+	_box(verts, normals, colors, indices, Vector3(1.12, -0.5, 0.0), Vector3(0.34, 1.0, 0.34), Basis.IDENTITY, Color(0.40, 0.32, 0.23))
+	_box(verts, normals, colors, indices, Vector3(0.0, -0.20, 0.0), Vector3(3.1, 0.3, 0.4), Basis.IDENTITY, Color(0.47, 0.38, 0.27))
+	_box(verts, normals, colors, indices, Vector3(0.0, -0.60, 0.0), Vector3(2.7, 0.2, 0.3), Basis.IDENTITY, Color(0.44, 0.35, 0.25))
+	for side: float in [-1.0, 1.0]:
+		for zz: float in [-0.21, 0.21]:
+			_box(verts, normals, colors, indices, Vector3(side * 0.52, -0.5, zz), Vector3(0.15, 1.2, 0.12), Basis(Vector3.BACK, side * 0.68), Color(0.37, 0.29, 0.21))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var bent := ArrayMesh.new()
+	bent.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	bent.surface_set_material(0, timber)
+	var count := roundi(line.length / PIECE)
+	var span := line.length / count
+	var places: Array[Transform3D] = []
+	for i in count:
+		var s := (i + 0.5) * span
+		var p: Vector2 = line.at(s)
+		var top: float = line.height_at(s) - SLEEPER_BOTTOM
+		var ground: float = world.ground_at(p)
+		if top - ground > TRESTLE_MIN:
+			places.append(track_transform_at(s, -SLEEPER_BOTTOM).scaled_local(Vector3(1.0, top - ground + 1.2, 1.0)))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = bent
+	many.instance_count = places.size()
+	for i in places.size():
+		many.set_instance_transform(i, places[i])
+	var trestles := MultiMeshInstance3D.new()
+	trestles.name = "Trestles"
+	trestles.multimesh = many
+	trestles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(trestles)
+
+# One box of the bent, flat-shaded in its own timber colour.
+func _box(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array, center: Vector3, size: Vector3, rot: Basis, color: Color) -> void:
+	var xf := Transform3D(rot, center).scaled_local(size)
+	var faces := [
+		[Vector3(-0.5, -0.5, 0.5), Vector3(0.5, -0.5, 0.5), Vector3(0.5, 0.5, 0.5), Vector3(-0.5, 0.5, 0.5), Vector3.BACK],
+		[Vector3(0.5, -0.5, -0.5), Vector3(-0.5, -0.5, -0.5), Vector3(-0.5, 0.5, -0.5), Vector3(0.5, 0.5, -0.5), Vector3.FORWARD],
+		[Vector3(0.5, -0.5, 0.5), Vector3(0.5, -0.5, -0.5), Vector3(0.5, 0.5, -0.5), Vector3(0.5, 0.5, 0.5), Vector3.RIGHT],
+		[Vector3(-0.5, -0.5, -0.5), Vector3(-0.5, -0.5, 0.5), Vector3(-0.5, 0.5, 0.5), Vector3(-0.5, 0.5, -0.5), Vector3.LEFT],
+		[Vector3(-0.5, 0.5, 0.5), Vector3(0.5, 0.5, 0.5), Vector3(0.5, 0.5, -0.5), Vector3(-0.5, 0.5, -0.5), Vector3.UP],
+		[Vector3(-0.5, -0.5, -0.5), Vector3(0.5, -0.5, -0.5), Vector3(0.5, -0.5, 0.5), Vector3(-0.5, -0.5, 0.5), Vector3.DOWN],
+	]
+	for face in faces:
+		var base := verts.size()
+		var n: Vector3 = (xf.basis * (face[4] as Vector3)).normalized()
+		for corner_v in face.slice(0, 4):
+			verts.append(xf * (corner_v as Vector3))
+			normals.append(n)
+			colors.append(color)
+		indices.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+
 # The train needs its track free: where the line runs over a beach, a low unseen
 # edge on the land side ends her way.
 func _build_edge(world: Node3D) -> void:
@@ -127,8 +189,14 @@ func _build_edge(world: Node3D) -> void:
 	add_child(body)
 	var s := 0.0
 	while s < line.length:
-		var middle: Vector2 = line.at(s + 1.5)
-		if float(world.shore_distance(middle)) < 4.0:
+		var seg: float = s + 1.5
+		# A gap at each platform stop: the edge must not wall off the open
+		# coach door, or she could never walk in herself.
+		var near_stop: float = minf(absf(seg), absf(seg - float(line.length)))
+		for stop_s: float in line.stops:
+			near_stop = minf(near_stop, absf(seg - stop_s))
+		var middle: Vector2 = line.at(seg)
+		if near_stop > 3.4 and float(world.shore_distance(middle)) < 4.0:
 			var way: Vector2 = line.ahead(s + 1.5)
 			var right := Vector2(-way.y, way.x)
 			var land: Vector2 = right if float(world.shore_distance(middle + right)) < float(world.shore_distance(middle - right)) else -right

@@ -20,10 +20,25 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.80
-      VERSION: 0.5.80
+      TAG: demo-v0.5.125
+      VERSION: 0.5.125
     steps:
       - uses: actions/checkout@v4
+      # Imported assets are the slow, repeatable part of every build: reuse the
+      # last run's .godot import cache (same key as the HUD review workflow, so
+      # the two share entries) and let `godot --import` top up only what changed.
+      - name: Reuse the imported game assets from the last run
+        uses: actions/cache@v4
+        with:
+          path: game/.godot
+          key: godot-import-${{ hashFiles('game/game/**', 'game/project.godot') }}
+          restore-keys: godot-import-
+      - name: Reuse the imported launcher assets from the last run
+        uses: actions/cache@v4
+        with:
+          path: launcher/.godot
+          key: godot-import-launcher-${{ hashFiles('launcher/project.godot', 'launcher/**/*.import') }}
+          restore-keys: godot-import-launcher-
       - name: Install Godot 4.7.2
         run: |
           set -euo pipefail
@@ -49,7 +64,7 @@ jobs:
           mkdir -p /tmp/rel /tmp/base
           base=$(python3 -c 'import json; print(json.load(open("release/base_packs.json"))["release"])')
           gh release download "$base" --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --dir /tmp/base
-          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base || { code=$?; echo "::error::FIXTURE exit $code"; exit $code; }
+          timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/builder.log 2>&1; code=$?; grep -E "aset berubah|Hilang|patch_|FIXTURES" /tmp/builder.log | tail -30; ls -l /tmp/rel/packs; if [ $code -ne 0 ]; then echo "::error::FIXTURE exit $code"; exit $code; fi
       - name: Smoke test mounted packages before publishing
         run: |
           set -euo pipefail
@@ -119,8 +134,13 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Isi permainan kembali persis seperti 0.5.77.',
-              'Percobaan tahap pertama dibatalkan dan tidak ikut dirilis.',
+              'Pencahayaan karakter diperbaiki: Zhao dan Maid sekarang jelas terlihat bentuk dan warnanya di siang, sore, dan malam (cahaya fill khusus kamera + bayangan material karakter diangkat), tanpa membuat dunia ikut terang.',
+              'Miyabi dihapus total dari menu Karakter/Penampilan dan dari game; Zhao dan Maid tetap bisa dipilih.',
+              'Animasi Maid diperbaiki penuh: rok, rambut, telinga, dan jari kini mengikuti tulang badan dengan benar dan jari menggenggam senjata, sehingga bentuk Maid tidak lagi ngacak saat berjalan, berlari, dan menyerang.',
+              'Sepatu kiri Zhao diperbaiki: tekstur Dust Bunny yang sebelumnya terbaca salah kini tampil utuh, dan kedua sepatu sama bentuk dan warnanya.',
+              'UI Toko Lavender: saat panel dibuka kamera menggeser Zhao dengan halus ke kiri layar, dan panel berada di tengah-agak bawah dengan margin (tidak lagi menempel tepi kiri).',
+              'Kayu dan batu bisa dijual di Toko Lavender menjadi coin pada saldo terpisah (chip coin di HUD): kayu 2 coin, batu 4 coin (ada tombol x5). Makanan tetap dibeli dengan kayu/batu, jadi tidak ada putaran untung dari jual-beli.',
+              'Pembaruan dari 0.5.124: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -140,6 +160,11 @@ jobs:
           mkdir -p /tmp/changed /tmp/rel2
           cp -r game/game /tmp/changed/game
           cp -r game/addons /tmp/changed/addons
+          cp -r game/Vefects /tmp/changed/Vefects
+          # The zap textures pack their imported .ctex too; stage those so the
+          # proof rebuild packs byte-identical files to the real build.
+          mkdir -p /tmp/changed/.godot/imported
+          cp game/.godot/imported/T_VFX* /tmp/changed/.godot/imported/
           printf 'x' >> /tmp/changed/game/characters/zhao/animations/Hit_Shake.res
           timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir=/tmp/changed --out=/tmp/rel2 --base="$PWD/release/base_packs.json" --base-dir=/tmp/base
           python3 - <<'PY'
@@ -155,16 +180,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.79 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.124 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # 0.5.80 is the first stage of the UI work on top of the 0.5.77 game, so
-          # the update is measured against what the owner already has, 0.5.79.
-          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=40000000 | tee /tmp/delta.log
+          # Measured against the previous release (0.5.124, downloaded above).
+          # This stage removes Miyabi (19 MB GLB), retargets Maid's full
+          # animation set (~253 tracks per clip) and ships the code pack, so
+          # the cap stays 75 MB and UPDATE_BYTES below prints the exact
+          # figure measured against 0.5.124.
+          run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=75000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
           python3 - <<'PY'
@@ -182,7 +210,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          { echo '--- smoke'; tail -c 20000 /tmp/content-smoke.log; echo '--- delta'; tail -c 30000 /tmp/delta.log; echo '--- fresh'; tail -c 20000 /tmp/fresh.log; echo '--- server'; tail -c 8000 /tmp/server.log; echo '--- sizes new'; ls -l /tmp/release | head -40; echo '--- sizes old'; ls -l /tmp/site/old | head -40; } > /tmp/diag.txt 2>&1
+          { echo '--- builder'; grep -E "aset berubah|Hilang|patch_|code_100|world_100" /tmp/builder.log | tail -40; ls -l /tmp/rel/packs; echo '--- smoke'; tail -c 20000 /tmp/content-smoke.log; echo '--- delta'; tail -c 30000 /tmp/delta.log; echo '--- fresh'; tail -c 20000 /tmp/fresh.log; echo '--- server'; tail -c 8000 /tmp/server.log; echo '--- sizes new'; ls -l /tmp/release | head -40; echo '--- sizes old'; ls -l /tmp/site/old | head -40; } > /tmp/diag.txt 2>&1
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/diag.txt; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
           echo "::notice::SMOKE_LOG_BLOB $sha"
@@ -194,7 +222,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.80" --notes "Tahap kedua, UI saja: HUD digambar ulang tepat seperti gambar pemilik (peta bulat, medali, spanduk HP, empat tombol aksi, dua ikon sudut), peta kini berwarna, panel Pengaturan krem dengan aksen emas, dan semua pengaturan tersimpan. Isi permainan, karakter, kereta, rumah, dan efek tidak disentuh. Pembaruan hanya mengirim berkas yang berbeda dari 0.5.79, jadi tidak perlu mengunduh ulang dari awal. Tanpa web build. Belum diuji di HP Android fisik." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.125" --notes "Dua poin penilaian pemilik atas 0.5.124 dikerjakan dalam satu rilis. (1) Skin Zhao diperbaiki sampai tampil seperti aslinya: akar masalahnya ganda. Pertama, UV Dust Bunny Body/Hair/Sword disampling terbalik vertikal sehingga tekstur yang tampil adalah pulau-pulau yang salah (sepatu ungu/magenta, kaki belang, manset ungu, outfit hijau-ungu menyala); kini UV disampling langsung sesuai lukisan teksturnya (jaket gelap, celemek dan rok putih, pita ungu kecil, rambut pirang dengan kucir dan aksen oranye, headphone jingga, sepatu putih). Kedua, pencahayaan tambahan karakter (lampu fill kamera, tint albedo, emission material) diturunkan jauh (fill 2.8 menjadi 1.15, emission 0.42 menjadi 0.18, tint x1.5 menjadi x1.12, emission_lift Zhao 0.4 menjadi 0.15 dan Maid 1.0 menjadi 0.5) sehingga warna tekstur tampil apa adanya siang dan malam tanpa silau, tetapi karakter tetap jelas terbaca. Tekstur skin tidak diubah sama sekali. (2) Animasi Maid di-retarget ulang total: seluruh tulang inti dan sekunder (rok depan/belakang/samping, rambut, telinga kucing) kini menyalin arah dan orientasi tulang Zhao persis setiap frame lewat koreksi hadap 180 derajat dan busur penyejajaran per-tulang; jari dipetakan anatomis (jempol ke jempol, telunjuk ke telunjuk, dan seterusnya) sehingga menggenggam senjata dengan benar; senjata Zhao yang dipakai Maid mengikuti tangan persis seperti di Zhao. Verifikasi mandiri: script retarget membuktikan arah tulang lengan, tungkai, dan kaki Maid menyimpang maksimal 0,09 derajat dari Zhao pada klip idle, jalan, lari, dan menyerang, dan posisi root cocok persis; screenshot HUD terbaru (Zhao dan Maid di siang dan malam, Maid diam, berlari, dan menyerang) dibandingkan langsung dengan screenshot penilaian 0.5.124 dan tampang asli. Versi ini 0.5.125, di atas 0.5.124. Pembaruan dari 0.5.124 hanya mengirim pack yang berubah (animasi Maid hasil retarget dan pack kode); angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP.Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

@@ -3,6 +3,7 @@ extends Node3D
 ## companion following, facing and attack timing; it does not generate a model.
 
 const MODEL := "res://game/characters/pets/dragon.glb"
+const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
 const SIZE := 0.085
 const FOLLOW_OFFSET := Vector3(0.48, 1.40, 0.15)
 const ATTACK_DURATION := 0.875
@@ -14,6 +15,9 @@ var skeleton: Skeleton3D
 var attack_left := 0.0
 var clock := 0.0
 var ready_model := false
+var _glow_light: OmniLight3D
+var _glow_sprite: Sprite3D
+var _weather: Node
 
 func configure(player: CharacterBody3D) -> void:
 	owner_player = player
@@ -56,6 +60,7 @@ func configure(player: CharacterBody3D) -> void:
 	position = _desired_offset()
 	rotation.y = _player_facing_yaw()
 	ready_model = true
+	_build_glow()
 
 # Follow the character's yaw, not the camera or the target. The pet is still
 # a child of the unrotated CharacterBody so player tilt does not distort it.
@@ -67,11 +72,49 @@ func _desired_offset() -> Vector3:
 	var offset := Basis(Vector3.UP, _player_facing_yaw()) * FOLLOW_OFFSET
 	return offset + Vector3.UP * (0.025 * sin(clock * 3.0))
 
+# The pet's candle: a warm omni plus a soft halo sprite at her body. Both
+# breathe in only as the day darkens (Weather.daylight), with a small flame
+# wobble, and sleep by day. One shadowless omni - phone-cheap.
+func _build_glow() -> void:
+	_glow_light = OmniLight3D.new()
+	_glow_light.name = "PetGlow"
+	_glow_light.light_color = Color(1.0, 0.71, 0.34)
+	_glow_light.light_energy = 0.0
+	_glow_light.omni_range = 6.5
+	_glow_light.omni_attenuation = 1.7
+	_glow_light.shadow_enabled = false
+	_glow_light.position = Vector3(0.0, 0.12, 0.0)
+	add_child(_glow_light)
+	_glow_sprite = Sprite3D.new()
+	_glow_sprite.name = "PetGlowSprite"
+	_glow_sprite.texture = WEATHER_SCRIPT.glow_texture()
+	_glow_sprite.pixel_size = 0.008
+	_glow_sprite.shaded = false
+	_glow_sprite.transparent = true
+	_glow_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	_glow_sprite.render_priority = 2
+	_glow_sprite.modulate = Color(1.0, 0.72, 0.36, 0.0)
+	_glow_sprite.position = Vector3(0.0, 0.12, 0.0)
+	add_child(_glow_sprite)
+
+
 func _physics_process(delta: float) -> void:
 	if not ready_model or not is_instance_valid(owner_player):
 		return
 	visible = not owner_player.get("wardrobe_open") and owner_player.get("ride") == null
 	clock += delta
+	if _weather == null:
+		_weather = get_tree().get_first_node_in_group("weather")
+	var dark := 0.0
+	if _weather != null:
+		dark = 1.0 - smoothstep(0.10, 0.55, float(_weather.get("daylight")))
+	var flicker := 1.0 + 0.07 * sin(clock * 11.0) + 0.04 * sin(clock * 23.7 + 1.7)
+	if _glow_light != null:
+		_glow_light.light_energy = 2.0 * dark * flicker
+	if _glow_sprite != null:
+		_glow_sprite.modulate = Color(1.0, 0.72, 0.36, 0.5 * dark * flicker)
+		var pul := 1.0 + 0.05 * sin(clock * 3.1)
+		_glow_sprite.scale = Vector3(pul, pul, pul)
 	# CharacterVisual already eases yaw; using that pose keeps the pet at the
 	# same shoulder throughout turns and avoids a second independent spin.
 	position = _desired_offset()

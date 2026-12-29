@@ -35,6 +35,8 @@ var _pitch := -0.20
 var _pivot: Node3D
 var _spring: SpringArm3D
 var _camera_distance := 4.8
+var _camera: Camera3D = null
+var _shop_tween: Tween = null
 var _combat_hold := 0.0
 var _turn_target := 0.0
 const CAMERA_HEIGHT := 1.35
@@ -61,13 +63,19 @@ var hud_pressed := {}
 var _shot_skill := 0
 var _shot_direction := Vector3.FORWARD
 var ride: Node3D # The train while she sits in it.
+var train_walk: Node = null # The train she is walking around inside, or null.
 var _walk_layer := 0
 var wardrobe_open := false
-var settings_open := false # The settings panel (SettingsPanel.gd) covers the game.
+var settings_open := false # True while the gear settings panel is open.
+var backpack_open := false # True while the backpack box panel is open.
+var shop_open := false # True while the shop panel is open.
+var placing := false # Building placement: attacks pause while she walks the piece in.
+var placement_cam := false # Close camera, her framed left, while placing.
 var look_sensitivity := 1.0 # Set from the settings: how far a drag turns the camera.
 var full_map_open := false
 var _full_map: Control = null
 var inside_house := false
+var inside_shop := false
 var resting_on_bed := false
 var _bed_lerp := 0.0
 var _bed_yaw := 0.78
@@ -82,10 +90,14 @@ var max_health := 1248.0
 var health := 1248.0
 var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
+const SaveGame := preload("res://game/SaveGame.gd")
+const MAID_VISUAL := preload("res://game/characters/MaidVisual.gd")
+const DRAGON_PET := preload("res://game/characters/DragonPet.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
 const ZHAO_SOUNDS := preload("res://game/characters/ZhaoSounds.gd")
 const GROUND_MARKS := preload("res://game/characters/GroundMarks.gd")
+var character_id := "zhao"
 var _zhao: Node3D
 var _sword_time := 0.0
 var _sword_duration := 0.0
@@ -107,6 +119,7 @@ const ASSIST_SIDE := 0.3 # Part of a sidestep kept near an enemy, or she would c
 const ASSIST_DASH := 11.0 # Fastest approach, in m/s, so the next strike arrives in reach.
 const ASSIST_NEAR := 3.0 # This close she also turns to an enemy beside or behind her.
 const EVADE_DURATION := 0.32
+const EVADE_HOLD_TIME := 0.16 # Dash held this long turns the rest of the dash into ExSpecial.
 # ATK or EVADE pressed this long before a blow lands, in seconds: wide enough for a
 # thumb and the delay of a touchscreen.
 const PARRY_WINDOW := 0.30
@@ -119,6 +132,7 @@ const PARRY_SLIDE := 0.4 # Share of the authored recoil of 3.4 m.
 const PARRY_PUSH := 5.5 # Metres per second the enemy is thrown back with.
 const COUNTER_WINDOW := 1.5
 const COUNTER_CLIP := "Attack_Counter_01"
+const EXSPECIAL_CLIP := "Attack_ExSpecial_01"
 const COUNTER_HITS := [3.0, 3.0, 10.0] # A combo step deals 8 in all.
 const COUNTER_RANGE := 12.0
 const COUNTER_DASH := 24.0 # So the first slash already reaches a shooter far away.
@@ -166,6 +180,7 @@ const ATTACK_TIMING := {
 	"Attack_Normal_04": {"strikes": [0.42, 0.74], "chain": 0.90, "free": 1.10},
 	"Attack_Normal_05": {"strikes": [0.27, 0.53, 0.80, 1.33], "chain": 1.50, "free": 1.60},
 	"Attack_Rush": {"strikes": [0.17, 0.30], "chain": 0.55, "free": 0.90},
+	"Attack_ExSpecial_01": {"strikes": [0.25, 0.55], "chain": 0.65, "free": 1.00},
 	"Attack_Counter_01": {"strikes": [0.12, 0.33, 0.68], "chain": 0.95, "free": 1.00},
 	"Attack_Special_01": {"strikes": [], "free": 1.20},
 	"SwitchIn_Attack_Ex_Start": {"strikes": [], "free": 99.0},
@@ -216,6 +231,9 @@ var impact_age := INF # Real seconds since the black and white frame began.
 var _row := {} # The ice running on from the last blow of ULT.
 var _hold := -1 # Finger, mouse or key on ATK.
 var _hold_time := 0.0
+var _evade_hold_by := -1 # Finger, mouse or key holding the dash button.
+var _evade_hold_time := 0.0
+var _evade_moving := false # The dash that is running started under the stick.
 var _heat := 0.0
 var parries := 0 # These three are for the tests.
 var counters := 0
@@ -256,17 +274,15 @@ func _ready() -> void:
 				_source_skeleton = rigs[0] as Skeleton3D
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
-	if _source_skeleton != null and _animation != null:
-		_zhao = ZHAO_VISUAL.new()
-		_zhao.name = "ZhaoVisual"
-		_visual.add_child(_zhao)
-		if _zhao.setup(_source_skeleton, _animation):
-			_source_model.visible = false
-			# Nothing reads its pose any more; the clip names still drive the logic.
-			_animation.active = false
-		else:
-			_zhao.queue_free()
-			_zhao = null
+	_zhao = _make_visual("zhao")
+	call_deferred("_brighten_character", _zhao)
+
+	# Her dragon companion flies at her shoulder; at night she carries the
+	# candle light that appears as the day darkens (see DragonPet._build_glow).
+	var _pet: Node3D = DRAGON_PET.new() as Node3D
+	_pet.name = "DragonPet"
+	add_child(_pet)
+	_pet.call("configure", self)
 
 	_pivot = Node3D.new()
 	_pivot.name = "CameraRig"
@@ -291,6 +307,19 @@ func _ready() -> void:
 	camera.far = 460.0 # The other island is a shape in the haze.
 	camera.current = true
 	_spring.add_child(camera)
+	_camera = camera
+	# Soft fill that rides the camera so Zhao and Maid stay readable at
+	# dusk and night without lifting the whole world's lighting.
+	var fill := SpotLight3D.new()
+	fill.name = "CharacterFill"
+	fill.light_color = Color(1.0, 0.98, 0.94)
+	fill.light_energy = 1.15
+	fill.spot_range = 30.0
+	fill.spot_angle = 55.0
+	fill.spot_attenuation = 0.8
+	fill.shadow_enabled = false
+	fill.position = Vector3(0.0, 0.25, 0.0)
+	camera.add_child(fill)
 	_update_camera()
 	_sounds = ZHAO_SOUNDS.new()
 	for clip: String in ATTACK_TIMING:
@@ -391,6 +420,8 @@ func leave_train(at: Vector3, yaw: float) -> void:
 	collision_layer = _walk_layer
 	global_position = at
 	velocity = Vector3.ZERO
+	_evade_timer = 0.0
+	_evade_cooldown = 0.0
 	_visual.position = Vector3.ZERO
 	_visual.rotation = Vector3(0.0, yaw + PI, 0.0)
 	_turn_target = _visual.rotation.y
@@ -438,12 +469,149 @@ func set_wardrobe_open(value: bool) -> void:
 		if is_instance_valid(_zhao):
 			_zhao.release_action()
 
+## Gentle self-illumination for the playable character only: a low
+## emission tinted by each material's own albedo keeps her readable in
+## shade, dusk and night while the world keeps its own lighting.
+func _lifted_emission_image(tex: Texture2D) -> Texture2D:
+	# Emission copy of the albedo with shadows lifted toward a dim grey, so
+	# near-black cloth/hair (Maid's dress and hair at night) keeps a readable
+	# form instead of vanishing into the dark. One alpha blend over a
+	# duplicate: blacks rise toward ~0.15, whites barely move.
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return null
+	var out_img := img.duplicate() as Image
+	if out_img == null:
+		return null
+	out_img.convert(Image.FORMAT_RGBA8)
+	var veil := Image.create(out_img.get_width(), out_img.get_height(), false, Image.FORMAT_RGBA8)
+	veil.fill(Color(0.30, 0.30, 0.34, 0.5))
+	out_img.blend_rect(veil, Rect2i(0, 0, out_img.get_width(), out_img.get_height()), Vector2i.ZERO)
+	return ImageTexture.create_from_image(out_img)
+
+func _brighten_character(root: Node) -> void:
+	# Character-only lift so Zhao/Maid stay readable at dusk/night without
+	# brightening the world: standard materials get a soft self-emission
+	# from their own albedo; Zhao's toon shader material gets a brighter
+	# albedo tint instead (surface overrides hide the mesh materials).
+	if root == null:
+		return
+	var is_maid := false
+	var root_script := root.get_script() as Script
+	if root_script != null and "MaidVisual" in root_script.resource_path:
+		is_maid = true
+	var seen: Dictionary = {}
+	for mi_v in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := mi_v as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var mats: Array = [mi.mesh.surface_get_material(si), mi.get_surface_override_material(si)]
+			for raw_v in mats:
+				var raw := raw_v as Material
+				if raw == null or seen.has(raw.get_rid()):
+					continue
+				seen[raw.get_rid()] = true
+				if raw.has_meta("character_brightened"):
+					continue
+				var mat := raw as StandardMaterial3D
+				if mat != null:
+					if mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+						mat.emission_enabled = true
+						mat.emission_energy_multiplier = 0.18
+						if mat.albedo_texture != null:
+							var lifted := _lifted_emission_image(mat.albedo_texture)
+							mat.emission_texture = lifted if lifted != null else mat.albedo_texture
+							mat.emission = Color(1.0, 1.0, 1.0)
+						else:
+							mat.emission_texture = null
+							mat.emission = mat.albedo_color.lightened(0.35)
+					raw.set_meta("character_brightened", true)
+					continue
+				var sm := raw as ShaderMaterial
+				if sm != null:
+					var tint_v: Variant = sm.get_shader_parameter("albedo_tint")
+					if tint_v is Color:
+						var tint: Color = tint_v
+						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.12, tint.g * 1.12, tint.b * 1.12, tint.a))
+					if sm.shader != null and sm.shader.get_shader_uniform_list().has("emission_lift"):
+						sm.set_shader_parameter("emission_lift", 0.5 if is_maid else 0.15)
+					raw.set_meta("character_brightened", true)
+
+
+## Smooth sideways camera shift while the food shop panel is open, so
+## the character glides left in frame instead of jumping.
+func set_shop_framing(on: bool) -> void:
+	if _camera == null:
+		return
+	if _shop_tween != null and _shop_tween.is_valid():
+		_shop_tween.kill()
+	_shop_tween = create_tween()
+	_shop_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_shop_tween.tween_property(_camera, "h_offset", 1.6 if on else 0.0, 0.45)
+
+
+# Swap the playable character (Zhao or Maid) live. The wardrobe
+# screen calls this while open; every visual exposes the same API, so the
+# rest of the game never notices. The choice persists in the save.
+func set_character(id: String) -> void:
+	if not (id in ["zhao", "maid"]):
+		return
+	if id == character_id and is_instance_valid(_zhao):
+		return
+	if is_instance_valid(_zhao):
+		var old := _zhao
+		_zhao = null
+		old.visible = false
+		_visual.remove_child(old)
+		old.free()
+	var created := _make_visual(id)
+	var used := id
+	if created == null and id != "zhao":
+		created = _make_visual("zhao")
+		used = "zhao"
+	_zhao = created
+	character_id = used
+	_brighten_character(_zhao)
+	if is_instance_valid(_zhao):
+		_zhao.set("exploring", _combat_hold <= 0.0)
+		if resting_on_bed:
+			_zhao.call("set_pose_mode", "lie")
+	var values := SaveGame.load_values()
+	values["character"] = used
+	SaveGame.save_values(values)
+
+
+func _make_visual(id: String) -> Node3D:
+	if id == "maid":
+		var maid: Node3D = MAID_VISUAL.new()
+		maid.name = "ZhaoVisual"
+		_visual.add_child(maid)
+		if maid.call("setup"):
+			return maid
+		_visual.remove_child(maid)
+		maid.free()
+		return null
+	if _source_skeleton != null and _animation != null:
+		var zhao: Node3D = ZHAO_VISUAL.new()
+		zhao.name = "ZhaoVisual"
+		_visual.add_child(zhao)
+		if zhao.call("setup", _source_skeleton, _animation):
+			_source_model.visible = false
+			# Nothing reads its pose any more; the clip names still drive the logic.
+			_animation.active = false
+			return zhao
+		_visual.remove_child(zhao)
+		zhao.free()
+	return null
+
+
 func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)
 
 # Current keyboard/analog input, before any action lock.
 func _requested_input() -> Vector2:
-	if wardrobe_open or full_map_open or resting_on_bed:
+	if wardrobe_open or full_map_open or backpack_open or shop_open or resting_on_bed:
 		return Vector2.ZERO
 	var keyboard := Vector2(
 		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
@@ -458,7 +626,7 @@ func _stick_direction() -> Vector3:
 	return (Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)).normalized()
 
 func request_evade() -> void:
-	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
+	if ride != null or wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or _evade_cooldown > 0.0 or not is_on_floor() or not is_instance_valid(_zhao):
 		return
 	if _in_ult():
 		_damage_invulnerability = 0.0 # Only as long as she stays in it.
@@ -466,6 +634,7 @@ func request_evade() -> void:
 	var saved := threat != null and _damage_invulnerability <= float(threat.call("blow_in"))
 	var stick := _stick_direction()
 	var moving := stick != Vector3.ZERO
+	_evade_moving = moving
 	if moving:
 		_evade_direction = stick
 		_visual.rotation.y = atan2(_evade_direction.x, _evade_direction.z)
@@ -662,7 +831,7 @@ func _gain_energy(damage: float) -> void:
 func request_shot() -> bool:
 	if selected_skill == 1 and energy < 1.0:
 		return false
-	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action and _zhao.action_clip() != "ParryAid_H") or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
+	if wardrobe_open or full_map_open or inside_house or resting_on_bed or placing or _shot_timer > 0.0 or _sword_time > 0.0 or _evade_timer > 0.0 or _death_timer > 0.0 or (is_instance_valid(_zhao) and _zhao._native_action and _zhao.action_clip() != "ParryAid_H") or not is_on_floor() or _animation == null or not _animation.has_animation(FIREBALL_ANIMATION):
 		return false
 	# The visual body's +Z is its actual forward, regardless of camera yaw.
 	var facing := _visual.global_basis.z
@@ -699,7 +868,7 @@ func request_shot() -> bool:
 # Every press is one combo step: it starts at once when the current swing is
 # past its chain point, otherwise it waits in the queue with its own direction.
 func request_sword_attack() -> bool:
-	if wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
+	if wardrobe_open or full_map_open or inside_house or resting_on_bed or placing or _death_timer > 0.0 or _animation == null or not is_instance_valid(_zhao):
 		return false
 	var direction := _stick_direction()
 	var quiet := _attack_quiet
@@ -844,6 +1013,30 @@ func _finish_attack() -> void:
 	if _spell_fired:
 		_shot_timer = 0.0
 	_zhao.release_action()
+
+# Dash held: the rest of the dash becomes the ExSpecial slash, aimed like a step.
+func _try_exspecial() -> bool:
+	if _evade_timer <= 0.0 or ride != null or wardrobe_open or full_map_open or inside_house or resting_on_bed or _death_timer > 0.0 or not is_on_floor() or not is_instance_valid(_zhao) or _in_ult():
+		return false
+	_cancel_sword()
+	_evade_timer = 0.0
+	# Aimed like the step she is taking: where the move stick points now,
+	# else along the dash she started, else straight ahead she faces.
+	# (It read -basis.z before, so a held dash struck backwards.)
+	var direction := _stick_direction()
+	if direction == Vector3.ZERO and _evade_moving:
+		direction = _evade_direction
+	if direction == Vector3.ZERO:
+		direction = _visual.global_basis.z.normalized()
+	direction.y = 0.0
+	_sword_target = _assist_target(direction, _sword_target if _is_target(_sword_target) else null)
+	if _sword_target != null:
+		direction = _flat_offset(_sword_target).normalized()
+	if direction != Vector3.ZERO:
+		_visual.rotation.y = atan2(direction.x, direction.z)
+	_combo_index = 0
+	_swing(EXSPECIAL_CLIP, 0.05)
+	return true
 
 # ATK is still held after the slash it began with.
 func _try_charge() -> bool:
@@ -1083,6 +1276,8 @@ func _swing_power() -> float:
 		return 0.6 # A strong riposte, not a small ULT.
 	if _sword_clip in CHARGE:
 		return 0.8
+	if _sword_clip == EXSPECIAL_CLIP:
+		return 0.85
 	return 0.35 if _sword_clip == "Attack_Rush" else float(_combo_index - 1) / float(COMBO_STEPS - 1)
 
 func _sword_impact(point: Vector3, power: float, contact: bool, finisher: bool, grand := false) -> void:
@@ -1115,7 +1310,8 @@ func _land_sword(beat: int, struck: bool) -> void:
 			_sword_impact(_zhao.sword_tip_position(), power, false, finisher)
 	else:
 		# One burst per swing, on the nearest enemy: a crowd must not stack layers.
-		_sword_impact(_nearest_contact(contacts), power, true, finisher)
+		var point := _nearest_contact(contacts)
+		_sword_impact(point, power, true, finisher)
 		if _sword_clip == "Attack_Rush" or part >= 0:
 			_sounds.play(_sounds.HIT_RUSH_LAST if last else _sounds.HIT_RUSH)
 		elif counter:
@@ -1257,14 +1453,12 @@ func _on_map_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 func teleport_to_world_pos(world_pos: Vector2, dest_id: String = "") -> void:
 	if ride != null:
 		ride.call("let_go", Vector3(world_pos.x, 0.0, world_pos.y))
-	if inside_house:
+	if train_walk != null:
+		train_walk.set("walker", null)
+		train_walk = null
+	if resting_on_bed:
 		resting_on_bed = false
-		if is_instance_valid(_zhao):
-			_zhao.call("set_pose_mode", "none")
-		inside_house = false
-		var parent_in := get_parent()
-		if parent_in != null and parent_in.has_method("set_inside_house"):
-			parent_in.call("set_inside_house", false)
+		collision_layer = _walk_layer
 	full_map_open = false
 	Engine.time_scale = 1.0
 	_stand_down()
@@ -1297,20 +1491,15 @@ func teleport_to_world_pos(world_pos: Vector2, dest_id: String = "") -> void:
 	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
 
 # ---------------------------------------------------------- House Interior & Bed --
+# The front door is walked through in world space, so there is no
+# enter offer (and no exit offer below) any more.
 func world_offers() -> Array:
-	if inside_house or resting_on_bed or ride != null or wardrobe_open or full_map_open or _death_timer > 0.0:
+	if inside_house or full_map_open or wardrobe_open or resting_on_bed:
 		return []
 	var world := get_parent()
-	if world == null or not world.has_method("house_door_pos"):
-		return []
-	var artifact := world.get_node_or_null("HologramArtifact")
-	if artifact != null and artifact.get("state") != "idle":
-		return []
-	var door_pos: Vector3 = world.call("house_door_pos")
-	if global_position.distance_to(door_pos) <= 3.2:
-		return [["Masuk Rumah", enter_house]]
+	if world != null and world.get("shop_house") != null:
+		return world.get("shop_house").call("lavender_offers", global_position)
 	return []
-
 func house_offers() -> Array:
 	if not inside_house or full_map_open or wardrobe_open:
 		return []
@@ -1324,81 +1513,7 @@ func house_offers() -> Array:
 		var bed_reach := float(interior.get("BED_REACH"))
 		if bed_d <= bed_reach:
 			opts.append(["Berbaring", lie_down_on_bed])
-	opts.append(["Keluar Rumah", exit_house])
 	return opts
-
-func enter_house() -> void:
-	if inside_house or ride != null or _death_timer > 0.0:
-		return
-	var host := _transition_host("request_enter_house")
-	if host != null:
-		host.call("request_enter_house")
-	else:
-		apply_enter_house()
-
-func apply_enter_house() -> void:
-	_stand_down()
-	resting_on_bed = false
-	_bed_lerp = 0.0
-	inside_house = true
-	var world := get_parent()
-	if world != null and world.has_method("set_inside_house"):
-		world.call("set_inside_house", true)
-	var spawn := Vector3(1.35, 0.02, 1.55)
-	if world != null and world.get("house_interior") != null:
-		spawn = world.house_interior.get("DOOR_SPAWN") + Vector3(0.0, 0.02, 0.0)
-	global_position = spawn
-	velocity = Vector3.ZERO
-	_yaw = 0.0
-	_pitch = -0.24
-	_visual.position = Vector3.ZERO
-	_visual.rotation = Vector3(0.0, PI * 0.85, 0.0)
-	_turn_target = _visual.rotation.y
-	_pivot.visible = true
-	_update_camera()
-	_pivot.global_position = _camera_anchor()
-	if is_instance_valid(_zhao):
-		_zhao.set("exploring", true)
-		_zhao.call("set_pose_mode", "none")
-		_zhao.call("release_action")
-		_zhao.set_sword_visible(false)
-	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
-
-func exit_house() -> void:
-	if not inside_house:
-		return
-	var host := _transition_host("request_exit_house")
-	if host != null:
-		host.call("request_exit_house")
-	else:
-		apply_exit_house()
-
-func apply_exit_house() -> void:
-	resting_on_bed = false
-	_bed_lerp = 0.0
-	if is_instance_valid(_zhao):
-		_zhao.call("set_pose_mode", "none")
-	inside_house = false
-	var world := get_parent()
-	if world != null and world.has_method("set_inside_house"):
-		world.call("set_inside_house", false)
-	var door_out := Vector3(-57.6, 0.08, 31.1)
-	if world != null and world.has_method("house_door_pos"):
-		door_out = world.call("house_door_pos") + Vector3(0.0, 0.08, 0.45)
-	global_position = door_out
-	velocity = Vector3.ZERO
-	_yaw = 0.0
-	_pitch = -0.22
-	_visual.position = Vector3.ZERO
-	_visual.rotation = Vector3(0.0, PI, 0.0)
-	_turn_target = _visual.rotation.y
-	_pivot.visible = true
-	_update_camera()
-	_pivot.global_position = _camera_anchor()
-	if is_instance_valid(_zhao):
-		_zhao.set("exploring", true)
-		_zhao.call("release_action")
-	(_pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
 
 func lie_down_on_bed() -> void:
 	if not inside_house or resting_on_bed:
@@ -1417,8 +1532,8 @@ func lie_down_on_bed() -> void:
 	health = max_health
 	# Disable capsule collision while lying flat on the bed mattress.
 	collision_layer = 0
-	var bed_center: Vector3 = interior.get("BED_CENTER")
-	var mattress_y: float = float(interior.get("BED_MATTRESS_Y"))
+	var bed_center: Vector3 = interior.get("BED_CENTER") + interior.global_position
+	var mattress_y: float = float(interior.get("BED_MATTRESS_Y")) + interior.global_position.y
 	_visual.rotation = Vector3.ZERO
 	_visual.position = Vector3.ZERO
 	if is_instance_valid(_zhao):
@@ -1444,9 +1559,9 @@ func wake_up_from_bed() -> void:
 		_zhao.set_sword_visible(false)
 	var world := get_parent()
 	var interior: Node3D = world.get("house_interior") if world != null else null
-	var wake_pos := Vector3(-0.95, 0.02, -1.35)
+	var wake_pos := Vector3(1.6, 0.02, 0.45)
 	if interior != null:
-		wake_pos = interior.get("BED_WAKE_POS") + Vector3(0.0, 0.02, 0.0)
+		wake_pos = interior.global_position + interior.get("BED_WAKE_POS") + Vector3(0.0, 0.02, 0.0)
 	global_position = wake_pos
 	velocity = Vector3.ZERO
 	_yaw = -0.65
@@ -1466,46 +1581,38 @@ func select_skill(index: int) -> void:
 	if index >= 0 and index < SKILL_NAMES.size():
 		selected_skill = index
 
-# Pixels of a 1920x1080 screen (the mockup's layout, mockup-ui-layout.png, scaled by 1.2245).
-# Measured from the bottom right corner through _from_corner. The touch targets reach
-# TOUCH_MARGIN past each ring. Artwork and touch targets share these helpers.
-const ATK_RADIUS := 94.0
-const SKILL_RADIUS := 64.0
-const ULT_RADIUS := 49.0
-const EVADE_RADIUS := 65.0
-const SMALL_RADIUS := 64.0
-const INTERACT_RADIUS := 48.0
-const TOUCH_MARGIN := 0.0 # The drawn circle is the touch area, exactly.
-const ATK_CENTER := Vector2(1601.0, 836.0)
-const SKILL_CENTER := Vector2(1432.0, 990.0)
-const ULT_CENTER := Vector2(1784.0, 655.0) # ULT above DASH, in one straight vertical line.
-const EVADE_CENTER := Vector2(1784.0, 957.0) # DASH, under ULT.
-const INTERACT_CENTER := Vector2(1605.0, 671.0) # Talk, board, enter: what the E key does.
-# Below this height, on the right, the touch belongs to the gear (settings) and the top bar.
+# Pixels of a 1920x1080 screen, so /1.5 in the 1280x720 base. SKILL, ULT and EVADE
+# sit on an arc of 190 px around ATK, 52 degrees apart: every neighbour is about
+# 46 px (3 mm on a phone) away; the touch targets reach 10 px past the rings. Artwork and touch targets share these helpers.
+const ATK_RADIUS := 84.0
+const SMALL_RADIUS := 60.0
+const TOUCH_MARGIN := 10.0
+const ATK_CENTER := Vector2(1660.0, 916.0)
+const ARC_RADIUS := 190.0
+# Below this height, on the right, the touch belongs to the top bar.
 const LOOK_TOP := 118.0
 
 func hud_scale(viewport_size: Vector2) -> float:
-	# The owner's layout is drawn on a 1920x1080 canvas; the HUD is that canvas
-	# scaled to the shorter side, so a 1080p phone shows it exactly as drawn.
-	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.6)
+	return clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.45, 1.0)
 
 func _from_corner(viewport_size: Vector2, mockup: Vector2) -> Vector2:
 	return viewport_size - (Vector2(1920.0, 1080.0) - mockup) / 1.5 * hud_scale(viewport_size)
+
+# Degrees counter-clockwise from the right of ATK.
+func _on_arc(viewport_size: Vector2, degrees: float) -> Vector2:
+	return _from_corner(viewport_size, ATK_CENTER + Vector2.from_angle(-deg_to_rad(degrees)) * ARC_RADIUS)
 
 func sword_button_center(viewport_size: Vector2) -> Vector2:
 	return _from_corner(viewport_size, ATK_CENTER)
 
 func skill_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, SKILL_CENTER)
+	return _on_arc(viewport_size, 190.0)
 
 func evade_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, EVADE_CENTER)
+	return _on_arc(viewport_size, 86.0)
 
 func ult_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, ULT_CENTER)
-
-func interact_button_center(viewport_size: Vector2) -> Vector2:
-	return _from_corner(viewport_size, INTERACT_CENTER)
+	return _on_arc(viewport_size, 138.0)
 
 func stick_rest(viewport_size: Vector2) -> Vector2:
 	var scale := hud_scale(viewport_size) / 1.5
@@ -1516,14 +1623,12 @@ func hud_button_at(point: Vector2, viewport_size: Vector2) -> String:
 	var scale := hud_scale(viewport_size) / 1.5
 	if point.distance_to(sword_button_center(viewport_size)) <= (ATK_RADIUS + TOUCH_MARGIN) * scale:
 		return "atk"
-	if point.distance_to(skill_button_center(viewport_size)) <= (SKILL_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(skill_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "skill"
-	if point.distance_to(evade_button_center(viewport_size)) <= (EVADE_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(evade_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "evade"
-	if point.distance_to(ult_button_center(viewport_size)) <= (ULT_RADIUS + TOUCH_MARGIN) * scale:
+	if point.distance_to(ult_button_center(viewport_size)) <= (SMALL_RADIUS + TOUCH_MARGIN) * scale:
 		return "ult"
-	if point.distance_to(interact_button_center(viewport_size)) <= (INTERACT_RADIUS + TOUCH_MARGIN) * scale:
-		return "interact"
 	return ""
 
 func _is_attack(clip: String) -> bool:
@@ -1537,6 +1642,14 @@ func _let_go_attack(by: int) -> void:
 	if by == _hold:
 		_hold = -1
 
+func _hold_evade(by: int) -> void:
+	_evade_hold_by = by
+	_evade_hold_time = 0.0
+
+func _let_go_evade(by: int) -> void:
+	if by == _evade_hold_by:
+		_evade_hold_by = -1
+
 func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 	hud_pressed[button] = Time.get_ticks_msec()
 	match button:
@@ -1545,20 +1658,19 @@ func _press_hud_button(button: String, by := MOUSE_HOLD) -> void:
 			_hold_attack(by)
 		"evade":
 			request_evade()
+			_hold_evade(by)
 		"skill":
 			cast_skill(0)
 		"ult":
 			cast_skill(1)
-		"interact":
-			# The same as the E key: the world first, then the train, else the fight at the artifact.
-			if not inside_house and not _interact_world() and not _train_offer():
-				var artifact := get_parent().get_node_or_null("HologramArtifact")
-				if artifact != null:
-					artifact.call("start_fight")
 
 func _physics_process(world_delta: float) -> void:
 	var delta := _own_time(world_delta)
 	_attack_quiet += delta
+	var host_world := get_parent()
+	if host_world != null and host_world.has_method("is_in_house"):
+		inside_house = bool(host_world.call("is_in_house", global_position))
+		inside_shop = bool(host_world.call("is_in_shop", global_position))
 	if full_map_open:
 		velocity = Vector3.ZERO
 		return
@@ -1573,8 +1685,8 @@ func _physics_process(world_delta: float) -> void:
 				var world := get_parent()
 				var interior: Node3D = world.get("house_interior") if world != null else null
 				if interior != null:
-					var bed_center: Vector3 = interior.get("BED_CENTER")
-					var mattress_y: float = float(interior.get("BED_MATTRESS_Y"))
+					var bed_center: Vector3 = interior.get("BED_CENTER") + interior.global_position
+					var mattress_y: float = float(interior.get("BED_MATTRESS_Y")) + interior.global_position.y
 					var back_y := clampf(float(_zhao.call("lie_back_offset")), -0.20, 0.25)
 					var head_z := clampf(float(_zhao.call("lie_head_z_offset")), -1.20, 0.20)
 					global_position = Vector3(bed_center.x, mattress_y - back_y + 0.02, bed_center.z - 0.52 - head_z)
@@ -1586,6 +1698,10 @@ func _physics_process(world_delta: float) -> void:
 		_hold_time += delta
 		if _hold_time >= HOLD_TIME and _try_charge():
 			_hold = -1 # One press, one charge.
+	if _evade_hold_by >= 0 and _death_timer <= 0.0:
+		_evade_hold_time += delta
+		if _evade_hold_time >= EVADE_HOLD_TIME and _try_exspecial():
+			_evade_hold_by = -1 # One press, one ExSpecial.
 	var hot: bool = _sword_time > 0.0 and (_sword_clip == CHARGE[0] or _sword_clip == CHARGE[1])
 	var heat := move_toward(_heat, 1.0 if hot else 0.0, delta * (7.0 if hot else 3.0))
 	if heat != _heat and is_instance_valid(_zhao):
@@ -1806,6 +1922,12 @@ func _train_offer() -> bool:
 	(offers[0][1] as Callable).call()
 	return true
 
+# A tap on a visible offer button (the train's Jalan/Duduk/Keluar inside
+# the coach) belongs to that offer, not to looking around.
+func _tap_offer(point: Vector2) -> bool:
+	var hud := get_tree().get_first_node_in_group("combat_hud")
+	return hud != null and hud.has_method("offer_at") and bool(hud.call("offer_at", point))
+
 # In the train there is only looking around, the small map and getting off.
 func _ride_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -1813,6 +1935,9 @@ func _ride_input(event: InputEvent) -> void:
 		if touch.pressed:
 			if _tap_map(touch.position):
 				get_viewport().set_input_as_handled()
+			elif _tap_offer(touch.position):
+				get_viewport().set_input_as_handled()
+				return
 			elif look_touch == -1:
 				look_touch = touch.index
 		elif touch.index == look_touch:
@@ -1852,8 +1977,8 @@ func _interact_world() -> bool:
 	return false
 
 func _input(event: InputEvent) -> void:
-	if wardrobe_open or full_map_open or settings_open:
-		if settings_open and stick_touch != -1:
+	if wardrobe_open or full_map_open or settings_open or backpack_open or shop_open:
+		if (settings_open or backpack_open) and stick_touch != -1:
 			stick_touch = -1
 			set_move_input(Vector2.ZERO)
 		return
@@ -1898,6 +2023,9 @@ func _input(event: InputEvent) -> void:
 			if _tap_map(touch.position):
 				get_viewport().set_input_as_handled()
 				return
+			if not inside_house and _tap_offer(touch.position):
+				get_viewport().set_input_as_handled()
+				return
 			if touch.position.x < viewport_size.x * 0.46 and touch.position.y > viewport_size.y * 0.40 and stick_touch == -1:
 				stick_touch = touch.index
 				stick_center = touch.position
@@ -1906,6 +2034,7 @@ func _input(event: InputEvent) -> void:
 				look_touch = touch.index
 		else:
 			_let_go_attack(touch.index)
+			_let_go_evade(touch.index)
 			if touch.index == stick_touch:
 				stick_touch = -1
 				set_move_input(Vector2.ZERO)
@@ -1923,12 +2052,15 @@ func _input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key.keycode == KEY_Q and not key.pressed:
 			_let_go_attack(KEY_HOLD)
+		if (key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT) and not key.pressed:
+			_let_go_evade(KEY_HOLD)
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_F and not inside_house:
 				request_shot()
 				get_viewport().set_input_as_handled()
 			elif (key.keycode == KEY_SPACE or key.keycode == KEY_SHIFT) and not inside_house:
 				request_evade()
+				_hold_evade(KEY_HOLD)
 			elif key.keycode == KEY_1 and not inside_house:
 				select_skill(0)
 			elif key.keycode == KEY_2 and not inside_house:
@@ -1946,6 +2078,7 @@ func _input(event: InputEvent) -> void:
 		if button.button_index == MOUSE_BUTTON_LEFT:
 			if not button.pressed:
 				_let_go_attack(MOUSE_HOLD)
+				_let_go_evade(MOUSE_HOLD)
 			var pressed := "" if inside_house else (hud_button_at(button.position, viewport_size) if button.pressed else "")
 			if not pressed.is_empty():
 				_mouse_looking = false
@@ -2065,6 +2198,9 @@ func _follow_camera(delta: float) -> void:
 	if _pivot == null:
 		return
 	var anchor := _camera_anchor()
+	if placement_cam:
+		# She sits on the left third and the piece gets the middle of the frame.
+		anchor += Basis(Vector3.UP, _yaw) * Vector3.RIGHT * 0.85
 	var lag := _pivot.global_position - anchor
 	if lag.length() > CAMERA_CUT_DISTANCE:
 		_pivot.global_position = anchor
@@ -2092,6 +2228,15 @@ func _update_combat_camera(delta: float) -> void:
 			if clear < target_in:
 				target_in = clear
 		_spring.spring_length = lerpf(_spring.spring_length, target_in, 1.0 - exp(-delta * 8.0))
+		return
+	if placement_cam:
+		var place_distance := 2.7
+		var place_axis := _spring.global_basis.z.normalized()
+		var place_query := PhysicsRayQueryParameters3D.create(_pivot.global_position, _pivot.global_position + place_axis * (place_distance + 0.15), 1, [get_rid()])
+		var place_hit := get_world_3d().direct_space_state.intersect_ray(place_query)
+		if not place_hit.is_empty():
+			place_distance = maxf(1.4, _pivot.global_position.distance_to(place_hit.position) - 0.18)
+		_spring.spring_length = lerpf(_spring.spring_length, place_distance, 1.0 - exp(-delta * 6.0))
 		return
 	var combat := _sword_time > 0.0 or _shot_timer > 0.0 or _in_ult() or _evade_timer > 0.0
 	if not combat:
@@ -2123,7 +2268,7 @@ func _update_bed_camera(delta: float) -> void:
 	var target_anchor := Vector3(-2.35, 0.92, -1.62)
 	if interior != null:
 		var bc: Vector3 = interior.get("BED_CENTER")
-		target_anchor = Vector3(bc.x + 0.15, 0.94, bc.z + 0.05)
+		target_anchor = interior.global_position + Vector3(bc.x + 0.15, 0.94, bc.z + 0.05)
 	_bed_lerp = minf(1.0, _bed_lerp + delta * 2.2)
 	var w := smoothstep(0.0, 1.0, _bed_lerp)
 	_pivot.global_position = _pivot.global_position.lerp(target_anchor, 1.0 - exp(-delta * 8.0))

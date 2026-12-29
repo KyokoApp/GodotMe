@@ -4,3 +4,8 @@ terms were not included in that archive; no open-source license is asserted.
 
 Animation clips are provided by the separately credited Quaternius UAL packs
 in ../traveller.glb; see ../LICENSE.txt.
+
+The Dust Bunny outfit and scythe worn by Zhao (DustBunnyZhao.glb, applied
+in ZhaoVisual) come from the fan-made "Dust Bunny Zhao" Zenless Zone Zero
+skin mod by _The_Void_ (GameBanana mod 732586), licensed CC BY-NC-ND 4.0.
+Zhao's skeleton, animations, effects and sounds remain the game's own.

@@ -1,7 +1,10 @@
 extends Node3D
 ## The train on the loop (Railway.gd): it waits at a platform with open doors.
-## Zhao must board/enter the train first; only while inside the carriage are the
-## "Jalan" (drive/run) and "Duduk" (sit) actions offered. No drive button from outside.
+## Zhao walks in herself through the open door (no boarding button): the
+## doorway is a real gap in the coach wall collision, with a ramp at the
+## sill. While she is walking inside, "Jalan"/"Duduk"/"Keluar" are offered;
+## "Duduk" mounts her on the bench, "Jalan" drives, "Keluar" steps back out
+## to the platform. No drive button from outside.
 
 const SOUND_DIR := "res://game/world/railway/sound/"
 const RAIL := 0.435 # Top of the rails above the ground (added to lowered track_y_at(s)).
@@ -14,14 +17,20 @@ const DOOR_WIDE := 1.33 # and slid open.
 const LEAF_X := 1.075
 # Metres a second, and seconds to reach that and to stop from it. The way home
 # around the island is longer and a little faster.
-const OUT := {"speed": 9.0, "start": 10.0, "stop": 9.0}
-const HOME := {"speed": 12.5, "start": 12.0, "stop": 10.0}
+const OUT := {"speed": 12.5, "start": 10.0, "stop": 9.0}
+const HOME := {"speed": 15.0, "start": 12.0, "stop": 10.0}
 const FETCH := 120.0 # Metres before the platform where an empty train appears.
 const UNSEEN := 105.0 # Metres from her at which it may leave one place for another.
 const SHUTTING := 3.3 # Doors, then the whistle or bell,
 const CALL := 1.9 # then the wheels.
 const OPENING := 2.5
-const REACH := 2.7 # Metres from the door at which she can board.
+const WALK_HX := 1.10 # Half width of the coach interior she can walk in.
+const WALK_HZ := 3.30 # Half length of the coach interior.
+const DOOR_HALF := 0.80 # Half width of the open doorway gap in the wall.
+const WALK_LAYER := 9 # Terrain + solid bits, like the station's own shapes.
+const ANNOUNCE_COUNT := 6 # Voice versions of the station announcement (pemberhentian-v1..v6).
+const ANNOUNCE_LEAD := 13.0 # Seconds before the stop at which it starts, so it ends as she arrives.
+const ANNOUNCE_DB := 2.0
 
 # Carriage interior geometry (measured from train.glb CoachInside)
 const COACH_FLOOR_Y := 0.60
@@ -39,8 +48,9 @@ var state := OPEN
 var s := 0.0 # Metres along the line of the first wagon's middle.
 var speed := 0.0
 var rider: Node3D
+var walker: Node3D # Zhao walking inside the stopped coach, not yet mounted.
 var seated := false # True only when Zhao chooses "Duduk" inside the train.
-var at_far := false # The platform it stands at, or heads for while running.
+var stop_index := 0 # Platform it stands at, or heads for while running: 0 first, 1 far.
 var eye: Camera3D
 var door := 1.0 # 1 is open.
 var ride_time := 0.0 # Seconds of the last run, for tests.
@@ -52,6 +62,10 @@ var _run := {}
 var _cars := {}
 var _wheels: Array[Array] = [] # Node, radius, its place on the car.
 var _leaves: Array[Array] = [] # Node, side, direction it slides.
+var _walk_body: StaticBody3D # Floor, walls and ramp she walks in on.
+var _door_walls: Array[CollisionShape3D] = [] # Platform-side wall segments at the door.
+var _far_wall: CollisionShape3D
+var _ramp_shape: CollisionShape3D
 var _look := Vector2.ZERO
 var _eye_base := EYE_STANDING
 var _curtain: ColorRect
@@ -60,6 +74,9 @@ var _wake: MeshInstance3D
 var _ribbon := ImmediateMesh.new()
 var _smoke: CPUParticles3D
 var _sounds := {}
+var _announce_player: AudioStreamPlayer
+var _announce_streams: Array = []
+var _announce_last := -1
 
 func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = null) -> void:
 	name = "Train"
@@ -98,6 +115,7 @@ func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = nul
 	eye.fov = 62.0
 	eye.position = EYE_STANDING
 	(_cars.Coach as Node3D).add_child(eye)
+	_build_walkway()
 	_build_wake(world)
 	_build_smoke(world)
 	_build_curtain()
@@ -112,7 +130,53 @@ func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = nul
 		(player.stream as AudioStreamOggVorbis).loop = file in ["rails", "wind"]
 		add_child(player)
 		_sounds[file] = player
+	# The station announcement versions. The ting-tong chime is already inside each
+	# file. Ogg Vorbis, because Godot cannot decode Opus.
+	for i in ANNOUNCE_COUNT:
+		var bytes := FileAccess.get_file_as_bytes(SOUND_DIR + "pemberhentian-v%d.ogg" % (i + 1))
+		if bytes.is_empty():
+			push_error("Missing train announcement: v%d" % (i + 1))
+			continue
+		var stream := AudioStreamOggVorbis.load_from_buffer(bytes)
+		if stream == null:
+			push_error("Announcement v%d is not Ogg Vorbis" % (i + 1))
+			continue
+		_announce_streams.append(stream)
+	_announce_player = AudioStreamPlayer.new()
+	_announce_player.name = "Sound_pemberhentian"
+	_announce_player.volume_db = ANNOUNCE_DB
+	add_child(_announce_player)
+	_announce_player.finished.connect(_announce_done)
 	_place()
+
+## Real collision for walking in: floor slab, wall segments with a gap at the
+## open door, end walls and a ramp at the sill from the platform. One body on
+## the coach, solid only while the train stands open at a platform; the rest
+## of the time it lets the train pass through the world as before.
+func _build_walkway() -> void:
+	var coach := _cars.Coach as Node3D
+	_walk_body = StaticBody3D.new()
+	_walk_body.name = "WalkCollision"
+	_walk_body.collision_layer = 0
+	_walk_body.collision_mask = 0
+	coach.add_child(_walk_body)
+	_box(Vector3(2.6, 0.12, 6.9), Vector3(0.0, 0.54, 0.0), "Floor")
+	_far_wall = _box(Vector3(0.15, 2.0, 6.9), Vector3(0.0, 1.6, 0.0), "WallFar")
+	_box(Vector3(2.5, 2.0, 0.15), Vector3(0.0, 1.6, 3.42), "WallEndA")
+	_box(Vector3(2.5, 2.0, 0.15), Vector3(0.0, 1.6, -3.42), "WallEndB")
+	for sign: float in [-1.0, 1.0]:
+		_door_walls.append(_box(Vector3(0.15, 2.0, 2.62), Vector3(0.0, 1.6, sign * 2.11), "WallDoor"))
+	_ramp_shape = _box(Vector3(2.2, 0.10, 1.9), Vector3(0.0, 0.50, 0.0), "Ramp")
+
+func _box(size: Vector3, at: Vector3, box_name: String) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	shape.name = box_name
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	_walk_body.add_child(shape)
+	return shape
 
 func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform3D) -> void:
 	var copy := MeshInstance3D.new()
@@ -133,8 +197,9 @@ func _put(parent: Node3D, part: MeshInstance3D, looks: Dictionary, at: Transform
 
 # ------------------------------------------------------------------- the ride --
 ## What she can do here now: [label, what to call], for the HUD.
-## Outside the train: ONLY "Masuk Kereta" (never "Jalan" or "Duduk").
-## Inside the train (stopped & open): "Jalan", "Duduk" / "Berdiri", and "Turun".
+## Outside the train: nothing — she walks in herself through the open door.
+## Walking inside (stopped & open): "Jalan", "Duduk" and "Keluar".
+## Mounted on the bench: "Jalan", "Berdiri" and "Keluar".
 func offers() -> Array:
 	if _busy or not is_instance_valid(_world.player):
 		return []
@@ -142,45 +207,112 @@ func offers() -> Array:
 		if state != OPEN:
 			return []
 		var sit_label := "Berdiri" if seated else "Duduk"
-		return [["Jalan", drive_train], [sit_label, toggle_sit], ["Turun", get_off]]
-	if state != OPEN:
-		return []
-	var player: Node3D = _world.player
-	if not player.call("can_ride") or player.global_position.y < 0.4 or player.global_position.distance_to(platform_spot()) > REACH:
-		return []
-	return [["Masuk Kereta", board]]
+		return [["Jalan", drive_train], [sit_label, toggle_sit], ["Keluar", get_off]]
+	if walker != null and state == OPEN:
+		return [["Jalan", _walk_drive], ["Duduk", _walk_sit], ["Keluar", _walk_get_off]]
+	return []
 
-## Where she stands on the platform in front of the open door.
+## Where she stands on the platform in front of the open door. The first
+## choice is right by the door; if anything stands there (a house corner, a
+## bench), she is put down a step along or aside instead of inside it, so
+## getting off never leaves her wedged between the train and the furniture.
 func platform_spot() -> Vector3:
-	var track_y: float = float(_railway.track_y_at(stop_at(at_far))) if _railway != null else 0.0
-	var spot: Vector3 = _line.frame(stop_at(at_far), track_y) * Vector3(_side() * 2.15, 0.66, 0.0)
-	spot.y = maxf(spot.y, 0.64)
+	var base_s: float = stop_at(stop_index)
+	var spot := _spot_at(base_s, 2.15)
+	if _spot_free(spot):
+		return spot
+	for along: float in [-1.5, 1.5, -3.0, 3.0]:
+		for lat: float in [2.15, 1.95, 2.35]:
+			var cand := _spot_at(base_s + along, lat)
+			if _spot_free(cand):
+				return cand
 	return spot
 
-func stop_at(far: bool) -> float:
-	return _line.far_stop if far else 0.0
+func _spot_at(s: float, lat: float) -> Vector3:
+	var track_y: float = float(_railway.track_y_at(s)) if _railway != null else 0.0
+	var spot: Vector3 = _line.frame(s, track_y) * Vector3(_side() * lat, 0.66, 0.0)
+	spot.y = maxf(spot.y, float(_world.ground_at(Vector2(spot.x, spot.z))) + 0.05)
+	return spot
 
-## Zhao enters the train FIRST (standing inside the carriage, doors stay open,
-## train does NOT auto-sit or auto-drive).
-func board() -> void:
-	if rider != null or _busy or state != OPEN or not is_instance_valid(_world.player):
+## Whether her capsule fits at `p` without overlapping anything she walks on.
+func _spot_free(p: Vector3) -> bool:
+	if not is_inside_tree():
+		return true
+	var player: Node3D = _world.get("player") as Node3D if _world != null else null
+	if player == null:
+		return true
+	var params := PhysicsShapeQueryParameters3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.66
+	params.shape = capsule
+	params.transform = Transform3D(Basis.IDENTITY, p + Vector3(0.0, 0.88, 0.0))
+	params.collision_mask = (player as CollisionObject3D).collision_mask
+	params.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty()
+
+func stop_at(i: int) -> float:
+	return float(_line.stops[i])
+
+## Her position in the coach's own frame: x across, z along, y up from the
+## coach origin. The doorway is at x = side * LEAF_X, centred on z = 0.
+func walker_local(world_pos: Vector3) -> Vector3:
+	var coach := _cars.Coach as Node3D
+	return coach.global_transform.affine_inverse() * world_pos
+
+## She has walked through the open door into the coach (or back out of it):
+## keep the walking-aboard state and her flag in step. The wall collision
+## keeps her to the doorway, so this only fires on a real walk in/out.
+func _track_walker() -> void:
+	if rider != null or not is_instance_valid(_world.player):
 		return
 	var player: Node3D = _world.player
-	if not player.call("can_ride"):
+	var aboard_now := false
+	if state == OPEN and door > 0.8:
+		var lp := walker_local(player.global_position)
+		aboard_now = absf(lp.x) <= WALK_HX + 0.12 and absf(lp.z) <= WALK_HZ + 0.1 and lp.y > -0.4 and lp.y < 2.4
+	if aboard_now and walker == null:
+		walker = player
+		player.set("train_walk", self)
+	elif not aboard_now and walker != null:
+		_end_walk()
+
+func _end_walk() -> void:
+	if walker != null and is_instance_valid(walker) and walker.get("train_walk") == self:
+		walker.set("train_walk", null)
+	walker = null
+
+## From walking inside: sit on the bench (mounts her, interior camera).
+func _walk_sit() -> void:
+	if walker == null or rider != null or state != OPEN or _busy:
 		return
+	var player := walker
+	_end_walk()
+	rider = player
+	player.call("enter_train", self)
+	sit_down()
+
+## From walking inside: sit, then shut the doors and run.
+func _walk_drive() -> void:
+	if walker == null or rider != null or state != OPEN:
+		return
+	_walk_sit()
+	if rider != null:
+		drive_train()
+
+## From walking inside: step back out to the platform behind the curtain.
+func _walk_get_off() -> void:
+	if walker == null or state != OPEN or _busy:
+		return
+	var player := walker
 	_behind_curtain(func() -> void:
-		if not is_instance_valid(player) or not player.call("can_ride") or state != OPEN:
-			return
-		rider = player
-		seated = false
-		_look = Vector2.ZERO
-		player.call("enter_train", self)
-		_mount_rider_visual(false)
-		_update_interior_camera(1.0)
-		_aim()
-		eye.make_current()
-		_carry()
-		# Doors stay OPEN and train remains calmly parked until she chooses "Jalan".
+		if is_instance_valid(player):
+			if player.get("train_walk") == self:
+				player.set("train_walk", null)
+			walker = null
+			player.global_position = platform_spot()
+			player.set("velocity", Vector3.ZERO)
+			player.call("set_move_input", Vector2.ZERO)
 	)
 
 func _mount_rider_visual(as_seated: bool) -> void:
@@ -226,6 +358,8 @@ func sit_down() -> void:
 	if rider == null or state != OPEN:
 		return
 	seated = true
+	if eye != null and is_instance_valid(eye):
+		eye.make_current()
 	_look = Vector2.ZERO
 	_mount_rider_visual(true)
 	_update_interior_camera(1.0)
@@ -236,9 +370,31 @@ func stand_up() -> void:
 		return
 	seated = false
 	_look = Vector2.ZERO
-	_mount_rider_visual(false)
-	_update_interior_camera(1.0)
-	_aim()
+	_dismount_to_walk()
+
+## Off the bench and back on her feet inside the coach: her own camera and
+## legs again, so she can walk out of the door herself.
+func _dismount_to_walk() -> void:
+	var player := rider
+	rider = null
+	if not is_instance_valid(player):
+		return
+	var vis: Node3D = player.get("_visual")
+	if vis != null:
+		var zhao: Node3D = player.get("_zhao")
+		if zhao != null:
+			zhao.call("set_pose_mode", "none")
+		if vis.get_parent() != player:
+			vis.reparent(player, false)
+		vis.position = Vector3.ZERO
+		vis.rotation = Vector3(0.0, PI, 0.0)
+		vis.visible = true
+	var coach := _cars.Coach as Node3D
+	var at: Vector3 = coach.global_transform * STANDING_SPOT
+	var out: Vector3 = coach.global_transform.basis.x * _side()
+	player.call("leave_train", at, atan2(-out.x, -out.z))
+	walker = player
+	player.set("train_walk", self)
 
 ## Called ONLY from inside the train ("Jalan"): seats Zhao comfortably if needed, closes doors, and runs the train.
 func drive_train() -> void:
@@ -264,7 +420,11 @@ func let_go(at: Vector3) -> void:
 	var player := rider
 	rider = null
 	seated = false
+	_end_walk()
 	_busy = false
+	if _announce_player != null and _announce_player.playing:
+		_announce_player.stop()
+		_duck_music(false)
 	if _curtain != null:
 		_curtain.visible = false
 		_curtain.color.a = 0.0
@@ -300,9 +460,10 @@ func _aim() -> void:
 	var pitch0 := asin(clampf(base_dir.y, -0.95, 0.95))
 	eye.rotation = Vector3(clampf(pitch0 + _look.y, -0.55, 0.45), yaw0 + _look.x, 0.0)
 
-# The platform is on the left at the first island and on the right at the far one.
+# The platform side at each stop: south at the first, east (inland) at the
+# far island's west beach.
 func _side() -> float:
-	return 1.0 if at_far else -1.0
+	return [-1.0, 1.0][stop_index]
 
 func _shut_doors() -> void:
 	state = SHUT
@@ -347,26 +508,28 @@ func _process(delta: float) -> void:
 			if _clock >= SHUTTING:
 				state = CALLING
 				_clock = 0.0
-				if at_far: # One of the two, never both.
+				if stop_index != 0:
 					_play("bell", 1.0)
 				else:
 					_play("whistle", -7.0)
 		CALLING:
 			if _clock >= CALL:
-				if at_far:
-					_start_run(_line.far_stop, _line.length, HOME)
-				else:
-					_start_run(0.0, _line.far_stop, OUT)
-				at_far = not at_far
+				var next: int = (stop_index + 1) % _line.stops.size()
+				var to_s: float = _line.length if next == 0 else float(_line.stops[next])
+				_start_run(float(_line.stops[stop_index]), to_s, HOME if next == 0 else OUT)
+				stop_index = next
 		RUNNING:
 			var braking: bool = ride_time - _clock < float(_run.stop) - 0.8
 			_follow_plan()
 			if braking and not _run.has("braked"):
 				_run["braked"] = true
 				_play("brakes", -9.0)
+			# As the station nears, the announcement speaks — only with a rider aboard.
+			if rider != null and speed > 1.0 and not _run.has("announced") and ride_time - _clock <= ANNOUNCE_LEAD:
+				_run["announced"] = true
+				_announce()
 			if speed <= 0.0:
-				if not at_far:
-					s = 0.0
+				s = float(_line.stops[stop_index])
 				state = ARRIVED
 				_clock = 0.0
 				_play("door_open", 3.0, 0.35)
@@ -380,21 +543,26 @@ func _process(delta: float) -> void:
 	_fetch()
 	_place()
 	_carry()
+	_track_walker()
 	_sound(delta)
 
 # The empty train never strands her: out of her sight it changes places and rolls
 # in at the island she is on.
 func _fetch() -> void:
 	var player: Node3D = _world.player
-	if rider != null or _busy or not is_instance_valid(player):
+	if rider != null or walker != null or _busy or not is_instance_valid(player):
 		return
-	var on_far: bool = _world.FarIsland.holds(Vector2(player.global_position.x, player.global_position.z))
+	var island: int = int(_world.island_index_at(Vector2(player.global_position.x, player.global_position.z)))
+	# Island 1 is the far island (stop 1); island 0 is the first island (stop 0).
+	var goal_stop: int = [0, 1][island]
 	var away: Vector2 = _line.at(s) - Vector2(player.global_position.x, player.global_position.z)
-	if on_far == at_far or away.length() < UNSEEN:
+	if goal_stop == stop_index or away.length() < UNSEEN:
 		return
-	var plan := OUT if on_far else HOME
-	var goal: float = _line.far_stop if on_far else _line.length
-	at_far = on_far
+	var goal: float = float(_line.stops[goal_stop])
+	if goal_stop < stop_index:
+		goal += _line.length # Around the loop the other way is the only way.
+	var plan := HOME if goal_stop == 0 else OUT
+	stop_index = goal_stop
 	door = 0.0
 	_start_run(goal - FETCH, goal, plan, true)
 
@@ -422,6 +590,18 @@ func _place() -> void:
 	for leaf in _leaves:
 		var open := door if leaf[1] == _side() else 0.0
 		(leaf[0] as Node3D).position = Vector3(float(leaf[1]) * LEAF_X, 0.0, float(leaf[2]) * lerpf(DOOR_SHUT, DOOR_WIDE, open))
+	if _walk_body != null:
+		_walk_body.collision_layer = WALK_LAYER if state == OPEN else 0
+	var side := _side()
+	if _far_wall != null:
+		_far_wall.position.x = -side * 1.18
+	for door_wall in _door_walls:
+		door_wall.position.x = side * 1.18
+	if _ramp_shape != null:
+		# Top of the ramp runs from the coach floor (local 0.60) down to the
+		# platform deck at its outer edge (local ~0.51): flush at both ends.
+		_ramp_shape.position = Vector3(side * 2.2, 0.50, 0.0)
+		_ramp_shape.rotation = Vector3(0.0, 0.0, -side * 0.043)
 	_smoke.emitting = speed > 0.5 or state == CALLING
 	_stir()
 
@@ -454,6 +634,8 @@ func _build_wake(world: Node3D) -> void:
 func _stir() -> void:
 	_ribbon.clear_surfaces()
 	var strength := smoothstep(0.6, 6.5, speed)
+	if _railway != null and float(_railway.track_y_at(s)) > 0.4:
+		strength = 0.0 # Up on the viaduct the water is far below: no wake.
 	_wake.visible = strength > 0.0
 	if not _wake.visible:
 		return
@@ -570,6 +752,42 @@ func _play(sound: String, loud: float, from := 0.0) -> void:
 	player.set_meta("loud", loud)
 	player.volume_db = loud + linear_to_db(maxf(_nearness(), 0.0001))
 	player.play(from)
+
+# The station announcement: one of the six voice versions at random, never the
+# same one twice in a row. The music ducks while it speaks (Music.gd); the rain
+# and the train's own sounds keep playing. Called only from RUNNING with a rider
+# aboard, timed to end before the stop, so it is never heard out on the platform.
+func _pick_announcement() -> int:
+	if _announce_streams.is_empty():
+		return -1
+	if _announce_streams.size() == 1:
+		_announce_last = 0
+		return 0
+	var pick := randi() % _announce_streams.size()
+	while pick == _announce_last:
+		pick = randi() % _announce_streams.size()
+	_announce_last = pick
+	return pick
+
+func _announce() -> void:
+	if _announce_player == null:
+		return
+	var pick := _pick_announcement()
+	if pick < 0:
+		return
+	_duck_music(true)
+	_announce_player.stream = _announce_streams[pick]
+	_announce_player.play()
+
+func _announce_done() -> void:
+	_duck_music(false)
+
+func _duck_music(on: bool) -> void:
+	if _world == null:
+		return
+	var music := _world.get_node_or_null("Music")
+	if music != null and music.has_method("set_duck"):
+		music.call("set_duck", on)
 
 func _sound(_delta: float) -> void:
 	var near := _nearness()

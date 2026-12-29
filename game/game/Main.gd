@@ -1,9 +1,9 @@
 extends Control
 ## Re - Traveller : boot shell (Project B).
 ##
-## Boots the island diorama, shows a calm RPG loading screen while genuinely
-## preparing world assets, and provides calm loading transitions for map
-## teleport and entering/exiting the house interior. Keeps the two obligations
+## Boots the island diorama straight into play (no loading screen: the
+## world, HUD and save are built synchronously at boot) and warps map
+## teleport and house entry instantly. Keeps the two obligations
 ## of the pack contract:
 ##   1. report a healthy boot to the launcher (user://retraveller/boot_ok.json)
 ##   2. load every texture off the pack at runtime (no .import files exist)
@@ -11,7 +11,6 @@ extends Control
 const STYLE := preload("res://game/characters/HudStyle.gd")
 const DIORAMA := "res://game/world/Diorama.tscn"
 const TILT_SHIFT := "res://game/world/tiltshift.gdshader"
-const LOADING_SCREEN_SCRIPT := "res://game/ui/LoadingScreen.gd"
 
 const FONT_BODY := "res://game/assets/PixelifySans.woff2"
 const FONT_TITLE := "res://game/assets/PixelifySans-SemiBold.woff2"
@@ -27,12 +26,46 @@ var _font_body: Font
 var _font_title: Font
 var _hud: CanvasLayer
 var _diorama: Node3D
-var _loading_layer: CanvasLayer
-var loading_screen: Control
-var _settings # The gear and its panel (SettingsPanel.gd).
+var _hud_root: Control
+var _gear_button: Button # Gear icon, top right: opens the settings panel.
+var _settings_panel: Control
+var _backpack_ui: Control
+var _placement: Node3D
+var _farm_world: Node3D
+var _progression: Node
+var _fps_label: Label
+var _fps_clock := 0.0
 const GameSettings := preload("res://game/GameSettings.gd")
+const SaveGame := preload("res://game/SaveGame.gd")
 var _transitioning := false
+var _save_clock := 0.0
+var _saved_at := Vector3.INF
+var _saved_health := -1.0
 
+
+## A cog drawn in the HUD's cream, for the settings button.
+class GearIcon:
+	extends Control
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r_out := minf(size.x, size.y) * 0.46
+		var r_root := r_out * 0.72
+		var col := Color(0.98, 0.93, 0.85)
+		for i in 8:
+			var a := TAU * float(i) / 8.0 + 0.196
+			var dir := Vector2(cos(a), sin(a))
+			var side := Vector2(-dir.y, dir.x)
+			var w0 := r_out * 0.17
+			var w1 := r_out * 0.115
+			draw_colored_polygon(PackedVector2Array([
+				c + dir * r_root + side * w0,
+				c + dir * r_out + side * w1,
+				c + dir * r_out - side * w1,
+				c + dir * r_root - side * w0]), col)
+		draw_arc(c, r_root, 0.0, TAU, 48, col, r_out * 0.30, true)
+		draw_circle(c, r_out * 0.34, col)
+		draw_circle(c, r_out * 0.17, Color(0.40, 0.26, 0.18))
 
 func _ready() -> void:
 	if FileAccess.file_exists("res://game/FAIL_BOOT"):
@@ -43,51 +76,50 @@ func _ready() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_2X
 	# Settings first, so the world is built with the saved quality, and sounds are routed.
 	GameSettings.ensure_buses()
-	GameSettings.apply(GameSettings.load_values(), get_viewport())
+	var boot_values := GameSettings.load_values()
+	GameSettings.apply(boot_values, get_viewport())
 	get_tree().node_added.connect(GameSettings.route_sfx)
 	GameSettings.route_tree(get_tree().root)
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
-	_build_loading_screen()
-	# Build world, HUD, and healthy boot report immediately behind the calm RPG
-	# loading veil so headless reviews (visual/station/rail/hud) always find a ready
-	# Diorama and actors on frame 0 while the loading screen stages calmly.
+	# Build world, HUD, and the healthy boot report synchronously, so the
+	# island is simply there on frame 0 (headless reviews rely on that).
 	_build_world()
 	_build_hud()
+	_apply_save()
+	_apply_boot_settings(boot_values)
 	_report_healthy_boot()
-	loading_screen.call("begin", "RE - TRAVELLER", "Menyiapkan dunia...", "island", 0.42)
-	_boot_staged()
-
-
-func _process(_delta: float) -> void:
-	if _settings != null and is_instance_valid(_settings):
-		var map_open := false
-		if _diorama != null and is_instance_valid(_diorama) and _diorama.get("player") != null:
-			map_open = bool(_diorama.player.get("full_map_open"))
-		var loading_now := loading_screen != null and bool(loading_screen.get("active"))
-		_settings.call("set_gear_visible", not map_open and not loading_now)
-
-
-func _build_loading_screen() -> void:
-	_loading_layer = CanvasLayer.new()
-	_loading_layer.name = "LoadingLayer"
-	_loading_layer.layer = 100
-	add_child(_loading_layer)
-	loading_screen = load(LOADING_SCREEN_SCRIPT).new()
-	loading_screen.name = "LoadingScreen"
-	_loading_layer.add_child(loading_screen)
-
-
-func _boot_staged() -> void:
-	# Let the calm RPG loading screen show clean staged progress before revealing the island.
-	await get_tree().process_frame
-	loading_screen.call("set_stage", "Memuat pulau dan garis pantai...", 0.38)
-	await get_tree().process_frame
-	loading_screen.call("set_stage", "Menyiapkan rel, kereta, dan peta...", 0.72)
-	await get_tree().process_frame
-	loading_screen.call("set_stage", "Dunia siap dijelajahi", 0.96)
-	loading_screen.call("finish_loading", "Selamat datang")
 	_maybe_capture_or_quit()
+
+
+func _process(delta: float) -> void:
+	_save_clock += delta
+	if _save_clock >= 5.0:
+		_save_clock = 0.0
+		_maybe_save()
+	if _fps_label != null and _fps_label.visible:
+		_fps_clock += delta
+		if _fps_clock >= 0.25:
+			_fps_clock = 0.0
+			_fps_label.text = "FPS %d" % Engine.get_frames_per_second()
+
+## The saved settings that only take hold once the world and HUD exist:
+## camera sensitivity, the sun's shadows and the FPS counter.
+func _apply_boot_settings(values: Dictionary) -> void:
+	if _diorama == null:
+		return
+	var boot_player: Node = _diorama.get("player")
+	if boot_player != null:
+		boot_player.set("look_sensitivity", float(values.get("sensitivity", 1.0)))
+	var sun := _diorama.get_node_or_null("Sunlight") as DirectionalLight3D
+	GameSettings.apply_shadows(values, sun)
+	if _fps_label != null:
+		_fps_label.visible = bool(values.get("show_fps", false))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_progress()
+
 
 
 # -------------------------------------------------- teleport & house loading --
@@ -98,65 +130,12 @@ func request_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 	var player: Node = _diorama.get("player")
 	if is_instance_valid(player):
 		player.set("velocity", Vector3.ZERO)
-	loading_screen.call("begin", label, "Menyiapkan dunia tujuan...", icon_key, 0.90)
-	await get_tree().create_timer(0.20).timeout
-	loading_screen.call("set_stage", "Memuat kawasan " + label + "...", 0.52)
-	# Prepare destination world content genuinely behind the loading veil.
+	# No loading veil: prepare the destination content, then warp.
 	if _diorama.has_method("ensure_house_interior"):
 		_diorama.call("ensure_house_interior")
 	await get_tree().process_frame
 	if is_instance_valid(player):
 		player.call("teleport_to_world_pos", world_pos, dest_id)
-	loading_screen.call("set_stage", "Tiba di " + label, 0.86)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	loading_screen.call("finish_loading", "Tiba di " + label)
-	if loading_screen.has_signal("finished"):
-		await loading_screen.finished
-	_transitioning = false
-
-
-func request_enter_house() -> void:
-	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
-		return
-	_transitioning = true
-	var player: Node = _diorama.get("player")
-	if is_instance_valid(player):
-		player.set("velocity", Vector3.ZERO)
-	loading_screen.call("begin", "Rumah", "Menyiapkan interior rumah...", "house", 0.80)
-	await get_tree().create_timer(0.18).timeout
-	if _diorama.has_method("ensure_house_interior"):
-		_diorama.call("ensure_house_interior")
-	loading_screen.call("set_stage", "Menata ruangan dan tempat tidur...", 0.60)
-	await get_tree().process_frame
-	if is_instance_valid(player):
-		player.call("apply_enter_house")
-	loading_screen.call("set_stage", "Di dalam rumah", 0.88)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	loading_screen.call("finish_loading", "Di dalam rumah")
-	if loading_screen.has_signal("finished"):
-		await loading_screen.finished
-	_transitioning = false
-
-
-func request_exit_house() -> void:
-	if _transitioning or _diorama == null or not is_instance_valid(_diorama):
-		return
-	_transitioning = true
-	var player: Node = _diorama.get("player")
-	if is_instance_valid(player):
-		player.set("velocity", Vector3.ZERO)
-	loading_screen.call("begin", "Kembali ke Pulau", "Membuka halaman pulau...", "island", 0.72)
-	await get_tree().create_timer(0.16).timeout
-	if is_instance_valid(player):
-		player.call("apply_exit_house")
-	loading_screen.call("set_stage", "Halaman rumah", 0.85)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	loading_screen.call("finish_loading", "Pulau Pertama")
-	if loading_screen.has_signal("finished"):
-		await loading_screen.finished
 	_transitioning = false
 
 
@@ -169,6 +148,71 @@ func _build_world() -> void:
 		# A missing world pack must not look like a crash: say it plainly.
 		_diorama = null
 
+# ------------------------------------------------------------ save progress --
+# Her place, health, facing and the world's clock, so reopening the game
+# continues where she left off. Autosaved every few seconds while anything
+# important moves and whenever the app is backgrounded; a death never
+# overwrites the last good save.
+
+func save_progress() -> void:
+	if _diorama == null or not is_instance_valid(_diorama):
+		return
+	var player: Node = _diorama.get("player")
+	if not is_instance_valid(player):
+		return
+	var health := float(player.get("health"))
+	if health <= 0.0:
+		return
+	var pos := (player as Node3D).global_position
+	var weather: Node = _diorama.get("weather")
+	SaveGame.save_values({
+		"pos_x": pos.x,
+		"pos_y": pos.y,
+		"pos_z": pos.z,
+		"health": health,
+		"yaw": float(player.get("_yaw")),
+		"minutes": float(weather.get("_minutes")) if is_instance_valid(weather) else -1.0,
+		"character": String(player.get("character_id")) if player.get("character_id") != null else "zhao",
+	})
+	_saved_at = pos
+	_saved_health = health
+
+func _maybe_save() -> void:
+	if _diorama == null or not is_instance_valid(_diorama):
+		return
+	var player: Node = _diorama.get("player")
+	if not is_instance_valid(player):
+		return
+	var pos := (player as Node3D).global_position
+	if pos.distance_to(_saved_at) > 0.75 or absf(float(player.get("health")) - _saved_health) > 0.5:
+		save_progress()
+
+func _apply_save() -> void:
+	if _diorama == null or not is_instance_valid(_diorama) or not SaveGame.has_save():
+		return
+	var values := SaveGame.load_values()
+	if values.is_empty():
+		return
+	var player: Node = _diorama.get("player")
+	if not is_instance_valid(player):
+		return
+	var at := Vector3(float(values.get("pos_x", 0.0)), float(values.get("pos_y", 0.0)), float(values.get("pos_z", 0.0)))
+	(player as Node3D).global_position = at
+	player.set("velocity", Vector3.ZERO)
+	player.set("health", clampf(float(values.get("health", 1.0)), 1.0, float(player.get("max_health"))))
+	var yaw := float(values.get("yaw", 0.0))
+	player.set("_yaw", yaw)
+	player.set("_turn_target", PI + yaw)
+	_saved_at = at
+	_saved_health = float(player.get("health"))
+	var saved_character := String(values.get("character", "zhao"))
+	if saved_character != "zhao" and player.has_method("set_character"):
+		player.call("set_character", saved_character)
+	var weather: Node = _diorama.get("weather")
+	var minutes := float(values.get("minutes", -1.0))
+	if minutes >= 0.0 and is_instance_valid(weather):
+		weather.set("_minutes", minutes)
+
 # -------------------------------------------------------------------- hud ----
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -178,6 +222,7 @@ func _build_hud() -> void:
 
 	var root := Control.new()
 	root.name = "HUDRoot"
+	_hud_root = root
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(root)
 	# CanvasLayer has no Control parent to size against: use the viewport,
@@ -206,28 +251,154 @@ func _build_hud() -> void:
 		minimap.set("player", _diorama.get("player"))
 		root.add_child(minimap)
 
-	# The gear (top right) opens the settings, which also hold the way back to the launcher.
-	_settings = load("res://game/SettingsPanel.gd").new()
-	_settings.back_requested.connect(_on_back_pressed)
-	root.add_child(_settings)
-	if _diorama != null:
-		_settings.call("set_player", _diorama.get("player"))
+	# --- gear icon, top right: opens the settings panel (the way back to
+	# the launcher now lives inside that panel)
+	_gear_button = Button.new()
+	_gear_button.name = "SettingsButton"
+	_gear_button.tooltip_text = "Pengaturan"
+	_gear_button.focus_mode = Control.FOCUS_NONE
+	STYLE.dress_rpg(_gear_button, STYLE.font(), 17)
+	_gear_button.custom_minimum_size = Vector2(48, 48)
+	_gear_button.anchor_left = 1.0
+	_gear_button.anchor_right = 1.0
+	_gear_button.anchor_top = 0.0
+	_gear_button.anchor_bottom = 0.0
+	_gear_button.offset_left = -72.0
+	_gear_button.offset_right = -24.0
+	_gear_button.offset_top = 16.0
+	_gear_button.offset_bottom = 64.0
+	_gear_button.pressed.connect(_toggle_settings)
+	root.add_child(_gear_button)
+	var gear_icon := GearIcon.new()
+	gear_icon.name = "GearIcon"
+	gear_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gear_icon.anchor_left = 0.5
+	gear_icon.anchor_right = 0.5
+	gear_icon.anchor_top = 0.5
+	gear_icon.anchor_bottom = 0.5
+	gear_icon.offset_left = -14.0
+	gear_icon.offset_right = 14.0
+	gear_icon.offset_top = -14.0
+	gear_icon.offset_bottom = 14.0
+	_gear_button.add_child(gear_icon)
+
+	# FPS counter, shown only when the setting asks for it.
+	_fps_label = Label.new()
+	_fps_label.name = "FpsLabel"
+	_fps_label.position = Vector2(16, 14)
+	_fps_label.add_theme_font_override("font", STYLE.font())
+	_fps_label.add_theme_font_size_override("font_size", 16)
+	_fps_label.add_theme_color_override("font_color", Color(0.98, 0.93, 0.85))
+	_fps_label.add_theme_color_override("font_shadow_color", Color(0.10, 0.07, 0.05, 0.8))
+	_fps_label.add_theme_constant_override("shadow_offset_x", 1)
+	_fps_label.add_theme_constant_override("shadow_offset_y", 1)
+	_fps_label.visible = false
+	root.add_child(_fps_label)
 
 	_add_wardrobe(root)
+	_add_backpack(root)
+	_add_farming(root)
+
+# HUD scripts come straight from the packs mounted for this boot. A plain
+# load() would happily hand back a script cached from an earlier boot in the
+# same process, which is how an updated install can keep drawing the old HUD.
+func _fresh_script(path: String) -> GDScript:
+	return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as GDScript
 
 # Character customization restored alongside the original mobile HUD.
+func _add_backpack(root: Control) -> void:
+	if _diorama != null:
+		var backpack := Control.new()
+		backpack.name = "BackpackUI"
+		backpack.set_script(_fresh_script("res://game/characters/BackpackUI.gd"))
+		backpack.set("player", _diorama.get("player"))
+		root.add_child(backpack)
+		_backpack_ui = backpack
+
+func _add_farming(root: Control) -> void:
+	if _diorama != null:
+		var farm_world := Node3D.new()
+		farm_world.name = "Farming"
+		farm_world.set_script(_fresh_script("res://game/world/Farming.gd"))
+		farm_world.set("player", _diorama.get("player"))
+		_farm_world = farm_world
+		_diorama.add_child(farm_world)
+		var farm_ui := Control.new()
+		farm_ui.name = "FarmingUI"
+		farm_ui.set_script(_fresh_script("res://game/characters/FarmingUI.gd"))
+		farm_ui.set("farm", farm_world)
+		root.add_child(farm_ui)
+		_add_progression()
+		_add_shop(root)
+		_add_placement()
+
+func _add_progression() -> void:
+	if _farm_world == null:
+		return
+	var prog := Node.new()
+	prog.name = "Progression"
+	prog.set_script(_fresh_script("res://game/world/Progression.gd"))
+	prog.set("farm", _farm_world)
+	_diorama.add_child(prog)
+	_progression = prog
+
+
+func _add_shop(root: Control) -> void:
+	if _farm_world == null or _backpack_ui == null:
+		return
+	var shop := Control.new()
+	shop.name = "ShopUI"
+	shop.set_script(_fresh_script("res://game/characters/ShopUI.gd"))
+	shop.set("farm", _farm_world)
+	shop.set("backpack", _backpack_ui)
+	shop.set("progression", _progression)
+	root.add_child(shop)
+
+
+func _add_placement() -> void:
+	if _diorama == null or _backpack_ui == null:
+		return
+	var placement := Node3D.new()
+	placement.name = "Placement"
+	placement.set_script(_fresh_script("res://game/world/PlacementMode.gd"))
+	placement.set("player", _diorama.get("player"))
+	placement.set("backpack", _backpack_ui)
+	_diorama.add_child(placement)
+	_backpack_ui.set("placement", placement)
+	_placement = placement
+
+
 func _add_wardrobe(root: Control) -> void:
 	if _diorama != null:
 		var wardrobe := Control.new()
-		wardrobe.set_script(load("res://game/characters/Wardrobe.gd"))
+		wardrobe.set_script(_fresh_script("res://game/characters/Wardrobe.gd"))
 		wardrobe.set("player", _diorama.get("player"))
 		root.add_child(wardrobe)
 
+func _toggle_settings() -> void:
+	_ensure_settings_panel()
+	if _settings_panel.visible:
+		_settings_panel.call("close_panel")
+	else:
+		_settings_panel.call("open_panel")
+
+func _ensure_settings_panel() -> void:
+	if _settings_panel != null:
+		return
+	_settings_panel = Control.new()
+	_settings_panel.name = "SettingsPanel"
+	_settings_panel.set_script(_fresh_script("res://game/characters/SettingsPanel.gd"))
+	if _diorama != null:
+		_settings_panel.set("player", _diorama.get("player"))
+	_hud_root.add_child(_settings_panel)
+	_settings_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_panel.connect("back_to_launcher", _on_back_pressed)
+	_settings_panel.connect("fps_toggled", func(on: bool) -> void:
+		if _fps_label != null:
+			_fps_label.visible = on)
+
 func _on_back_pressed() -> void:
-	var tree := get_tree()
-	loading_screen.call("begin", "RE - TRAVELLER", "Kembali ke peluncur...", "island", 0.50)
-	await loading_screen.finished
-	tree.change_scene_to_file("res://scenes/Launcher.tscn")
+	get_tree().change_scene_to_file("res://scenes/Launcher.tscn")
 
 
 # --------------------------------------------------------------- contract ----
@@ -277,11 +448,7 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-loading" in OS.get_cmdline_user_args():
-				loading_screen.call("begin", "RE - TRAVELLER", "Memuat pulau dan garis pantai...", "island", 5.0)
-				loading_screen.call("set_stage", "Memuat pulau dan garis pantai...", 0.58)
-				await get_tree().create_timer(0.25).timeout
-			elif "--capture-character" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-character" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.0).timeout
 				var wardrobe = find_child("Wardrobe", true, false)
 				wardrobe.open_wardrobe()

@@ -1,7 +1,8 @@
 name: Rail review
 on:
+  workflow_dispatch:
   push:
-    branches: ["arena/634416f8-godotme"]
+    branches: ["arena/b0b8b8b9-godotme"]
     paths: [".github/workflows/rail-review.yml", "game/tests/rail_review.gd", "game/game/**"]
 concurrency:
   group: rail-review

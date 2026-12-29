@@ -96,9 +96,11 @@ func _run() -> void:
 				_player.set("inside_house", false)
 				await _step(30)
 			"sunny":
-				_check(rain_sound < 0.01 and wet < 0.01, "sunny: no rain sound and no puddles even in a shower")
-				_check(rain_music < 0.01, "sunny: no rain music")
-				_check(not falling, "sunny: no rain falls")
+				_weather.call("force_shower", -1)
+				await _step(30)
+				_check(_target("rain_sound") < 0.01 and float(_weather.get("wet")) < 0.01, "sunny: no rain sound and no puddles while dry")
+				_check(_target("rain") < 0.01, "sunny: no rain music")
+				_check(not _weather.get("_rain").is_playing(), "sunny: no rain falls")
 
 	# Times of day in the sunny season, on the beach.
 	_weather.call("set_season_day", 109.0)

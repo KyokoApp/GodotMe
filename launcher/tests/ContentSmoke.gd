@@ -135,52 +135,565 @@ func _run() -> void:
 	for i in range(12):
 		await physics_frame
 	var hud := root.find_child("TouchOverlay", true, false)
-	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 5:
+	if not hud._icons.has("portrait") or hud._label is SystemFont or hud._label == ThemeDB.fallback_font or hud._strokes.size() != 4:
 		_fail("HUD portrait, typeface or icons missing")
 		return
-	var minimap := root.find_child("MiniMap", true, false)
-	if minimap == null or minimap._picture == null or not hud._parts.has("medal") or root.find_child("AutoAimButton", true, false) != null:
-		_fail("Round map missing, medallion missing, or the auto aim switch is back")
+	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("MiniMap", true, false)._map_badge == null or root.find_child("AutoAimButton", true, false) != null:
+		_fail("Round map missing, badge missing, or the auto aim switch is back")
 		return
-	if root.find_child("LoadingScreen", true, false) == null:
-		_fail("RPG LoadingScreen missing")
+	if root.find_child("LoadingScreen", true, false) != null:
+		_fail("a loading screen stands at boot again")
 		return
-	# Verify Full Map and House Interior (enter, lie on bed, wake, exit) load and run from the packs.
+	# Verify Full Map and the house (door swings open, walk in, bed heal, walk out) from the packs.
 	player.open_full_map()
 	await process_frame
-	if not player.full_map_open or player.get_full_map().get_destinations().size() != 8:
-		_fail("FullMap did not open with 8 destinations")
+	if not player.full_map_open or player.get_full_map().get_destinations().size() != 9:
+		_fail("FullMap did not open with 9 destinations")
 		return
 	player.close_full_map()
 	if player.full_map_open:
 		_fail("FullMap did not close")
 		return
-	player.apply_enter_house()
-	await physics_frame
-	if not player.inside_house or not bool(world.get("inside_house")):
-		_fail("House interior failed to enter")
+	# The GLB front door swings open as she nears it; she walks through it.
+	var interior_node: Node3D = world.get("house_interior")
+	var door_out: Vector3 = world.call("house_door_pos")
+	player.global_position = door_out + Vector3(0.0, 0.1, 0.4)
+	player.velocity = Vector3.ZERO
+	for i in range(45):
+		await physics_frame
+	if float(world.get("_door_angle")) < 1.2:
+		_fail("Front door did not swing open at the doorstep")
 		return
+	player.global_position = interior_node.global_position + Vector3(1.45, 0.1, 2.2)
+	player.velocity = Vector3.ZERO
+	for i in range(10):
+		await physics_frame
+	if not player.inside_house or not bool(world.get("inside_house")):
+		_fail("Walking through the front door did not put her indoors")
+		return
+	player.health = 10.0
 	player.lie_down_on_bed()
 	for i in range(25):
 		await physics_frame
-	if not player.resting_on_bed or player._zhao.pose_mode != "lie":
-		_fail("Zhao failed to lie on bed inside house")
+	if not player.resting_on_bed or player._zhao.pose_mode != "lie" or player.health < player.max_health:
+		_fail("Zhao failed to lie on bed inside house and restore health")
 		return
 	player.wake_up_from_bed()
 	await physics_frame
 	if player.resting_on_bed or player._zhao.pose_mode != "none":
 		_fail("Zhao failed to wake up from bed")
 		return
-	player.apply_exit_house()
-	await physics_frame
+	player.global_position = door_out + Vector3(0.0, 0.1, 0.4)
+	player.velocity = Vector3.ZERO
+	for i in range(10):
+		await physics_frame
 	if player.inside_house or bool(world.get("inside_house")):
-		_fail("House interior failed to exit cleanly")
+		_fail("Stepping back out the front door did not take her outdoors")
 		return
 	player.global_position = original_position
 	player.velocity = Vector3.ZERO
 	player._yaw = 0.0
 	player._visual.rotation = Vector3(0.0, PI, 0.0)
 	player._turn_target = PI
+	# The station announcement: six voice versions loaded, a random pick that never
+	# repeats back to back, the music ducking while it speaks and coming back after,
+	# and silence when nobody is aboard.
+	var train = root.find_child("Train", true, false)
+	var music = root.find_child("Music", true, false)
+	var announce_player = train.get("_announce_player") if train != null else null
+	var announce_streams: Array = (train.get("_announce_streams") if train != null else [])
+	if train == null or music == null or announce_player == null or announce_streams.size() != 6:
+		_fail("Station announcement versions missing")
+		return
+	for stream in announce_streams:
+		var length := float(stream.get_length())
+		if length < 9.0 or length > 12.0:
+			_fail("Station announcement length off: %.2f" % length)
+			return
+	var last_pick := -1
+	for i in range(60):
+		var pick := int(train.call("_pick_announcement"))
+		if pick == last_pick or pick < 0 or pick > 5:
+			_fail("Announcement version repeated or out of range")
+			return
+		last_pick = pick
+	var before_pick := int(train.get("_announce_last"))
+	# Walking in: she crosses the platform, down the sill ramp and through
+	# the open door on her own legs — there is no boarding button any more.
+	# The offers appear once she is walking inside the coach, and walking
+	# back out the same door must work too.
+	var coach_node: Node3D = (train.get("_cars") as Dictionary)["Coach"]
+	var eye_cam: Camera3D = train.get("eye")
+	var platform_at: Vector3 = train.call("platform_spot")
+	var out_dir := Vector2(platform_at.x - coach_node.global_position.x, platform_at.z - coach_node.global_position.z).normalized()
+	player.global_position = platform_at + Vector3(out_dir.x, 0.3, out_dir.y) * 1.6
+	player.velocity = Vector3.ZERO
+	player._yaw = atan2(-(coach_node.global_position.x - player.global_position.x), -(coach_node.global_position.z - player.global_position.z))
+	for i in range(10):
+		await physics_frame
+	if not (train.call("offers") as Array).is_empty():
+		_fail("Buttons are offered outside the train (walking in is her job now)")
+		return
+	var door_target: Vector3 = coach_node.global_transform * Vector3(0.0, 0.6, 0.9)
+	var walked_in := false
+	for i in range(600):
+		var to_door: Vector3 = door_target - player.global_position
+		to_door.y = 0.0
+		var local_dir: Vector3 = Basis(Vector3.UP, -float(player._yaw)) * to_door.normalized()
+		player.set_move_input(Vector2(local_dir.x, local_dir.z) * 0.7)
+		await physics_frame
+		if train.get("walker") != null:
+			walked_in = true
+			break
+	player.set_move_input(Vector2.ZERO)
+	if not walked_in:
+		_fail("Walking through the coach door failed (pos=%s coach=%s)" % [player.global_position, coach_node.global_position])
+		return
+	var walk_labels: Array = []
+	for offer in train.call("offers"):
+		walk_labels.append(String(offer[0]))
+	if walk_labels != ["Jalan", "Duduk", "Keluar"]:
+		_fail("Inside offers wrong while walking aboard: %s" % walk_labels)
+		return
+	if eye_cam != null and eye_cam.current:
+		_fail("The interior camera took over while she is still walking inside")
+		return
+	# Back out through the same door on her own legs.
+	var out_target: Vector3 = platform_at + Vector3(out_dir.x, 0.0, out_dir.y) * 2.2
+	var walked_out := false
+	for i in range(600):
+		var to_out: Vector3 = out_target - player.global_position
+		to_out.y = 0.0
+		var local_out: Vector3 = Basis(Vector3.UP, -float(player._yaw)) * to_out.normalized()
+		player.set_move_input(Vector2(local_out.x, local_out.z) * 0.7)
+		await physics_frame
+		if train.get("walker") == null and player.global_position.distance_to(out_target) < 1.2:
+			walked_out = true
+			break
+	player.set_move_input(Vector2.ZERO)
+	if not walked_out or player.global_position.y < 0.3:
+		_fail("Walking back out of the coach door failed (pos=%s)" % player.global_position)
+		return
+	# In again, then the inside buttons by real touch: Duduk mounts her on
+	# the bench, Berdiri puts her back on her own feet inside the coach.
+	walked_in = false
+	for i in range(600):
+		var to_door2: Vector3 = door_target - player.global_position
+		to_door2.y = 0.0
+		var local_dir2: Vector3 = Basis(Vector3.UP, -float(player._yaw)) * to_door2.normalized()
+		player.set_move_input(Vector2(local_dir2.x, local_dir2.z) * 0.7)
+		await physics_frame
+		if train.get("walker") != null:
+			walked_in = true
+			break
+	player.set_move_input(Vector2.ZERO)
+	if not walked_in:
+		_fail("Walking back into the coach failed")
+		return
+	var overlay_node = root.find_child("TouchOverlay", true, false)
+	var sit_button: Button = overlay_node.find_child("TrainButton1", true, false) as Button
+	for i in range(60):
+		await physics_frame
+		if sit_button != null and sit_button.visible and sit_button.text == "Duduk":
+			break
+	if sit_button == null or not sit_button.visible or sit_button.text != "Duduk":
+		_fail("Duduk button not shown inside the train")
+		return
+	var offer_tap := InputEventScreenTouch.new()
+	offer_tap.index = 7
+	var offer_release := InputEventScreenTouch.new()
+	offer_release.index = 7
+	offer_tap.position = sit_button.get_global_rect().get_center()
+	offer_tap.pressed = true
+	root.push_input(offer_tap, true)
+	offer_release.position = offer_tap.position
+	offer_release.pressed = false
+	root.push_input(offer_release, true)
+	for i in range(30):
+		await physics_frame
+		if bool(train.get("seated")):
+			break
+	if not bool(train.get("seated")):
+		_fail("Touching Duduk did not sit her down")
+		return
+	for i in range(60):
+		await physics_frame
+		if sit_button.visible and sit_button.text == "Berdiri":
+			break
+	if not sit_button.visible or sit_button.text != "Berdiri":
+		_fail("Berdiri button not shown after sitting")
+		return
+	offer_tap.position = sit_button.get_global_rect().get_center()
+	offer_tap.pressed = true
+	root.push_input(offer_tap, true)
+	offer_release.position = offer_tap.position
+	offer_release.pressed = false
+	root.push_input(offer_release, true)
+	for i in range(30):
+		await physics_frame
+		if not bool(train.get("seated")):
+			break
+	if bool(train.get("seated")) or train.get("walker") == null or train.get("rider") != null:
+		_fail("Touching Berdiri did not put her back on her own feet inside")
+		return
+	# Jalan by touch, from walking aboard: she sits, doors shut, train runs.
+	var drive_button: Button = overlay_node.find_child("TrainButton0", true, false) as Button
+	for i in range(60):
+		await physics_frame
+		if drive_button != null and drive_button.visible and drive_button.text == "Jalan":
+			break
+	if drive_button == null or not drive_button.visible or drive_button.text != "Jalan":
+		_fail("Jalan button not shown while walking aboard")
+		return
+	offer_tap.position = drive_button.get_global_rect().get_center()
+	offer_tap.pressed = true
+	root.push_input(offer_tap, true)
+	offer_release.position = offer_tap.position
+	offer_release.pressed = false
+	root.push_input(offer_release, true)
+	for i in range(40):
+		train.set("_clock", 99.0)
+		await physics_frame
+		if int(train.get("state")) == 3: # RUNNING
+			break
+	train.set("_clock", float(train.get("ride_time")) - 5.0)
+	for i in range(10):
+		await physics_frame
+		if announce_player.playing:
+			break
+	if not announce_player.playing:
+		_fail("Announcement did not trigger as the train neared the station")
+		return
+	if int(train.get("_announce_last")) == before_pick:
+		_fail("Announcement repeated the previous version")
+		return
+	if float(music.get("_duck_target")) > 0.99:
+		_fail("Music did not duck under the announcement")
+		return
+	announce_player.stop()
+	announce_player.finished.emit()
+	await physics_frame
+	if float(music.get("_duck_target")) < 0.99:
+		_fail("Music did not come back after the announcement")
+		return
+	for i in range(420):
+		await physics_frame
+		if int(train.get("state")) == 4: # ARRIVED on the far platform
+			break
+	if int(train.get("state")) != 4 or absf(float(train.get("s")) - float(train.get("_line").get("far_stop"))) > 0.6:
+		_fail("Train did not reach the far station (state=%d s=%.1f)" % [int(train.get("state")), float(train.get("s"))])
+		return
+	train.call("let_go", player.global_position)
+	var run: Dictionary = train.get("_run")
+	run.erase("announced")
+	train.set("_run", run)
+	train.set("_clock", float(train.get("ride_time")) - 5.0)
+	for i in range(6):
+		await physics_frame
+	if announce_player.playing:
+		_fail("Announcement sounded with nobody aboard")
+		return
+	train.set("state", 0) # OPEN again, parked where the check left it.
+	train.set("_clock", 0.0)
+	player.global_position = original_position
+	player.velocity = Vector3.ZERO
+	player._yaw = 0.0
+	player._visual.rotation = Vector3(0.0, PI, 0.0)
+	player._turn_target = PI
+	# House fixes: the floor wears the MegaKit wooddark plank tiles, the door
+	# leaf is the GLB's own geometry, and she walks in AND back out by movement
+	# through the same doorway (never stuck inside).
+	var floor_tile = root.find_child("HouseWoodTile", true, false)
+	if floor_tile == null:
+		_fail("House floor is not the MegaKit tile asset")
+		return
+	var door_leaf = root.find_child("FrontDoorLeaf", true, false)
+	if door_leaf == null or not (door_leaf.get("mesh") is ArrayMesh):
+		_fail("Front door leaf is not the GLB's own geometry")
+		return
+	var door_out3: Vector3 = world.call("house_door_pos")
+	var inside_pt: Vector3 = world.call("place", "house") + Vector3(0.0, 0.1, 0.3)
+	player.global_position = door_out3 + Vector3(-1.6, 0.2, 0.0)
+	player.velocity = Vector3.ZERO
+	player._yaw = atan2(-(inside_pt.x - player.global_position.x), -(inside_pt.z - player.global_position.z))
+	for i in range(10):
+		await physics_frame
+	for leg in range(2):
+		var target: Vector3 = inside_pt if leg == 0 else door_out3 + Vector3(-2.2, 0.1, 0.0)
+		var reached := false
+		for i in range(420):
+			var to_target: Vector3 = target - player.global_position
+			to_target.y = 0.0
+			var local: Vector3 = Basis(Vector3.UP, -float(player._yaw)) * to_target.normalized()
+			player.set_move_input(Vector2(local.x, local.z) * 0.55)
+			await physics_frame
+			if leg == 0 and player.inside_house:
+				reached = true
+				break
+			if leg == 1 and not player.inside_house and player.global_position.x < door_out3.x - 1.0:
+				reached = true
+				break
+		player.set_move_input(Vector2.ZERO)
+		if not reached:
+			_fail("Walking through the front door failed (leg %d, pos=%s inside=%s door=%.2f)" % [leg, player.global_position, player.inside_house, float(world.get("_door_angle"))])
+			return
+	# Weather spells: sunny and rain alternate on the in-game clock on every
+	# device date, starting dry at 09:00, never one endless rain.
+	var weather_script = load("res://game/world/Weather.gd")
+	var wet_count := 0
+	var longest_run := 0
+	var run_now := 0
+	var saw_dry := false
+	var saw_wet := false
+	for m in range(0, 2880, 5):
+		var falls: bool = bool(weather_script.spell_falling(float(m)))
+		if falls:
+			saw_wet = true
+			wet_count += 1
+			run_now += 5
+			longest_run = maxi(longest_run, run_now)
+		else:
+			saw_dry = true
+			run_now = 0
+	var wet_share := float(wet_count) / 576.0
+	if bool(weather_script.spell_falling(540.0)) or not saw_dry or not saw_wet or wet_share < 0.08 or wet_share > 0.45 or longest_run > 240:
+		_fail("Sunny/rain spells do not alternate sanely (wet=%.2f longest=%d)" % [wet_share, longest_run])
+		return
+	# Settings gear: in place of the old launcher button, opens the panel,
+	# and a change applies now and survives a reopen (read back from
+	# user://settings.cfg exactly as at boot).
+	var gear_button = root.find_child("SettingsButton", true, false)
+	if gear_button == null:
+		_fail("Settings gear button missing")
+		return
+	var peluncur_left := false
+	for b in root.find_children("*", "Button", true, false):
+		if (b as Button).text == "Peluncur":
+			peluncur_left = true
+	if peluncur_left:
+		_fail("The Peluncur button is still on the HUD")
+		return
+	gear_button.pressed.emit()
+	for i in range(30):
+		await physics_frame
+		if bool(player.get("settings_open")):
+			break
+	var panel = root.find_child("SettingsPanel", true, false)
+	if panel == null or not panel.visible or not bool(player.get("settings_open")):
+		_fail("Gear did not open the settings panel")
+		return
+	var sun_node = root.find_child("Sunlight", true, false) as DirectionalLight3D
+	var shadow_off = panel.find_child("ShadowOff", true, false) as Button
+	if sun_node == null or shadow_off == null:
+		_fail("Sun or shadow control missing")
+		return
+	shadow_off.pressed.emit()
+	for i in range(10):
+		await physics_frame
+	if sun_node.shadow_enabled:
+		_fail("Shadow off did not take effect")
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load("user://settings.cfg") != OK or int(cfg.get_value("game", "shadow", 2)) != 0:
+		_fail("Shadow choice was not saved")
+		return
+	var gs_script = load("res://game/GameSettings.gd")
+	var reopened: Dictionary = gs_script.load_values()
+	var fresh_sun := DirectionalLight3D.new()
+	gs_script.apply_shadows(reopened, fresh_sun)
+	if fresh_sun.shadow_enabled or int(reopened.get("shadow", 2)) != 0:
+		_fail("Shadow choice did not survive reopening")
+		return
+	fresh_sun.free()
+	var shadow_high = panel.find_child("ShadowHigh", true, false) as Button
+	shadow_high.pressed.emit()
+	for i in range(10):
+		await physics_frame
+	if not sun_node.shadow_enabled or sun_node.directional_shadow_max_distance < 34.0:
+		_fail("Shadow high did not come back")
+		return
+	var close_button = panel.find_child("CloseSettings", true, false) as Button
+	close_button.pressed.emit()
+	var close_guard := 0
+	while panel.visible and close_guard < 60:
+		await physics_frame
+		close_guard += 1
+	if panel.visible or bool(player.get("settings_open")):
+		_fail("Settings panel did not close")
+		return
+	# Backpack UI: the hotbar along the bottom, its backpack slot opens the
+	# paged box panel, and the side arrows turn pages (UI only, no items yet).
+	var hotbar = root.find_child("Hotbar", true, false)
+	var backpack_button = root.find_child("BackpackButton", true, false) as Button
+	if hotbar == null or backpack_button == null:
+		_fail("Backpack hotbar missing")
+		return
+	backpack_button.pressed.emit()
+	for i in range(20):
+		await physics_frame
+		if bool(player.get("backpack_open")):
+			break
+	var backpack_panel = root.find_child("BackpackPanel", true, false)
+	if backpack_panel == null or not backpack_panel.visible or not bool(player.get("backpack_open")):
+		_fail("Backpack icon did not open the panel")
+		return
+	var backpack_ui = backpack_panel.get_parent()
+	var page_right = backpack_panel.find_child("PageRight", true, false) as Button
+	var page_left = backpack_panel.find_child("PageLeft", true, false) as Button
+	if page_right == null or page_left == null or int(backpack_ui.get("_page")) != 0 or page_right.disabled or not page_left.disabled:
+		_fail("Backpack paging starts wrong")
+		return
+	var presses := 0
+	while not page_right.disabled and presses < 16:
+		page_right.pressed.emit()
+		await physics_frame
+		presses += 1
+	var last_page: int = int(backpack_ui.get("_page"))
+	if last_page != presses or not page_right.disabled:
+		_fail("Right arrow did not reach the last page")
+		return
+	page_left.pressed.emit()
+	await physics_frame
+	if int(backpack_ui.get("_page")) != last_page - 1 or page_left.disabled:
+		_fail("Left arrow did not go back a page")
+		return
+	backpack_button.pressed.emit()
+	for i in range(10):
+		await physics_frame
+	if backpack_panel.visible or bool(player.get("backpack_open")):
+		_fail("Backpack panel did not close")
+		return
+	# Farming UI: the axe button in the top-right row slides the wood/stone
+	# counters out and back (the chopping itself is covered by hud_review).
+	var axe_button = root.find_child("AxeButton", true, false) as Button
+	var farm_ui = root.find_child("FarmingUI", true, false)
+	if axe_button == null or farm_ui == null:
+		_fail("Farming axe button missing")
+		return
+	axe_button.pressed.emit()
+	for i in range(30):
+		await physics_frame
+		if bool(farm_ui.get("_flyout_open")):
+			break
+	if not bool(farm_ui.get("_flyout_open")) or root.find_child("WoodCount", true, false) == null or root.find_child("StoneCount", true, false) == null:
+		_fail("Axe button did not open the resource counters")
+		return
+	axe_button.pressed.emit()
+	for i in range(30):
+		await physics_frame
+		if not bool(farm_ui.get("_flyout_open")):
+			break
+	if bool(farm_ui.get("_flyout_open")):
+		_fail("Axe button did not close the resource counters")
+		return
+	var farm_node = root.find_child("Farming", true, false)
+	if farm_node == null:
+		_fail("Farming logic missing")
+		return
+	for i in range(30):
+		await physics_frame
+	var farm_trees: Array = farm_node.get("_trees")
+	var farm_rocks: Array = farm_node.get("_rocks")
+	if farm_trees.size() < 40 or farm_rocks.size() < 27:
+		_fail("Farming targets from all islands not registered (%d trees, %d rocks)" % [farm_trees.size(), farm_rocks.size()])
+		return
+	# Save & load: her progress round-trips through user://savegame.cfg.
+	var save_path := "user://savegame.cfg"
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	var saved_pos := original_position + Vector3(3.0, 0.0, 2.0)
+	player.global_position = saved_pos
+	player.health = 37.5
+	player._yaw = 0.7
+	for i in range(4):
+		await physics_frame
+	game.call("save_progress")
+	if not FileAccess.file_exists(save_path):
+		_fail("Progress was not saved")
+		return
+	player.global_position = original_position
+	player.health = player.max_health
+	player._yaw = 0.0
+	game.call("_apply_save")
+	for i in range(6):
+		await physics_frame
+	var back_at := Vector2(player.global_position.x, player.global_position.z)
+	if back_at.distance_to(Vector2(saved_pos.x, saved_pos.z)) > 0.75 or absf(player.health - 37.5) > 0.01 or absf(player._yaw - 0.7) > 0.01:
+		_fail("Saved progress did not come back (pos=%s hp=%s yaw=%s)" % [player.global_position, player.health, player._yaw])
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	player.global_position = original_position
+	player.velocity = Vector3.ZERO
+	player.health = player.max_health
+	player._yaw = 0.0
+	player._visual.rotation = Vector3(0.0, PI, 0.0)
+	player._turn_target = PI
+	# Two islands: the loop joins the two platforms, their stations line up,
+	# and the maps put every island at its place.
+	var railway = root.find_child("Railway", true, false)
+	var line = railway.get("line") if railway != null else null
+	if line == null or float(line.get("far_stop")) < 1500.0 or float(line.get("length")) < 2300.0:
+		_fail("Railway did not grow to the two islands")
+		return
+	var far_station_node = root.find_child("FarStation", true, false)
+	var far_gate: Vector3 = line.call("frame", float(line.get("far_stop")), 0.0).origin
+	if far_station_node == null or absf(far_station_node.global_position.x - far_gate.x - 39.45) > 2.0 or absf(far_station_node.global_position.z - far_gate.z - 43.6) > 2.0:
+		_fail("Far platform no longer lines up with its station (gate=%s station=%s)" % [far_gate, far_station_node.global_position if far_station_node != null else "none"])
+		return
+	var far_dest := {}
+	for dest in player.get_full_map().get_destinations():
+		if String(dest.get("id")) == "far_station":
+			far_dest = dest
+	if far_dest.is_empty() or absf(float(far_dest.get("pos").y) + 430.0) > 2.0:
+		_fail("Full map far destination did not move with the island")
+		return
+	var minimap = root.find_child("MiniMap", true, false)
+	var far_rect: Rect2 = minimap.get("_far_world")
+	if not far_rect.has_point(Vector2(far_station_node.global_position.x, far_station_node.global_position.z)):
+		_fail("Mini map far island rect missed the far station")
+		return
+	# Grass: the shader clearing covers exactly the house walls (blades
+	# rooted under the floor/walls stay out), patches just outside the house
+	# are still planted, and walking the perimeter never toggles suppression.
+	var grass_node = root.find_child("Grass", true, false)
+	var patches: Array = grass_node.get("_patches")
+	if patches.is_empty():
+		_fail("Grass patches missing")
+		return
+	var house_c: Vector2 = world.get("_house_pos")
+	var grass_meshes: Array = grass_node.get("_meshes")
+	var grass_mat: ShaderMaterial = null
+	if not grass_meshes.is_empty():
+		grass_mat = (grass_meshes[0] as ArrayMesh).surface_get_material(0) as ShaderMaterial
+	var clearing: Vector4 = Vector4.ZERO
+	if grass_mat != null:
+		clearing = grass_mat.get_shader_parameter("house_clear")
+	if grass_mat == null or absf(clearing.x - house_c.x) > 0.01 or absf(clearing.y - house_c.y) > 0.01 or clearing.z < 4.0 or clearing.z > 4.4 or clearing.w < 4.0 or clearing.w > 4.4:
+		_fail("House grass clearing is not just the house walls: %s" % clearing)
+		return
+	var near_outside := false
+	for patch in patches:
+		var gp: Vector3 = patch.global_position
+		var at := Vector2(gp.x, gp.z)
+		if at.distance_to(house_c) < 10.0 and not bool(world.call("_in_house_footprint", at)):
+			near_outside = true
+			break
+	if not near_outside:
+		_fail("Grass patches just outside the house were cleared away")
+		return
+	for k in range(8):
+		var ang := TAU * float(k) / 8.0
+		var ring: Vector2 = house_c + Vector2(cos(ang), sin(ang)) * 9.0
+		player.global_position = Vector3(ring.x, 1.5, ring.y)
+		player.velocity = Vector3.ZERO
+		for i in range(15):
+			await physics_frame
+		if bool(grass_node.get("suppressed")):
+			_fail("Grass suppression toggled around the house")
+			return
+	player.global_position = original_position
+	player.velocity = Vector3.ZERO
+	player.set_move_input(Vector2.ZERO)
 	if player._animation == null or not player._animation.has_animation("OverhandThrow") or player._source_skeleton.find_bone("hand_r") < 0:
 		_fail("Throw clip or right hand rig missing")
 		return

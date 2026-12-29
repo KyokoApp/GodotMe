@@ -1,0 +1,10 @@
+LICENSE
+
+You may use these icons in personal and commercial projects (games, apps, videos, websites).
+Credit is appreciated but not required.
+
+You may NOT resell, redistribute, sublicense or re-upload the icons themselves, alone or inside another asset pack,
+template, kit or stock set. You may not use them to train machine learning models.
+
+The icons are provided as is, without warranty of any kind.
+These icons were created with generative AI (see provenance.md).

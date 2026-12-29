@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "game", "world", "railway")
-MIDDLE = (62.65, -190.0)
+MIDDLE = (250.0, -430.0)
 HALF, CORNER, BEACH = (90.0, 54.0), 42.0, 4.8
 WORLD = (200.0, 128.0)
 PIXELS = 4  # Per metre.

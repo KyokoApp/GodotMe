@@ -1,0 +1,99 @@
+name: Stage123 Convert (temp)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/stage123-convert.yml
+      - game/tests/retarget_maid.gd
+      - game/tests/inspect_characters.gd
+      - tools/zhao_anim_paths.json
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Fetch assets and prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1yByLQRe1NdzRC8GuVTnXyxypN3wZGg0p&export=download&confirm=t' -o /tmp/pack.zip
+          unzip -q /tmp/pack.zip -d /tmp/pack
+          find /tmp/pack -name "*.glb" -o -name "*.anim" | head -20
+          mkdir -p game/tmp_stage
+          cp /tmp/pack/maid/goth-maid.glb game/tmp_stage/maid.glb
+          cp /tmp/pack/miyabi/miyabi-model-animasi.glb game/tmp_stage/miyabi.glb
+          python3 -m zipfile -c /tmp/zhao-lari.zip /tmp/pack/zhao-lari/*.anim
+          python3 tools/prepare_locomotion.py /tmp/zhao-lari.zip /tmp/curves_run --names tools/zhao_anim_paths.json --clips Run_Start Run_Loop Run_End
+          godot --version
+          godot --headless --path game --import > /tmp/import.log 2>&1 || true
+          mkdir -p /tmp/stage_out/logs
+          { echo "== pack all files =="; find /tmp/pack -type f -printf "%s %p\n" | sort -rn | head -200; echo "== pack dirs =="; find /tmp/pack -type d | sort; } > /tmp/stage_out/packlist.txt 2>&1 || true
+          curl -fLsS --retry 3 'https://drive.usercontent.google.com/download?id=1svHdsRuFPtV51IVGBnTMw71VdfIdFK3N&export=download&confirm=t' -o /tmp/zhaoasli.zip || true
+          { echo "== zhao-animasi-asli.zip listing =="; unzip -l /tmp/zhaoasli.zip 2>&1 | head -120; } >> /tmp/stage_out/packlist.txt 2>&1 || true
+          mkdir -p /tmp/zhaoasli && unzip -q /tmp/zhaoasli.zip -d /tmp/zhaoasli 2>/dev/null || true
+          { echo "== zhaoasli dirs =="; find /tmp/zhaoasli -maxdepth 3 -type d | sort | head -60; echo "== zhaoasli top files =="; find /tmp/zhaoasli -type f -printf "%s %p\n" | sort -rn | head -100; } >> /tmp/stage_out/packlist.txt 2>&1 || true
+          echo "== pack README ==" >> /tmp/stage_out/packlist.txt; cat /tmp/pack/README.md >> /tmp/stage_out/packlist.txt 2>/dev/null || true
+          curl -fLsS --retry 3 'https://drive.usercontent.google.com/download?id=10EF1RAj-OTLe1-WCaX1Vn-uQM6xaCX4k&export=download&confirm=t' -o /tmp/dustbunny.zip || true
+          { echo "== paket-dust-bunny-zhao.zip listing =="; unzip -l /tmp/dustbunny.zip 2>&1 | head -150; } >> /tmp/stage_out/packlist.txt 2>&1 || true
+          mkdir -p /tmp/dustbunny && unzip -q /tmp/dustbunny.zip -d /tmp/dustbunny 2>/dev/null || true
+          { echo "== dustbunny dirs =="; find /tmp/dustbunny -type d | sort | head -60; echo "== dustbunny files =="; find /tmp/dustbunny -type f -printf "%s %p\n" | sort -rn | head -120; } >> /tmp/stage_out/packlist.txt 2>&1 || true
+          ASLI_DIR=$(find /tmp/dustbunny /tmp/zhaoasli /tmp/pack -mindepth 1 -type d -iname "*asli*" 2>/dev/null | head -1)
+          echo "ASLI_DIR=$ASLI_DIR" >> /tmp/stage_out/packlist.txt
+          if [ -n "$ASLI_DIR" ]; then find "$ASLI_DIR" -type f -printf "%s %p\n" 2>/dev/null | sort -rn | head -120 >> /tmp/stage_out/packlist.txt || true; fi
+          echo "== dustbunny textures/models ==" >> /tmp/stage_out/packlist.txt; find /tmp/dustbunny -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.tga" -o -iname "*.fbx" -o -iname "*.glb" -o -iname "*.gltf" -o -iname "*.blend" -o -iname "*.obj" -o -iname "*.dds" -o -iname "*.psd" \) -printf "%s %p\n" 2>/dev/null | sort -rn | head -80 >> /tmp/stage_out/packlist.txt || true
+          mkdir -p /tmp/stage_out/modasli_subset
+          cp /tmp/dustbunny/mod-asli/Zhao.ini /tmp/stage_out/modasli_subset/ 2>/dev/null || true
+          cp /tmp/dustbunny/mod-asli/*.buf /tmp/dustbunny/mod-asli/*.ib /tmp/stage_out/modasli_subset/ 2>/dev/null || true
+          cp /tmp/dustbunny/mod-asli/*Diffuse.dds /tmp/dustbunny/mod-asli/*Diffuse.jpg /tmp/dustbunny/mod-asli/*NormalMap.jpg /tmp/stage_out/modasli_subset/ 2>/dev/null || true
+          cp /tmp/dustbunny/dust-bunny-zhao.glb /tmp/stage_out/modasli_subset/ 2>/dev/null || true
+          du -sh /tmp/stage_out/modasli_subset >> /tmp/stage_out/packlist.txt 2>/dev/null || true
+          mkdir -p game/tmp_stage/bc7in /tmp/stage_out/bc7png /tmp/stage_out/extra_subset
+          cp /tmp/dustbunny/mod-asli/*Diffuse.dds game/tmp_stage/bc7in/ 2>/dev/null || true
+          timeout 300 godot --headless --path game --import > /tmp/bc7import.log 2>&1 || true
+          timeout 300 godot --headless --path game --script res://tests/decode_bc7.gd -- res://tmp_stage/bc7in /tmp/stage_out/bc7png > /tmp/bc7.log 2>&1 || true
+          echo "::notice::$(grep -E 'BC7' /tmp/bc7.log | head -c 1500 | tr '\n' '|')"
+          cp /tmp/dustbunny/tekstur/*Diffuse.png /tmp/stage_out/extra_subset/ 2>/dev/null || true
+          cp /tmp/dustbunny/mod-asli/*LightMap.dds /tmp/stage_out/extra_subset/ 2>/dev/null || true
+          ls -la /tmp/stage_out/bc7png /tmp/stage_out/extra_subset >> /tmp/stage_out/packlist.txt 2>&1 || true
+          cp /tmp/import.log /tmp/stage_out/logs/ 2>/dev/null || true
+          echo "::notice::IMPORT $(tail -c 1200 /tmp/import.log | tr '\n' '|')"
+          mkdir -p /tmp/stage_out/runs /tmp/stage_out/maid_anims
+          godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves_run /tmp/stage_out/runs > /tmp/convert.log 2>&1 || true
+          echo "::notice::$(grep -E 'CONVERT|ERROR|Error' /tmp/convert.log | head -c 2000 | tr '\n' '|')"
+          cp /tmp/convert.log /tmp/stage_out/logs/convert.log 2>/dev/null || true
+          grep -q ZHAO_CONVERT_OK /tmp/convert.log || echo "::error::convert failed"
+          timeout 900 godot --headless --path game --script res://tests/retarget_maid.gd -- res://tmp_stage/maid.glb /tmp/stage_out/maid_anims > /tmp/maid.log 2>&1 || true
+          echo "::notice::$(grep -E 'CONVERTED|ERROR|FINGER|PROP|HEIGHT|DIRWARN|MISSING' /tmp/maid.log | head -c 3000 | tr '\n' '|')"
+          cp /tmp/maid.log /tmp/stage_out/logs/maid.log 2>/dev/null || true
+          grep -q MAID_RETARGET_OK /tmp/maid.log || echo "::error::maid retarget failed"
+          timeout 300 godot --headless --path game --script res://tests/inspect_characters.gd -- /tmp/stage_out/inspect.txt /tmp/stage_out/runs > /tmp/inspect.log 2>&1 || true
+          echo "::notice::$(grep -E 'INSPECT|ERROR' /tmp/inspect.log | head -c 1500 | tr '\n' '|')"
+          cp /tmp/inspect.log /tmp/stage_out/logs/inspect.log 2>/dev/null || true
+          grep -q INSPECT_OK /tmp/inspect.log || echo "::error::inspect failed"
+      - name: Upload blob
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/stage.tgz -C /tmp/stage_out --exclude='./modasli_subset' .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/stage.tgz; printf '"}'; } > /tmp/blob.json
+          echo "::notice::REVIEW_BLOB $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)"
+          if [ -d /tmp/stage_out/modasli_subset ]; then
+            tar -czf /tmp/subset.tgz -C /tmp/stage_out/modasli_subset .
+            { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/subset.tgz; printf '"}'; } > /tmp/blob2.json
+            echo "::notice::REVIEW_BLOB2 $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob2.json --jq .sha)"
+          fi

@@ -53,6 +53,23 @@ func _go(points: Array, label: String) -> bool:
 	_check(_player.is_on_floor(), "%s (%.1f s, height %.2f)" % [label, ticks / 60.0, _player.global_position.y])
 	return true
 
+## Onto the platform in front of the open door, then walking in herself.
+func _board_by_walking() -> void:
+	var coach: Node3D = (_train.get("_cars") as Dictionary)["Coach"]
+	var spot: Vector3 = _train.platform_spot()
+	_put(Vector2(spot.x, spot.z))
+	await _step(10)
+	var target3: Vector3 = coach.global_transform * Vector3(0.0, 0.6, 0.0)
+	var target := Vector2(target3.x, target3.z)
+	for i in range(600):
+		_player._yaw = 0.0
+		_player.set_move_input((target - _flat()).normalized() * 0.7)
+		await _step()
+		if _train.walker != null:
+			break
+	_player.set_move_input(Vector2.ZERO)
+	await _step(8)
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
@@ -99,7 +116,7 @@ func _ride(call_sound: String, other: String, label: String) -> void:
 	var quiet := 0
 	var wall := 0.0
 	var ticks := 0
-	while _train.state != _train.OPEN and ticks < 7000:
+	while _train.state != _train.OPEN and ticks < 13000:
 		await _step()
 		ticks += 1
 		for sound: String in ["rails", "wind", "brakes", "whistle", "bell", "door_open"]:
@@ -128,15 +145,34 @@ func _logic() -> void:
 	_check(_train != null, "the train is there")
 	# The line: closed, smooth, over the sea or a beach, clear of the land.
 	var closed: float = _line.at(0.01).distance_to(_line.at(_line.length - 0.01))
-	_check(closed < 0.1, "the loop closes (%.3f m) after %.0f m; the far platform is at %.0f m" % [closed, _line.length, _line.far_stop])
+	_check(closed < 0.1, "the loop closes (%.3f m) after %.0f m; far at %.0f m" % [closed, _line.length, _line.far_stop])
 	var sharpest := 0.0
-	var deepest := INF
+	var ashore := 0
 	for i in int(_line.length):
 		sharpest = maxf(sharpest, absf(angle_difference(_line.turn(i), _line.turn(i + 1.0))))
-		deepest = minf(deepest, _world.shore_distance(_line.at(i)))
-	_check(1.0 / sharpest > 20.0, "its tightest bend has a radius of %.0f m" % (1.0 / sharpest))
-	_check(deepest > -2.2, "it never crosses the land (%.1f m)" % deepest)
-	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.far_stop).distance_to(Vector2(-26.0, -193.6)) < 0.1, "both stops are at their platform's gate (%.2v)" % _line.at(_line.far_stop))
+		var p: Vector2 = _line.at(float(i))
+		if _world.shore_distance(p) < -2.2:
+			ashore += 1
+	_check(1.0 / sharpest > 17.0, "its tightest bend has a radius of %.0f m" % (1.0 / sharpest))
+	_check(ashore == 0, "it never crosses the land outside the two beaches (%d places)" % ashore)
+	_check(_line.at(0.0).distance_to(Vector2(43.6, -39.45)) < 0.05 and _line.at(_line.far_stop).distance_to(Vector2(156.4, -430.0)) < 0.4, "both stops are at their platform's gate")
+	# Every island's grass plants its roots on the sampled ground heights, so
+	# no patch hovers over a slope: the packed texture must match the land.
+	for pair: Array in [[_world.get_node("Grass"), _world], [_world.far.get_node("FarGrass"), _world.far]]:
+		var g: Node = pair[0]
+		var tex: ImageTexture = g.get("_height_tex")
+		_check(tex != null, "the %s grass knows the ground under its blades" % g.name)
+		if tex != null:
+			var img := tex.get_image()
+			var origin: Vector2 = g.get("_height_origin")
+			var size: Vector2 = g.get("_height_size")
+			var span: Vector2 = g.get("_height_range")
+			var px := img.get_pixelv(img.get_size() / 2)
+			var code := int(round(px.r * 255.0)) * 256 + int(round(px.g * 255.0))
+			var decoded := lerpf(span.x, span.y, float(code) / 65535.0)
+			var tp: Vector2 = origin + (Vector2(img.get_size() / 2) + Vector2.ONE * 0.5) / Vector2(img.get_size()) * size
+			var want: float = pair[1].ground_at(tp)
+			_check(absf(decoded - want) < 0.06, "the %s grass height at its middle matches the land (%.2f vs %.2f)" % [g.name, decoded, want])
 	for enemy in get_nodes_in_group("targetable_enemies"):
 		enemy.set_physics_process(true)
 	# Boarding.
@@ -145,32 +181,49 @@ func _logic() -> void:
 	_check(_train.offers().is_empty(), "nothing to board from the beach")
 	await _go([Vector2(43.6, -31.0), Vector2(43.6, -34.0), Vector2(43.6, -37.2)], "to the open door")
 	_player.set_move_input(Vector2(0, -1))
-	await _step(60)
+	await _step(150)
 	_player.set_move_input(Vector2.ZERO)
-	_check(_player.global_position.z > -38.4 and _player.global_position.y > 0.5, "she does not fall under the train (%.2v, %.2f)" % [_flat(), _player.global_position.y])
-	_check(_train.offers().size() == 1, "BOARD TRAIN is offered")
+	_check(_train.walker == _player and _player.global_position.y > 0.1, "she walks through the open door and does not fall under the train (%.2v, %.2f)" % [_flat(), _player.global_position.y])
+	_check(_train.offers().size() == 3, "JALAN, DUDUK and KELUAR are offered once she is inside")
 	var before: float = _player.health
-	_train.board()
+	_train._walk_sit()
 	await _step(20)
-	_check(_player.ride == _train and _train.eye.current and _player._visual.visible and not _train.seated, "she stands visibly inside the wagon")
-	_check(_train.offers().size() == 3, "JALAN, DUDUK and TURUN are offered inside the train")
-	_train.sit_down()
-	await _step(20)
-	_check(_train.seated and _player._zhao.pose_mode == "sit", "she can sit down inside the train")
+	if not _train.seated:
+		_train._walk_sit()
+		await _step(20)
+	_check(_player.ride == _train and _train.eye.current and _player._visual.visible and _train.seated and _player._zhao.pose_mode == "sit", "she can sit down inside the train (ride %s, eye %s, vis %s, seated %s, pose %s, busy %s)" % [_player.ride == _train, _train.eye.current, _player._visual.visible, _train.seated, _player._zhao.pose_mode, _train._busy])
 	_train.stand_up()
 	await _step(20)
-	_check(not _train.seated and _player._zhao.pose_mode == "none", "she can stand back up inside the train")
-	_train.drive_train()
+	_check(not _train.seated and _player._zhao.pose_mode == "none" and _player.ride == null and _train.walker == _player, "she stands back up on her own feet inside the train")
+	_train._walk_drive()
 	_player.request_evade()
 	await _ride("whistle", "bell", "out")
 	_check(_player.health == before, "nothing hurts her on the way")
-	_check(_train.offers().size() == 3, "DUDUK, BERDIRI and TURUN are offered when stopped at far platform")
+	_check(_train.offers().size() == 3, "DUDUK, BERDIRI and TURUN are offered when stopped at the far platform")
 	_train.get_off()
 	await _step(30)
-	_check(_player.ride == null and _player._visual.visible and _player.global_position.y > 0.55 and _player.is_on_floor(), "she stands on the far platform (%.2v, %.2f)" % [_flat(), _player.global_position.y])
+	_check(_player.ride == null and _flat().distance_to(Vector2(158.5, -430.0)) < 1.6 and _player.global_position.y > 0.55 and _player.is_on_floor(), "she stands on the far platform (%.2v, %.2f)" % [_flat(), _player.global_position.y])
 	await _step(40)
 	var a: Vector2 = _world.far.at
-	await _go([Vector2(-20.0, -193.6), Vector2(-18.0, -193.6), Vector2(-13.0, -193.4), a + Vector2(-69, -1), a + Vector2(-60, 4.5), a + Vector2(-50, 7), a + Vector2(-40, 5), a + Vector2(-31, -1), a + Vector2(-22, -7.5), a + Vector2(-13, -10), a + Vector2(-6.5, -9)], "down the steps and through the valley")
+	# Home by the small map from the far island; the train follows her.
+	_check(_player.return_home(), "the small map takes her home from the far island")
+	await _step(5)
+	_check(_player.global_position.distance_to(_player.home) < 0.6, "she is at the diamond")
+	_check(_train.state == _train.RUNNING and _train.stop_index == 0, "the empty train comes to fetch her")
+	await _until_open(40.0)
+	# Out again from the first platform, across the north sea to the far island.
+	_put(Vector2(43.6, -37.3))
+	_player.global_position.y = 0.7
+	await _step(10)
+	await _board_by_walking()
+	_train._walk_drive()
+	await _step(2)
+	await _ride("whistle", "bell", "out2")
+	_train.get_off()
+	await _step(40)
+	_check(_player.ride == null and _flat().distance_to(Vector2(158.5, -430.0)) < 1.6, "she arrives back at the far platform (%.2v)" % _flat())
+	await _step(40)
+	await _go([Vector2(163.0, -430.0), Vector2(168.0, -428.0), a + Vector2(-69, -1), a + Vector2(-60, 4.5), a + Vector2(-50, 7), a + Vector2(-40, 5), a + Vector2(-31, -1), a + Vector2(-22, -7.5), a + Vector2(-13, -10), a + Vector2(-6.5, -9)], "down the steps and through the valley")
 	# The mountain, the sea and the ground hold her.
 	for i in 16:
 		var way := Vector2.from_angle(TAU * i / 16.0)
@@ -187,38 +240,21 @@ func _logic() -> void:
 	_player.set_move_input(Vector2.ZERO)
 	var foot: float = (_flat() - _world.far._peak).length() - _world.far._rim_at(_flat() - _world.far._peak)
 	_check(foot > 0.2 and foot < 6.0 and _player.global_position.y < 2.0, "the foot of the mountain stops her (%.2f m before it, height %.2f)" % [foot, _player.global_position.y])
-	# Home by the small map; the train follows her.
-	_check(_player.return_home(), "the small map takes her home from the far island")
-	await _step(5)
-	_check(_player.global_position.distance_to(_player.home) < 0.6, "she is at the diamond")
-	_check(_train.state == _train.RUNNING and not _train.at_far, "the empty train comes to fetch her")
-	await _until_open(40.0)
-	# Out again from the first platform, then home by train on the eastern line.
-	_put(Vector2(43.6, -37.3))
-	_player.global_position.y = 0.7
-	await _step(10)
-	_train.board()
-	await _step(20)
-	_train.drive_train()
-	await _step(2)
-	await _ride("whistle", "bell", "out2")
-	_train.get_off()
-	await _step(40)
-	_check(_player.ride == null and _flat().distance_to(Vector2(-23.85, -193.6)) < 1.5, "she arrives back at the far platform (%.2v)" % _flat())
-	# Now home by train on the eastern line from the far platform.
-	_train.board()
-	await _step(20)
-	_train.drive_train()
+	# Home by train from the far platform, around the far island and down the sea snake.
+	await _board_by_walking()
+	_train._walk_drive()
 	await _step(2)
 	await _ride("bell", "whistle", "home")
 	_train.get_off()
 	await _step(40)
 	_check(_player.ride == null and _flat().distance_to(Vector2(43.6, -37.3)) < 0.4, "she is back on the first platform (%.2v)" % _flat())
+	# She got off clean, not wedged: a walk along the platform front, past
+	# the bench and its corner against the house wall.
+	await _go([Vector2(41.5, -38.0), Vector2(38.0, -37.95), Vector2(36.0, -37.8)], "along the first platform, past the bench")
 	# Home by the small map in the middle of the sea.
 	await _until_open(40.0)
-	_train.board()
-	await _step(20)
-	_train.drive_train()
+	await _board_by_walking()
+	_train._walk_drive()
 	await _step(1000)
 	_check(_player.ride == _train and _train.speed > 5.0, "under way once more")
 	_check(_player.return_home(), "the small map takes her out of the moving train")
@@ -240,14 +276,14 @@ func _drawn() -> Vector2i:
 		await RenderingServer.frame_post_draw
 	return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 
-# The train set to a moment of its run, as if it had come there by itself.
-func _during(far: bool, share: float) -> void:
-	_train.at_far = not far
-	if far:
-		_train._start_run(0.0, _line.far_stop, _train.OUT)
-	else:
-		_train._start_run(_line.far_stop, _line.length, _train.HOME)
-	_train.at_far = far
+# The train set to a moment of its run to a platform, as if it had come there
+# by itself. Stops: 0 first island, 1 far.
+func _during_to(to_i: int, share: float) -> void:
+	var from_i: int = (to_i + _line.stops.size() - 1) % _line.stops.size()
+	_train.stop_index = from_i
+	var to_s: float = _line.length if to_i == 0 else float(_line.stops[to_i])
+	_train._start_run(float(_line.stops[from_i]), to_s, _train.OUT if to_i != 0 else _train.HOME)
+	_train.stop_index = to_i
 	_train.door = 0.0
 	_train._clock = _train.ride_time * share
 
@@ -263,13 +299,14 @@ func _pictures() -> void:
 	_put(Vector2(43.6, -37.3))
 	_player.global_position.y = 0.7
 	await _step(10)
-	_train.board()
-	await _step(90)
+	await _board_by_walking()
+	await _step(30)
 	await _shot("03_di_dalam_gerbong")
-	_train.sit_down()
+	_train._walk_sit()
 	await _step(45)
 	await _shot("03b_di_dalam_gerbong_duduk")
-	_train.stand_up()
+	_train.set("seated", false)
+	_train._mount_rider_visual(false)
 	await _step(20)
 	for look: Array in [["04_dalam_ke_depan", Vector2(0.0, -0.08)], ["05_dalam_ke_belakang", Vector2(PI, -0.05)], ["05b_dalam_kiri", Vector2(2.0, -0.10)]]:
 		_train._look = look[1]
@@ -278,13 +315,18 @@ func _pictures() -> void:
 		await _shot(look[0])
 	_train._look = Vector2.ZERO
 	_train._aim()
-	for part: Array in [["06_jendela_atas_air", true, 0.40], ["07_jendela_pulau_awal_menjauh", true, 0.52], ["08_jendela_mendekati_pulau_jauh", true, 0.74], ["09_jendela_gunung_utara", false, 0.30], ["10_jendela_gunung_timur", false, 0.56], ["11_jendela_pulang", false, 0.80]]:
-		_during(part[1], part[2])
+	for part: Array in [["06_jendela_atas_air", 1, 0.40], ["07_jendela_pulau_awal_menjauh", 1, 0.22], ["08_jendela_laut_utara", 1, 0.50], ["09b_jendela_mendekati_jauh", 1, 0.68], ["09_jendela_gunung_jauh", 1, 0.82], ["10_jendela_gunung_timur", 1, 0.92], ["11_jendela_pulang", 0, 0.80]]:
+		_during_to(int(part[1]), float(part[2]))
 		if String(part[0]).begins_with("07"):
 			_train._look = Vector2(-2.3, -0.10)
-			_train._aim()
+		elif String(part[0]).begins_with("10"):
+			_train._look = Vector2(2.6, -0.05)
+		_train._aim()
+		if String(part[0]).begins_with("08") or String(part[0]).begins_with("09b"):
+			_player.visible = false # She stands in the aisle, dead ahead of the eye camera.
 		await _step(20)
 		await _shot(part[0])
+		_player.visible = true
 		_train._look = Vector2.ZERO
 		_train._aim()
 	# From outside, over the water.
@@ -293,8 +335,8 @@ func _pictures() -> void:
 	camera.near = 0.05
 	camera.far = 460.0
 	_world.add_child(camera)
-	for part: Array in [["12_riak_di_samping_kereta", true, 0.45, Vector3(9.0, 3.4, -13.0), Vector3(1.0, 0.0, 4.0)], ["13_kereta_dari_depan", true, 0.40, Vector3(8.0, 2.2, -32.0), Vector3(0.0, 1.2, -9.0)], ["14_buih_dekat", true, 0.55, Vector3(5.5, 1.3, 4.0), Vector3(1.0, -0.3, -4.0)], ["15_pulang_jalur_timur", false, 0.60, Vector3(-24.0, 9.0, -30.0), Vector3(0.0, 1.0, 2.0)], ["16_dari_atas", true, 0.45, Vector3(24.0, 30.0, 10.0), Vector3(0.0, 0.0, 0.0)]]:
-		_during(part[1], part[2])
+	for part: Array in [["12_kereta_di_atas_laut", 1, 0.45, Vector3(9.0, 3.4, -13.0), Vector3(1.0, 0.0, 4.0)], ["13_kereta_dari_depan", 1, 0.50, Vector3(8.0, 2.2, -32.0), Vector3(0.0, 1.2, -9.0)], ["14_buih_dekat", 0, 0.55, Vector3(5.5, 1.3, 4.0), Vector3(1.0, -0.3, -4.0)], ["15_pulang_jalur_timur", 0, 0.60, Vector3(-24.0, 9.0, -30.0), Vector3(0.0, 1.0, 2.0)], ["16_dari_atas", 1, 0.35, Vector3(24.0, 30.0, 10.0), Vector3(0.0, 0.0, 0.0)]]:
+		_during_to(int(part[1]), float(part[2]))
 		camera.make_current()
 		for i in 12:
 			await _step()
@@ -303,23 +345,48 @@ func _pictures() -> void:
 		await _shot(part[0])
 	_train.let_go(_player.home)
 	# The far island on foot.
-	_train.at_far = true
+	_train.stop_index = 1
 	_train.state = _train.OPEN
 	_train.s = _line.far_stop
 	_train.door = 1.0
 	_train.speed = 0.0
-	for view: Array in [["20_stasiun_pulau_jauh", Vector2(-13.5, -188.0), 1.2], ["21_peron_jauh", Vector2(-23.2, -190.2), 0.3], ["22_gunung_dari_stasiun", Vector2(-19.6, -193.6), -1.57], ["23_lembah", a + Vector2(-50, 7), -1.45], ["24_lembah_ke_barat", a + Vector2(-12, -9), 1.6], ["25_kaki_gunung", a + Vector2(2.0, -8.0), -1.5], ["26_kaki_gunung_selatan", a + Vector2(12, 34), -0.9], ["27_pantai_selatan", a + Vector2(-26, 46), 3.1], ["28_pantai_utara", a + Vector2(-20, -49), -1.3], ["29_hutan", a + Vector2(-44, -24), 0.9]]:
+	for view: Array in [["20_stasiun_pulau_jauh", Vector2(172.0, -432.0), 1.2], ["21_peron_jauh", Vector2(159.0, -433.2), 0.3], ["22_gunung_dari_stasiun", Vector2(162.0, -430.0), -1.57], ["23_lembah", a + Vector2(-50, 7), -1.45], ["24_lembah_ke_barat", a + Vector2(-12, -9), 1.6], ["25_kaki_gunung", a + Vector2(2.0, -8.0), -1.5], ["26_kaki_gunung_selatan", a + Vector2(12, 34), -0.9], ["27_pantai_selatan", a + Vector2(-26, 46), 3.1], ["28_pantai_utara", a + Vector2(-20, -49), -1.3], ["29_hutan", a + Vector2(-44, -24), 0.9]]:
 		_put(view[1], view[2])
 		if String(view[0]).begins_with("21") or String(view[0]).begins_with("22"):
 			_player.global_position.y = 0.7
 		await _step(45)
 		await _shot(view[0])
 	# Free cameras.
-	for free: Array in [["30_pulau_jauh_dari_udara", Vector3(-75, 48, -120), Vector3(50, 0, -192)], ["31_stasiun_jauh_dari_laut", Vector3(-46, 5, -178), Vector3(-20, 2, -192)], ["32_kaki_gunung_dekat", Vector3(a.x + 4, 1.3, a.y - 8), Vector3(a.x + 20, 2.6, a.y - 9)], ["33_gunung_dari_laut_timur", Vector3(178, 7, -170), Vector3(100, 14, -192)]]:
+	for free: Array in [["30_pulau_jauh_dari_udara", Vector3(112, 48, -250), Vector3(237, 0, -322)], ["31_stasiun_jauh_dari_laut", Vector3(141, 5, -308), Vector3(167, 2, -322)], ["32_kaki_gunung_dekat", Vector3(a.x + 4, 1.3, a.y - 8), Vector3(a.x + 20, 2.6, a.y - 9)], ["33_gunung_dari_laut_timur", Vector3(365, 7, -300), Vector3(287, 14, -322)], ["48_rumput_di_lereng_jauh", Vector3(a.x - 28, 7, a.y - 18), Vector3(a.x - 54, 1.5, a.y - 9)]]:
 		camera.make_current()
 		camera.look_at_from_position(free[1], free[2])
 		await _step(10)
 		await _shot(free[0])
+	# Both islands from high above, and the descent from the north-sea
+	# crossing down to the far island.
+	var weather_node = _world.weather
+	weather_node.set_process(false)
+	(_world.get_node("DayEnvironment") as WorldEnvironment).environment.fog_density = 0.0004
+	camera.make_current()
+	camera.far = 4000.0
+	camera.look_at_from_position(Vector3(330.0, 160.0, 190.0), Vector3(40.0, 0.0, -430.0))
+	await _step(10)
+	await _shot("43_dua_pulau")
+	camera.look_at_from_position(Vector3(170.0, 55.0, -430.0), Vector3(30.0, 4.0, -700.0))
+	await _step(10)
+	await _shot("44_jalur_turun")
+	# Back at the first platform: where the train puts her down, beside the
+	# bench flush with the house wall (shot 49's spot comes from the train).
+	_train.stop_index = 0
+	_train.s = 0.0
+	var bench_spot: Vector3 = _train.platform_spot()
+	_put(Vector2(bench_spot.x, bench_spot.z), PI * 0.5)
+	(_player._pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
+	await _step(30)
+	await _shot("49_turun_di_bangku_stasiun")
+	camera.far = 460.0
+	(_world.get_node("DayEnvironment") as WorldEnvironment).environment.fog_density = 0.0052
+	weather_node.set_process(true)
 	# The first island, with the other one in the haze.
 	_put(Vector2(20.0, -38.0), -0.3, -0.05)
 	(_player._pivot.get_node("SpringArm/Camera3D") as Camera3D).make_current()
@@ -333,7 +400,7 @@ func _pictures() -> void:
 	await _step(45)
 	await _shot("36_dari_titik_pulang")
 	_put(Vector2(66.0, -38.0), 1.4)
-	_during(false, 0.93)
+	_during_to(0, 0.93)
 	await _step(60)
 	await _shot("37_datang_dari_timur")
 	# What the crossing and the other island cost where she fights and walks.

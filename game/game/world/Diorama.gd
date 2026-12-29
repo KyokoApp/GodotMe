@@ -9,6 +9,7 @@ const TEX_DIR := WORLD_DIR + "textures/"
 const WorldArtwork = preload("res://game/world/WorldArt.gd")
 const StationPlace = preload("res://game/world/Station.gd")
 const FarIsland = preload("res://game/world/FarIsland.gd")
+
 const Railway = preload("res://game/world/Railway.gd")
 const HouseInterior = preload("res://game/world/HouseInterior.gd")
 const GROUND_MASK := WORLD_DIR + "station/ground.png" # The plan's zones, with the path to the station.
@@ -60,6 +61,8 @@ const PATH_FLOWERS: Array[Vector2] = [
 var player: CharacterBody3D
 var home := Vector3.ZERO # Where she starts, returns and revives.
 var station: Node3D
+var shop_house: Node3D # Toko Lavender; loaded by path (packs have no class cache).
+var shop_ship: Node3D # The ferry boat and pier by the shop beach.
 var far: FarIsland
 var railway: Node3D
 var _water: ShaderMaterial
@@ -77,14 +80,16 @@ var _diamond: Node3D
 var _clock := 0.0
 var inside_house := false
 var house_interior: Node3D
+var _island_at := Vector2.ZERO
 var _house_pos := Vector2(-57.6, 25.4)
 var _house_scale := 1.35
-var _outdoor_hidden_state: Array[Dictionary] = []
-var _outdoor_col_state: Array[Dictionary] = []
+var _door_pivot: Node3D
+var _door_angle := 0.0
 
 func _ready() -> void:
 	_plan = JSON.parse_string(FileAccess.get_file_as_string(WORLD_DIR + "island.json"))
 	_beach_half = Vector2(_plan.beach.half[0], _plan.beach.half[1])
+	_island_at = Vector2(float(_plan.at[0]), float(_plan.at[1])) if _plan.has("at") else Vector2.ZERO
 	_beach_corner = _plan.beach.corner
 	_beach_width = _plan.beach.width
 	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
@@ -96,6 +101,9 @@ func _ready() -> void:
 	_build_environment()
 	var sand := _build_terrain()
 	_build_house()
+	shop_house = load(WORLD_DIR + "ShopHouse.gd").new() as Node3D
+	add_child(shop_house)
+	shop_house.call("build", self)
 	_build_nature()
 	station = StationPlace.new()
 	add_child(station)
@@ -107,6 +115,9 @@ func _ready() -> void:
 	railway = Railway.new()
 	add_child(railway)
 	railway.build(self)
+	shop_ship = load(WORLD_DIR + "ShopShip.gd").new() as Node3D
+	add_child(shop_ship)
+	shop_ship.call("build", self)
 	_build_home_point()
 	_build_player()
 	_build_fights()
@@ -116,10 +127,23 @@ func _process(delta: float) -> void:
 	if not inside_house and _diamond != null:
 		_diamond.position.y = 1.75 + 0.12 * sin(_clock * 1.6)
 		_diamond.rotation.y += delta * 0.8
-	elif inside_house and house_interior != null and is_instance_valid(player):
-		var cam := get_viewport().get_camera_3d()
-		if cam != null and house_interior.has_method("update_camera_cutaway"):
-			house_interior.call("update_camera_cutaway", cam.global_position)
+
+func _physics_process(delta: float) -> void:
+	# She is indoors exactly when she stands inside the GLB walls; the front
+	# door swings open as she nears it and eases shut behind her.
+	if is_instance_valid(player):
+		inside_house = is_in_house(player.global_position)
+	# Grass blades never root under the house (the grass shader keeps them
+	# out blade by blade), so there is nothing to hide indoors, nothing to
+	# toggle outside, and the meadow around the walls stays as it was.
+	if _door_pivot != null and is_instance_valid(_door_pivot):
+		var near := false
+		if is_instance_valid(player):
+			var door_center := _doorway_center()
+			var to_player := Vector2(player.global_position.x, player.global_position.z) - Vector2(door_center.x, door_center.z)
+			near = to_player.length() < 3.4
+		_door_angle = move_toward(_door_angle, 1.85 if near else 0.0, delta * 3.0)
+		_door_pivot.rotation.y = _door_angle - PI * 0.5
 
 ## Centre of a zone of the plan: home, house, lake, forest, sand or arena.
 func place(zone: String) -> Vector3:
@@ -132,12 +156,27 @@ func enemy_points() -> Array[Vector3]:
 	return points
 
 # --------------------------------------------------------------- outlines ----
+# The two islands by their waterlines: 0 first, 1 far (Pulau Jauh). The
+# nearest shore decides, so the sea between them is fair.
+func island_index_at(point: Vector2) -> int:
+	var best := 0
+	var bd := _main_shore(point)
+	var fd := far.shore_distance(point)
+	if fd < bd:
+		bd = fd
+		best = 1
+	return best
+
+func _main_shore(point: Vector2) -> float:
+	var q := (point - _island_at).abs() - _beach_half + Vector2.ONE * _beach_corner
+	return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - _beach_corner
+
 # Metres outside the waterline of the nearer island; negative on land.
 func shore_distance(point: Vector2) -> float:
-	if FarIsland.holds(point):
-		return far.shore_distance(point)
-	var q := point.abs() - _beach_half + Vector2.ONE * _beach_corner
-	return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - _beach_corner
+	match island_index_at(point):
+		1:
+			return far.shore_distance(point)
+	return _main_shore(point)
 
 # Metres outside the lake; negative in it.
 func lake_distance(point: Vector2) -> float:
@@ -147,36 +186,65 @@ func lake_distance(point: Vector2) -> float:
 	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
 
 func ground_at(point: Vector2) -> float:
-	if inside_house:
-		return 0.0
-	if FarIsland.holds(point):
-		return far.ground_at(point)
+	if _in_house_footprint(point):
+		return 0.01
+	match island_index_at(point):
+		1:
+			return far.ground_at(point)
 	var bare := bare_ground_at(point)
 	return StationPlace.height_at(point, bare) if StationPlace.covers(point) else bare
 
 ## The same without the station's rise of sand and its platform.
 func bare_ground_at(point: Vector2) -> float:
-	if inside_house:
-		return 0.0
-	if FarIsland.holds(point):
-		return far.bare_ground_at(point)
-	var sea := shore_distance(point)
+	match island_index_at(point):
+		1:
+			return far.bare_ground_at(point)
+	var sea := _main_shore(point)
 	var lake := lake_distance(point)
 	# Still falling where they meet the water, which keeps the waterline crisp.
 	var beach := pow(maxf(0.0, 1.0 + sea / _beach_width), 1.5)
 	var bank := pow(maxf(0.0, 1.0 - lake / 1.7), 1.5)
-	return maxf(-2.2, SEA_LEVEL * (beach + bank))
+	var base := maxf(-2.2, SEA_LEVEL * (beach + bank))
+	# The field behind Toko Lavender (west of the shop) stays dead flat
+	# for the crops to come, blended in over a couple of metres so no
+	# step ever shows; the lane along its south edge leads to the pier.
+	var fw := smoothstep(-123.0, -120.5, point.x) * (1.0 - smoothstep(-110.0, -108.0, point.x))
+	fw *= smoothstep(4.5, 7.0, point.y) * (1.0 - smoothstep(25.0, 27.5, point.y))
+	if fw > 0.0:
+		base = lerpf(base, 0.0, fw)
+	# The harbour yard south of the field is flat at deck height too
+	# (0.10, the ShopShip apron top), so the deck tiles lie on real
+	# ground she walks on: no buried deck, no hidden step at its edge.
+	# The field above stays untouched.
+	var yw := smoothstep(-127.0, -125.5, point.x) * (1.0 - smoothstep(-110.5, -109.0, point.x))
+	yw *= smoothstep(27.0, 28.5, point.y) * (1.0 - smoothstep(37.5, 39.0, point.y))
+	if yw > 0.0:
+		base = lerpf(base, 0.10, yw)
+	return base
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
 func keep_inside(point: Vector2) -> Vector2:
-	if inside_house:
-		var lim := Vector2(HouseInterior.ROOM_HALF_X - 0.55, HouseInterior.ROOM_HALF_Z - 0.55)
-		return point.clamp(-lim, lim)
-	if FarIsland.holds(point):
-		return far.keep_inside(point)
+	if _in_house_footprint(point):
+		var half := 2.45 * _house_scale
+		var rel := point - _house_pos
+		# The doorway corridor stays open (west wall now, facing the shop):
+		# clamping the front wall band would seal her inside, door or no door.
+		if rel.x < -1.6 * _house_scale and absf(rel.y) < 0.62 * _house_scale:
+			rel.y = clampf(rel.y, -half, half)
+			return _house_pos + rel
+		return _house_pos + rel.clamp(Vector2(-half, -half), Vector2(half, half))
+	match island_index_at(point):
+		1:
+			return far.keep_inside(point)
+	# The fishing pier (ShopShip: centreline x -118, deck z 38..47)
+	# juts past the shore clamp; its corridor stays walkable to the
+	# pier end instead of stopping her ankle-deep at the waterline.
+	if point.x > -120.2 and point.x < -115.8 and point.y > 37.5 and point.y < 47.6:
+		return point
 	var core := _beach_half - Vector2.ONE * _beach_corner
-	var nearest := point.clamp(-core, core)
-	point = nearest + (point - nearest).limit_length(_beach_corner + 0.7)
+	var rel := point - _island_at
+	var nearest := rel.clamp(-core, core)
+	point = _island_at + nearest + (rel - nearest).limit_length(_beach_corner + 0.7)
 	var middle := Vector2(_lake.x, _lake.y)
 	var radii := Vector2(_lake.z, _lake.w) - Vector2.ONE * 0.6
 	var l := (point - middle) / radii
@@ -255,7 +323,7 @@ func _to_sun() -> Vector3:
 
 func _build_terrain() -> ShaderMaterial:
 	# Reaches past the shoreline until the bottom is hidden under the water.
-	var island := land_mesh(Vector2.ZERO, _beach_half + Vector2.ONE * 5.0, CELL)
+	var island := land_mesh(_island_at, _beach_half + Vector2.ONE * 45.0, CELL)
 	var ground := MeshInstance3D.new()
 	ground.name = "IslandGround"
 	ground.mesh = island
@@ -264,10 +332,11 @@ func _build_terrain() -> ShaderMaterial:
 	ground_mat.shader = load(WORLD_DIR + "island_ground.gdshader")
 	weather.call("track", ground_mat)
 	_share_ground(ground_mat)
-	ground_mat.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
+	var arena_rel := Vector2(_plan.arena[0], _plan.arena[1]) - _island_at
+	ground_mat.set_shader_parameter("arena", Vector3(arena_rel.x, arena_rel.y, _plan.arena[2]))
 	ground_mat.set_shader_parameter("beach_half", _beach_half)
 	ground_mat.set_shader_parameter("beach_corner", _beach_corner)
-	ground_mat.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
+	ground_mat.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]) - _island_at)
 	# Drawn after the grass, so what the blades hide costs nothing.
 	ground_mat.render_priority = 2
 	ground.material_override = ground_mat
@@ -334,9 +403,11 @@ func _share_ground(material: ShaderMaterial) -> void:
 		picture.generate_mipmaps()
 		_mask = ImageTexture.create_from_image(picture)
 	material.set_shader_parameter("ground_mask", _mask)
-	material.set_shader_parameter("house", Vector3(_plan.house[0], _plan.house[1], 3.1 * _plan.house[2]))
+	var house_rel := Vector2(_plan.house[0], _plan.house[1]) - _island_at
+	material.set_shader_parameter("house", Vector3(house_rel.x, house_rel.y, 3.1 * _plan.house[2]))
 	material.set_shader_parameter("noise_tex", WorldArtwork.tex(TEX_DIR + "noise.png"))
 	material.set_shader_parameter("world_size", Vector2(_plan.world[0], _plan.world[1]))
+	material.set_shader_parameter("island_at", _island_at)
 
 # ----------------------------------------------------------------- models ----
 # The packs hold raw GLBs without import files.
@@ -388,6 +459,237 @@ func _dress(mesh: Mesh) -> void:
 				_materials[key] = original
 		mesh.surface_set_material(surface, _materials[key])
 
+# The GLB door leaf is baked into the WoodTrim/Glass surfaces and the plaster
+# wall behind it already has the doorway hole. Cut the leaf triangles out of
+# the front wall (|x| < 0.62, below the lintel) so a real hinged door can
+# stand in the opening. The Glass surfaces become see-through here, before
+# _dress keeps them as-is.
+func _cut_house_doorway(mesh: Mesh) -> Mesh:
+	var source := mesh as ArrayMesh
+	if source == null:
+		return mesh
+	var result := ArrayMesh.new()
+	var cut_any := false
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			indices = arrays[Mesh.ARRAY_INDEX]
+		var indexed := not indices.is_empty()
+		var normals := PackedVector3Array()
+		if arrays[Mesh.ARRAY_NORMAL] != null:
+			normals = arrays[Mesh.ARRAY_NORMAL]
+		var tangents := PackedFloat32Array()
+		if arrays[Mesh.ARRAY_TANGENT] != null:
+			tangents = arrays[Mesh.ARRAY_TANGENT]
+		var colors := PackedColorArray()
+		if arrays[Mesh.ARRAY_COLOR] != null:
+			colors = arrays[Mesh.ARRAY_COLOR]
+		var uvs := PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV] != null:
+			uvs = arrays[Mesh.ARRAY_TEX_UV]
+		var uv2s := PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV2] != null:
+			uv2s = arrays[Mesh.ARRAY_TEX_UV2]
+		var tri_count := (indices.size() / 3) if indexed else (verts.size() / 3)
+		var nv := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var nt := PackedFloat32Array()
+		var nc := PackedColorArray()
+		var nu := PackedVector2Array()
+		var nu2 := PackedVector2Array()
+		var ni := PackedInt32Array()
+		for t in tri_count:
+			var i0: int = indices[t * 3] if indexed else t * 3
+			var i1: int = indices[t * 3 + 1] if indexed else t * 3 + 1
+			var i2: int = indices[t * 3 + 2] if indexed else t * 3 + 2
+			var in_doorway := false
+			for vi in [i0, i1, i2]:
+				var v := verts[vi]
+				if v.z > 2.55 and absf(v.x) < 0.62 and v.y < 2.18:
+					in_doorway = true
+					break
+			if in_doorway:
+				cut_any = true
+				continue
+			for vi in [i0, i1, i2]:
+				ni.append(nv.size())
+				nv.append(verts[vi])
+				if not normals.is_empty():
+					nn.append(normals[vi])
+				if not tangents.is_empty():
+					for k in 4:
+						nt.append(tangents[vi * 4 + k])
+				if not colors.is_empty():
+					nc.append(colors[vi])
+				if not uvs.is_empty():
+					nu.append(uvs[vi])
+				if not uv2s.is_empty():
+					nu2.append(uv2s[vi])
+		var out_arrays: Array = []
+		out_arrays.resize(Mesh.ARRAY_MAX)
+		out_arrays[Mesh.ARRAY_VERTEX] = nv
+		out_arrays[Mesh.ARRAY_INDEX] = ni
+		if not nn.is_empty():
+			out_arrays[Mesh.ARRAY_NORMAL] = nn
+		if not nt.is_empty():
+			out_arrays[Mesh.ARRAY_TANGENT] = nt
+		if not nc.is_empty():
+			out_arrays[Mesh.ARRAY_COLOR] = nc
+		if not nu.is_empty():
+			out_arrays[Mesh.ARRAY_TEX_UV] = nu
+		if not nu2.is_empty():
+			out_arrays[Mesh.ARRAY_TEX_UV2] = nu2
+		var mat := source.surface_get_material(surface)
+		if mat is BaseMaterial3D and (mat as BaseMaterial3D).resource_name == "Glass":
+			var see := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+			see.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			var tint := see.albedo_color
+			tint.a = 0.25
+			see.albedo_color = tint
+			mat = see
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
+		result.surface_set_material(result.get_surface_count() - 1, mat)
+		result.surface_set_name(result.get_surface_count() - 1, source.surface_get_name(surface))
+	return result if cut_any else mesh
+
+# The other half of the cut: the leaf triangles themselves (WoodTrim frame
+# and Glass pane) become the hinged door, vertices moved so the left jamb
+# is the origin. Same opening test as _cut_house_doorway.
+func _extract_house_door_leaf(mesh: Mesh) -> ArrayMesh:
+	var source := mesh as ArrayMesh
+	if source == null:
+		return null
+	var hinge := Vector3(-0.62, 0.0, 2.96)
+	var result := ArrayMesh.new()
+	var found := false
+	for surface in source.get_surface_count():
+		var mat := source.surface_get_material(surface) as BaseMaterial3D
+		if mat == null or not (mat.resource_name in ["WoodTrim", "Glass"]):
+			continue
+		var arrays := source.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			indices = arrays[Mesh.ARRAY_INDEX]
+		var indexed := not indices.is_empty()
+		var normals := PackedVector3Array()
+		if arrays[Mesh.ARRAY_NORMAL] != null:
+			normals = arrays[Mesh.ARRAY_NORMAL]
+		var tangents := PackedFloat32Array()
+		if arrays[Mesh.ARRAY_TANGENT] != null:
+			tangents = arrays[Mesh.ARRAY_TANGENT]
+		var colors := PackedColorArray()
+		if arrays[Mesh.ARRAY_COLOR] != null:
+			colors = arrays[Mesh.ARRAY_COLOR]
+		var uvs := PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV] != null:
+			uvs = arrays[Mesh.ARRAY_TEX_UV]
+		var uv2s := PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV2] != null:
+			uv2s = arrays[Mesh.ARRAY_TEX_UV2]
+		var tri_count := (indices.size() / 3) if indexed else (verts.size() / 3)
+		var nv := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var nt := PackedFloat32Array()
+		var nc := PackedColorArray()
+		var nu := PackedVector2Array()
+		var nu2 := PackedVector2Array()
+		var ni := PackedInt32Array()
+		for t in tri_count:
+			var i0: int = indices[t * 3] if indexed else t * 3
+			var i1: int = indices[t * 3 + 1] if indexed else t * 3 + 1
+			var i2: int = indices[t * 3 + 2] if indexed else t * 3 + 2
+			var cen := (verts[i0] + verts[i1] + verts[i2]) / 3.0
+			if not (cen.z > 2.55 and absf(cen.x) < 0.62 and cen.y < 2.18):
+				continue
+			found = true
+			for vi in [i0, i1, i2]:
+				ni.append(nv.size())
+				nv.append(verts[vi] - hinge)
+				if not normals.is_empty():
+					nn.append(normals[vi])
+				if not tangents.is_empty():
+					for k in 4:
+						nt.append(tangents[vi * 4 + k])
+				if not colors.is_empty():
+					nc.append(colors[vi])
+				if not uvs.is_empty():
+					nu.append(uvs[vi])
+				if not uv2s.is_empty():
+					nu2.append(uv2s[vi])
+		if ni.is_empty():
+			continue
+		var out_arrays: Array = []
+		out_arrays.resize(Mesh.ARRAY_MAX)
+		out_arrays[Mesh.ARRAY_VERTEX] = nv
+		out_arrays[Mesh.ARRAY_INDEX] = ni
+		if not nn.is_empty():
+			out_arrays[Mesh.ARRAY_NORMAL] = nn
+		if not nt.is_empty():
+			out_arrays[Mesh.ARRAY_TANGENT] = nt
+		if not nc.is_empty():
+			out_arrays[Mesh.ARRAY_COLOR] = nc
+		if not nu.is_empty():
+			out_arrays[Mesh.ARRAY_TEX_UV] = nu
+		if not nu2.is_empty():
+			out_arrays[Mesh.ARRAY_TEX_UV2] = nu2
+		if mat.resource_name == "Glass":
+			var see := mat.duplicate() as BaseMaterial3D
+			see.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			var tint := see.albedo_color
+			tint.a = 0.25
+			see.albedo_color = tint
+			mat = see
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
+		result.surface_set_material(result.get_surface_count() - 1, mat)
+		result.surface_set_name(result.get_surface_count() - 1, source.surface_get_name(surface))
+	return result if found else null
+
+func _add_wall_box(parent: Node3D, box_name: String, size: Vector3, pos: Vector3) -> void:
+	var shape := CollisionShape3D.new()
+	shape.name = box_name
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = pos
+	parent.add_child(shape)
+
+# Collision follows the GLB walls, with a real gap at the front door (the
+# swinging leaf carries its own collision) and a tile floor slab inside.
+# On the ground's layer, so the camera also stays outside the walls.
+func _house_walls(house: Node3D, s: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = "HouseCollision"
+	body.position = house.position
+	body.rotation.y = house.rotation.y
+	add_child(body)
+	var half := 3.02 * s
+	var thick := 0.38
+	var height := 4.5
+	var door_half := 0.62 * s
+	_add_wall_box(body, "WallNorth", Vector3(2.0 * half + thick, height, thick), Vector3(0.0, height * 0.5, -half))
+	_add_wall_box(body, "WallEast", Vector3(thick, height, 2.0 * half + thick), Vector3(half, height * 0.5, 0.0))
+	_add_wall_box(body, "WallWest", Vector3(thick, height, 2.0 * half + thick), Vector3(-half, height * 0.5, 0.0))
+	var seg_len := half + thick * 0.5 - door_half
+	_add_wall_box(body, "WallSouthL", Vector3(seg_len, height, thick), Vector3(-(door_half + seg_len * 0.5), height * 0.5, half))
+	_add_wall_box(body, "WallSouthR", Vector3(seg_len, height, thick), Vector3(door_half + seg_len * 0.5, height * 0.5, half))
+	var lintel_base := 2.18 * s
+	_add_wall_box(body, "WallLintel", Vector3(2.0 * door_half, height - lintel_base, thick), Vector3(0.0, (height + lintel_base) * 0.5, half))
+	_add_wall_box(body, "HouseFloor", Vector3(2.0 * half, 0.1, 2.0 * half), Vector3(0.0, 0.03, 0.0))
+	# Porch deck slab under the wooden tiles (top at deck height).
+	_add_wall_box(body, "PorchDeck", Vector3(2.11, 0.34, 4.05), Vector3(-5.10, 0.15, 1.01))
+	# Gentle threshold ramp from the doorstep up to the tile floor.
+	var ramp := CollisionShape3D.new()
+	ramp.name = "DoorRamp"
+	var ramp_box := BoxShape3D.new()
+	ramp_box.size = Vector3(1.7, 0.06, 1.2)
+	ramp.shape = ramp_box
+	ramp.position = Vector3(0.0, 0.01, 3.42 * s)
+	ramp.rotation_degrees = Vector3(3.9, 0.0, 0.0)
+	body.add_child(ramp)
+
 func _build_house() -> void:
 	var house := _load_model("models/house.glb")
 	if house == null:
@@ -396,99 +698,250 @@ func _build_house() -> void:
 	house.position = place("house")
 	var scale_up: float = _plan.house[2]
 	house.scale = Vector3.ONE * scale_up
+	# The door faces west, toward Toko Lavender across the yard path.
+	house.rotation.y = -PI * 0.5
+	# The house's own wood, kept only if the cut-out leaf ever fails to appear.
+	var wood_mat: BaseMaterial3D = null
+	var leaf_mesh: ArrayMesh = null
+	for part0: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
+		if part0.mesh == null:
+			continue
+		if leaf_mesh == null:
+			leaf_mesh = _extract_house_door_leaf(part0.mesh)
+		for si in part0.mesh.get_surface_count():
+			var mm := part0.mesh.surface_get_material(si) as BaseMaterial3D
+			if mm == null:
+				continue
+			if mm.resource_name == "WoodTrim" and wood_mat == null:
+				wood_mat = mm
 	for part: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
+		part.mesh = _cut_house_doorway(part.mesh)
 		_dress(part.mesh)
 		part.mesh = WorldArtwork.with_lods(part.mesh)
 	add_child(house)
-	# On the ground's layer, so the camera also stays outside the walls.
-	var body := StaticBody3D.new()
-	body.name = "HouseCollision"
-	body.position = house.position
-	var collision := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(6.3, 4.4, 6.3) * scale_up
-	collision.shape = box
-	collision.position.y = box.size.y * 0.5
-	body.add_child(collision)
-	add_child(body)
-	# Calm stone doorstep right outside the +Z front door so the entrance is clear and inviting.
-	var step := MeshInstance3D.new()
-	step.name = "HouseDoorstep"
-	var step_box := BoxMesh.new()
-	step_box.size = Vector3(1.85, 0.14, 1.25)
-	step.mesh = step_box
-	var step_mat := StandardMaterial3D.new()
-	step_mat.albedo_color = Color(0.56, 0.52, 0.47)
-	step_mat.roughness = 0.94
-	step.material_override = step_mat
-	var door_out := house_door_pos()
-	step.position = Vector3(door_out.x, ground_at(Vector2(door_out.x, door_out.z)) + 0.05, door_out.z - 0.55)
-	add_child(step)
+	_house_walls(house, scale_up)
+	# The shell has no floor: the MegaKit wooddark plank tiles (the same
+	# asset as the shop's interior floor) laid inside, pulled back from
+	# the doorway so nothing sticks out past the walls, plus a short
+	# wooden threshold tile centred on the door (local x = -0.62).
+	for ix in range(3):
+		for iz in range(3):
+			var tile: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
+			if tile != null:
+				tile.name = "HouseWoodTile"
+				tile.position = Vector3(-2.0 + ix * 2.0, 0.03, -2.04 + iz * 2.0)
+				house.add_child(tile)
+	# The shell's own side porch (local x < -3) renders pale: deck it with
+	# the same wooddark tiles so it reads as a wooden porch, posts kept.
+	for pz in range(2):
+		var porch_deck_tile: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
+		if porch_deck_tile != null:
+			porch_deck_tile.name = "HousePorchDeck"
+			porch_deck_tile.position = Vector3(-3.78, 0.18, -0.25 + pz * 2.0)
+			house.add_child(porch_deck_tile)
+	var door_step: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
+	if door_step != null:
+		door_step.name = "HouseDoorStep"
+		door_step.scale = Vector3(0.62, 1.0, 0.42)
+		door_step.position = Vector3(-0.62, 0.055, 3.02)
+		house.add_child(door_step)
+	# The real front door: the GLB's own leaf (cut out above, frame and pane
+	# included) hinged at the left jamb, swung by _physics_process as she
+	# nears. Unscaled pivot so its collision box rotates cleanly with it.
+	_door_pivot = Node3D.new()
+	_door_pivot.name = "FrontDoorPivot"
+	_door_pivot.position = Vector3(_house_pos.x - 2.96 * scale_up, 0.08, _house_pos.y - 0.62 * scale_up)
+	add_child(_door_pivot)
+	var leaf := MeshInstance3D.new()
+	leaf.name = "FrontDoorLeaf"
+	if leaf_mesh != null:
+		# The GLB's own leaf (frame, pane and knob), hinge at its left edge.
+		leaf.mesh = leaf_mesh
+		leaf.scale = Vector3.ONE * scale_up
+	else:
+		push_error("House door leaf missing from the GLB; falling back to a plain leaf")
+		var leaf_box := BoxMesh.new()
+		leaf_box.size = Vector3(1.24, 2.12, 0.07) * scale_up
+		leaf.mesh = leaf_box
+		leaf.position = Vector3(0.62, 1.06, 0.0) * scale_up
+		if wood_mat != null:
+			leaf.material_override = wood_mat
+	_door_pivot.add_child(leaf)
+	var door_body := StaticBody3D.new()
+	door_body.name = "FrontDoorCollision"
+	door_body.collision_layer = 1
+	door_body.collision_mask = 0
+	var door_shape := CollisionShape3D.new()
+	var door_box := BoxShape3D.new()
+	door_box.size = Vector3(1.24, 2.12, 0.14) * scale_up
+	door_shape.shape = door_box
+	door_shape.position = Vector3(0.62, 1.06, 0.0) * scale_up
+	door_body.add_child(door_shape)
+	_door_pivot.add_child(door_body)
+	# Glass in the window openings (the shell's panes never arrived, so
+	# every window stood open), flower boxes under the front pair,
+	# lanterns by the door and a woodpile by the side porch.
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.albedo_color = Color(0.62, 0.78, 0.86, 0.38)
+	glass_mat.roughness = 0.12
+	glass_mat.metallic = 0.05
+	var glass_specs: Array = [
+		[Vector3(0.0, 1.75, -2.98), Vector3(1.02, 1.38, 0.04)],
+		[Vector3(-1.55, 1.62, 2.98), Vector3(0.98, 1.38, 0.04)],
+		[Vector3(1.55, 1.62, 2.98), Vector3(0.98, 1.38, 0.04)],
+		[Vector3(-2.98, 1.62, 0.2), Vector3(0.04, 1.38, 1.02)],
+		[Vector3(2.98, 1.62, 0.2), Vector3(0.04, 1.38, 1.02)],
+	]
+	for spec in glass_specs:
+		var pane := MeshInstance3D.new()
+		pane.name = "WindowGlass"
+		var pbm := BoxMesh.new()
+		pbm.size = spec[1]
+		pane.mesh = pbm
+		pane.material_override = glass_mat
+		pane.position = spec[0]
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		house.add_child(pane)
+	var box_wood := StandardMaterial3D.new()
+	box_wood.albedo_color = Color(0.38, 0.28, 0.20)
+	box_wood.roughness = 0.9
+	var leaf_mat2 := StandardMaterial3D.new()
+	leaf_mat2.albedo_color = Color(0.36, 0.50, 0.36)
+	leaf_mat2.roughness = 0.95
+	var bloom_mat := StandardMaterial3D.new()
+	bloom_mat.albedo_color = Color(0.92, 0.55, 0.62)
+	bloom_mat.roughness = 0.7
+	for fx in [-1.55, 1.55]:
+		var fbox := MeshInstance3D.new()
+		fbox.name = "FlowerBox"
+		var fbm := BoxMesh.new()
+		fbm.size = Vector3(1.05, 0.22, 0.26)
+		fbox.mesh = fbm
+		fbox.material_override = box_wood
+		fbox.position = Vector3(fx, 0.92, 3.14)
+		house.add_child(fbox)
+		for k in 3:
+			var bush := MeshInstance3D.new()
+			bush.name = "FlowerBush"
+			var sm := SphereMesh.new()
+			sm.radius = 0.13
+			sm.height = 0.26
+			sm.radial_segments = 10
+			sm.rings = 6
+			bush.mesh = sm
+			bush.material_override = leaf_mat2
+			bush.scale = Vector3(1.2, 0.75, 0.9)
+			bush.position = Vector3(fx - 0.32 + k * 0.32, 1.06, 3.14)
+			house.add_child(bush)
+			var bloom := MeshInstance3D.new()
+			bloom.name = "FlowerBloom"
+			var bm2 := SphereMesh.new()
+			bm2.radius = 0.045
+			bm2.height = 0.09
+			bm2.radial_segments = 8
+			bm2.rings = 4
+			bloom.mesh = bm2
+			bloom.material_override = bloom_mat
+			bloom.position = Vector3(fx - 0.3 + k * 0.32, 1.16, 3.22)
+			house.add_child(bloom)
+	var lamp_glass := StandardMaterial3D.new()
+	lamp_glass.albedo_color = Color(0.98, 0.90, 0.72)
+	lamp_glass.emission_enabled = true
+	lamp_glass.emission = Color(1.0, 0.86, 0.62)
+	lamp_glass.emission_energy_multiplier = 1.5
+	for lx in [-1.02, 1.02]:
+		var lamp := MeshInstance3D.new()
+		lamp.name = "PorchLantern"
+		var lbm := BoxMesh.new()
+		lbm.size = Vector3(0.17, 0.25, 0.17)
+		lamp.mesh = lbm
+		lamp.material_override = lamp_glass
+		lamp.position = Vector3(lx, 2.05, 3.40)
+		house.add_child(lamp)
+		var cap := MeshInstance3D.new()
+		cap.name = "PorchLanternCap"
+		var cbm := BoxMesh.new()
+		cbm.size = Vector3(0.24, 0.05, 0.24)
+		cap.mesh = cbm
+		cap.material_override = box_wood
+		cap.position = Vector3(lx, 2.20, 3.40)
+		house.add_child(cap)
+		var omni := OmniLight3D.new()
+		omni.name = "PorchLampLight"
+		omni.position = Vector3(lx, 2.05, 3.58)
+		omni.light_color = Color(1.0, 0.85, 0.64)
+		omni.light_energy = 0.9
+		omni.omni_range = 4.0
+		omni.shadow_enabled = false
+		omni.add_to_group("warm_lamps")
+		omni.set_meta("base_energy", 0.9)
+		house.add_child(omni)
+	# A neat woodpile by the side porch (local x < -3).
+	var log_mat := StandardMaterial3D.new()
+	log_mat.albedo_color = Color(0.46, 0.34, 0.24)
+	log_mat.roughness = 0.95
+	for row in 3:
+		var count := 3 if row < 2 else 2
+		for k in count:
+			var log := MeshInstance3D.new()
+			log.name = "WoodpileLog"
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.09
+			cm.bottom_radius = 0.09
+			cm.height = 0.85
+			cm.radial_segments = 8
+			log.mesh = cm
+			log.material_override = log_mat
+			log.rotation.z = PI * 0.5
+			log.rotation.y = 0.12
+			log.position = Vector3(-3.48, 0.10 + row * 0.16, 2.35 + (k - (count - 1) * 0.5) * 0.19)
+			house.add_child(log)
+	# The bed and furniture stand inside the GLB walls from the start.
+	ensure_house_interior()
 
 ## Walkable spot directly in front of the house's +Z wooden front door.
 func house_door_pos() -> Vector3:
-	var z_door := _house_pos.y + 3.0 * _house_scale + 1.35
-	var y := ground_at(Vector2(_house_pos.x, z_door))
-	return Vector3(_house_pos.x, y, z_door)
+	var x_door := _house_pos.x - 3.0 * _house_scale - 1.35
+	var y := ground_at(Vector2(x_door, _house_pos.y))
+	return Vector3(x_door, y, _house_pos.y)
 
 ## Lazily builds the calm house interior during the loading screen.
+func _doorway_center() -> Vector3:
+	return Vector3(_house_pos.x - 3.0 * _house_scale, 0.0, _house_pos.y)
+
+func _in_house_footprint(point: Vector2, margin := 0.0) -> bool:
+	var d := point - _house_pos
+	var half := 3.02 * _house_scale + margin
+	return absf(d.x) < half and absf(d.y) < half
+
+## Inside the GLB walls (the tile floor within): she walks in through the
+## real front door, so indoors is purely a place, not a swapped scene.
+func is_in_house(pos: Vector3) -> bool:
+	var d := pos - Vector3(_house_pos.x, 0.0, _house_pos.y)
+	var half := 2.98 * _house_scale
+	return absf(d.x) < half and absf(d.z) < half
+
+## Inside Toko Lavender's walls (for the rain gate; the shop is rotated,
+## so its interior is an axis-aligned rect in world space).
+func is_in_shop(pos: Vector3) -> bool:
+	return absf(pos.x + 102.0) < 6.6 and absf(pos.z - 16.0) < 4.6
+
 func ensure_house_interior() -> void:
 	if house_interior == null or not is_instance_valid(house_interior):
 		house_interior = HouseInterior.new()
 		house_interior.name = "HouseInterior"
-		house_interior.visible = false
+		house_interior.position = Vector3(_house_pos.x, 0.0, _house_pos.y)
 		add_child(house_interior)
 	if not bool(house_interior.get("built")):
 		house_interior.call("ensure_built")
-	_set_collision_subtree(house_interior, 0)
-
+	house_interior.visible = true
+	_set_collision_subtree(house_interior, 1)
 
 func set_inside_house(value: bool) -> void:
-	if value == inside_house:
-		return
+	# Kept for callers: indoors is derived from her position every physics
+	# tick now (she walks through the real door), so this only records it.
 	inside_house = value
-	if value:
-		ensure_house_interior()
-		_outdoor_hidden_state.clear()
-		_outdoor_col_state.clear()
-		for child in get_children():
-			if child == player or child == house_interior:
-				continue
-			if child is Node3D:
-				var n3 := child as Node3D
-				_outdoor_hidden_state.append({"node": n3, "vis": n3.visible})
-				if child.name == "Grass":
-					child.set("suppressed", true)
-				n3.visible = false
-				_collect_and_disable_collision(n3, _outdoor_col_state)
-		house_interior.visible = true
-		_set_collision_subtree(house_interior, 1)
-	else:
-		if house_interior != null and is_instance_valid(house_interior):
-			house_interior.visible = false
-			_set_collision_subtree(house_interior, 0)
-		for entry in _outdoor_hidden_state:
-			var n3: Node3D = entry.node
-			if is_instance_valid(n3):
-				if n3.name == "Grass":
-					n3.set("suppressed", false)
-				n3.visible = bool(entry.vis)
-		_outdoor_hidden_state.clear()
-		for entry in _outdoor_col_state:
-			var obj: Object = entry.node
-			if is_instance_valid(obj):
-				obj.set("collision_layer", int(entry.layer))
-		_outdoor_col_state.clear()
-
-
-func _collect_and_disable_collision(node: Node, out_list: Array[Dictionary]) -> void:
-	if node is CollisionObject3D:
-		var co := node as CollisionObject3D
-		out_list.append({"node": co, "layer": co.collision_layer})
-		co.collision_layer = 0
-	for child in node.get_children():
-		_collect_and_disable_collision(child, out_list)
-
 
 func _set_collision_subtree(node: Node, layer: int) -> void:
 	if node is CollisionObject3D:
@@ -514,6 +967,13 @@ func _build_nature() -> void:
 			var at := Vector2(prop[0], prop[1])
 			if StationPlace.in_the_way(at):
 				continue
+			if _in_house_footprint(at, 0.6):
+				continue
+			if at.x > -109.5 and at.x < -89.3 and at.y > 10.4 and at.y < 21.6:
+				continue
+			# Nothing roots in the flat field behind the shop or its lane.
+			if (at.x > -168.0 and at.x < -109.3 and at.y > 4.5 and at.y < 34.5) or (at.x > -130.0 and at.x < -107.0 and at.y > 27.0 and at.y < 50.0):
+				continue
 			var block := Vector2i((at / PROP_CELL).floor())
 			if not blocks.has(block):
 				blocks[block] = [] as Array[Transform3D]
@@ -525,7 +985,14 @@ func _build_nature() -> void:
 	body.collision_layer = SOLID_LAYER
 	body.collision_mask = 0
 	for solid in _plan.solids:
-		if StationPlace.in_the_way(Vector2(solid[0], solid[1])):
+		var solid_at := Vector2(solid[0], solid[1])
+		if StationPlace.in_the_way(solid_at):
+			continue
+		if _in_house_footprint(solid_at, 0.6):
+			continue
+		if solid_at.x > -109.5 and solid_at.x < -89.3 and solid_at.y > 10.4 and solid_at.y < 21.6:
+			continue
+		if (solid_at.x > -168.0 and solid_at.x < -109.3 and solid_at.y > 4.5 and solid_at.y < 34.5) or (solid_at.x > -130.0 and solid_at.x < -107.0 and solid_at.y > 27.0 and solid_at.y < 50.0):
 			continue
 		var collision := CollisionShape3D.new()
 		var post := CylinderShape3D.new()
@@ -553,6 +1020,8 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 			plant.mesh = _detailed[model]
 			plant.transform = at
 			plant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if model.begins_with("CommonTree") or model.begins_with("Pine"):
+				plant.add_to_group("farm_tree")
 			parent.add_child(plant)
 		return
 	var many := MultiMesh.new()
@@ -566,7 +1035,7 @@ func _plant(parent: Node3D, model: String, places: Array[Transform3D]) -> void:
 	batch.multimesh = many
 	batch.visibility_range_end = 150.0 # Low things; the island itself is hardly longer.
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(batch)
+	parent.add_child(batch, true) # Readable unique name: later blocks keep the model name instead of "@MultiMeshInstance3D@n".
 
 func grass_material() -> ShaderMaterial:
 	var blades := ShaderMaterial.new()
@@ -577,13 +1046,15 @@ func grass_material() -> ShaderMaterial:
 
 func _build_grass() -> void:
 	var blades := grass_material()
-	blades.set_shader_parameter("arena", Vector3(_plan.arena[0], _plan.arena[1], _plan.arena[2]))
-	blades.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]))
+	var blades_arena := Vector2(_plan.arena[0], _plan.arena[1]) - _island_at
+	blades.set_shader_parameter("arena", Vector3(blades_arena.x, blades_arena.y, _plan.arena[2]))
+	blades.set_shader_parameter("home", Vector2(_plan.home[0], _plan.home[1]) - _island_at)
 	var grass := Node3D.new()
 	grass.name = "Grass"
+	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half)
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-99.4, 16.0), Vector2(9.8, 5.6), Vector2(-118.0, 37.5), Vector2(8.4, 9.7))
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:
