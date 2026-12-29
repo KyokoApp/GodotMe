@@ -25,17 +25,33 @@ jobs:
           echo /tmp/godot >> "$GITHUB_PATH"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-      - name: Fetch candidate and install direct importer probe
+      - name: Fetch variants and install isolation probe
         run: |
           set -euo pipefail
           mkdir -p /tmp/out
           git fetch --no-tags origin 473ab0e0cb15969cbd6893a14fc07e711eef34af
-          git show 473ab0e0cb15969cbd6893a14fc07e711eef34af:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/a1dacbab2c2a0b2c979300799b1a489d8d0f2b4c" --jq .content | base64 -d > game/tests/zhao_glb_direct_probe.gd
-      - name: Import GLB directly with Godot
+          git fetch --no-tags origin a195f3c5676d2bb7a9e6036f74dd1fba63047675
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/549ccc0373159d64afac3f9aff02806ff21fa685" --jq .content | base64 -d > game/tests/zhao_orientation_probe.gd
+      - name: Isolate individual meshes
         run: |
-          timeout 300 godot --headless --path game --import > /tmp/out/import.log 2>&1 || true
-          timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_glb_direct_probe.gd -- /tmp/out > /tmp/out/visual.log 2>&1 || true
+          set -u
+          run_variant() {
+            label="$1"; visual_blob="$2"; glb_commit="$3"; mode="$4"
+            mkdir -p "/tmp/out/$label"
+            git show HEAD:game/game/characters/ZhaoVisual.gd > game/game/characters/ZhaoVisual.gd
+            git show HEAD:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$visual_blob" --jq .content | base64 -d > game/game/characters/ZhaoVisual.gd
+            if [ "$glb_commit" != "none" ]; then
+              git show "$glb_commit":game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
+            fi
+            echo "ZHAO_ONLY_VARIANT $label mode=$mode"
+            timeout 300 godot --headless --path game --import > "/tmp/out/$label/import.log" 2>&1 || true
+            timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_orientation_probe.gd -- "/tmp/out/$label" "$mode" > "/tmp/out/$label/visual.log" 2>&1 || true
+          }
+          run_variant candidate_onlyhair dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af onlyhair
+          run_variant candidate_onlyface dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af onlyface
+          run_variant candidate_onlybody dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af onlybody
+          run_variant original_onlyface 2e72dae903eb886c071251d5bb868ff0beb63af8 none onlyface
       - name: Hand review files over
         if: always()
         run: |
@@ -44,10 +60,10 @@ jobs:
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
-          echo "::notice::ZHAO_DIRECT_BLOB $sha"
-      - name: Verify direct probe
+          echo "::notice::ZHAO_ONLY_BLOB $sha"
+      - name: Verify isolation probes
         if: always()
         run: |
           set -euo pipefail
-          grep -q ZHAO_DIRECT_OK /tmp/out/visual.log
-          test "$(find /tmp/out -type f -name '*.jpg' | wc -l)" -eq 4
+          test "$(grep -rl 'ZHAO_PROBE_OK' /tmp/out --include=visual.log | wc -l)" -eq 4
+          test "$(find /tmp/out -type f -name '*.jpg' | wc -l)" -eq 16
