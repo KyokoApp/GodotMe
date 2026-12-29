@@ -45,11 +45,9 @@ jobs:
           { echo "== zhao-animasi-asli.zip listing =="; unzip -l /tmp/zhaoasli.zip 2>&1 | head -120; } >> /tmp/stage_out/packlist.txt 2>&1 || true
           mkdir -p /tmp/zhaoasli && unzip -q /tmp/zhaoasli.zip -d /tmp/zhaoasli 2>/dev/null || true
           { echo "== zhaoasli dirs =="; find /tmp/zhaoasli -maxdepth 3 -type d | sort | head -60; echo "== zhaoasli top files =="; find /tmp/zhaoasli -type f -printf "%s %p\n" | sort -rn | head -100; } >> /tmp/stage_out/packlist.txt 2>&1 || true
-          mkdir -p /tmp/stage_out/modasli
           ASLI_DIR=$(find /tmp/zhaoasli /tmp/pack -type d -iname "*asli*" 2>/dev/null | head -1)
-          echo "ASLI_DIR=$ASLI_DIR"
-          if [ -n "$ASLI_DIR" ]; then cp -r "$ASLI_DIR"/. /tmp/stage_out/modasli/ 2>/dev/null || true; fi
-          find /tmp/stage_out/modasli -type f -printf "%s %p\n" 2>/dev/null | sort -rn | head -80 >> /tmp/stage_out/packlist.txt || true
+          echo "ASLI_DIR=$ASLI_DIR" >> /tmp/stage_out/packlist.txt
+          if [ -n "$ASLI_DIR" ]; then find "$ASLI_DIR" -type f -printf "%s %p\n" 2>/dev/null | sort -rn | head -120 >> /tmp/stage_out/packlist.txt || true; fi
           cp /tmp/import.log /tmp/stage_out/logs/ 2>/dev/null || true
           echo "::notice::IMPORT $(tail -c 1200 /tmp/import.log | tr '\n' '|')"
           mkdir -p /tmp/stage_out/runs /tmp/stage_out/maid_anims
