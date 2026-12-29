@@ -1313,3 +1313,35 @@ dan rumah (`64_rumah_dalam_atap`), dermaga dari arah toko
 merapat di berth baru (`61_kapal`), dan layar muat gerbong
 (`06c_layar_muat`). Lisensi Cartoon 3D Harbour disimpan di
 `game/game/world/models/LICENSE-cartoon-3d-harbour.txt`.
+
+## 0.5.121: loading gerbong endless, dermaga sejajar di samping toko
+
+Layar muat dibangun ulang sesudah penilaian 0.5.120: yang tampil kini
+hanya gerbong coach dari `train.glb` yang sama dengan gameplay kereta —
+sepuluh gerbong berantai tak berujung yang posisinya berputar (wrap)
+sehingga tidak pernah habis, dilihat kamera peron 3/4 setinggi gameplay,
+seperti rekaman gerbong berjalan itu sendiri. Susunan lokomotif+tender
+0.5.120 yang tampak datar dari samping dibuang. Mesh diduplikasi per
+gerbong agar kaca transparan benar dan model sumber dibebaskan sesudah
+cloning (gate leak HUD). Info update dan START tetap teks polos di kiri
+tanpa kotak/panel; kamera digeser agar atap gerbong terdekat tidak
+menyentuh baris teks terakhir.
+
+Dermaga dibangun ulang sejajar sumbu sesudah versi miring 0.5.120
+ditolak: apron papan di selatan Toko Lavender (pusat (-118, 33), atas
+0,10), satu pier lurus ke selatan z 38→47 dengan ramp landai 0,10→0,55
+dan satu slab collision miring, tiang berpasangan sejajar. Fish shop kit
+6x4 di ujung timur baris belakang (-114, 31.5) dengan pintu menghadap
+pier; container prosedural tegak berotasi 90° di ujung barat (-124, 32)
+— tidak lagi menutupi fish shop dari arah toko. Bench, barrel, fish
+crate, lobster trap, rope coil, bollard berbaris rata, lampu sudut
+apron dan ujung pier, rowboat mooring di barat pier, dan buoy berjejer
+di air — semua memakai aset existing apa adanya, tanpa benda miring.
+Feri tetap datang dari selatan dua kali sehari (jendela yang sama) dan
+berthing di air dalam di timur ujung pier. Lahan farming belakang toko
+tidak disentuh; zona bebas properti `Diorama` mengikuti harbour baru
+(x -130..-107, z 34..50).
+
+Verifikasi `hud_review` (181 CHECK): layar muat gerbong endless
+(`06c_layar_muat`), dermaga dari ujung pier (`66_dermaga_ujung`) dan
+dari arah toko (`65_dermaga_dari_toko`), kapal berthing (`61_kapal`).

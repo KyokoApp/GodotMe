@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.120
-      VERSION: 0.5.120
+      TAG: demo-v0.5.121
+      VERSION: 0.5.121
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -178,7 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.119 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.120 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -222,7 +222,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.120" --notes "Empat perbaikan dari rencana pemilik sesudah 0.5.119, satu rilis. (1) Menu Toko Lavender: dari 6 menjadi 11 hidangan — semua ikon makanan kawaii-cafe dari paket kini terpakai (permen +40 HP seharga 2 kayu, donat, cupcake, makaron, sushi) bergabung dengan enam hidangan lama, urut menaik menurut khasiat, harga kayu/batu tetap tampil; daftar panjangnya bisa digeser di dalam panel tanpa menutupi tombol Beli, dan topi chef paket menghiasi judulnya. (2) Atap: flashing miring keliru yang menyeberangi ruang dalam toko dibuang; brick gable dinaikkan mengikuti profil GLB yang diukur sampai menancap ke underside atap dan ditutup strip plester se-slereng — bersih dari dalam dan luar, tanpa bidang tumpang tindih. (3) Dermaga dan kapal: dermaga dipindah ke sudut barat daya, titik pantai terdekat ke air dalam dari toko, jadi jalurnya pendek dan jelas dari toko dengan jarak yang tetap lega — satu ramp landai tanpa lompat dari quay ke ujung pier, fish shop kit di tepi quay, rowboat dari pack Cartoon 3D Harbour, dan properti pelabuhan lengkap (bench, barrel, fish crate, bollard, rope coil, lobster trap, buoy, lampu harbour, container); kapal feri ukuran normal tetap datang dua kali sehari dan merapat di air dalam di ujung pier. Lahan rata belakang toko untuk farming tidak berubah. (4) Layar muat: gerbong kereta berjalan terus tanpa batas di tepi peron seperti video gameplay referensi — UI gameplay dan karakter disembunyikan, sisi kiri hanya teks polos (judul, info update, caption) tanpa kotak/panel, dan tombol START (teks saja) memulai game sesudah loading selesai; veil teleport tetap otomatis. Verifikasi otomatis: tes HUD memeriksa ikon dan scroll menu, atap dalam toko dan rumah, dermaga dari arah toko dan dari ujung pier, kapal merapat lalu pergi, dan layar muat gerbong (181 CHECK); tes Rail dan combat juga hijau. Yang tidak berubah: semua isi 0.5.119 termasuk suara Lavender, dash ke depan, dan ladang belakang toko. Versi ini 0.5.120, di atas 0.5.119. Pembaruan dari 0.5.119 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.121" --notes "Dua perbaikan dari penilaian pemilik sesudah 0.5.120, satu rilis. (1) Layar muat: sekarang seperti rekaman gameplay gerbong itu sendiri — gerbong coach hijau atap merah dari model kereta yang sama berjalan menyambung tanpa batas seperti video yang tidak pernah habis, dilihat dari peron setinggi kamera gameplay; lokomotif datar dari samping yang salah sudah dibuang. UI gameplay dan karakter hilang; info update dan tombol START hanya teks polos di sisi kiri yang kosong, tanpa kotak atau panel, terbaca jelas dan tidak menutupi gerbong. (2) Dermaga: dipindah ke samping Toko Lavender, menempel rapi di selatannya, semuanya sejajar sumbu tanpa benda miring — apron papan jalan, satu pier lurus ke selatan dengan ramp landai tanpa lompat, fish shop kit di ujung timur baris belakang menghadap pier, container tegak di ujung barat, bench, barrel, fish crate, bollard berbaris rata, lobster trap, rope coil, lampu harbour, rowboat, dan buoy berjejer rapi, memakai aset yang sudah ada apa adanya. Kapal feri ukuran normal tetap datang dua kali sehari dan merapat di air dalam di ujung pier. Lahan rata belakang toko untuk farming tidak berubah. Verifikasi otomatis: tes HUD memeriksa layar muat gerbong, dermaga dari arah toko dan dari ujung pier, serta kapal merapat (181 CHECK); tes Rail juga hijau. Yang tidak berubah: menu, atap, suara, dan semua isi 0.5.120 lainnya. Versi ini 0.5.121, di atas 0.5.120. Pembaruan dari 0.5.120 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
