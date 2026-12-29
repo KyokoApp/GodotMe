@@ -25,32 +25,28 @@ jobs:
           echo /tmp/godot >> "$GITHUB_PATH"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-      - name: Fetch variants and install occlusion probe
+      - name: Fetch candidate and install probe
         run: |
           set -euo pipefail
           mkdir -p /tmp/out
           git fetch --no-tags origin 473ab0e0cb15969cbd6893a14fc07e711eef34af
-          git fetch --no-tags origin a195f3c5676d2bb7a9e6036f74dd1fba63047675
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/0cc68f4d3051c9744d58ac3c39b2b3812056df62" --jq .content | base64 -d > game/tests/zhao_orientation_probe.gd
-      - name: Run occlusion probes
+      - name: Test normal correction
         run: |
           set -u
           run_variant() {
-            label="$1"; visual_blob="$2"; glb_commit="$3"; mode="$4"
+            label="$1"; mode="$2"
             mkdir -p "/tmp/out/$label"
             git show HEAD:game/game/characters/ZhaoVisual.gd > game/game/characters/ZhaoVisual.gd
             git show HEAD:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
-            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$visual_blob" --jq .content | base64 -d > game/game/characters/ZhaoVisual.gd
-            if [ "$glb_commit" != "none" ]; then
-              git show "$glb_commit":game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
-            fi
-            echo "ZHAO_OCCLUSION_VARIANT $label mode=$mode"
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/ed7aefd84b52d88ae6a46f51c132133ffcd50ebc" --jq .content | base64 -d > game/game/characters/ZhaoVisual.gd
+            git show 473ab0e0cb15969cbd6893a14fc07e711eef34af:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
+            echo "ZHAO_NORMAL_VARIANT $label mode=$mode"
             timeout 300 godot --headless --path game --import > "/tmp/out/$label/import.log" 2>&1 || true
             timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_orientation_probe.gd -- "/tmp/out/$label" "$mode" > "/tmp/out/$label/visual.log" 2>&1 || true
           }
-          run_variant candidate473_nohair dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af nohair
-          run_variant candidate473_noface dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af noface
-          run_variant original_nohair 2e72dae903eb886c071251d5bb868ff0beb63af8 none nohair
+          run_variant nonmirror_idle idle
+          run_variant nonmirror_rest rest
       - name: Hand review files over
         if: always()
         run: |
@@ -59,10 +55,10 @@ jobs:
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
-          echo "::notice::ZHAO_OCCLUSION_BLOB $sha"
+          echo "::notice::ZHAO_NORMAL_BLOB $sha"
       - name: Verify probes
         if: always()
         run: |
           set -euo pipefail
-          test "$(grep -rl 'ZHAO_PROBE_OK' /tmp/out --include=visual.log | wc -l)" -eq 3
-          test "$(find /tmp/out -type f -name '*.jpg' | wc -l)" -eq 12
+          test "$(grep -rl 'ZHAO_PROBE_OK' /tmp/out --include=visual.log | wc -l)" -eq 2
+          test "$(find /tmp/out -type f -name '*.jpg' | wc -l)" -eq 8
