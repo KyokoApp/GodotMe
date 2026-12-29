@@ -312,6 +312,34 @@ func _run() -> void:
 			_fail("saving " + clip_name)
 			return
 		_say("CONVERTED %s tracks=%d keys=%d" % [clip_name, out.get_track_count(), out_keys])
+	var verify := ResourceLoader.load(args[1].path_join("MainCity_Idle_Loop.res"), "Animation", ResourceLoader.CACHE_MODE_IGNORE) as Animation
+	if verify != null:
+		for t in verify.get_track_count():
+			var pth3 := String(verify.track_get_path(t))
+			if not pth3.begins_with(".:"):
+				continue
+			var bn4 := pth3.substr(2)
+			var bi4 := ms.find_bone(bn4)
+			if bi4 < 0:
+				_say("VERIFY missing bone %s" % bn4)
+				continue
+			if verify.track_get_type(t) == Animation.TYPE_ROTATION_3D and verify.track_get_key_count(t) > 0:
+				ms.set_bone_pose_rotation(bi4, verify.rotation_track_interpolate(t, 0.0))
+			elif verify.track_get_type(t) == Animation.TYPE_POSITION_3D and verify.track_get_key_count(t) > 0:
+				ms.set_bone_pose_position(bi4, verify.position_track_interpolate(t, 0.0))
+		for side in ["L", "R"]:
+			var ua5 := ms.find_bone("J_Bip_" + side + "_UpperArm")
+			var la5 := ms.find_bone("J_Bip_" + side + "_LowerArm")
+			var ha5 := ms.find_bone("J_Bip_" + side + "_Hand")
+			if ua5 >= 0 and la5 >= 0 and ha5 >= 0:
+				var pu5: Vector3 = ms.get_bone_global_pose(ua5).origin
+				var pl5: Vector3 = ms.get_bone_global_pose(la5).origin
+				var ph5: Vector3 = ms.get_bone_global_pose(ha5).origin
+				_say("VERIFYARM %s upper_dir=%s fore_dir=%s" % [side, (pl5 - pu5).normalized(), (ph5 - pl5).normalized()])
+		for i in ms.get_bone_count():
+			var rest5 := ms.get_bone_rest(i)
+			ms.set_bone_pose_rotation(i, rest5.basis.get_rotation_quaternion())
+			ms.set_bone_pose_position(i, rest5.origin)
 	_say("MAID_RETARGET_OK")
 	if _log_file != null:
 		_log_file.close()
