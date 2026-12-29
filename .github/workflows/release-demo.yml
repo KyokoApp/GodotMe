@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.123
-      VERSION: 0.5.123
+      TAG: demo-v0.5.124
+      VERSION: 0.5.124
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,12 +134,13 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Rumput dermaga dibersihkan: tidak ada lagi bilah rumput yang menembus permukaan ubin kayu, apron, dan pier dermaga.',
-              'Pagar dermaga dirapikan sejajar tepi kayu di sisi belakang, kanan, dan kiri apron (dengan satu celah pintu di sudut barat laut); sisi depan tetap terbuka dan jalur dari toko ke dermaga serta sepanjang pier tetap bisa dilalui jalan kaki.',
-              'Karakter baru Maid bisa dipilih di menu Karakter/Penampilan: memakai animasi Zhao yang di-retarget sampai alami dengan tinggi disamakan Zhao; senjata Zhao mengikuti animasi Zhao dan tidak terpasang saat idle santai.',
-              'Karakter baru Miyabi bisa dipilih juga: memakai animasi dan senjata Miyabi sendiri apa adanya dari paket.',
-              'Lari tempur Zhao kini menyeret senjata di belakangnya (mode tempur saja; sprint tetap animasi sendiri) — Maid ikut memakai lari ini.',
-              'Pembaruan dari 0.5.122: hanya pack yang berubah yang dikirim.',
+              'Pencahayaan karakter diperbaiki: Zhao dan Maid sekarang jelas terlihat bentuk dan warnanya di siang, sore, dan malam (cahaya fill khusus kamera + bayangan material karakter diangkat), tanpa membuat dunia ikut terang.',
+              'Miyabi dihapus total dari menu Karakter/Penampilan dan dari game; Zhao dan Maid tetap bisa dipilih.',
+              'Animasi Maid diperbaiki penuh: rok, rambut, telinga, dan jari kini mengikuti tulang badan dengan benar dan jari menggenggam senjata, sehingga bentuk Maid tidak lagi ngacak saat berjalan, berlari, dan menyerang.',
+              'Sepatu kiri Zhao diperbaiki: tekstur Dust Bunny yang sebelumnya terbaca salah kini tampil utuh, dan kedua sepatu sama bentuk dan warnanya.',
+              'UI Toko Lavender: saat panel dibuka kamera menggeser Zhao dengan halus ke kiri layar, dan panel berada di tengah-agak bawah dengan margin (tidak lagi menempel tepi kiri).',
+              'Kayu dan batu bisa dijual di Toko Lavender menjadi coin pada saldo terpisah (chip coin di HUD): kayu 2 coin, batu 4 coin (ada tombol x5). Makanan tetap dibeli dengan kayu/batu, jadi tidak ada putaran untung dari jual-beli.',
+              'Pembaruan dari 0.5.123: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -179,18 +180,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.122 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.123 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.122, downloaded above).
-          # This stage adds the Maid and Miyabi characters (~36 MB of new
-          # assets in the characters overlay) plus the code pack, so the
-          # cap is 75 MB and UPDATE_BYTES below prints the exact figure
-          # measured against 0.5.122.
+          # Measured against the previous release (0.5.123, downloaded above).
+          # This stage removes Miyabi (19 MB GLB), retargets Maid's full
+          # animation set (~253 tracks per clip) and ships the code pack, so
+          # the cap stays 75 MB and UPDATE_BYTES below prints the exact
+          # figure measured against 0.5.123.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=75000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -221,7 +222,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.123" --notes "Lima poin penilaian pemilik atas 0.5.122 dikerjakan dalam satu rilis. (1) Rumput dermaga bersih: tidak ada bilah rumput yang menembus ubin kayu, apron, dan pier dermaga. (2) Pagar kayu sejajar tepi dermaga di sisi belakang, kanan, dan kiri apron, dengan satu celah pintu di sudut barat laut; sisi depan terbuka tanpa pagar, dan jalur dari Toko Lavender ke dermaga dan sepanjang pier tetap bisa dilalui jalan kaki tanpa lompat atau tersangkut. (3) Karakter baru Maid bisa dipilih di menu Karakter/Penampilan: memakai animasi Zhao yang di-retarget offline sampai alami, tinggi disamakan dengan Zhao, senjata Zhao mengikuti animasi Zhao dan tidak terpasang saat idle santai. (4) Karakter baru Miyabi bisa dipilih juga dengan animasi dan senjata Miyabi sendiri dari paket aslinya. (5) Lari tempur Zhao kini menyeret senjatanya di belakang (hanya mode tempur; sprint tetap animasi sendiri), dan Maid ikut memakai lari tersebut. Verifikasi otomatis: tes HUD memeriksa shot dermaga bersih berpagar dari arah toko, Maid di menu, idle santai tanpa senjata dan menyerang, Miyabi di menu dan menyerang, serta Zhao lari tempur menyeret senjata. Versi ini 0.5.123, di atas 0.5.122. Pembaruan dari 0.5.122 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.124" --notes "Enam poin penilaian pemilik atas 0.5.123 dikerjakan dalam satu rilis. (1) Pencahayaan karakter: Zhao dan Maid sekarang jelas terlihat bentuk dan warnanya di siang, sore, dan malam, memakai lampu fill kamera yang khusus menyinari karakter dan pengangkatan bayangan pada material karakter, tanpa membuat dunia terang berlebihan. (2) Miyabi dihapus total: tidak ada lagi tombol, pilihan, visual, atau aset Miyabi di game; menu Karakter/Penampilan hanya berisi Zhao dan Maid. (3) Animasi Maid diperbaiki penuh dengan retarget ulang: seluruh tulang sekunder (rok, rambut, telinga) mengikuti tulang intinya dan jari ikut busur lengan sehingga menggenggam senjata dengan benar; bentuk Maid tidak lagi ngacak saat berjalan, berlari, dan menyerang, dan senjata Zhao tetap bisa dipakai Maid. (4) Sepatu kiri Zhao yang beda diperbaiki sampai ke akarnya: UV tekstur Dust Bunny tersimpan sebagai half-float berpasangan yang sebelumnya terbaca sebagai float biasa sehingga seluruh tekstur outfit tampil belepotan; kini didecode dengan benar (terverifikasi cocok persis dengan UV asli Zhao.fbx) dan kedua sepatu sama. (5) UI Toko Lavender: saat panel dibuka, kamera menggeser Zhao dengan halus (tween) ke kiri layar, dan panel kini berada di tengah-agak bawah dengan margin dari tepi, tidak lagi menempel tepi kiri. (6) Jual kayu/batu: di panel yang sama kini ada tombol jual yang mengubah kayu (2 coin) dan batu (4 coin, termasuk tombol x5) menjadi coin pada saldo baru yang terpisah dari kayu/batu dan tampil di chip coin HUD; makanan tetap dibeli dengan kayu/batu sehingga tidak ada putaran jual-beli yang bisa dieksploitasi, dan coin tidak bisa dipakai membeli apa pun selain tabungan. Verifikasi otomatis: tes HUD memeriksa menu tanpa Miyabi, Maid di menu/idle/menyerang/berlari beberapa frame dan di malam hari, Zhao di siang dan malam, panel Lavender pas di layar dengan Zhao bergeser ke kiri, serta penjualan kayu yang menambah coin; seluruh 203 pemeriksaan lolos. Versi ini 0.5.124, di atas 0.5.123. Pembaruan dari 0.5.123 hanya mengirim pack yang berubah (animasi Maid hasil retarget, pack karakter tanpa Miyabi, dan pack kode); angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

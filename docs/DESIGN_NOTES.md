@@ -1423,3 +1423,64 @@ tanpa senjata, 75 Maid menyerang, 76 Miyabi di menu, 77 Miyabi menyerang,
 lengan pada file `.res` hasil retarget persis mengikuti arah Zhao
 (`APPLYARM` == `GMCHK`), sesudah dua bug terakhir diperbaiki (origin
 rantai-parent dan pengabaian tulang `_Sec_`).
+
+## 0.5.124: cahaya karakter, Miyabi dihapus, animasi Maid penuh, sepatu Zhao, UI + jual-beli Toko Lavender
+
+Enam poin penilaian pemilik atas 0.5.123 dikerjakan dalam satu rilis:
+
+1. **Pencahayaan karakter.** `Player.gd` memasang `SpotLight3D`
+   "CharacterFill" yang menempel di kamera (energi 2.8, jangkauan 30,
+   sudut 55°, tanpa bayangan) khusus menerangi karakter tanpa membuat
+   dunia terang. `_brighten_character()` mengangkat material karakter
+   sendiri: material standar dapat emission dari tekstur albedo yang
+   bayangannya diangkat, material shader toon Zhao/Maid mendapat
+   `albedo_tint ×1.5`. Uniform baru `emission_lift` di
+   `zhao_toon.gdshader` mengangkat area nyaris hitam (rambut/gaun Maid)
+   khusus Maid 1.0, Zhao 0.4. Dipanggil sekali lagi secara deferred
+   karena visual membangun materialnya secara malas; dijaga idempotent
+   lewat meta `character_brightened`.
+2. **Miyabi dihapus total.** Tombol menu, branch `set_character`,
+   `MiyabiVisual.gd`, dan `miyabi.glb` dibuang; tes kini memeriksa
+   tombol Miyabi memang tidak ada. Zhao dan Maid tetap ada.
+3. **Animasi Maid retarget v5.** `tests/retarget_maid.gd` kini
+   menganimasikan semua tulang: 170 tulang sekunder `_Sec_` mengikuti
+   ancestor intinya secara kaku relatif bind pose (rok → pinggul,
+   rambut → kepala, dst.), jari memakai busur lengan yang sama dengan
+   tulang lengan terdekat sehingga menggenggam senjata, dan tulang
+   inti tetap persis v4. Hasil: 216 track per klip (sebelumnya ~52),
+   `APPLYARM == VERIFYARM` persis arah lengain Zhao. Shot HUD: Maid
+   berlari beberapa frame dan menyerang tanpa bentuk ngacak
+   (`docs/81_maid_lari.jpg`).
+4. **Sepatu kiri Zhao (akar masalah: UV Dust Bunny).** Accessor
+   TEXCOORD Body/Hair/Sword di `DustBunnyZhao.glb` mendeklarasikan
+   float32, tetapi datanya ternyata pasangan half-float (u, v dari
+   bawah) plus 4 byte cadangan per vertex; membaca sebagai float32
+   membuat U kolaps ke ~0 dan seluruh outfit belepotan — termasuk
+   sepatu kiri yang beda. `_read_uvs()` di `ZhaoVisual.gd` sekarang
+   mendeteksi bentuk packed (U float32 < 0.02) dan men-decode
+   half-float dengan flip V: `(u, 1 - v)`. Pulau UV hasil decode cocok
+   persis (selisih 0.000) dengan UV asli `Zhao.fbx` di semua region
+   (kaki, kepala, torso, tangan, rok) — memakai dump ground-truth dari
+   `inspect_characters.gd`. Accessor Face memang float32 sejati dan
+   tidak diubah. Kedua sepatu kini sama (`docs/79_zhao_menu.jpg`).
+5. **UI Toko Lavender.** Panel tidak lagi di `CenterContainer` dan
+   tidak menempel tepi kiri: `_fit_panel()` menempatkannya dari ukuran
+   viewport aktual saat dibuka (tengah-agak bawah, bergeser ke kanan
+   18% lebar panel, margin tepi) — perlu viewport langsung karena
+   rect root di atas panel tidak mengikuti resize jendela di semua
+   shell (root terukur 320×0 di CI). Saat dibuka,
+   `Player.set_shop_framing(true)` men-tween `Camera3D.h_offset` ke 1.6
+   selama 0.45 s sehingga Zhao meluncur halus ke kiri layar dan tampil
+   penuh di samping panel (gagal-total bila panel kembali dock kiri:
+   Zhao akan tertutup panel).
+6. **Jual kayu/batu menjadi coin.** `Farming.gd` kini punya saldo
+   `coins` persisten (section `farm`) dan `add_coins()`; chip coin HUD
+   (`ShopUI.gd`) menampilkan saldo asli, bukan `wood+stone`. Di panel
+   Lavender ada baris jual: kayu 2 coin, 5 kayu 10, batu 4, 5 batu 20
+   (`LavenderShop.gd` `_sell()` via `farm.spend` lalu `add_coins`).
+   Makanan tetap dibeli pakai kayu/batu dan coin belum bisa dibelanjakan
+   di mana pun, jadi tidak ada putaran jual-beli yang menguntungkan.
+
+Verifikasi: HUD hijau penuh (203 CHECK) termasuk panel pas di layar +
+baris jual terlihat, Zhao terukur di 31% lebar layar saat panel terbuka,
+menu tanpa Miyabi, Maid lari/malam, dan penjualan kayu menambah coin.
