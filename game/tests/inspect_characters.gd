@@ -4,6 +4,7 @@ extends SceneTree
 ## copied to res://tmp_stage/. Args: <out_txt> <new_runs_dir>
 
 var _lines: Array[String] = []
+var _out_dir := "/tmp/stage_out"
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -15,6 +16,7 @@ func _say(line: String) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out_path := args[0] if args.size() > 0 else "/tmp/inspect.txt"
+	_out_dir = out_path.get_base_dir()
 	var runs_dir := args[1] if args.size() > 1 else ""
 	_inspect_zhao()
 	_inspect_glb("res://tmp_stage/goth-maid.glb", "MAID")
@@ -36,6 +38,7 @@ func _inspect_zhao() -> void:
 		return
 	var model := doc.generate_scene(state)
 	root.add_child(model)
+	_dump_zhao_uv(model)
 	var rigs := model.find_children("*", "Skeleton3D", true, false)
 	if rigs.size() == 1:
 		var sk := rigs[0] as Skeleton3D
@@ -59,6 +62,43 @@ func _inspect_zhao() -> void:
 			for t in anim.get_track_count():
 				keys += anim.track_get_key_count(t)
 			_say("ZHAO_CLIP %s len=%.4f tracks=%d keys=%d loop=%d" % [fn.trim_suffix(".res"), anim.length, anim.get_track_count(), keys, int(anim.loop_mode)])
+
+func _dump_zhao_uv(model: Node) -> void:
+	# Ground truth for the Dust Bunny GLB UV question: dump the original
+	# FBX body UVs/texture so island layout can be compared offline.
+	var mi := model.find_child("XiaoZhao_Body_1", true, false) as MeshInstance3D
+	if mi == null or mi.mesh == null:
+		_say("ZHAOUV body part missing")
+		return
+	var f := FileAccess.open(_out_dir.path_join("zhao_uv_dump.txt"), FileAccess.WRITE)
+	for s in mi.mesh.get_surface_count():
+		var arrays: Array = mi.mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		_say("ZHAOUV surface=%d verts=%d uvs=%d" % [s, verts.size(), uvs.size()])
+		if uvs.size() > 0:
+			var umin := 1e9
+			var umax := -1e9
+			var vmin := 1e9
+			var vmax := -1e9
+			for k in uvs.size():
+				umin = minf(umin, uvs[k].x)
+				umax = maxf(umax, uvs[k].x)
+				vmin = minf(vmin, uvs[k].y)
+				vmax = maxf(vmax, uvs[k].y)
+			_say("ZHAOUV range U[%.4f,%.4f] V[%.4f,%.4f]" % [umin, umax, vmin, vmax])
+		if f != null:
+			var cnt: int = mini(verts.size(), uvs.size())
+			for k in cnt:
+				f.store_line("%.5f %.5f %.5f %.5f %.5f" % [verts[k].x, verts[k].y, verts[k].z, uvs[k].x, uvs[k].y])
+		var mat := mi.mesh.surface_get_material(s) as BaseMaterial3D
+		if mat != null and mat.albedo_texture != null:
+			var img := mat.albedo_texture.get_image()
+			if img != null:
+				var err := img.save_png(_out_dir.path_join("zhao_fbx_body_tex.png"))
+				_say("ZHAOUV tex saved err=%d size=%s" % [err, img.get_size()])
+	if f != null:
+		f.close()
 
 func _compare_runs(runs_dir: String) -> void:
 	for clip in ["Run_Start", "Run_Loop", "Run_End"]:
