@@ -38,6 +38,7 @@ const PACK_FILES := {
 			"game/characters/DragonPet.gd",
 			"game/characters/pets/dragon.glb",
 			"game/characters/zhao/Zhao.fbx",
+			"game/characters/zhao/DustBunnyZhao.glb",
 			"game/characters/zhao/animations/Idle_Loop.res",
 			"game/characters/zhao/animations/Walk_Loop.res",
 			"game/characters/zhao/animations/Run_Start.res",

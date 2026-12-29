@@ -7,6 +7,11 @@ const TEXTURES := "res://game/characters/zhao/Textures/"
 const TARGET_MAP := preload("res://game/characters/ZhaoBoneMap.gd")
 const SOURCE_MAP := preload("res://game/characters/BowBoneMap.gd")
 const DIFFUSE := ["XiaoZhao_Body_Map1_D.png", "XiaoZhao_Body_Map2_D.png", "XiaoZhao_Face_D.png", "XiaoZhao_Weapon_D.png", "XiaoZhao_WeaponFX_A.png"]
+const DUST_BUNNY_MODEL := "res://game/characters/zhao/DustBunnyZhao.glb"
+const DUST_BUNNY_BODY_BONES := ["Bip001 Spine", "Bip001 Spine1", "Bip001 Spine2", "Ctr_L_SkirtA_01", "Ctr_L_SkirtB_01", "Ctr_L_SkirtC_01", "Ctr_B_Skirt_02", "Ctr_B_Skirt_03", "Ctr_L_SkirtC_02", "Ctr_L_SkirtC_03", "Ctr_L_SkirtB_02", "Ctr_L_SkirtB_03", "Ctr_L_SkirtA_02", "Ctr_L_SkirtA_03", "Ctr_F_Skirt_01", "Ctr_F_Skirt_02", "Ctr_F_Skirt_03", "Ctr_R_SkirtC_03", "Ctr_R_SkirtA_02", "Ctr_R_SkirtA_03", "Ctr_R_SkirtC_01", "Ctr_R_SkirtA_01", "Ctr_R_SkirtB_01", "Ctr_R_SkirtC_02", "Ctr_R_SkirtB_02", "Ctr_R_SkirtB_03", "Bip001 L Clavicle", "Skn_L_UpArm_Twist01", "Skn_L_Clavicle_C", "Bip001 Neck", "Bip001 Head", "Skn_L_Clavicle_B", "Skn_L_Clavicle_A", "Skn_L_Sleeve_01", "Skn_L_Sleeve_02", "Skn_L_Sleeve_03", "Skn_L_Elbow02", "Skn_L_UpArm_Twist03", "Skn_L_UpArm_Twist02", "Skn_L_Elbow01", "Skn_L_ClothFix", "Bip001 R Clavicle", "Skn_R_UpArm_Twist01", "Skn_R_Clavicle_C", "Skn_R_Clavicle_B", "Skn_R_Clavicle_A", "Skn_R_UpArm_Twist02", "Skn_R_Elbow02", "Skn_R_Sleeve_01", "Skn_R_UpArm_Twist03", "Skn_R_Elbow01", "Skn_R_Sleeve_02", "Skn_R_Sleeve_03", "Skn_R_ClothFix", "Skn_R_Sleeve_04", "Skn_R_Strap_01", "Skn_L_Sleeve_04", "Skn_L_Strap_01", "Skn_R_Strap_02", "Skn_R_Strap_03", "Skn_L_Strap_02", "Skn_L_Strap_03", "Ctr_Gourd_01", "Skn_R_Strap_05", "Skn_R_Strap_06", "Skn_R_Strap_04", "Skn_L_Strap_05", "Skn_L_Strap_06", "Skn_L_Strap_04", "Ctr_R_SkirtTie_03", "Ctr_R_SkirtTie_01", "Ctr_L_SkirtTie_03", "Ctr_L_SkirtTie_01", "Skn_Foot_Ball", "Skn_L_Thigh_Shake", "Skn_L_Thigh_Twist", "Skn_L_RouTui", "Skn_L_Thigh_Twist02", "Skn_R_Calf_Adv", "Skn_R_Foot_Fix", "Skn_R_Foot_F", "Skn_R_RouCalf", "Skn_L_Foot_Fix", "Skn_L_Calf_Adv", "Skn_L_Foot_F", "Skn_L_RouCalf", "Ctr_R_Wings_01", "Ctr_L_Wings_01", "Ctr_R_Wings_02", "Ctr_L_Wings_02", "Skn_R_Thigh_Twist", "Skn_R_Pelvis_01", "Skn_R_RouTui", "Skn_R_Thigh_Twist02", "Skn_R_Knee_Fix_01", "Skn_R_Thigh_Shake", "Skn_R_Knee_Fix_02", "Skn_R_Pelvis_02", "Skn_L_Knee_Fix_01", "Skn_L_Knee_Fix_02", "Skn_L_Pelvis_01", "Skn_R_Calf_Shake", "Skn_L_Calf_Shake", "Skn_L_Pelvis_02", "Skn_L_Pelvis_04", "Skn_R_Pelvis_04", "Bip001 Pelvis", "Skn_L_Pelvis_03", "Skn_R_Pelvis_03", "Skn_L_Finger1_01", "Skn_L_Finger2_01", "Skn_L_Hand", "Skn_L_Finesse", "Skn_L_Finger3_01", "Skn_L_Finger4_01", "Skn_L_Finger0_01", "Skn_L_ForeArm_Twist03", "Skn_L_Finger0_02", "Skn_L_Finger1_02", "Skn_L_Finger2_02", "Skn_L_Finger3_02", "Skn_L_Finger4_02", "Skn_L_Finger0_03", "Skn_L_ForeArm_Twist02", "Skn_R_Finger1_01", "Skn_R_Finger2_01", "Skn_R_Hand", "Skn_R_Finesse", "Skn_R_Finger3_01", "Skn_R_Finger4_01", "Skn_R_Finger0_01", "Skn_R_ForeArm_Twist03", "Skn_R_Finger0_02", "Skn_R_Finger1_02", "Skn_R_Finger2_02", "Skn_R_Finger3_02", "Skn_R_Finger4_02", "Skn_R_Finger0_03", "Skn_R_ForeArm_Twist02", "Skn_R_Toe0", "Skn_R_Foot_01", "Skn_R_Foot_02", "Skn_L_Toe0", "Skn_L_Foot_01", "Skn_L_Foot_02"]
+const DUST_BUNNY_HAIR_BONES := ["Ctr_L_HairBall_01", "Ctr_L_HairAc_01", "Ctr_L_HairAc_02", "Ctr_L_HairAc_03", "Bip001 Head", "Ctr_R_HairBall_01", "Ctr_R_HairAc_01", "Ctr_R_HairAc_02", "Ctr_R_HairAc_03", "Ctr_L_Ear_01", "Ctr_L_Ear_02", "Ctr_R_Ear_01", "Ctr_R_Ear_02", "Bip001 Neck", "Ctr_F_HairA_01", "Ctr_F_HairA_02", "Ctr_F_HairA_03", "Ctr_L_HairA_01", "Ctr_L_HairA_02", "Ctr_L_HairA_010", "Ctr_L_HairA_04", "Ctr_L_HairA_07", "Ctr_L_HairA_012", "Ctr_R_HairA_01", "Ctr_R_HairA_02", "Ctr_R_HairA_08", "Ctr_R_HairA_04", "Ctr_F_HairB_01", "Ctr_F_HairB_02", "Ctr_F_HairB_07", "Ctr_F_HairB_010", "Ctr_F_HairB_08", "Ctr_F_HairB_011", "Ctr_R_HairA_010", "Ctr_L_HairA_05", "Ctr_L_HairA_08", "Ctr_R_HairA_06", "Ctr_Gourd_01", "Ctr_B_HairA_04", "Ctr_B_HairA_05", "Ctr_B_HairA_03", "Ctr_B_HairA_01", "Ctr_B_HairA_02", "Ctr_B_HairA_08", "Ctr_B_HairA_010", "Ctr_B_HairB_04", "Ctr_B_HairB_05", "Ctr_B_HairB_03", "Ctr_B_HairB_01", "Ctr_B_HairB_02", "Ctr_B_HairB_08", "Ctr_B_HairB_010", "Ctr_B_HairAc_05", "Ctr_B_HairAc_03", "Ctr_B_HairA_New_01", "Ctr_B_HairA_New_04", "Ctr_B_HairA_New_05", "Ctr_B_HairA_06", "Ctr_B_HairA_New_02", "Ctr_B_HairA_New_03", "Ctr_B_HairB_New_01", "Ctr_B_HairB_New_04", "Ctr_B_HairB_New_05", "Ctr_B_HairB_06", "Ctr_B_HairB_New_02", "Ctr_B_HairB_New_03", "Ctr_B_HairAc_01", "Ctr_L_HairB_01", "Ctr_L_HairB_02", "Ctr_L_HairB_04", "Ctr_R_HairB_01", "Ctr_R_HairB_02", "Ctr_R_HairB_04", "Ctr_F_HairB_04", "Ctr_F_HairB_05", "Ctr_T_Hair_03", "Ctr_T_Hair_02", "Ctr_T_Hair_01", "Skn_Tail_01", "Bip001 Spine", "Skn_Tail_02", "Skn_Tail_03"]
+const DUST_BUNNY_FACE_BONES := ["Ctr_Nose_01", "Bip001 Head", "Skn_M_Mouth", "Skn_L_Mouth", "Ctr_L_Cheekbones_01", "Skn_R_Mouth", "Ctr_Up_Teeth", "Ctr_R_Cheekbones_01", "Ctr_Down_Teeth", "Skn_L_Highlights", "Skn_R_Highlights", "Skn_R_Eye", "Skn_L_Eye"]
+const DUST_BUNNY_SWORD_BONES := ["Ctr_Wpn_11", "Skn_Wpn_03", "Ctr_Wpn_01", "Ctr_Wpn_019", "Ctr_Wpn_011", "Ctr_Wpn_09", "Ctr_Wpn_010", "Ctr_Wpn_013", "Ctr_Wpn_017", "Ctr_Wpn_014", "Ctr_Wpn_015", "Ctr_Wpn_03", "Ctr_Wpn_12", "Skn_Wpn_01", "Skn_Wpn_05", "Skn_Wpn_02", "Ctr_Wpn_04", "Ctr_Wpn_Zhizhen", "Ctr_Wpn_05", "Skn_Wpn_04"]
 const TOON := preload("res://game/characters/zhao_toon.gdshader")
 const WORLD_ART := preload("res://game/world/WorldArt.gd")
 const OUTLINE := preload("res://game/characters/zhao_outline.gdshader")
@@ -14,6 +19,7 @@ const SECONDARY := ["Ctr_B_HairA_01", "Ctr_B_HairB_01", "Ctr_F_Skirt_01", "Ctr_B
 var skeleton: Skeleton3D
 var weapon: Node3D
 var weapon02: Node3D
+var dust_bunny_applied := false
 var _source: Skeleton3D
 var _source_indices: Array[int] = []
 var _target_indices: Array[int] = []
@@ -154,6 +160,8 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	skeleton = rigs[0] as Skeleton3D
 	weapon = model.find_child("XiaoZhao_Weapon", true, false) as Node3D
 	weapon02 = model.find_child("XiaoZhao_Weapon02", true, false) as Node3D
+	if not _apply_dust_bunny(model):
+		return false
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.name == "XiaoZhao_HairShadow":
@@ -215,6 +223,215 @@ func setup(source: Skeleton3D, animator: AnimationPlayer) -> bool:
 	play_original("Idle_Loop", false)
 	set_sword_visible(true)
 	return true
+
+# The Dust Bunny outfit (fan-made ZZZ skin mod, see CREDITS.txt) replaces
+# Zhao's body, hair, face and sword meshes. Her skeleton, animations,
+# effects and sounds stay exactly as they are: the mod GLB carries the
+# same bind pose and per-part JOINTS_0 palettes in the FBX cluster order
+# of the original meshes, but its geometry is mirrored in X (converted
+# from the source buffers), so X is flipped back and the winding
+# reversed to fit the skeleton. JOINTS_0 slots map to the original
+# meshes' Skin binds by bone name.
+func _apply_dust_bunny(model: Node3D) -> bool:
+	var bytes := FileAccess.get_file_as_bytes(DUST_BUNNY_MODEL)
+	if bytes.size() < 28 or bytes.decode_u32(0) != 0x46546C67:
+		push_error("Dust Bunny GLB missing or unreadable")
+		return false
+	var json_len := bytes.decode_u32(12)
+	var gltf: Dictionary = JSON.parse_string(bytes.slice(16, 16 + json_len).get_string_from_utf8())
+	if gltf.is_empty():
+		push_error("Dust Bunny GLB header unreadable")
+		return false
+	var bin_start := 20 + json_len
+	var bin_len := bytes.decode_u32(bin_start)
+	var bin: PackedByteArray = bytes.slice(bin_start + 8, bin_start + 8 + bin_len)
+	var buffer_views: Array = gltf.get("bufferViews", [])
+	var accessors: Array = gltf.get("accessors", [])
+	var materials: Array = gltf.get("materials", [])
+	var images: Array = gltf.get("images", [])
+	var textures: Array = gltf.get("textures", [])
+	var parts := {
+		"XiaoZhao_Body_1": ["ZhaoBody", DUST_BUNNY_BODY_BONES],
+		"XiaoZhao_Body_2": ["ZhaoHair", DUST_BUNNY_HAIR_BONES],
+		"XiaoZhao_Face": ["ZhaoFace", DUST_BUNNY_FACE_BONES],
+		"XiaoZhao_Weapon": ["ZhaoSword", DUST_BUNNY_SWORD_BONES],
+	}
+	for part_name in parts:
+		var spec: Array = parts[part_name]
+		var target := model.find_child(part_name, true, false) as MeshInstance3D
+		if target == null or target.skin == null:
+			push_error("Dust Bunny target part missing: " + part_name)
+			return false
+		var mod_mesh: Dictionary = {}
+		for m_v in gltf.get("meshes", []):
+			var m: Dictionary = m_v
+			if String(m.get("name", "")) == String(spec[0]):
+				mod_mesh = m
+				break
+		if mod_mesh.is_empty():
+			push_error("Dust Bunny mesh missing: " + String(spec[0]))
+			return false
+		var slot_bones: Array = spec[1]
+		if not _swap_dust_bunny_part(target, mod_mesh, slot_bones, buffer_views, accessors, materials, images, textures, bin):
+			return false
+	dust_bunny_applied = true
+	return true
+
+
+func _glb_comp_size(ctype: int) -> int:
+	match ctype:
+		5126, 5125:
+			return 4
+		5123, 5122:
+			return 2
+		_:
+			return 1
+
+
+func _glb_read(accessors: Array, buffer_views: Array, bin: PackedByteArray, index: int) -> PackedFloat32Array:
+	var acc: Dictionary = accessors[index]
+	var bv: Dictionary = buffer_views[int(acc.get("bufferView", 0))]
+	var start: int = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+	var comps_i := int({"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}.get(String(acc.get("type", "SCALAR")), 1))
+	var ctype := int(acc.get("componentType", 5126))
+	var stride: int = int(bv.get("byteStride", comps_i * _glb_comp_size(ctype)))
+	var normalized := bool(acc.get("normalized", false))
+	var count := int(acc.get("count", 0))
+	var out := PackedFloat32Array()
+	out.resize(count * comps_i)
+	for i in count:
+		for c in comps_i:
+			var o := start + i * stride + c * _glb_comp_size(ctype)
+			var v := 0.0
+			match ctype:
+				5126:
+					v = bin.decode_float(o)
+				5123:
+					v = float(bin.decode_u16(o))
+				5121:
+					v = float(bin.decode_u8(o))
+				5125:
+					v = float(bin.decode_u32(o))
+			if normalized:
+				if ctype == 5121:
+					v /= 255.0
+				elif ctype == 5123:
+					v /= 65535.0
+			out[i * comps_i + c] = v
+	return out
+
+
+func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bones: Array, buffer_views: Array, accessors: Array, materials: Array, images: Array, textures: Array, bin: PackedByteArray) -> bool:
+	var skin := target.skin
+	var remap := PackedInt32Array()
+	remap.resize(slot_bones.size())
+	for slot in slot_bones.size():
+		var bind := -1
+		for j in skin.get_bind_count():
+			if String(skin.get_bind_name(j)) == String(slot_bones[slot]):
+				bind = j
+				break
+		if bind < 0:
+			push_error("Dust Bunny bone not in the original skin: " + String(slot_bones[slot]))
+			return false
+		remap[slot] = bind
+	var rebuilt := ArrayMesh.new()
+	for prim_v in mod_mesh.get("primitives", []):
+		var prim: Dictionary = prim_v
+		var attrs: Dictionary = prim.get("attributes", {})
+		if not attrs.has("POSITION") or not attrs.has("JOINTS_0"):
+			push_error("Dust Bunny primitive lacks skinning attributes")
+			return false
+		var posf := _glb_read(accessors, buffer_views, bin, int(attrs["POSITION"]))
+		var nrmf := _glb_read(accessors, buffer_views, bin, int(attrs["NORMAL"]))
+		var uvf := _glb_read(accessors, buffer_views, bin, int(attrs["TEXCOORD_0"]))
+		var jouf := _glb_read(accessors, buffer_views, bin, int(attrs["JOINTS_0"]))
+		var weif := _glb_read(accessors, buffer_views, bin, int(attrs["WEIGHTS_0"]))
+		var count := posf.size() / 3
+		var verts := PackedVector3Array()
+		verts.resize(count)
+		var normals := PackedVector3Array()
+		normals.resize(count)
+		var uvs := PackedVector2Array()
+		uvs.resize(count)
+		var bones := PackedInt32Array()
+		bones.resize(count * 4)
+		var weights := PackedFloat32Array()
+		weights.resize(count * 4)
+		for i in count:
+			verts[i] = Vector3(-posf[i * 3], posf[i * 3 + 1], posf[i * 3 + 2])
+			normals[i] = Vector3(-nrmf[i * 3], nrmf[i * 3 + 1], nrmf[i * 3 + 2])
+			uvs[i] = Vector2(uvf[i * 2], uvf[i * 2 + 1])
+			for k in 4:
+				bones[i * 4 + k] = remap[int(jouf[i * 4 + k] + 0.5)]
+				weights[i * 4 + k] = weif[i * 4 + k]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		if prim.has("indices"):
+			var idxf := _glb_read(accessors, buffer_views, bin, int(prim["indices"]))
+			var idx := PackedInt32Array()
+			idx.resize(idxf.size())
+			for t in range(0, idxf.size(), 3):
+				idx[t] = int(idxf[t] + 0.5)
+				idx[t + 1] = int(idxf[t + 2] + 0.5)
+				idx[t + 2] = int(idxf[t + 1] + 0.5)
+			arrays[Mesh.ARRAY_INDEX] = idx
+		else:
+			for t in range(0, count - 2, 3):
+				var tv := verts[t + 1]
+				verts[t + 1] = verts[t + 2]
+				verts[t + 2] = tv
+				var tn := normals[t + 1]
+				normals[t + 1] = normals[t + 2]
+				normals[t + 2] = tn
+				var tu := uvs[t + 1]
+				uvs[t + 1] = uvs[t + 2]
+				uvs[t + 2] = tu
+				for k in 4:
+					var tb := bones[(t + 1) * 4 + k]
+					bones[(t + 1) * 4 + k] = bones[(t + 2) * 4 + k]
+					bones[(t + 2) * 4 + k] = tb
+					var tw := weights[(t + 1) * 4 + k]
+					weights[(t + 1) * 4 + k] = weights[(t + 2) * 4 + k]
+					weights[(t + 2) * 4 + k] = tw
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TEXCOORD] = uvs
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+		rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, 0)
+		rebuilt.surface_set_material(rebuilt.get_surface_count() - 1, _dust_bunny_material(prim, materials, images, textures, buffer_views, bin))
+	target.mesh = rebuilt
+	return true
+
+
+func _dust_bunny_material(prim: Dictionary, materials: Array, images: Array, textures: Array, buffer_views: Array, bin: PackedByteArray) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.roughness = 0.9
+	var tex: Texture2D = null
+	if prim.has("material") and int(prim["material"]) < materials.size():
+		var md: Dictionary = materials[int(prim["material"])]
+		var pbr: Dictionary = md.get("pbrMetallicRoughness", {})
+		if pbr.has("baseColorTexture"):
+			var tex_dict: Dictionary = pbr["baseColorTexture"]
+			var td: Dictionary = textures[int(tex_dict.get("index", 0))]
+			var imd: Dictionary = images[int(td.get("source", 0))]
+			if imd.has("bufferView"):
+				var bv: Dictionary = buffer_views[int(imd["bufferView"])]
+				var off := int(bv.get("byteOffset", 0))
+				var png: PackedByteArray = bin.slice(off, off + int(bv.get("byteLength", 0)))
+				var image := Image.new()
+				if image.load_png_from_buffer(png) == OK:
+					if image.get_width() > 1024 or image.get_height() > 1024:
+						image.resize(1024, 1024, Image.INTERPOLATE_LANCZOS)
+					image.generate_mipmaps()
+					tex = ImageTexture.create_from_image(image)
+					# A Face-bearing path keeps _toon_material's face settings.
+					tex.take_over_path("res://game/characters/zhao/dustbunny/" + String(imd.get("name", "dustbunny.png")))
+	mat.albedo_texture = tex
+	return mat
+
+
 
 # The supplied vertex colours and alpha are Unity shader masks, not albedo or
 # opacity, so only the diffuse map reaches the toon shader.
