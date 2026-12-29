@@ -35,6 +35,8 @@ var _pitch := -0.20
 var _pivot: Node3D
 var _spring: SpringArm3D
 var _camera_distance := 4.8
+var _camera: Camera3D = null
+var _shop_tween: Tween = null
 var _combat_hold := 0.0
 var _turn_target := 0.0
 const CAMERA_HEIGHT := 1.35
@@ -273,6 +275,7 @@ func _ready() -> void:
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
 	_zhao = _make_visual("zhao")
+	_brighten_character(_zhao)
 
 	# Her dragon companion flies at her shoulder; at night she carries the
 	# candle light that appears as the day darkens (see DragonPet._build_glow).
@@ -304,6 +307,19 @@ func _ready() -> void:
 	camera.far = 460.0 # The other island is a shape in the haze.
 	camera.current = true
 	_spring.add_child(camera)
+	_camera = camera
+	# Soft fill that rides the camera so Zhao and Maid stay readable at
+	# dusk and night without lifting the whole world's lighting.
+	var fill := SpotLight3D.new()
+	fill.name = "CharacterFill"
+	fill.light_color = Color(1.0, 0.98, 0.94)
+	fill.light_energy = 1.6
+	fill.spot_range = 30.0
+	fill.spot_angle = 55.0
+	fill.spot_attenuation = 0.8
+	fill.shadow_enabled = false
+	fill.position = Vector3(0.0, 0.25, 0.0)
+	camera.add_child(fill)
 	_update_camera()
 	_sounds = ZHAO_SOUNDS.new()
 	for clip: String in ATTACK_TIMING:
@@ -453,6 +469,46 @@ func set_wardrobe_open(value: bool) -> void:
 		if is_instance_valid(_zhao):
 			_zhao.release_action()
 
+## Gentle self-illumination for the playable character only: a low
+## emission tinted by each material's own albedo keeps her readable in
+## shade, dusk and night while the world keeps its own lighting.
+func _brighten_character(root: Node) -> void:
+	if root == null:
+		return
+	var seen: Dictionary = {}
+	for mi_v in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := mi_v as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(si) as StandardMaterial3D
+			if mat == null or seen.has(mat.get_rid()):
+				continue
+			seen[mat.get_rid()] = true
+			if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			mat.emission_enabled = true
+			mat.emission_energy_multiplier = 0.30
+			if mat.albedo_texture != null:
+				mat.emission_texture = mat.albedo_texture
+				mat.emission = Color(1.0, 1.0, 1.0)
+			else:
+				mat.emission_texture = null
+				mat.emission = mat.albedo_color
+
+
+## Smooth sideways camera shift while the food shop panel is open, so
+## the character glides left in frame instead of jumping.
+func set_shop_framing(on: bool) -> void:
+	if _camera == null:
+		return
+	if _shop_tween != null and _shop_tween.is_valid():
+		_shop_tween.kill()
+	_shop_tween = create_tween()
+	_shop_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_shop_tween.tween_property(_camera, "h_offset", 0.85 if on else 0.0, 0.45)
+
+
 # Swap the playable character (Zhao or Maid) live. The wardrobe
 # screen calls this while open; every visual exposes the same API, so the
 # rest of the game never notices. The choice persists in the save.
@@ -474,6 +530,7 @@ func set_character(id: String) -> void:
 		used = "zhao"
 	_zhao = created
 	character_id = used
+	_brighten_character(_zhao)
 	if is_instance_valid(_zhao):
 		_zhao.set("exploring", _combat_hold <= 0.0)
 		if resting_on_bed:
