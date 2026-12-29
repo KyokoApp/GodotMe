@@ -1,9 +1,9 @@
 extends Control
 ## Re - Traveller : boot shell (Project B).
 ##
-## Boots the island diorama, shows a calm RPG loading screen while genuinely
-## preparing world assets, and provides calm loading transitions for map
-## teleport and entering/exiting the house interior. Keeps the two obligations
+## Boots the island diorama straight into play (no loading screen: the
+## world, HUD and save are built synchronously at boot) and warps map
+## teleport and house entry instantly. Keeps the two obligations
 ## of the pack contract:
 ##   1. report a healthy boot to the launcher (user://retraveller/boot_ok.json)
 ##   2. load every texture off the pack at runtime (no .import files exist)
@@ -11,7 +11,6 @@ extends Control
 const STYLE := preload("res://game/characters/HudStyle.gd")
 const DIORAMA := "res://game/world/Diorama.tscn"
 const TILT_SHIFT := "res://game/world/tiltshift.gdshader"
-const LOADING_SCREEN_SCRIPT := "res://game/ui/LoadingScreen.gd"
 
 const FONT_BODY := "res://game/assets/PixelifySans.woff2"
 const FONT_TITLE := "res://game/assets/PixelifySans-SemiBold.woff2"
@@ -27,8 +26,6 @@ var _font_body: Font
 var _font_title: Font
 var _hud: CanvasLayer
 var _diorama: Node3D
-var _loading_layer: CanvasLayer
-var loading_screen: Control
 var _hud_root: Control
 var _gear_button: Button # Gear icon, top right: opens the settings panel.
 var _settings_panel: Control
@@ -85,17 +82,14 @@ func _ready() -> void:
 	GameSettings.route_tree(get_tree().root)
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
-	_build_loading_screen()
-	# Build world, HUD, and healthy boot report immediately behind the calm RPG
-	# loading veil so headless reviews (visual/station/rail/hud) always find a ready
-	# Diorama and actors on frame 0 while the loading screen stages calmly.
+	# Build world, HUD, and the healthy boot report synchronously, so the
+	# island is simply there on frame 0 (headless reviews rely on that).
 	_build_world()
 	_build_hud()
 	_apply_save()
 	_apply_boot_settings(boot_values)
 	_report_healthy_boot()
-	loading_screen.call("begin", "RE - TRAVELLER", "Menyiapkan dunia...", "island", 0.42, true)
-	_boot_staged()
+	_maybe_capture_or_quit()
 
 
 func _process(delta: float) -> void:
@@ -127,47 +121,6 @@ func _notification(what: int) -> void:
 		save_progress()
 
 
-func _build_loading_screen() -> void:
-	_loading_layer = CanvasLayer.new()
-	_loading_layer.name = "LoadingLayer"
-	_loading_layer.layer = 100
-	add_child(_loading_layer)
-	loading_screen = load(LOADING_SCREEN_SCRIPT).new()
-	loading_screen.name = "LoadingScreen"
-	_loading_layer.add_child(loading_screen)
-	loading_screen.connect("began", _on_loading_began)
-	loading_screen.connect("finished", _on_loading_finished)
-
-
-## While any loading veil is up the gameplay HUD and Zhao herself are
-## hidden: only the train, the left-side texts and (at boot) START show.
-func _on_loading_began() -> void:
-	if _hud != null:
-		_hud.visible = false
-	var p := _diorama.get("player") as Node3D if _diorama != null else null
-	if p != null:
-		p.visible = false
-
-
-func _on_loading_finished() -> void:
-	if _hud != null:
-		_hud.visible = true
-	var p := _diorama.get("player") as Node3D if _diorama != null else null
-	if p != null:
-		p.visible = true
-
-
-func _boot_staged() -> void:
-	# Let the calm RPG loading screen show clean staged progress before revealing the island.
-	await get_tree().process_frame
-	loading_screen.call("set_stage", "Memuat pulau dan garis pantai...", 0.38)
-	await get_tree().process_frame
-	loading_screen.call("set_stage", "Menyiapkan rel, kereta, dan peta...", 0.72)
-	await get_tree().process_frame
-	loading_screen.call("set_stage", "Dunia siap dijelajahi", 0.96)
-	loading_screen.call("finish_loading", "Selamat datang")
-	_maybe_capture_or_quit()
-
 
 # -------------------------------------------------- teleport & house loading --
 func request_teleport(dest_id: String, world_pos: Vector2, label: String, icon_key: String) -> void:
@@ -177,21 +130,12 @@ func request_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 	var player: Node = _diorama.get("player")
 	if is_instance_valid(player):
 		player.set("velocity", Vector3.ZERO)
-	loading_screen.call("begin", label, "Menyiapkan dunia tujuan...", icon_key, 0.90)
-	await get_tree().create_timer(0.20).timeout
-	loading_screen.call("set_stage", "Memuat kawasan " + label + "...", 0.52)
-	# Prepare destination world content genuinely behind the loading veil.
+	# No loading veil: prepare the destination content, then warp.
 	if _diorama.has_method("ensure_house_interior"):
 		_diorama.call("ensure_house_interior")
 	await get_tree().process_frame
 	if is_instance_valid(player):
 		player.call("teleport_to_world_pos", world_pos, dest_id)
-	loading_screen.call("set_stage", "Tiba di " + label, 0.86)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	loading_screen.call("finish_loading", "Tiba di " + label)
-	if loading_screen.has_signal("finished"):
-		await loading_screen.finished
 	_transitioning = false
 
 
@@ -450,10 +394,7 @@ func _ensure_settings_panel() -> void:
 			_fps_label.visible = on)
 
 func _on_back_pressed() -> void:
-	var tree := get_tree()
-	loading_screen.call("begin", "RE - TRAVELLER", "Kembali ke peluncur...", "island", 0.50)
-	await loading_screen.finished
-	tree.change_scene_to_file("res://scenes/Launcher.tscn")
+	get_tree().change_scene_to_file("res://scenes/Launcher.tscn")
 
 
 # --------------------------------------------------------------- contract ----
@@ -503,11 +444,7 @@ func _maybe_capture_or_quit() -> void:
 				if b.begins_with("--capture-name="):
 					shot_name = b.substr("--capture-name=".length())
 			# Optional deterministic action for CI screenshot review only.
-			if "--capture-loading" in OS.get_cmdline_user_args():
-				loading_screen.call("begin", "RE - TRAVELLER", "Memuat pulau dan garis pantai...", "island", 5.0)
-				loading_screen.call("set_stage", "Memuat pulau dan garis pantai...", 0.58)
-				await get_tree().create_timer(0.25).timeout
-			elif "--capture-character" in OS.get_cmdline_user_args() and _diorama != null:
+			if "--capture-character" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.0).timeout
 				var wardrobe = find_child("Wardrobe", true, false)
 				wardrobe.open_wardrobe()

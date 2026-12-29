@@ -54,15 +54,7 @@ func _run() -> void:
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	await _step(90)
-	var load_screen: Variant = scene.get("loading_screen")
-	_check(load_screen != null and scene.find_child("LoadingStart", true, false) != null and scene.find_child("TrainViewport", true, false) != null and scene.find_child("LoadingTrain", true, false) != null and scene.find_children("LoadingCoach*", "", true, false).size() >= 8, "the train loading screen stands ready with its endless coaches and START button")
-	if load_screen != null and bool(load_screen.get("active")):
-		load_screen.set("_auto_start", true)
-	var wait_load := 0
-	while load_screen != null and bool(load_screen.get("active")) and wait_load < 240:
-		await process_frame
-		wait_load += 1
-	_check(load_screen == null or not bool(load_screen.get("active")), "the loading veil lifts by itself in review (auto START)")
+	_check(scene.find_child("LoadingScreen", true, false) == null, "no loading screen stands between boot and the world")
 	_player = scene.find_child("Player", true, false)
 	_world = _player.get_parent()
 	_map = scene.find_child("MiniMap", true, false)
@@ -98,13 +90,12 @@ func _run() -> void:
 	_check(_player.full_map_open and _player.get_full_map().visible, "a tap on the small map opens the full map")
 	_check(_player.get_full_map().get_destinations().size() == 9, "full map lists 9 destinations across both islands")
 	await _shot("06b_peta_penuh")
-	# Teleport home via the full map (shows calm RPG loading screen).
+	# Teleport home via the full map.
 	_player.get_full_map().teleport_to_id("home")
 	for i in 14:
 		await process_frame
-	await _shot("06c_layar_muat")
 	var wait_tp := 0
-	while (bool(scene.get("_transitioning")) or _player.full_map_open or (scene.get("loading_screen") != null and bool(scene.get("loading_screen").get("active")))) and wait_tp < 180:
+	while (bool(scene.get("_transitioning")) or _player.full_map_open) and wait_tp < 180:
 		await _step(2)
 		wait_tp += 2
 	await _step(15)
@@ -1182,6 +1173,41 @@ func _run() -> void:
 	diag_cam.look_at(Vector3(-118.0, 1.4, 36.0), Vector3.UP)
 	await _step(4)
 	await _shot("66_dermaga_ujung")
+	# The harbour yard: she walks in through the gap between fish shop
+	# and container, down the pier lane to the pier end, and through
+	# the fish shop doorway - no invisible walls anywhere (the shore
+	# clamp used to stop her short of the pier end).
+	_teleport(Vector2(-118.7, 28.6))
+	_player._yaw = PI
+	_player.set_move_input(Vector2(0.0, -1.0))
+	var pier_walk := 0
+	while _player.global_position.z < 44.5 and pier_walk < 420:
+		await _step(10)
+		pier_walk += 10
+	_player.set_move_input(Vector2.ZERO)
+	_check(_player.global_position.z > 44.0 and _player.global_position.y > 0.25, "she walks the yard gap and the full pier lane to its end")
+	_teleport(Vector2(-114.0, 36.2))
+	_player._yaw = PI
+	_player.set_move_input(Vector2(0.0, 1.0))
+	var door_walk := 0
+	while _player.global_position.z > 33.0 and door_walk < 240:
+		await _step(10)
+		door_walk += 10
+	_player.set_move_input(Vector2.ZERO)
+	_check(_player.global_position.z < 33.3 and _player.global_position.x > -115.5 and _player.global_position.x < -112.5, "she walks through the fish shop doorway into the shop")
+	_teleport(Vector2(-118.7, 26.0))
+	_player._yaw = PI
+	_player._pitch = -0.3
+	_player._update_camera()
+	await _step(10)
+	diag_cam.global_position = Vector3(-110.8, 1.9, 38.6)
+	diag_cam.look_at(Vector3(-114.2, 1.2, 33.4), Vector3.UP)
+	await _step(4)
+	await _shot("67_pintu_dermaga")
+	diag_cam.global_position = Vector3(-118.7, 2.0, 28.2)
+	diag_cam.look_at(Vector3(-118.0, 0.8, 45.0), Vector3.UP)
+	await _step(4)
+	await _shot("68_jalur_pier")
 	diag_cam.queue_free()
 	await _step(4)
 	if player_cam != null:

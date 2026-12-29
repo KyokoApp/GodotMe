@@ -141,8 +141,8 @@ func _run() -> void:
 	if root.find_child("MiniMap", true, false)._picture == null or root.find_child("MiniMap", true, false)._map_badge == null or root.find_child("AutoAimButton", true, false) != null:
 		_fail("Round map missing, badge missing, or the auto aim switch is back")
 		return
-	if root.find_child("LoadingScreen", true, false) == null:
-		_fail("RPG LoadingScreen missing")
+	if root.find_child("LoadingScreen", true, false) != null:
+		_fail("a loading screen stands at boot again")
 		return
 	# Verify Full Map and the house (door swings open, walk in, bed heal, walk out) from the packs.
 	player.open_full_map()

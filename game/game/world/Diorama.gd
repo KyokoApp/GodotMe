@@ -212,6 +212,14 @@ func bare_ground_at(point: Vector2) -> float:
 	fw *= smoothstep(4.5, 7.0, point.y) * (1.0 - smoothstep(25.0, 27.5, point.y))
 	if fw > 0.0:
 		base = lerpf(base, 0.0, fw)
+	# The harbour yard south of the field is flat at deck height too
+	# (0.10, the ShopShip apron top), so the deck tiles lie on real
+	# ground she walks on: no buried deck, no hidden step at its edge.
+	# The field above stays untouched.
+	var yw := smoothstep(-127.0, -125.5, point.x) * (1.0 - smoothstep(-110.5, -109.0, point.x))
+	yw *= smoothstep(27.0, 28.5, point.y) * (1.0 - smoothstep(37.5, 39.0, point.y))
+	if yw > 0.0:
+		base = lerpf(base, 0.10, yw)
 	return base
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
@@ -228,6 +236,11 @@ func keep_inside(point: Vector2) -> Vector2:
 	match island_index_at(point):
 		1:
 			return far.keep_inside(point)
+	# The fishing pier (ShopShip: centreline x -118, deck z 38..47)
+	# juts past the shore clamp; its corridor stays walkable to the
+	# pier end instead of stopping her ankle-deep at the waterline.
+	if point.x > -120.2 and point.x < -115.8 and point.y > 37.5 and point.y < 47.6:
+		return point
 	var core := _beach_half - Vector2.ONE * _beach_corner
 	var rel := point - _island_at
 	var nearest := rel.clamp(-core, core)
@@ -959,7 +972,7 @@ func _build_nature() -> void:
 			if at.x > -109.5 and at.x < -89.3 and at.y > 10.4 and at.y < 21.6:
 				continue
 			# Nothing roots in the flat field behind the shop or its lane.
-			if (at.x > -168.0 and at.x < -109.3 and at.y > 4.5 and at.y < 34.5) or (at.x > -130.0 and at.x < -107.0 and at.y > 34.0 and at.y < 50.0):
+			if (at.x > -168.0 and at.x < -109.3 and at.y > 4.5 and at.y < 34.5) or (at.x > -130.0 and at.x < -107.0 and at.y > 27.0 and at.y < 50.0):
 				continue
 			var block := Vector2i((at / PROP_CELL).floor())
 			if not blocks.has(block):
@@ -979,7 +992,7 @@ func _build_nature() -> void:
 			continue
 		if solid_at.x > -109.5 and solid_at.x < -89.3 and solid_at.y > 10.4 and solid_at.y < 21.6:
 			continue
-		if (solid_at.x > -168.0 and solid_at.x < -109.3 and solid_at.y > 4.5 and solid_at.y < 34.5) or (solid_at.x > -130.0 and solid_at.x < -107.0 and solid_at.y > 34.0 and solid_at.y < 50.0):
+		if (solid_at.x > -168.0 and solid_at.x < -109.3 and solid_at.y > 4.5 and solid_at.y < 34.5) or (solid_at.x > -130.0 and solid_at.x < -107.0 and solid_at.y > 27.0 and solid_at.y < 50.0):
 			continue
 		var collision := CollisionShape3D.new()
 		var post := CylinderShape3D.new()

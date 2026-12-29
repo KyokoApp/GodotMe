@@ -503,8 +503,6 @@ const PACK_FILES := {
 		"files": [
 			"game/assets/Jacquard12.woff2",
 			"game/assets/PixelifySans.woff2",
-			"game/ui/LoadingScreen.gd",
-			"game/ui/loading_backdrop.png",
 			"game/ui/icons/icon_arena.png",
 			"game/ui/icons/icon_backpack.png",
 			"game/ui/icons/icon_hammer.png",

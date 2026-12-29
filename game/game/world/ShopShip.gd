@@ -95,19 +95,13 @@ func _build_yard() -> void:
 	# dark slab) that the fish shop, container and props all sit on,
 	# so every base is level and nothing leans on the beach slope.
 	var wood_mat := _mat(Color(0.36, 0.26, 0.18))
-	_box(self, Vector3(16.2, 0.55, 10.2), Vector3(PIER_X, APRON_TOP - 0.32, 33.0), wood_mat, "YardSlab")
+	_box(self, Vector3(16.2, 0.55, 10.2), Vector3(PIER_X, APRON_TOP - 0.285, 33.0), wood_mat, "YardSlab")
 	for ix in 8:
 		for iz in 5:
-			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-125.0 + float(ix) * 2.0, APRON_TOP - 0.05, 29.0 + float(iz) * 2.0))
-	var body := StaticBody3D.new()
-	body.name = "YardCollision"
-	var shape := CollisionShape3D.new()
-	var slab := BoxShape3D.new()
-	slab.size = Vector3(16.0, 0.3, 10.0)
-	shape.shape = slab
-	shape.position = Vector3(PIER_X, APRON_TOP - 0.15, 33.0)
-	body.add_child(shape)
-	add_child(body)
+			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-125.0 + float(ix) * 2.0, APRON_TOP, 29.0 + float(iz) * 2.0))
+	# No yard collision slab: the terrain itself is flat at APRON_TOP
+	# under the whole yard (Diorama's yard blend), so she walks the
+	# real ground with no hidden step at the deck edge.
 
 
 func _build_pier() -> void:
@@ -277,7 +271,9 @@ func _fish_shop() -> void:
 		for sz in [-2.0, 2.0]:
 			_hut_piece(holder, "kitmodels/shop_corner_exterior_wood.glb", Vector3(sx, 0.06, sz))
 	_hut_piece(holder, "kitmodels/shop_doorframe_flat_wooddark.glb", Vector3(0, 0, 2), PI)
-	_hut_piece(holder, "kitmodels/shop_door_2_flat.glb", Vector3(0.04, 0.02, 1.96), PI)
+	# The door leaf stands open flat against the inside of the south
+	# wall, so the doorway itself stays clear to walk through.
+	_hut_piece(holder, "kitmodels/shop_door_2_flat.glb", Vector3(-0.52, 0.02, 1.74), PI)
 	# The 6x4 roof mesh lives at z -0.14..4.85 (origin on its far
 	# eave, like the 8x14 piece): shift it -2.35 so it centres on the
 	# hut, and sit the brick gable fronts at the matching edges.
@@ -287,7 +283,9 @@ func _fish_shop() -> void:
 	var body := StaticBody3D.new()
 	body.name = "FishShopCollision"
 	holder.add_child(body)
-	for spec in [[Vector3(6.4, WALL_H, 0.4), Vector3(0, WALL_H * 0.5, -2), "North"], [Vector3(6.4, WALL_H, 0.4), Vector3(0, WALL_H * 0.5, 2), "South"], [Vector3(0.4, WALL_H, 4.4), Vector3(-3, WALL_H * 0.5, 0), "West"], [Vector3(0.4, WALL_H, 4.4), Vector3(3, WALL_H * 0.5, 0), "East"]]:
+	# The south wall collision leaves the doorway itself open (two
+	# segments plus a lintel), matching the open leaf inside.
+	for spec in [[Vector3(6.4, WALL_H, 0.4), Vector3(0, WALL_H * 0.5, -2), "North"], [Vector3(2.65, WALL_H, 0.4), Vector3(-1.875, WALL_H * 0.5, 2), "SouthWest"], [Vector3(2.65, WALL_H, 0.4), Vector3(1.875, WALL_H * 0.5, 2), "SouthEast"], [Vector3(1.1, WALL_H - 2.15, 0.4), Vector3(0, 2.15 + (WALL_H - 2.15) * 0.5, 2), "SouthLintel"], [Vector3(0.4, WALL_H, 4.4), Vector3(-3, WALL_H * 0.5, 0), "West"], [Vector3(0.4, WALL_H, 4.4), Vector3(3, WALL_H * 0.5, 0), "East"]]:
 		var shape := CollisionShape3D.new()
 		shape.name = String(spec[2])
 		var b := BoxShape3D.new()
@@ -323,13 +321,14 @@ func _fish_shop() -> void:
 
 
 func _container(at: Vector2) -> void:
-	# The harbour container at the yard's west end, length due south
-	# (turned 90 degrees), in the same back row as the fish shop and
-	# sitting level on the apron deck.
+	# The harbour container at the yard's west end, length along
+	# the yard in the same back row as the fish shop, sitting level
+	# on the apron deck; the gap between it and the fish shop is
+	# the yard entrance from the field lane.
 	var holder := Node3D.new()
 	holder.name = "Container"
 	holder.position = Vector3(at.x, APRON_TOP, at.y)
-	holder.rotation.y = PI * 0.5
+	holder.rotation.y = 0.0
 	add_child(holder)
 	var red := _mat(Color(0.52, 0.26, 0.20), 0.75, 0.15)
 	var dark := _mat(Color(0.36, 0.18, 0.14), 0.8, 0.1)
@@ -421,12 +420,13 @@ func _buoy(at: Vector2, phase: float) -> void:
 
 func _build_harbour() -> void:
 	_fish_shop()
-	_container(Vector2(-124.0, 32.0))
-	# Bench on the apron facing the water, its length along the yard.
-	_piece("shophouse/bench.glb", Vector3(PIER_X, APRON_TOP, 36.4), 0.0)
-	# Barrels in an even row along the container's east face.
-	for spec in [[30.6, "shophouse/barrel.glb"], [31.8, "shophouse/barrel_apples.glb"], [33.0, "shophouse/barrel.glb"]]:
-		_piece(String(spec[1]), Vector3(-122.4, APRON_TOP, float(spec[0])), 0.0)
+	_container(Vector2(-123.5, 31.2))
+	# Bench east of the pier lane, facing the water, clear of the
+	# walkway from the fish shop door to the pier.
+	_piece("shophouse/bench.glb", Vector3(-114.7, APRON_TOP, 36.6), 0.0)
+	# Barrels in an even row along the container's south face.
+	for bx in [-125.4, -124.2, -123.0]:
+		_piece("shophouse/barrel_apples.glb" if bx == -124.2 else "shophouse/barrel.glb", Vector3(float(bx), APRON_TOP, 32.8), 0.0)
 	# Fish crates stacked neatly by the fish shop door.
 	_piece("shophouse/crate_wooden.glb", Vector3(-112.7, APRON_TOP, 34.4), 0.0)
 	_piece("shophouse/farmcrate_apple.glb", Vector3(-112.7, APRON_TOP + 0.55, 34.4), 0.0)
@@ -436,13 +436,14 @@ func _build_harbour() -> void:
 	_lobster_trap(trap_at, APRON_TOP, 0.0)
 	_lobster_trap(trap_at, APRON_TOP + 0.46, 0.0)
 	# Rope coils flat on the deck where hands need them.
-	_rope_coil(Vector3(-115.8, APRON_TOP, 34.6), APRON_TOP, 1.25)
-	_rope_coil(Vector3(PIER_X + 1.1, _deck_y(40.2), 40.2), _deck_y(40.2), 1.0)
-	# Bollards in even rows: three along the apron edge, pairs every
-	# three metres along both pier edges.
+	_rope_coil(Vector3(-111.9, APRON_TOP, 35.7), APRON_TOP, 1.25)
+	_rope_coil(Vector3(PIER_X + 1.2, _deck_y(44.9), 44.9), _deck_y(44.9), 1.0)
+	# Bollards in even rows: four along the apron edge (a pair
+	# flanking the pier lane mouth), pairs every three metres along
+	# both pier edges.
 	var bol_mat := _mat(Color(0.16, 0.17, 0.19), 0.6, 0.35)
-	for bx in [-124.5, PIER_X, -111.5]:
-		_bollard(Vector3(bx, APRON_TOP, 37.6), APRON_TOP, bol_mat)
+	for bx in [-124.5, PIER_X - 1.9, PIER_X + 1.9, -111.5]:
+		_bollard(Vector3(float(bx), APRON_TOP, 37.6), APRON_TOP, bol_mat)
 	for bz in [40.5, 43.5, 46.3]:
 		for side in [-1.5, 1.5]:
 			_bollard(Vector3(PIER_X + float(side), _deck_y(bz), bz), _deck_y(bz), bol_mat)
