@@ -1448,7 +1448,7 @@ Enam poin penilaian pemilik atas 0.5.123 dikerjakan dalam satu rilis:
    rambut → kepala, dst.), jari memakai busur lengan yang sama dengan
    tulang lengan terdekat sehingga menggenggam senjata, dan tulang
    inti tetap persis v4. Hasil: 216 track per klip (sebelumnya ~52),
-   `APPLYARM == VERIFYARM` persis arah lengain Zhao. Shot HUD: Maid
+   `APPLYARM == VERIFYARM` persis arah lengan Zhao. Shot HUD: Maid
    berlari beberapa frame dan menyerang tanpa bentuk ngacak
    (`docs/81_maid_lari.jpg`).
 4. **Sepatu kiri Zhao (akar masalah: UV Dust Bunny).** Accessor
