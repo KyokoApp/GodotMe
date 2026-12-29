@@ -60,6 +60,14 @@ jobs:
           cp /tmp/dustbunny/mod-asli/*Diffuse.dds /tmp/dustbunny/mod-asli/*Diffuse.jpg /tmp/dustbunny/mod-asli/*NormalMap.jpg /tmp/stage_out/modasli_subset/ 2>/dev/null || true
           cp /tmp/dustbunny/dust-bunny-zhao.glb /tmp/stage_out/modasli_subset/ 2>/dev/null || true
           du -sh /tmp/stage_out/modasli_subset >> /tmp/stage_out/packlist.txt 2>/dev/null || true
+          mkdir -p game/tmp_stage/bc7in /tmp/stage_out/bc7png /tmp/stage_out/extra_subset
+          cp /tmp/dustbunny/mod-asli/*Diffuse.dds game/tmp_stage/bc7in/ 2>/dev/null || true
+          timeout 300 godot --headless --path game --import > /tmp/bc7import.log 2>&1 || true
+          timeout 300 godot --headless --path game --script res://tests/decode_bc7.gd -- res://tmp_stage/bc7in /tmp/stage_out/bc7png > /tmp/bc7.log 2>&1 || true
+          echo "::notice::$(grep -E 'BC7' /tmp/bc7.log | head -c 1500 | tr '\n' '|')"
+          cp /tmp/dustbunny/tekstur/*Diffuse.png /tmp/stage_out/extra_subset/ 2>/dev/null || true
+          cp /tmp/dustbunny/mod-asli/*LightMap.dds /tmp/stage_out/extra_subset/ 2>/dev/null || true
+          ls -la /tmp/stage_out/bc7png /tmp/stage_out/extra_subset >> /tmp/stage_out/packlist.txt 2>&1 || true
           cp /tmp/import.log /tmp/stage_out/logs/ 2>/dev/null || true
           echo "::notice::IMPORT $(tail -c 1200 /tmp/import.log | tr '\n' '|')"
           mkdir -p /tmp/stage_out/runs /tmp/stage_out/maid_anims
