@@ -461,7 +461,7 @@ func _setup_camera() -> void:
 	cam.current = true
 	cam.position = Vector3(-11.0, 2.1, 6.5)
 	_viewport.add_child(cam)
-	cam.look_at(Vector3(9.0, 1.7, 0.0), Vector3.UP)
+	cam.look_at(Vector3(9.0, 2.4, 0.0), Vector3.UP)
 
 
 func begin(title_text: String, subtitle_text: String, icon_key: String = "island", min_duration: float = 0.55, require_start: bool = false) -> void:
