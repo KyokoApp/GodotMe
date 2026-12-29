@@ -496,6 +496,10 @@ func _brighten_character(root: Node) -> void:
 	# albedo tint instead (surface overrides hide the mesh materials).
 	if root == null:
 		return
+	var is_maid := false
+	var root_script := root.get_script() as Script
+	if root_script != null and "MaidVisual" in root_script.resource_path:
+		is_maid = true
 	var seen: Dictionary = {}
 	for mi_v in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := mi_v as MeshInstance3D
@@ -530,6 +534,8 @@ func _brighten_character(root: Node) -> void:
 					if tint_v is Color:
 						var tint: Color = tint_v
 						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5, tint.a))
+					if sm.shader != null and sm.shader.get_shader_uniform_list().has("emission_lift"):
+						sm.set_shader_parameter("emission_lift", 1.0 if is_maid else 0.4)
 					raw.set_meta("character_brightened", true)
 
 
