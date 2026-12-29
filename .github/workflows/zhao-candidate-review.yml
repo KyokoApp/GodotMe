@@ -1,6 +1,8 @@
 name: Zhao candidate runtime review
 on:
   workflow_dispatch:
+  push:
+    branches: ["arena/b0b8b8b9-godotme"]
 permissions:
   contents: write
 concurrency:
