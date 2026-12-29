@@ -275,7 +275,7 @@ func _ready() -> void:
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
 	_zhao = _make_visual("zhao")
-	_brighten_character(_zhao)
+	call_deferred("_brighten_character", _zhao)
 
 	# Her dragon companion flies at her shoulder; at night she carries the
 	# candle light that appears as the day darkens (see DragonPet._build_glow).
@@ -504,11 +504,12 @@ func _brighten_character(root: Node) -> void:
 							mat.emission = mat.albedo_color
 					continue
 				var sm := raw as ShaderMaterial
-				if sm != null:
+				if sm != null and not sm.has_meta("character_brightened"):
 					var tint_v: Variant = sm.get_shader_parameter("albedo_tint")
 					if tint_v is Color:
 						var tint: Color = tint_v
 						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5, tint.a))
+						sm.set_meta("character_brightened", true)
 
 
 ## Smooth sideways camera shift while the food shop panel is open, so
@@ -520,7 +521,7 @@ func set_shop_framing(on: bool) -> void:
 		_shop_tween.kill()
 	_shop_tween = create_tween()
 	_shop_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_shop_tween.tween_property(_camera, "h_offset", 0.85 if on else 0.0, 0.45)
+	_shop_tween.tween_property(_camera, "h_offset", 1.6 if on else 0.0, 0.45)
 
 
 # Swap the playable character (Zhao or Maid) live. The wardrobe

@@ -1136,6 +1136,7 @@ func _run() -> void:
 		var cam_node := _player.get("_camera") as Camera3D
 		if cam_node != null:
 			print("PANELDBG h_offset=", cam_node.h_offset)
+			print("PANELDBG zhao_screen=", cam_node.unproject_position(_player.global_position + Vector3(0.0, 1.0, 0.0)))
 		_check(lav_panel2 != null and lav_panel2.get_global_rect().position.y >= 0.0 and lav_panel2.get_global_rect().end.y <= vp_size.y + 1.0, "the Lavender panel fits on screen")
 		var sell_btn2 := scene.find_child("LavSellWood", true, false) as Button
 		_check(sell_btn2 != null and sell_btn2.get_global_rect().position.y >= 0.0 and sell_btn2.get_global_rect().end.y <= vp_size.y, "the sell row sits on screen")

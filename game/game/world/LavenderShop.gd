@@ -133,8 +133,8 @@ func _fit_panel() -> void:
 	_panel.anchor_right = 0.0
 	_panel.anchor_top = 0.0
 	_panel.anchor_bottom = 0.0
-	_panel.offset_left = 56.0
-	_panel.offset_right = 56.0 + pw
+	_panel.offset_left = clampf(vp.x * 0.5 - pw * 0.5 + pw * 0.18, 16.0, maxf(16.0, vp.x - pw - 16.0))
+	_panel.offset_right = _panel.offset_left + pw
 	var top: float = clampf((vp.y - ph) * 0.5 + 44.0, 8.0, maxf(8.0, vp.y - ph - 8.0))
 	_panel.offset_top = top
 	_panel.offset_bottom = top + ph
