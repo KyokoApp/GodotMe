@@ -109,11 +109,6 @@ func _run() -> void:
 	_say("ROOTREST_MAID %s" % ms.get_bone_global_rest(ms.find_bone("Root")).origin)
 	_say("HIPSREST_ZHAO %s" % zs.get_bone_global_rest(zs.find_bone("Bip001 Pelvis")).origin)
 	_say("HIPSREST_MAID %s" % ms.get_bone_global_rest(ms.find_bone("J_Bip_C_Hips")).origin)
-	_semantics_probe(zs, "Bip001 R UpperArm")
-	_semantics_probe(zs, "Bip001 Spine")
-	_semantics_probe(zs, "Bip001")
-	_semantics_probe(ms, "J_Bip_R_UpperArm")
-	_semantics_probe(ms, "J_Bip_C_Head")
 	var probe_anim := ResourceLoader.load(ZHAO_CLIPS + "Idle_Loop.res", "Animation", ResourceLoader.CACHE_MODE_IGNORE) as Animation
 	if probe_anim != null:
 		for t in probe_anim.get_track_count():
@@ -203,14 +198,14 @@ func _run() -> void:
 				var zp: int = zr[1]
 				var bname := String(zs.get_bone_name(zi))
 				var rest := zs.get_bone_rest(zi)
-				var lrot := Quaternion.IDENTITY
+				var lrot := rest.basis.get_rotation_quaternion()
 				if rot_track.has(bname):
 					lrot = src.rotation_track_interpolate(int(rot_track[bname]), t)
-				var lpos := Vector3.ZERO
+				var lpos := rest.origin
 				if pos_track.has(bname):
 					lpos = src.position_track_interpolate(int(pos_track[bname]), t)
 				var parent_g: Transform3D = zglobals.get(zp, Transform3D.IDENTITY) if zchain.has(zp) else Transform3D.IDENTITY
-				zglobals[zi] = parent_g * rest * Transform3D(Basis(lrot), lpos)
+				zglobals[zi] = parent_g * Transform3D(Basis(lrot), lpos)
 			var mglobals: Dictionary = {}
 			for row in mrows:
 				var zi: int = row[0]
@@ -218,10 +213,12 @@ func _run() -> void:
 				var mp: int = row[2]
 				var gz: Transform3D = zglobals[zi]
 				var gm := ms.get_bone_global_rest(mi) * (zs.get_bone_global_rest(zi).inverse() * gz)
+				var gm_basis := (gz.basis * zs.get_bone_global_rest(zi).basis.inverse() * ms.get_bone_global_rest(mi).basis).orthonormalized()
+				gm = Transform3D(gm_basis, gm.origin)
 				var parent_gm: Transform3D = mglobals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
-				var local: Transform3D = ms.get_bone_rest(mi).inverse() * (parent_gm.inverse() * gm)
+				var local: Transform3D = parent_gm.inverse() * gm
 				var lb := local.basis.orthonormalized()
-				mglobals[mi] = Transform3D(gm.basis.orthonormalized(), gm.origin)
+				mglobals[mi] = gm
 				var q := lb.get_rotation_quaternion().normalized()
 				var rk: Array = rot_keys[mi]
 				if not rk.is_empty():
@@ -247,7 +244,7 @@ func _run() -> void:
 				out.track_insert_key(tr, float(key[0]), Quaternion(float(key[1]), float(key[2]), float(key[3]), float(key[4])).normalized())
 			out_keys += rk.size()
 			var pk_all: Array = pos_keys[mi]
-			var rest_o := Vector3.ZERO
+			var rest_o := ms.get_bone_rest(mi).origin
 			var moves := false
 			for key in pk_all:
 				var kp := Vector3(float(key[1]), float(key[2]), float(key[3]))
@@ -373,26 +370,6 @@ func _forward_of(skel: Skeleton3D) -> String:
 		return "none"
 	var d: Vector3 = skel.get_bone_global_rest(toe).origin - skel.get_bone_global_rest(foot).origin
 	return str(d)
-
-func _semantics_probe(skel: Skeleton3D, bone_name: String) -> void:
-	var idx := skel.find_bone(bone_name)
-	if idx < 0:
-		_say("SEMANTICS %s missing" % bone_name)
-		return
-	var rest := skel.get_bone_rest(idx)
-	var parent := skel.get_bone_parent(idx)
-	var parent_gp := skel.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
-	var q := Quaternion(Vector3(0.2, 0.3, 1.0).normalized(), 0.7)
-	var pos := Vector3(0.11, 0.02, -0.03)
-	skel.set_bone_pose_rotation(idx, q)
-	skel.set_bone_pose_position(idx, pos)
-	var gp := skel.get_bone_global_pose(idx)
-	var pred_a: Transform3D = parent_gp * rest * Transform3D(Basis(q), pos)
-	var pred_b: Transform3D = parent_gp * Transform3D(Basis(q), pos) * rest
-	_say("SEMANTICS %s rest_basis=%s rest_origin=%s | gp_o=%s predA_o=%s predB_o=%s | gp_b=%s predA_b=%s predB_b=%s" % [bone_name, rest.basis, rest.origin, gp.origin, pred_a.origin, pred_b.origin, gp.basis, pred_a.basis, pred_b.basis])
-	skel.set_bone_pose_rotation(idx, Quaternion.IDENTITY)
-	skel.set_bone_pose_position(idx, Vector3.ZERO)
-
 
 func _match_fingers(zs: Skeleton3D, ms: Skeleton3D) -> void:
 	# Thumb root sits closest to the hand origin in both rigs; the other four
