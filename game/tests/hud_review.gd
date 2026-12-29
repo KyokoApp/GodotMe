@@ -308,6 +308,37 @@ func _run() -> void:
 		await _shot("73_maid_karakter")
 		wardrobe.close_wardrobe()
 		await _step(45)
+		# Stroll check away from every foe, so the city idle set is active.
+		var maid_foe_spots := {}
+		for foe_v in get_nodes_in_group("targetable_enemies"):
+			var foe_n := foe_v as Node3D
+			if is_instance_valid(foe_n):
+				maid_foe_spots[foe_n] = foe_n.global_position
+				foe_n.global_position += Vector3(300.0, 50.0, 300.0)
+		_player.return_home()
+		_player._combat_hold = 0.0
+		await _step(45)
+		await _shot("74_maid_idle")
+		var maid_skel: Skeleton3D = _player._zhao.get("skeleton")
+		if maid_skel != null:
+			for bn in ["Root", "J_Bip_C_Hips", "J_Bip_C_Head", "J_Bip_R_Hand", "J_Bip_L_Foot"]:
+				var bi := maid_skel.find_bone(bn)
+				if bi >= 0:
+					print("MAIDBONE ", bn, " global=", (maid_skel.global_transform * maid_skel.get_bone_global_pose(bi)).origin)
+		for mi_v in _player._zhao.find_children("*", "MeshInstance3D", true, false):
+			var mi := mi_v as MeshInstance3D
+			var ga: AABB = mi.global_transform * mi.get_aabb()
+			print("MAIDMESH ", mi.name, " vis=", mi.visible, " size=", ga.size, " pos=", ga.position)
+		var maid_stroll := false
+		for maid_s in 300:
+			if _player._zhao.playing_clip() == "MainCity_Idle_Loop":
+				maid_stroll = true
+				break
+			await _step(1)
+		_check(maid_stroll, "Maid settles into the strolling idle")
+		for foe_n in maid_foe_spots.keys():
+			if is_instance_valid(foe_n):
+				foe_n.global_position = maid_foe_spots[foe_n]
 		var maid_weapons_v = _player._zhao.get("_weapons")
 		var maid_weapons: Array = maid_weapons_v if maid_weapons_v is Array else []
 		var maid_sword_hidden := true
@@ -340,6 +371,7 @@ func _run() -> void:
 			await _shot("75_maid_serang")
 			var maid_wait := 0
 			while _player._zhao._native_action and maid_wait < 600:
+				_player.health = _player.max_health
 				await _step(1)
 				maid_wait += 1
 			_check(not is_instance_valid(maid_foe) or maid_foe.hp < maid_hp or maid_foe.dead, "Maid hits land")
@@ -371,6 +403,10 @@ func _run() -> void:
 		await _step(45)
 		var miyabi_weapons_v = _player._zhao.get("_weapons")
 		var miyabi_weapons: Array = miyabi_weapons_v if miyabi_weapons_v is Array else []
+		for mi_v in _player._zhao.find_children("*", "MeshInstance3D", true, false):
+			var mi := mi_v as MeshInstance3D
+			var ga: AABB = mi.global_transform * mi.get_aabb()
+			print("MIYABIMESH ", mi.name, " vis=", mi.visible, " size=", ga.size, " pos=", ga.position)
 		var miyabi_katana_on := not miyabi_weapons.is_empty()
 		for w_v in miyabi_weapons:
 			miyabi_katana_on = miyabi_katana_on and (w_v as Node3D).visible
@@ -397,11 +433,18 @@ func _run() -> void:
 			await _shot("77_miyabi_serang")
 			var miyabi_wait := 0
 			while _player._zhao._native_action and miyabi_wait < 600:
+				_player.health = _player.max_health
 				await _step(1)
 				miyabi_wait += 1
 			_check(not is_instance_valid(miyabi_foe) or miyabi_foe.hp < miyabi_hp or miyabi_foe.dead, "Miyabi hits land")
 			if is_instance_valid(miyabi_foe) and not miyabi_foe.dead:
 				miyabi_foe.hp = miyabi_foe.max_hp
+				var miyabi_ready := 0
+				while (_player._sword_time > 0.0 or _player._shot_timer > 0.0 or _player._zhao._native_action) and miyabi_ready < 600:
+					_player.health = _player.max_health
+					await _step(1)
+					miyabi_ready += 1
+				_player.health = _player.max_health
 				_player.energy = 1.0
 				var miyabi_skill: bool = _player.cast_skill(0)
 				_check(miyabi_skill, "Miyabi casts her skill")
