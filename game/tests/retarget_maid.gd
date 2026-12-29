@@ -206,6 +206,37 @@ func _run() -> void:
 				var cosang := zd.normalized().dot(md.normalized())
 				if cosang < 0.85:
 					_say("DIRWARN %s cos=%.3f" % [zs.get_bone_name(zi), cosang])
+	var core_of: Dictionary = {}
+	for row in mrows:
+		core_of[int(row[1])] = int(row[0])
+	var hips_mi := ms.find_bone("J_Bip_C_Hips")
+	var sec_anc: Dictionary = {}
+	for bi in ms.get_bone_count():
+		var bn0 := String(ms.get_bone_name(bi))
+		if "_Sec_" not in bn0:
+			continue
+		var anc0 := hips_mi if "Skirt" in bn0 else -1
+		if anc0 < 0:
+			var pp0 := ms.get_bone_parent(bi)
+			var gd0 := 0
+			while pp0 >= 0 and gd0 < 60:
+				if core_of.has(pp0):
+					anc0 = pp0
+					break
+				pp0 = ms.get_bone_parent(pp0)
+				gd0 += 1
+		sec_anc[bi] = anc0
+	var allrows: Array = []
+	for bi2 in ms.get_bone_count():
+		allrows.append([bi2, ms.get_bone_parent(bi2), _depth(ms, bi2)])
+	allrows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[2]) < int(b[2]))
+	var track_bones: Array = []
+	var track_set: Dictionary = {}
+	for bi3 in ms.get_bone_count():
+		if core_of.has(bi3) or sec_anc.has(bi3):
+			track_bones.append(bi3)
+			track_set[bi3] = true
+	_say("SEC anc=%d track=%d bones=%d" % [sec_anc.size(), track_bones.size(), ms.get_bone_count()])
 	var maincity_locals: Dictionary = {}
 	var files: Array[String] = []
 	for f in DirAccess.get_files_at(ZHAO_CLIPS):
@@ -233,9 +264,9 @@ func _run() -> void:
 		var steps := maxi(1, int(round(length * 60.0)))
 		var rot_keys: Dictionary = {}
 		var pos_keys: Dictionary = {}
-		for row in mrows:
-			rot_keys[int(row[1])] = []
-			pos_keys[int(row[1])] = []
+		for bi4 in track_bones:
+			rot_keys[int(bi4)] = []
+			pos_keys[int(bi4)] = []
 		for s in range(steps + 1):
 			var t := minf(float(s) / 60.0, length)
 			# Zhao globals by FK from authored locals.
@@ -254,33 +285,44 @@ func _run() -> void:
 				var parent_g: Transform3D = zglobals.get(zp, Transform3D.IDENTITY) if zchain.has(zp) else Transform3D.IDENTITY
 				zglobals[zi] = parent_g * Transform3D(Basis(lrot), lpos)
 			var mglobals: Dictionary = {}
-			for row in mrows:
-				var zi: int = row[0]
-				var mi: int = row[1]
-				var mp: int = row[2]
-				var gz: Transform3D = zglobals[zi]
-				var gm := ms.get_bone_global_rest(mi) * (zs.get_bone_global_rest(zi).inverse() * gz)
-				var gm_basis := (gz.basis * zs.get_bone_global_rest(zi).basis.inverse() * ms.get_bone_global_rest(mi).basis).orthonormalized()
-				if arm_bones.has(String(ms.get_bone_name(mi))):
-					gm_basis = (gz.basis * Basis(row[4] as Quaternion)).orthonormalized()
+			for arow in allrows:
+				var mi: int = int(arow[0])
+				var mp: int = int(arow[1])
 				var parent_gm: Transform3D = mglobals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
-				var gm_origin := gm.origin
-				if mp >= 0 and mglobals.has(mp):
-					gm_origin = parent_gm.origin + parent_gm.basis * ms.get_bone_rest(mi).origin
-				gm = Transform3D(gm_basis, gm_origin)
+				var gm: Transform3D
+				var zi := -1
+				if core_of.has(mi):
+					zi = int(core_of[mi])
+					var gz: Transform3D = zglobals[zi]
+					gm = ms.get_bone_global_rest(mi) * (zs.get_bone_global_rest(zi).inverse() * gz)
+					var gm_basis := (gz.basis * zs.get_bone_global_rest(zi).basis.inverse() * ms.get_bone_global_rest(mi).basis).orthonormalized()
+					var bn1 := String(ms.get_bone_name(mi))
+					if arm_bones.has(bn1) or "Thumb" in bn1 or "Index" in bn1 or "Middle" in bn1 or "Ring" in bn1 or "Little" in bn1:
+						gm_basis = (gz.basis * Basis(arcs[mi] as Quaternion)).orthonormalized()
+					var gm_origin := gm.origin
+					if mp >= 0 and mglobals.has(mp):
+						gm_origin = parent_gm.origin + parent_gm.basis * ms.get_bone_rest(mi).origin
+					gm = Transform3D(gm_basis, gm_origin)
+				elif sec_anc.has(mi) and int(sec_anc[mi]) >= 0 and mglobals.has(int(sec_anc[mi])):
+					var anc1: int = int(sec_anc[mi])
+					var agm1: Transform3D = mglobals[anc1]
+					gm = agm1 * (ms.get_bone_global_rest(anc1).inverse() * ms.get_bone_global_rest(mi))
+				else:
+					gm = parent_gm * ms.get_bone_rest(mi)
 				var local: Transform3D = parent_gm.inverse() * gm
 				var lb := local.basis.orthonormalized()
 				mglobals[mi] = gm
-				if clip_name == "MainCity_Idle_Loop" and s == 0 and String(ms.get_bone_name(mi)) in ["J_Bip_L_UpperArm", "J_Bip_R_UpperArm", "J_Bip_L_LowerArm", "J_Bip_R_LowerArm", "J_Bip_L_Shoulder", "J_Bip_R_Shoulder"]:
-					_say("GMCHK %s gm_dir=%s local_q=%s parent_found=%s gz_basis=%s gm_basis=%s" % [String(ms.get_bone_name(mi)), gm.basis * _bone_dir(ms, mi), lb.get_rotation_quaternion(), mglobals.has(mp), gz.basis, gm.basis])
-				var q := lb.get_rotation_quaternion().normalized()
-				var rk: Array = rot_keys[mi]
-				if not rk.is_empty():
-					var last_q: Array = rk[rk.size() - 1]
-					if float(last_q[1]) * q.x + float(last_q[2]) * q.y + float(last_q[3]) * q.z + float(last_q[4]) * q.w < 0.0:
-						q = -q
-				rk.append([t, q.x, q.y, q.z, q.w])
-				pos_keys[mi].append([t, local.origin.x, local.origin.y, local.origin.z])
+				if zi >= 0 and clip_name == "MainCity_Idle_Loop" and s == 0 and String(ms.get_bone_name(mi)) in ["J_Bip_L_UpperArm", "J_Bip_R_UpperArm", "J_Bip_L_LowerArm", "J_Bip_R_LowerArm", "J_Bip_L_Shoulder", "J_Bip_R_Shoulder"]:
+					_say("GMCHK %s gm_dir=%s local_q=%s parent_found=%s gz_basis=%s gm_basis=%s" % [String(ms.get_bone_name(mi)), gm.basis * _bone_dir(ms, mi), lb.get_rotation_quaternion(), mglobals.has(mp), zglobals[zi].basis, gm.basis])
+				if track_set.has(mi):
+					var q := lb.get_rotation_quaternion().normalized()
+					var rk: Array = rot_keys[mi]
+					if not rk.is_empty():
+						var last_q: Array = rk[rk.size() - 1]
+						if float(last_q[1]) * q.x + float(last_q[2]) * q.y + float(last_q[3]) * q.z + float(last_q[4]) * q.w < 0.0:
+							q = -q
+					rk.append([t, q.x, q.y, q.z, q.w])
+					pos_keys[mi].append([t, local.origin.x, local.origin.y, local.origin.z])
 				if clip_name == "MainCity_Idle_Loop" and s == 0:
 					maincity_locals[mi] = local
 		var out := Animation.new()
@@ -290,8 +332,8 @@ func _run() -> void:
 		for k in src.get_meta_list():
 			out.set_meta(k, src.get_meta(k))
 		var out_keys := 0
-		for row in mrows:
-			var mi: int = row[1]
+		for mi_v in track_bones:
+			var mi: int = int(mi_v)
 			var rk := _thin(rot_keys[mi], ROT_TOL)
 			var tr := out.add_track(Animation.TYPE_ROTATION_3D)
 			out.track_set_path(tr, NodePath(".:" + String(ms.get_bone_name(mi))))
