@@ -364,7 +364,7 @@ func _read_uvs(accessors: Array, buffer_views: Array, bin: PackedByteArray, inde
 	if packed:
 		for i in count:
 			var oo: int = start + i * stride
-			out[i] = Vector2(_half_to_float(bin.decode_u16(oo)), 1.0 - _half_to_float(bin.decode_u16(oo + 2)))
+			out[i] = Vector2(_half_to_float(bin.decode_u16(oo)), _half_to_float(bin.decode_u16(oo + 2)))
 	else:
 		var uvf := _glb_read(accessors, buffer_views, bin, index)
 		for i in count:
