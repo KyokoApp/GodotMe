@@ -4,8 +4,113 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
 [GAME] boot_ok ditulis untuk versi 0.1.0
-SCRIPT ERROR: Invalid assignment of property or key 'clear_color' with value of type 'Color' on a base object of type 'Window'.
-          at: _run (res://tests/zhao_skin_review.gd:165)
+SCRIPT ERROR: Invalid call. Nonexistent function 'is_visible_in_tree' in base 'WorldEnvironment'.
+          at: _hide_meshes_recursive (res://tests/zhao_skin_review.gd:105)
           GDScript backtrace (most recent call first):
-              [0] _run (res://tests/zhao_skin_review.gd:165)
-              [1] _step (res://tests/zhao_skin_review.gd:44)
+              [0] _hide_meshes_recursive (res://tests/zhao_skin_review.gd:105)
+              [1] _hide_world_meshes (res://tests/zhao_skin_review.gd:98)
+              [2] _run (res://tests/zhao_skin_review.gd:175)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _run (res://tests/zhao_skin_review.gd:180)
+              [2] _step (res://tests/zhao_skin_review.gd:44)
+CHECK FAILED Zhao visual and animator are ready
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:186)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT zhao_day_front
+ZHAO_SKIN_SHOT zhao_day_right
+ZHAO_SKIN_SHOT zhao_day_left
+ZHAO_SKIN_SHOT zhao_day_back
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:186)
+              [3] _shot (res://tests/zhao_skin_review.gd:60)
+ZHAO_SKIN_SHOT zhao_night_front
+ZHAO_SKIN_SHOT zhao_night_right
+ZHAO_SKIN_SHOT zhao_night_left
+ZHAO_SKIN_SHOT zhao_night_back
+ZHAO_SKIN_SHOT zhao_ingame_day_front
+ZHAO_SKIN_SHOT zhao_ingame_night_front
+SCRIPT ERROR: Invalid call. Nonexistent function 'is_visible_in_tree' in base 'WorldEnvironment'.
+          at: _hide_meshes_recursive (res://tests/zhao_skin_review.gd:105)
+          GDScript backtrace (most recent call first):
+              [0] _hide_meshes_recursive (res://tests/zhao_skin_review.gd:105)
+              [1] _hide_world_meshes (res://tests/zhao_skin_review.gd:98)
+              [2] _run (res://tests/zhao_skin_review.gd:211)
+              [3] _shot (res://tests/zhao_skin_review.gd:60)
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:223)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_zhao_idle
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (MaidVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:233)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_maid_idle
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:223)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_zhao_walk
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (MaidVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:233)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_maid_walk
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:223)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_zhao_run
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (MaidVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:233)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_maid_run
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:223)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_zhao_attack
+SCRIPT ERROR: Invalid call. Nonexistent function 'has' in base 'Node3D (MaidVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:233)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_maid_attack
+ZHAO_SKIN_REVIEW_FAILED
