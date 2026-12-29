@@ -267,6 +267,8 @@ func _run() -> void:
 				var local: Transform3D = parent_gm.inverse() * gm
 				var lb := local.basis.orthonormalized()
 				mglobals[mi] = gm
+				if clip_name == "MainCity_Idle_Loop" and s == 0 and String(ms.get_bone_name(mi)) in ["J_Bip_L_UpperArm", "J_Bip_R_UpperArm", "J_Bip_L_LowerArm", "J_Bip_R_LowerArm", "J_Bip_L_Shoulder", "J_Bip_R_Shoulder"]:
+					_say("GMCHK %s gm_dir=%s local_q=%s parent_found=%s gz_basis=%s gm_basis=%s" % [String(ms.get_bone_name(mi)), gm.basis * _bone_dir(ms, mi), lb.get_rotation_quaternion(), mglobals.has(mp), gz.basis, gm.basis])
 				var q := lb.get_rotation_quaternion().normalized()
 				var rk: Array = rot_keys[mi]
 				if not rk.is_empty():
