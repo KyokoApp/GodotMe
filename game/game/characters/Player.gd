@@ -90,7 +90,6 @@ var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SaveGame := preload("res://game/SaveGame.gd")
 const MAID_VISUAL := preload("res://game/characters/MaidVisual.gd")
-const MIYABI_VISUAL := preload("res://game/characters/MiyabiVisual.gd")
 const DRAGON_PET := preload("res://game/characters/DragonPet.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
@@ -454,11 +453,11 @@ func set_wardrobe_open(value: bool) -> void:
 		if is_instance_valid(_zhao):
 			_zhao.release_action()
 
-# Swap the playable character (Zhao, Maid or Miyabi) live. The wardrobe
+# Swap the playable character (Zhao or Maid) live. The wardrobe
 # screen calls this while open; every visual exposes the same API, so the
 # rest of the game never notices. The choice persists in the save.
 func set_character(id: String) -> void:
-	if not (id in ["zhao", "maid", "miyabi"]):
+	if not (id in ["zhao", "maid"]):
 		return
 	if id == character_id and is_instance_valid(_zhao):
 		return
@@ -493,15 +492,6 @@ func _make_visual(id: String) -> Node3D:
 			return maid
 		_visual.remove_child(maid)
 		maid.free()
-		return null
-	if id == "miyabi":
-		var miyabi: Node3D = MIYABI_VISUAL.new()
-		miyabi.name = "ZhaoVisual"
-		_visual.add_child(miyabi)
-		if miyabi.call("setup"):
-			return miyabi
-		_visual.remove_child(miyabi)
-		miyabi.free()
 		return null
 	if _source_skeleton != null and _animation != null:
 		var zhao: Node3D = ZHAO_VISUAL.new()

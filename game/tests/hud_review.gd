@@ -295,7 +295,7 @@ func _run() -> void:
 	wardrobe.close_wardrobe()
 	await _step(60)
 	_check(_overlay.visible and _map.visible and not _player.wardrobe_open, "and closes again")
-	# Character select: Maid and Miyabi swap in live, each on her own rig.
+	# Character select: Maid swaps in live on her own rig.
 	wardrobe.open_wardrobe()
 	await _step(60)
 	var maid_button := wardrobe.find_child("CharacterMaid", true, false) as Button
@@ -407,72 +407,7 @@ func _run() -> void:
 	wardrobe.open_wardrobe()
 	await _step(60)
 	var miyabi_button := wardrobe.find_child("CharacterMiyabi", true, false) as Button
-	_check(miyabi_button != null, "the character screen offers Miyabi")
-	if miyabi_button != null:
-		wardrobe._choose_character("miyabi")
-		await _step(30)
-		_check(_player.character_id == "miyabi", "Miyabi becomes the playable character")
-		_check(_player._zhao.get_script().resource_path.ends_with("MiyabiVisual.gd"), "Miyabi visual drives the body")
-		await _shot("76_miyabi_karakter")
-		wardrobe.close_wardrobe()
-		await _step(45)
-		var miyabi_weapons_v = _player._zhao.get("_weapons")
-		var miyabi_weapons: Array = miyabi_weapons_v if miyabi_weapons_v is Array else []
-		for mi_v in _player._zhao.find_children("*", "MeshInstance3D", true, false):
-			var mi := mi_v as MeshInstance3D
-			var ga: AABB = mi.global_transform * mi.get_aabb()
-			print("MIYABIMESH ", mi.name, " vis=", mi.visible, " size=", ga.size, " pos=", ga.position)
-		var miyabi_worn := false
-		for w_v in miyabi_weapons:
-			if String((w_v as Node3D).name) == "Unagi_Weapon02":
-				miyabi_worn = (w_v as Node3D).visible
-		_check(miyabi_worn, "Miyabi sheathed katana stays worn at her hip")
-		var miyabi_foe: Node3D = _pick_foe()
-		if miyabi_foe != null:
-			miyabi_foe.hp = miyabi_foe.max_hp
-			_player.return_home()
-			await _step(30)
-			_teleport(Vector2(miyabi_foe.global_position.x - 2.4, miyabi_foe.global_position.z))
-			_player.health = _player.max_health
-			_player._visual.rotation.y = PI * 0.25
-			await _step(30)
-			var miyabi_hp: float = miyabi_foe.hp
-			var miyabi_started: bool = _player.request_sword_attack()
-			_check(miyabi_started, "Miyabi starts her combo")
-			var miyabi_swing := false
-			for miyabi_i in 24:
-				await _step(1)
-				if _player._zhao.action_clip() == "Attack_Normal_01":
-					miyabi_swing = true
-					break
-			_check(miyabi_swing, "Miyabi swings with her own combo clip")
-			var miyabi_drawn := false
-			for w_v in miyabi_weapons:
-				if String((w_v as Node3D).name) in ["Unagi_Weapon01", "Unagi_Weapon05"] and (w_v as Node3D).visible:
-					miyabi_drawn = true
-			_check(miyabi_drawn, "Miyabi drawn blade follows her attack")
-			await _shot("77_miyabi_serang")
-			var miyabi_wait := 0
-			while _player._zhao._native_action and miyabi_wait < 600:
-				_player.health = _player.max_health
-				await _step(1)
-				miyabi_wait += 1
-			_check(not is_instance_valid(miyabi_foe) or miyabi_foe.hp < miyabi_hp or miyabi_foe.dead, "Miyabi hits land")
-			if is_instance_valid(miyabi_foe) and not miyabi_foe.dead:
-				miyabi_foe.hp = miyabi_foe.max_hp
-				var miyabi_ready := 0
-				while (_player._sword_time > 0.0 or _player._shot_timer > 0.0 or _player._zhao._native_action) and miyabi_ready < 600:
-					_player.health = _player.max_health
-					await _step(1)
-					miyabi_ready += 1
-				_player.health = _player.max_health
-				_player.energy = 1.0
-				var miyabi_skill: bool = _player.cast_skill(0)
-				_check(miyabi_skill, "Miyabi casts her skill")
-				var miyabi_skill_wait := 0
-				while _player._shot_timer > 0.0 and miyabi_skill_wait < 400:
-					await _step(1)
-					miyabi_skill_wait += 1
+	_check(miyabi_button == null, "the character screen no longer offers Miyabi")
 	wardrobe.open_wardrobe()
 	await _step(60)
 	wardrobe._choose_character("zhao")

@@ -1,5 +1,5 @@
 extends Node3D
-## Shared character-visual engine for Maid and Miyabi: the same locomotion
+## Shared character-visual engine for Maid: the same locomotion
 ## state machine, action/settle rules and pose handling as ZhaoVisual, but
 ## driven by each character's own skeleton, clips and weapon. Player.gd only
 ## ever talks to this API (plus ZhaoVisual's), so the three visuals are
