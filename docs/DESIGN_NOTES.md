@@ -1484,3 +1484,52 @@ Enam poin penilaian pemilik atas 0.5.123 dikerjakan dalam satu rilis:
 Verifikasi: HUD hijau penuh (203 CHECK) termasuk panel pas di layar +
 baris jual terlihat, Zhao terukur di 31% lebar layar saat panel terbuka,
 menu tanpa Miyabi, Maid lari/malam, dan penjualan kayu menambah coin.
+
+## 0.5.125: skin Zhao diperbaiki (UV langsung + cahaya diturunkan), animasi Maid retarget v6 total
+
+Dua poin penilaian pemilik atas 0.5.124 dikerjakan dalam satu rilis;
+enam poin 0.5.124 tidak diulang:
+
+1. **Skin Zhao tampil seperti aslinya.** Akar masalah ganda. (a) UV:
+   accessor Body/Hair/Sword Dust Bunny mendeklarasikan float32 tetapi
+   menyimpan half-float berpasangan; decode sebelumnya memakai
+   `(u, 1-v)` (flip vertikal) yang mencocokkan UV FBX lama tetapi
+   tekstur bunny dilukis untuk sampling langsung — hasilnya pulau
+   tekstur salah: sepatu ungu magenta, kaki belang, manset ungu,
+   outfit hijau/ungu menyala. Kini `_read_uvs` di ZhaoVisual.gd
+   menyampling pasangan half-float langsung `(u, v)` (deteksi encoding
+   dipertahankan; Face tetap float32 asli). Render offline dan HUD
+   membuktikan desainnya koheren: jaket hijau gelap/hitam, celemek dan
+   rok putih, aksen ungu kecil, rambut pirang kembar dengan telinga
+   kelinci berujung oranye, headphone jingga, sepatu putih. Tekstur
+   skin tidak diubah. (b) Cahaya karakter diturunkan: fill kamera
+   2.8→1.15, emission material standar 0.42→0.18, `albedo_tint`
+   ×1.5→×1.12, `emission_lift` Zhao 0.4→0.15 dan Maid 1.0→0.5.
+   Siang tidak lagi silau/terbakar putih; malam tetap terbaca
+   (docs/87_zhao_malam.jpg, docs/92_maid_malam.jpg).
+2. **Animasi Maid retarget v6 total.** Retarget v5 menyalin deformasi
+   bind-relative tanpa koreksi hadap: Zhao menghadap +Z, Maid −Z,
+   bind pose berbeda (lengan Zhao menggantung, Maid T-pose), sehingga
+   pose Maid termirror dan puntir (lengan lurus kaku, jari terbuka
+   aneh — screenshot penilaian pemilik). V6 menyalin arah global:
+   `basis_maid = R_y(180°) · basis_zhao · Arc_tulang`, dengan Arc
+   busur-terpendek dari arah tulang Maid ke arah tulang Zhao
+   (bone-local), sehingga arah tulang-ke-anak cocok persis dengan
+   Zhao pada semua frame tanpa peduli bind pose. Root/pelvis memakai
+   delta posisi dunia Zhao yang diputar R dan diskalakan rasio
+   tinggi pinggul 1.4101. Sekunder dipetakan semantik ke rantai
+   `Ctr_*` Zhao: rok belakang/depan/samping, seluruh rantai rambut ke
+   `Ctr_B_HairA`, telinga kucing ke `Ctr_L/R_Ear` (146 tulang
+   sekunder); sisanya (coatskirt, bust, sleeve, fox tail) mengikuti
+   induknya. Jari dipetakan anatomis (Finger0..4 = Thumb..Little;
+   jarak basis jempol membuktikan urutannya). Prop1 senjata dilacak
+   seperti tulang inti sehingga pedang mengikuti tangan persis
+   seperti di Zhao. Verifikasi di dalam script: 88 pasangan arah
+   tulang inti pada MainCity_Idle/Walk/Run/Attack_Normal_01 menyimpang
+   maksimal 0,09° dari Zhao (termap R), posisi root eksak 0,0000;
+   screenshot HUD hud11 (menu/idle/serang/lari/malam) dibandingkan
+   langsung dengan screenshot penilaian 0.5.124 dan render tampang
+   asli dari tekstur bunny.
+
+Verifikasi: HUD hijau penuh (203 CHECK, 0 FAIL) dengan skin dan
+animasi baru; docs/86_zhao_menu.jpg … docs/92_maid_malam.jpg.

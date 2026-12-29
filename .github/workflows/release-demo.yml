@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.124
-      VERSION: 0.5.124
+      TAG: demo-v0.5.125
+      VERSION: 0.5.125
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -140,7 +140,7 @@ jobs:
               'Sepatu kiri Zhao diperbaiki: tekstur Dust Bunny yang sebelumnya terbaca salah kini tampil utuh, dan kedua sepatu sama bentuk dan warnanya.',
               'UI Toko Lavender: saat panel dibuka kamera menggeser Zhao dengan halus ke kiri layar, dan panel berada di tengah-agak bawah dengan margin (tidak lagi menempel tepi kiri).',
               'Kayu dan batu bisa dijual di Toko Lavender menjadi coin pada saldo terpisah (chip coin di HUD): kayu 2 coin, batu 4 coin (ada tombol x5). Makanan tetap dibeli dengan kayu/batu, jadi tidak ada putaran untung dari jual-beli.',
-              'Pembaruan dari 0.5.123: hanya pack yang berubah yang dikirim.',
+              'Pembaruan dari 0.5.124: hanya pack yang berubah yang dikirim.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -180,18 +180,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.123 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.124 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.123, downloaded above).
+          # Measured against the previous release (0.5.124, downloaded above).
           # This stage removes Miyabi (19 MB GLB), retargets Maid's full
           # animation set (~253 tracks per clip) and ships the code pack, so
           # the cap stays 75 MB and UPDATE_BYTES below prints the exact
-          # figure measured against 0.5.123.
+          # figure measured against 0.5.124.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=75000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -222,7 +222,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.124" --notes "Enam poin penilaian pemilik atas 0.5.123 dikerjakan dalam satu rilis. (1) Pencahayaan karakter: Zhao dan Maid sekarang jelas terlihat bentuk dan warnanya di siang, sore, dan malam, memakai lampu fill kamera yang khusus menyinari karakter dan pengangkatan bayangan pada material karakter, tanpa membuat dunia terang berlebihan. (2) Miyabi dihapus total: tidak ada lagi tombol, pilihan, visual, atau aset Miyabi di game; menu Karakter/Penampilan hanya berisi Zhao dan Maid. (3) Animasi Maid diperbaiki penuh dengan retarget ulang: seluruh tulang sekunder (rok, rambut, telinga) mengikuti tulang intinya dan jari ikut busur lengan sehingga menggenggam senjata dengan benar; bentuk Maid tidak lagi ngacak saat berjalan, berlari, dan menyerang, dan senjata Zhao tetap bisa dipakai Maid. (4) Sepatu kiri Zhao yang beda diperbaiki sampai ke akarnya: UV tekstur Dust Bunny tersimpan sebagai half-float berpasangan yang sebelumnya terbaca sebagai float biasa sehingga seluruh tekstur outfit tampil belepotan; kini didecode dengan benar (terverifikasi cocok persis dengan UV asli Zhao.fbx) dan kedua sepatu sama. (5) UI Toko Lavender: saat panel dibuka, kamera menggeser Zhao dengan halus (tween) ke kiri layar, dan panel kini berada di tengah-agak bawah dengan margin dari tepi, tidak lagi menempel tepi kiri. (6) Jual kayu/batu: di panel yang sama kini ada tombol jual yang mengubah kayu (2 coin) dan batu (4 coin, termasuk tombol x5) menjadi coin pada saldo baru yang terpisah dari kayu/batu dan tampil di chip coin HUD; makanan tetap dibeli dengan kayu/batu sehingga tidak ada putaran jual-beli yang bisa dieksploitasi, dan coin tidak bisa dipakai membeli apa pun selain tabungan. Verifikasi otomatis: tes HUD memeriksa menu tanpa Miyabi, Maid di menu/idle/menyerang/berlari beberapa frame dan di malam hari, Zhao di siang dan malam, panel Lavender pas di layar dengan Zhao bergeser ke kiri, serta penjualan kayu yang menambah coin; seluruh 203 pemeriksaan lolos. Versi ini 0.5.124, di atas 0.5.123. Pembaruan dari 0.5.123 hanya mengirim pack yang berubah (animasi Maid hasil retarget, pack karakter tanpa Miyabi, dan pack kode); angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.125" --notes "Dua poin penilaian pemilik atas 0.5.124 dikerjakan dalam satu rilis. (1) Skin Zhao diperbaiki sampai tampil seperti aslinya: akar masalahnya ganda. Pertama, UV Dust Bunny Body/Hair/Sword disampling terbalik vertikal sehingga tekstur yang tampil adalah pulau-pulau yang salah (sepatu ungu/magenta, kaki belang, manset ungu, outfit hijau-ungu menyala); kini UV disampling langsung sesuai lukisan teksturnya (jaket gelap, celemek dan rok putih, pita ungu kecil, rambut pirang dengan kucir dan aksen oranye, headphone jingga, sepatu putih). Kedua, pencahayaan tambahan karakter (lampu fill kamera, tint albedo, emission material) diturunkan jauh (fill 2.8 menjadi 1.15, emission 0.42 menjadi 0.18, tint x1.5 menjadi x1.12, emission_lift Zhao 0.4 menjadi 0.15 dan Maid 1.0 menjadi 0.5) sehingga warna tekstur tampil apa adanya siang dan malam tanpa silau, tetapi karakter tetap jelas terbaca. Tekstur skin tidak diubah sama sekali. (2) Animasi Maid di-retarget ulang total: seluruh tulang inti dan sekunder (rok depan/belakang/samping, rambut, telinga kucing) kini menyalin arah dan orientasi tulang Zhao persis setiap frame lewat koreksi hadap 180 derajat dan busur penyejajaran per-tulang; jari dipetakan anatomis (jempol ke jempol, telunjuk ke telunjuk, dan seterusnya) sehingga menggenggam senjata dengan benar; senjata Zhao yang dipakai Maid mengikuti tangan persis seperti di Zhao. Verifikasi mandiri: script retarget membuktikan arah tulang lengan, tungkai, dan kaki Maid menyimpang maksimal 0,09 derajat dari Zhao pada klip idle, jalan, lari, dan menyerang, dan posisi root cocok persis; screenshot HUD terbaru (Zhao dan Maid di siang dan malam, Maid diam, berlari, dan menyerang) dibandingkan langsung dengan screenshot penilaian 0.5.124 dan tampang asli. Versi ini 0.5.125, di atas 0.5.124. Pembaruan dari 0.5.124 hanya mengirim pack yang berubah (animasi Maid hasil retarget dan pack kode); angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP.Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
