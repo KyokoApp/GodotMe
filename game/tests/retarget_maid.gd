@@ -157,6 +157,8 @@ func _run() -> void:
 			continue
 		_fmap[mi2] = zi2
 		sec_count += 1
+		if "Hair" in mn or "CatEar" in mn:
+			_say("SECMAP %s -> %s" % [mn, zname2])
 	_say("SECMAP count=%d total_tracked=%d" % [sec_count, _fmap.size()])
 	# Per-bone arcs from limb directions.
 	for mi3 in _fmap.keys():
@@ -265,11 +267,11 @@ func _sec_counterpart(mn: String) -> String:
 	if body.begins_with("CoatSkirt") or body.begins_with("Bust") or "Sleeve" in body:
 		return ""
 	if body.begins_with("Hair"):
+		# All Maid hair chains sway as one mass: copying six different Zhao
+		# hair chains (each with its own phase) splayed the strand meshes.
 		var parts := body.split("_")
 		var seg := int(parts[0].substr(4))
-		var k := int(parts[1]) if parts.size() > 1 else 1
-		var prefixes := {1: "Ctr_B_HairA_", 2: "Ctr_B_HairB_", 3: "Ctr_L_HairA_", 4: "Ctr_R_HairA_", 5: "Ctr_T_Hair_", 6: "Ctr_B_HairAc_"}
-		return _chain_bone_name(_zchain(String(prefixes.get(k, ""))), seg - 1)
+		return _chain_bone_name(_zchain("Ctr_B_HairA_"), seg - 1)
 	if body.begins_with("Skirt"):
 		var rest := body.substr(5)
 		var zone := ""
