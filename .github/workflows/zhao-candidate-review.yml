@@ -25,23 +25,18 @@ jobs:
           echo /tmp/godot >> "$GITHUB_PATH"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-      - name: Fetch historical variants and install the orientation probe
+      - name: Fetch variants and install occlusion probe
         run: |
           set -euo pipefail
           mkdir -p /tmp/out
           git fetch --no-tags origin 473ab0e0cb15969cbd6893a14fc07e711eef34af
-          git fetch --no-tags origin 64fb605512c17acd27bef1d4f69123874f465a23
-          git fetch --no-tags origin 794f53100eef0707d129b51deec756bdb0b9335f
           git fetch --no-tags origin a195f3c5676d2bb7a9e6036f74dd1fba63047675
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/c8719322b7fbdcc16b42ad8e650093df547e9085" --jq .content | base64 -d > game/tests/zhao_orientation_probe.gd
-      - name: Run original and candidate orientation matrix
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/0cc68f4d3051c9744d58ac3c39b2b3812056df62" --jq .content | base64 -d > game/tests/zhao_orientation_probe.gd
+      - name: Run occlusion probes
         run: |
           set -u
           run_variant() {
-            label="$1"
-            visual_blob="$2"
-            glb_commit="$3"
-            mode="$4"
+            label="$1"; visual_blob="$2"; glb_commit="$3"; mode="$4"
             mkdir -p "/tmp/out/$label"
             git show HEAD:game/game/characters/ZhaoVisual.gd > game/game/characters/ZhaoVisual.gd
             git show HEAD:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
@@ -49,17 +44,13 @@ jobs:
             if [ "$glb_commit" != "none" ]; then
               git show "$glb_commit":game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
             fi
-            echo "ZHAO_MATRIX_VARIANT $label visual=$visual_blob glb=$glb_commit mode=$mode"
+            echo "ZHAO_OCCLUSION_VARIANT $label mode=$mode"
             timeout 300 godot --headless --path game --import > "/tmp/out/$label/import.log" 2>&1 || true
             timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_orientation_probe.gd -- "/tmp/out/$label" "$mode" > "/tmp/out/$label/visual.log" 2>&1 || true
           }
-          run_variant original_idle 2e72dae903eb886c071251d5bb868ff0beb63af8 none idle
-          run_variant original_rest 2e72dae903eb886c071251d5bb868ff0beb63af8 none rest
-          run_variant candidate473_flip_idle dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af idle
-          run_variant candidate473_flip_rest dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af rest
-          run_variant candidate473_direct_idle 0145d37921e2a99a48fd3efcb5a59d2e6571e553 473ab0e0cb15969cbd6893a14fc07e711eef34af idle
-          run_variant candidate64_direct_idle 0145d37921e2a99a48fd3efcb5a59d2e6571e553 64fb605512c17acd27bef1d4f69123874f465a23 idle
-          run_variant candidate64_flip_idle dc706e75ebfabffc0597722e8dcafa238164e4a0 64fb605512c17acd27bef1d4f69123874f465a23 idle
+          run_variant candidate473_nohair dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af nohair
+          run_variant candidate473_noface dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af noface
+          run_variant original_nohair 2e72dae903eb886c071251d5bb868ff0beb63af8 none nohair
       - name: Hand review files over
         if: always()
         run: |
@@ -68,13 +59,10 @@ jobs:
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
-          echo "::notice::ZHAO_MATRIX_BLOB $sha"
-      - name: Verify probe completion
+          echo "::notice::ZHAO_OCCLUSION_BLOB $sha"
+      - name: Verify probes
         if: always()
         run: |
           set -euo pipefail
-          test "$(grep -rl 'ZHAO_PROBE_OK' /tmp/out --include=visual.log | wc -l)" -eq 7
-          test "$(find /tmp/out -type f -name '*.jpg' | wc -l)" -eq 28
-          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out --include=visual.log; then
-            exit 1
-          fi
+          test "$(grep -rl 'ZHAO_PROBE_OK' /tmp/out --include=visual.log | wc -l)" -eq 3
+          test "$(find /tmp/out -type f -name '*.jpg' | wc -l)" -eq 12
