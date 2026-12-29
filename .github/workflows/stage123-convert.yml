@@ -81,6 +81,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tar -czf /tmp/stage.tgz -C /tmp/stage_out .
+          tar -czf /tmp/stage.tgz -C /tmp/stage_out --exclude='./modasli_subset' .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/stage.tgz; printf '"}'; } > /tmp/blob.json
           echo "::notice::REVIEW_BLOB $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)"
+          if [ -d /tmp/stage_out/modasli_subset ]; then
+            tar -czf /tmp/subset.tgz -C /tmp/stage_out/modasli_subset .
+            { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/subset.tgz; printf '"}'; } > /tmp/blob2.json
+            echo "::notice::REVIEW_BLOB2 $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob2.json --jq .sha)"
+          fi
