@@ -64,13 +64,20 @@ func _inspect_zhao() -> void:
 			_say("ZHAO_CLIP %s len=%.4f tracks=%d keys=%d loop=%d" % [fn.trim_suffix(".res"), anim.length, anim.get_track_count(), keys, int(anim.loop_mode)])
 
 func _dump_zhao_uv(model: Node) -> void:
-	# Ground truth for the Dust Bunny GLB UV question: dump the original
-	# FBX body UVs/texture so island layout can be compared offline.
-	var mi := model.find_child("XiaoZhao_Body_1", true, false) as MeshInstance3D
+	_dump_zhao_part(model, "XiaoZhao_Body_1", "body")
+	_dump_zhao_part(model, "XiaoZhao_Body_2", "hair")
+	_dump_zhao_part(model, "XiaoZhao_Face", "face")
+	_dump_zhao_part(model, "XiaoZhao_Weapon", "sword")
+
+
+func _dump_zhao_part(model: Node, part_name: String, tag: String) -> void:
+	# Dump one original FBX part (verts/uvs/indices + texture) so the true
+	# Zhao look can be rendered offline for comparison.
+	var mi := model.find_child(part_name, true, false) as MeshInstance3D
 	if mi == null or mi.mesh == null:
-		_say("ZHAOUV body part missing")
+		_say("ZHAOUV %s part missing" % tag)
 		return
-	var f := FileAccess.open(_out_dir.path_join("zhao_uv_dump.txt"), FileAccess.WRITE)
+	var f := FileAccess.open(_out_dir.path_join("zhao_uv_dump_%s.txt" % tag), FileAccess.WRITE)
 	for s in mi.mesh.get_surface_count():
 		var arrays: Array = mi.mesh.surface_get_arrays(s)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -91,11 +98,21 @@ func _dump_zhao_uv(model: Node) -> void:
 			var cnt: int = mini(verts.size(), uvs.size())
 			for k in cnt:
 				f.store_line("%.5f %.5f %.5f %.5f %.5f" % [verts[k].x, verts[k].y, verts[k].z, uvs[k].x, uvs[k].y])
+			var idx_arr: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			f.store_line("INDEX %d" % idx_arr.size())
+			var line := ""
+			for k2 in idx_arr.size():
+				line += str(idx_arr[k2]) + " "
+				if k2 % 512 == 511:
+					f.store_line(line)
+					line = ""
+			if not line.is_empty():
+				f.store_line(line)
 		var mat := mi.mesh.surface_get_material(s) as BaseMaterial3D
 		if mat != null and mat.albedo_texture != null:
 			var img := mat.albedo_texture.get_image()
 			if img != null:
-				var err := img.save_png(_out_dir.path_join("zhao_fbx_body_tex.png"))
+				var err := img.save_png(_out_dir.path_join("zhao_fbx_%s_tex.png" % tag))
 				_say("ZHAOUV tex saved err=%d size=%s" % [err, img.get_size()])
 	if f != null:
 		f.close()
