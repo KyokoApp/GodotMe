@@ -337,16 +337,16 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 				bind = j
 				break
 		if bind < 0:
-			# ufbx names binds by bone path (e.g. "Armature|Bip001 Spine"):
-			# accept the shortest bind name ending with the bone name.
-			var best_len := 1 << 30
-			for j in skin.get_bind_count():
-				var bind_name := String(skin.get_bind_name(j))
-				if bind_name.ends_with(wanted) and bind_name.length() < best_len:
-					best_len = bind_name.length()
-					bind = j
+			# ufbx does not name binds after the bones: resolve through the
+			# skeleton bone index instead (as _locate_blade_tip does).
+			var bone_idx := skeleton.find_bone(wanted)
+			if bone_idx >= 0:
+				for j in skin.get_bind_count():
+					if skin.get_bind_bone(j) == bone_idx:
+						bind = j
+						break
 		if bind < 0:
-			push_error("Dust Bunny bone not in the original skin: " + String(slot_bones[slot]))
+			push_error("Dust Bunny bone not in the original skin: " + String(slot_bones[slot]) + " (binds=" + str(skin.get_bind_count()) + ")")
 			return false
 		remap[slot] = bind
 	var rebuilt := ArrayMesh.new()
