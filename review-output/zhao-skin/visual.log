@@ -3,7 +3,7 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: Cannot find member "BACKGROUND_MODE_PLAIN_COLOR" in base "Environment".
+SCRIPT ERROR: Parse Error: Cannot find member "BG_PLAIN_COLOR" in base "Environment".
           at: GDScript::reload (res://tests/zhao_skin_review.gd:160)
 ERROR: Failed to load script "res://tests/zhao_skin_review.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript_resource_format.cpp:46)
