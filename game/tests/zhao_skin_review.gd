@@ -67,7 +67,7 @@ func _shot(label: String) -> void:
 func _animator_of(visual: Node) -> AnimationPlayer:
 	# This Godot build lacks Object.has/has_property, so scan the property list.
 	for prop in visual.get_property_list():
-		var pname := prop.get("name", "")
+		var pname: String = prop.get("name", "")
 		if pname == "native_animator":
 			return visual.get("native_animator") as AnimationPlayer
 		if pname == "animator":
@@ -132,13 +132,13 @@ func _set_lighting(day: bool) -> void:
 	_sun.look_at_from_position(_player.global_position + Vector3(0.0, 4.0, 3.2), _player.global_position)
 	_sun.shadow_enabled = false
 	if day:
-		_sun.light_energy = 1.5
+		_sun.light_energy = 2.2
 		_sun.light_color = Color(1.0, 0.98, 0.94)
-		_bg_env.ambient_light_energy = 0.45
+		_bg_env.ambient_light_energy = 0.7
 	else:
-		_sun.light_energy = 0.2
-		_sun.light_color = Color(0.5, 0.6, 0.85)
-		_bg_env.ambient_light_energy = 0.12
+		_sun.light_energy = 0.35
+		_sun.light_color = Color(0.55, 0.62, 0.85)
+		_bg_env.ambient_light_energy = 0.2
 
 
 func _run() -> void:
