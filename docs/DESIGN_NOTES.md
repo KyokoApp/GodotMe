@@ -1345,3 +1345,37 @@ tidak disentuh; zona bebas properti `Diorama` mengikuti harbour baru
 Verifikasi `hud_review` (181 CHECK): layar muat gerbong endless
 (`06c_layar_muat`), dermaga dari ujung pier (`66_dermaga_ujung`) dan
 dari arah toko (`65_dermaga_dari_toko`), kapal berthing (`61_kapal`).
+
+
+## 0.5.122: layar muat dihapus, dermaga bisa dimasuki, skin Dust Bunny Zhao
+
+Tiga poin penilaian pemilik atas 0.5.121 dikerjakan dalam satu rilis:
+
+1. **Loading screen kereta dihapus total.** `LoadingScreen.gd` dan backdrop-nya
+   dihapus; boot langsung ke `Main`, teleport antar-area dan tombol kembali
+   langsung tanpa veil. Tidak ada loading screen pengganti. Tes HUD sekarang
+   memeriksa absennya layar muat (dan gagal bila komponennya kembali ada).
+2. **Dermaga bisa dimasuki jalan kaki.** Collision tembok selatan fish shop
+   dipecah menjadi piece SW/SE + lintel sehingga doorway benar-benar terbuka;
+   daun `shop_door_2_flat` terbuka rata di dalam dinding. `YardCollision`
+   dihapus; apron slab rata di `APRON_TOP`, tanah yard diratakan via blend di
+   `Diorama.gd`, dan koridor pier (x -120.2..-115.8, z 37.5..47.6) dikecualikan
+   dari clamp `keep_inside` supaya ujung pier bisa dicapai jalan kaki tanpa
+   lompat. Props dirapikan sejajar sumbu. Lahan farming belakang toko tidak
+   disentuh. Tes HUD berjalan menyusuri pier sampai ujung dan masuk lewat
+   doorway fish shop sampai ke dalam toko.
+3. **Skin Dust Bunny Zhao + scythe.** `DustBunnyZhao.glb` (mod fan-made
+   "Dust Bunny Zhao" oleh _The_Void_, GameBanana 732586, CC BY-NC-ND 4.0; lihat
+   `CREDITS.txt`) mengganti 4 mesh Zhao (Body/Hair/Face/Weapon) di
+   `ZhaoVisual.gd`: GLB diparse manual, vertex dikonversi Tm2 penuh
+   `(-x,-z,y)` ke ruang-bind Z-up ufbx, JOINTS_0 dipetakan ke bind Skin asli
+   via indeks tulang skeleton (`get_bind_bone`, karena nama bind ufbx kosong).
+   Skeleton, animasi, efek, dan suara tetap asli; senjata mengikuti tulang
+   yang sama dan tetap tersembunyi saat idle santai. Tes HUD memeriksa skin
+   terpasang, AABB rambut telinga lebih tinggi dari rambut lama (z-bind
+   > 1.24), dan shot idle/jalan/menyerang.
+
+Verifikasi `hud_review`: absen layar muat, walk-test pier + doorway,
+skin terpasang (`69_zhao_bunny_idle`, `70_zhao_bunny_jalan`,
+`71_zhao_bunny_serang`), pintu dermaga (`67_pintu_dermaga`), jalur pier
+(`68_jalur_pier`).

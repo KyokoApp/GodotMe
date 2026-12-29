@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.121
-      VERSION: 0.5.121
+      TAG: demo-v0.5.122
+      VERSION: 0.5.122
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -178,7 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.120 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.121 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -222,7 +222,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.121" --notes "Dua perbaikan dari penilaian pemilik sesudah 0.5.120, satu rilis. (1) Layar muat: sekarang seperti rekaman gameplay gerbong itu sendiri — gerbong coach hijau atap merah dari model kereta yang sama berjalan menyambung tanpa batas seperti video yang tidak pernah habis, dilihat dari peron setinggi kamera gameplay; lokomotif datar dari samping yang salah sudah dibuang. UI gameplay dan karakter hilang; info update dan tombol START hanya teks polos di sisi kiri yang kosong, tanpa kotak atau panel, terbaca jelas dan tidak menutupi gerbong. (2) Dermaga: dipindah ke samping Toko Lavender, menempel rapi di selatannya, semuanya sejajar sumbu tanpa benda miring — apron papan jalan, satu pier lurus ke selatan dengan ramp landai tanpa lompat, fish shop kit di ujung timur baris belakang menghadap pier, container tegak di ujung barat, bench, barrel, fish crate, bollard berbaris rata, lobster trap, rope coil, lampu harbour, rowboat, dan buoy berjejer rapi, memakai aset yang sudah ada apa adanya. Kapal feri ukuran normal tetap datang dua kali sehari dan merapat di air dalam di ujung pier. Lahan rata belakang toko untuk farming tidak berubah. Verifikasi otomatis: tes HUD memeriksa layar muat gerbong, dermaga dari arah toko dan dari ujung pier, serta kapal merapat (181 CHECK); tes Rail juga hijau. Yang tidak berubah: menu, atap, suara, dan semua isi 0.5.120 lainnya. Versi ini 0.5.121, di atas 0.5.120. Pembaruan dari 0.5.120 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.122" --notes "Tiga perbaikan dari penilaian pemilik sesudah 0.5.121, satu rilis. (1) Layar muat kereta dihapus total: permainan langsung masuk tanpa layar muat pengganti, sama seperti sebelum ada layar muat kereta. (2) Dermaga diperbaiki supaya benar-benar bisa dimasuki: collision tembok selatan fish shop dipecah (dinding piece kiri/kanan + lintel), daun pintu terbuka rata di dalam, jalur masuk dari toko ke pier dan sepanjang pier rata tanpa lompat dan tanpa tersangkut (koridor pier bebas clamp + tanah yard diratakan). Struktur dirapikan sejajar presisi di samping Toko Lavender memakai aset yang ada apa adanya. Feri ukuran normal tetap datang dua kali sehari dan berthing di air dalam. Lahan farming belakang toko tidak berubah. (3) Skin Dust Bunny Zhao dipasang termasuk senjatanya: outfit maid hitam-oranye dengan telinga kelinci tegak dan scythe pengganti pedang, mengikuti skeleton, animasi, efek, dan suara Zhao yang sudah ada; saat idle santai senjata tidak dipasang seperti aslinya. Verifikasi otomatis: tes HUD memeriksa absennya layar muat, jalan kaki menyusuri pier sampai ujung dan masuk lewat pintu fish shop, skin Dust Bunny terpasang dengan telinga lebih tinggi, serta shot idle/jalan/menyerang Zhao dan dermaga/pintu; tes Rail juga hijau. Versi ini 0.5.122, di atas 0.5.121. Pembaruan dari 0.5.121 hanya mengirim pack yang berubah; angka diferensial persisnya ditambahkan di catatan ini setelah proof selesai. APK baru juga disertakan. Tanpa web build. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
