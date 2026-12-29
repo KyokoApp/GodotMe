@@ -98,12 +98,13 @@ func _run() -> void:
 	var zprop_rest := zs.get_bone_rest(zprop)
 	var mhand := ms.find_bone("J_Bip_R_Hand")
 	var zhand := zs.find_bone("Bip001 R Hand")
-	var mscale := _hand_scale(zs, ms, zhand, mhand)
+	var midx := ms.find_bone("J_Bip_R_Index1")
+	var grip_off := ms.get_bone_rest(midx).origin * 0.45 if midx >= 0 else Vector3(0.03, 0.0, 0.0)
 	var prop_idx := ms.add_bone("Bip001 Prop1")
 	ms.set_bone_parent(prop_idx, mhand)
-	var prop_local := Transform3D(zprop_rest.basis, zprop_rest.origin * mscale)
+	var prop_local := Transform3D(zprop_rest.basis, grip_off)
 	ms.set_bone_rest(prop_idx, prop_local)
-	_say("PROP idx=%d parent=%d scale=%.4f origin=%s basis=%s" % [prop_idx, mhand, mscale, prop_local.origin, prop_local.basis])
+	_say("PROP idx=%d parent=%d grip=%s origin=%s basis=%s" % [prop_idx, mhand, grip_off, prop_local.origin, prop_local.basis])
 	# Rows ordered by maid depth so parents are computed before children.
 	var zrows: Array = [] # zhao FK chain: [bone_idx, parent_idx_in_chain_or_-1, depth]
 	var zchain: Dictionary = {}
@@ -311,45 +312,61 @@ func _forward_of(skel: Skeleton3D) -> String:
 	return str(d)
 
 func _match_fingers(zs: Skeleton3D, ms: Skeleton3D) -> void:
-	# Match in hand space: finger root offset from the hand bone, expressed in
-	# the hand's rest frame, is anatomical and pose independent.
+	# Thumb root sits closest to the hand origin in both rigs; the other four
+	# fingers spread along the hand frame's Z axis in the same anatomical
+	# order, so match them by rank along Z (hand frames may be mirrored).
 	for side in ["L", "R"]:
 		var zhand := zs.find_bone("Bip001 %s Hand" % side)
 		var mhand := ms.find_bone("J_Bip_%s_Hand" % side)
 		var zg := zs.get_bone_global_rest(zhand)
 		var mg := ms.get_bone_global_rest(mhand)
-		var mcands: Array[String] = []
+		var zpos: Dictionary = {}
 		var mpos: Dictionary = {}
+		for fi in 5:
+			var zi := zs.find_bone("Bip001 %s Finger%d" % [side, fi])
+			if zi >= 0:
+				zpos[fi] = zg.basis.inverse() * (zs.get_bone_global_rest(zi).origin - zg.origin)
 		for cand in ["Thumb", "Index", "Middle", "Ring", "Little"]:
 			var mi := ms.find_bone("J_Bip_%s_%s1" % [side, cand])
 			if mi >= 0:
-				mcands.append(cand)
 				mpos[cand] = mg.basis.inverse() * (ms.get_bone_global_rest(mi).origin - mg.origin)
-		var used := {}
-		for fi in 5:
-			var zbase := "Bip001 %s Finger%d" % [side, fi]
-			var zi := zs.find_bone(zbase)
-			if zi < 0:
-				continue
-			var zp: Vector3 = zg.basis.inverse() * (zs.get_bone_global_rest(zi).origin - zg.origin)
-			var best := ""
-			var best_d := INF
-			for cand in mcands:
-				if used.has(side + cand):
-					continue
-				var d: float = (mpos[cand] as Vector3).distance_to(zp)
-				if d < best_d:
-					best_d = d
-					best = cand
-			if best.is_empty():
-				continue
-			used[side + best] = true
-			_say("FINGER %s Finger%d -> %s dist=%.4f zpos=%s" % [side, fi, best, best_d, zp])
-			_map[zbase] = "J_Bip_%s_%s1" % [side, best]
-			if zs.find_bone(zbase + "1") >= 0:
-				_map["Bip001 %s Finger%d1" % [side, fi]] = "J_Bip_%s_%s2" % [side, best]
-			if zs.find_bone(zbase + "2") >= 0:
-				_map["Bip001 %s Finger%d2" % [side, fi]] = "J_Bip_%s_%s3" % [side, best]
+		var zthumb := -1
+		var zbest := INF
+		for fi in zpos.keys():
+			var l: float = (zpos[fi] as Vector3).length()
+			if l < zbest:
+				zbest = l
+				zthumb = int(fi)
+		var mthumb := ""
+		var mbest := INF
+		for cand in mpos.keys():
+			var l: float = (mpos[cand] as Vector3).length()
+			if l < mbest:
+				mbest = l
+				mthumb = String(cand)
+		var pairs := {}
+		if zthumb >= 0 and not mthumb.is_empty():
+			pairs[zthumb] = mthumb
+		var zrest: Array = []
+		for fi in zpos.keys():
+			if int(fi) != zthumb:
+				zrest.append(int(fi))
+		zrest.sort_custom(func(a: int, b: int) -> bool: return (zpos[a] as Vector3).z < (zpos[b] as Vector3).z)
+		var mrest: Array[String] = []
+		for cand in mpos.keys():
+			if String(cand) != mthumb:
+				mrest.append(String(cand))
+		mrest.sort_custom(func(a: String, b: String) -> bool: return (mpos[a] as Vector3).z < (mpos[b] as Vector3).z)
+		for i in mini(zrest.size(), mrest.size()):
+			pairs[int(zrest[i])] = mrest[i]
+		for fi in pairs.keys():
+			var best: String = pairs[fi]
+			_say("FINGER %s Finger%d -> %s zpos=%s" % [side, int(fi), best, zpos[int(fi)]])
+			_map["Bip001 %s Finger%d" % [side, int(fi)]] = "J_Bip_%s_%s1" % [side, best]
+			if zs.find_bone("Bip001 %s Finger%d1" % [side, int(fi)]) >= 0:
+				_map["Bip001 %s Finger%d1" % [side, int(fi)]] = "J_Bip_%s_%s2" % [side, best]
+			if zs.find_bone("Bip001 %s Finger%d2" % [side, int(fi)]) >= 0:
+				_map["Bip001 %s Finger%d2" % [side, int(fi)]] = "J_Bip_%s_%s3" % [side, best]
 
 func _thin(keys: Array, tol: float) -> Array:
 	if keys.size() <= 2:

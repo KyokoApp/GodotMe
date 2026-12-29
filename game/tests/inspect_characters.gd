@@ -40,6 +40,9 @@ func _inspect_zhao() -> void:
 	if rigs.size() == 1:
 		var sk := rigs[0] as Skeleton3D
 		_say("ZHAO skeleton bones=%d" % sk.get_bone_count())
+		var wfoot: Vector3 = sk.global_transform * sk.get_bone_global_rest(sk.find_bone("Bip001 L Foot")).origin
+		var wtoe: Vector3 = sk.global_transform * sk.get_bone_global_rest(sk.find_bone("Bip001 L Toe0")).origin
+		_say("ZHAO WORLDforward=%s skel_global_origin=%s" % [wtoe - wfoot, sk.global_transform.origin])
 		for bone in ["Bip001", "Bip001 Pelvis", "Bip001 Head", "Bip001 R Hand", "Bip001 Prop1", "Bip001 L Foot"]:
 			var i := sk.find_bone(bone)
 			if i >= 0:
@@ -97,7 +100,9 @@ func _inspect_glb(path: String, tag: String) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var bytes := FileAccess.get_file_as_bytes(path)
-	if bytes.is_empty() or doc.append_from_buffer(bytes, "", state) != OK:
+	var code := doc.append_from_buffer(bytes, "", state)
+	_say("%s bytes=%d append=%d" % [tag, bytes.size(), int(code)])
+	if bytes.is_empty() or code != OK:
 		_say("%s load failed" % tag)
 		return
 	var model := doc.generate_scene(state)
@@ -127,6 +132,9 @@ func _inspect_glb(path: String, tag: String) -> void:
 		var toe2 := sk2.find_bone("Bip001 L Toe0")
 		if foot2 >= 0 and toe2 >= 0:
 			_say("%s  forward=%s pelvis=%s head=%s" % [tag, sk2.get_bone_global_rest(toe2).origin - sk2.get_bone_global_rest(foot2).origin, sk2.get_bone_global_rest(sk2.find_bone("Bip001 Pelvis")).origin if sk2.find_bone("Bip001 Pelvis") >= 0 else "?", sk2.get_bone_global_rest(sk2.find_bone("Bip001 Head")).origin if sk2.find_bone("Bip001 Head") >= 0 else "?"])
+			var wfoot: Vector3 = sk2.global_transform * sk2.get_bone_global_rest(foot2).origin
+			var wtoe: Vector3 = sk2.global_transform * sk2.get_bone_global_rest(toe2).origin
+			_say("%s  WORLDforward=%s skel_global_origin=%s" % [tag, wtoe - wfoot, sk2.global_transform.origin])
 	for p_v in model.find_children("*", "AnimationPlayer", true, false):
 		var player := p_v as AnimationPlayer
 		_say("%s AnimationPlayer %s root=%s anims=%d" % [tag, player.name, player.root_node, player.get_animation_list().size()])
