@@ -1379,3 +1379,47 @@ Verifikasi `hud_review`: absen layar muat, walk-test pier + doorway,
 skin terpasang (`69_zhao_bunny_idle`, `70_zhao_bunny_jalan`,
 `71_zhao_bunny_serang`), pintu dermaga (`67_pintu_dermaga`), jalur pier
 (`68_jalur_pier`).
+
+
+## 0.5.123: dermaga bersih berpagar, karakter Maid + Miyabi, lari tempur Zhao menyeret senjata
+
+Lima poin penilaian pemilik atas 0.5.122 dikerjakan dalam satu rilis:
+
+1. **Rumput dermaga bersih.** Rect `dock_clear` di shader `toon_grass`
+   (`Grass.gd`/`Diorama.gd`): tidak ada bilah rumput di atas ubin kayu
+   apron/pier dermaga (x -126.4..-109.6, z 27.8..47.2).
+2. **Pagar dermaga.** Di `ShopShip.gd`: pagar kayu sejajar tepi di sisi
+   utara (z 28.15, satu celah pintu di sudut barat laut x -119.7..-117.7),
+   barat (x -125.9, celah jalur z 29.9..32.5), dan timur (x -110.1).
+   Sisi depan (pier) dan ujung pier tetap terbuka tanpa pagar; jalur dari
+   halaman Toko Lavender ke apron dan sepanjang pier tetap bisa dilalui
+   jalan kaki tanpa lompat dan tanpa tersangkut. Lahan farming tidak
+   disentuh.
+3. **Maid karakter baru.** `goth-maid.glb` apa adanya + 55 animasi Zhao
+   di-retarget offline oleh `tests/retarget_maid.gd`: FK absolut-lokal dari
+   track Zhao, basis bind-frame (`Gz * restZ^-1 * restM`), busur arah
+   terpendek hanya untuk 8 tulang lengan, origin `gm` dari rantai parent +
+   offset rest lokal (rumus delta lama terbukti menyisakan lengan di
+   posisi rest), dan `_rest_child` mengabaikan tulang sekunder `_Sec_`
+   (lengan bawah Maid punya anak sleeve lebih dekat daripada Hand).
+   Tinggi disamakan Zhao (`MAID_SCALE 1.0370`). Pedang Zhao digantung di
+   `Bip001 Prop1` mengikuti animasi Zhao; saat idle santai senjata tidak
+   dipasang seperti Zhao. Node runtime tetap `ZhaoVisual`, dipilih lewat
+   tombol Wardrobe dan disimpan di SaveGame kunci `character`.
+4. **Miyabi karakter baru.** `miyabi.glb` apa adanya dengan 51 animasi
+   aslinya, dipetakan lewat `CLIP_MAP` di `MiyabiVisual.gd`; tinggi asli
+   GLB (lebih tinggi dari Zhao). Senjata mengikuti animasinya: sarung
+   katana (Weapon02) selalu terlihat saat pose none, bilah (Weapon01/04/05)
+   hanya saat attack, Weapon03 (efek burst) selalu disembunyikan.
+5. **Lari tempur Zhao menyeret senjata.** `Run_Start/Run_Loop/Run_End`
+   di-override dari klip lari battle asli khusus mode tempur; eksplorasi
+   santai tetap MainCity Run dan sprint tetap animasinya sendiri. Maid
+   ikut memakai lari ini karena memakai klip Zhao yang sama.
+
+Verifikasi `hud_review`: shot 72 dermaga bersih berpagar dari arah toko,
+68 jalur pier, 73 Maid di menu Karakter/Penampilan, 74 Maid idle santai
+tanpa senjata, 75 Maid menyerang, 76 Miyabi di menu, 77 Miyabi menyerang,
+78 Zhao lari tempur menyeret sabit. Diagnostik retarget: arah segmen
+lengan pada file `.res` hasil retarget persis mengikuti arah Zhao
+(`APPLYARM` == `GMCHK`), sesudah dua bug terakhir diperbaiki (origin
+rantai-parent dan pengabaian tulang `_Sec_`).
