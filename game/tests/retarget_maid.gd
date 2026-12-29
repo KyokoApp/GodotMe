@@ -620,6 +620,8 @@ func _rest_child(skel: Skeleton3D, idx: int) -> int:
 	var best := -1
 	var best_len := INF
 	for i in skel.get_bone_count():
+		if "_Sec_" in String(skel.get_bone_name(i)):
+			continue
 		if skel.get_bone_parent(i) == idx:
 			var d := skel.get_bone_global_rest(i).origin.distance_squared_to(skel.get_bone_global_rest(idx).origin)
 			if d < best_len and d > 0.0000001:
