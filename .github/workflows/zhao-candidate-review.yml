@@ -31,22 +31,22 @@ jobs:
           mkdir -p /tmp/out
           git fetch --no-tags origin 473ab0e0cb15969cbd6893a14fc07e711eef34af
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/0cc68f4d3051c9744d58ac3c39b2b3812056df62" --jq .content | base64 -d > game/tests/zhao_orientation_probe.gd
-      - name: Test normal correction
+      - name: Separate geometry and material
         run: |
           set -u
           run_variant() {
-            label="$1"; mode="$2"
+            label="$1"; visual_blob="$2"
             mkdir -p "/tmp/out/$label"
             git show HEAD:game/game/characters/ZhaoVisual.gd > game/game/characters/ZhaoVisual.gd
             git show HEAD:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
-            gh api "repos/$GITHUB_REPOSITORY/git/blobs/ed7aefd84b52d88ae6a46f51c132133ffcd50ebc" --jq .content | base64 -d > game/game/characters/ZhaoVisual.gd
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$visual_blob" --jq .content | base64 -d > game/game/characters/ZhaoVisual.gd
             git show 473ab0e0cb15969cbd6893a14fc07e711eef34af:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
-            echo "ZHAO_NORMAL_VARIANT $label mode=$mode"
+            echo "ZHAO_AB_VARIANT $label visual=$visual_blob"
             timeout 300 godot --headless --path game --import > "/tmp/out/$label/import.log" 2>&1 || true
-            timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_orientation_probe.gd -- "/tmp/out/$label" "$mode" > "/tmp/out/$label/visual.log" 2>&1 || true
+            timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_orientation_probe.gd -- "/tmp/out/$label" idle > "/tmp/out/$label/visual.log" 2>&1 || true
           }
-          run_variant nonmirror_idle idle
-          run_variant nonmirror_rest rest
+          run_variant originalGeometryCandidateMaterial 277cd6229caaf0f5efcf902ec491eafe11f9d41d
+          run_variant candidateGeometryOriginalMaterial 60af0492d79997aeb9a324f519fefb4b6ce3afd6
       - name: Hand review files over
         if: always()
         run: |
@@ -55,7 +55,7 @@ jobs:
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
-          echo "::notice::ZHAO_NORMAL_BLOB $sha"
+          echo "::notice::ZHAO_AB_BLOB $sha"
       - name: Verify probes
         if: always()
         run: |
