@@ -1,0 +1,282 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+MAID bones=261
+ZHAO bones=295
+SCALE hips zhao=0.5557 maid=0.7836 ratio=1.4101
+ROOTREST_MAID (0.0, 0.0, 0.0) basis=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0)]
+FINGERPOS Bip001 L Finger0 dist=0.0266 local=(0.016113, 0.012383, -0.017166)
+FINGERPOS Bip001 L Finger1 dist=0.0711 local=(0.064741, 0.000548, -0.029298)
+FINGERPOS Bip001 L Finger2 dist=0.0659 local=(0.065461, -0.003466, -0.006668)
+FINGERPOS Bip001 L Finger3 dist=0.0650 local=(0.062932, -0.001258, 0.016365)
+FINGERPOS Bip001 L Finger4 dist=0.0676 local=(0.057924, 0.005161, 0.034472)
+FINGERPOS Bip001 R Finger0 dist=0.0266 local=(0.016113, 0.012383, 0.017166)
+FINGERPOS Bip001 R Finger1 dist=0.0711 local=(0.064741, 0.000548, 0.029298)
+FINGERPOS Bip001 R Finger2 dist=0.0659 local=(0.065461, -0.003466, 0.006668)
+FINGERPOS Bip001 R Finger3 dist=0.0650 local=(0.062932, -0.001258, -0.016365)
+FINGERPOS Bip001 R Finger4 dist=0.0676 local=(0.057924, 0.005161, -0.034472)
+PROP idx=261 grip=(0.025056, 0.002843, -0.007572)
+SECMAP J_Opt_L_CatEar1_01 -> Ctr_L_Ear_01
+SECMAP J_Opt_L_CatEar2_01 -> Ctr_L_Ear_02
+SECMAP J_Opt_L_CatEar2_end_01 -> Ctr_L_Ear_02
+SECMAP J_Opt_R_CatEar1_01 -> Ctr_R_Ear_01
+SECMAP J_Opt_R_CatEar2_01 -> Ctr_R_Ear_02
+SECMAP J_Opt_R_CatEar2_end_01 -> Ctr_R_Ear_02
+SECMAP J_Opt_L_CatEar1_02 -> Ctr_L_Ear_01
+SECMAP J_Opt_L_CatEar2_02 -> Ctr_L_Ear_02
+SECMAP J_Opt_L_CatEar2_end_02 -> Ctr_L_Ear_02
+SECMAP J_Opt_R_CatEar1_02 -> Ctr_R_Ear_01
+SECMAP J_Opt_R_CatEar2_02 -> Ctr_R_Ear_02
+SECMAP J_Opt_R_CatEar2_end_02 -> Ctr_R_Ear_02
+SECMAP J_Opt_L_CatEar1_03 -> Ctr_L_Ear_01
+SECMAP J_Opt_L_CatEar2_03 -> Ctr_L_Ear_02
+SECMAP J_Opt_L_CatEar2_end_03 -> Ctr_L_Ear_02
+SECMAP J_Opt_R_CatEar1_03 -> Ctr_R_Ear_01
+SECMAP J_Opt_R_CatEar2_03 -> Ctr_R_Ear_02
+SECMAP J_Opt_R_CatEar2_end_03 -> Ctr_R_Ear_02
+SECMAP J_Opt_L_CatEar1_04 -> Ctr_L_Ear_01
+SECMAP J_Opt_L_CatEar2_04 -> Ctr_L_Ear_02
+SECMAP J_Opt_L_CatEar2_end_04 -> Ctr_L_Ear_02
+SECMAP J_Opt_R_CatEar1_04 -> Ctr_R_Ear_01
+SECMAP J_Opt_R_CatEar2_04 -> Ctr_R_Ear_02
+SECMAP J_Opt_R_CatEar2_end_04 -> Ctr_R_Ear_02
+SECMAP J_Opt_L_CatEar1_05 -> Ctr_L_Ear_01
+SECMAP J_Opt_L_CatEar2_05 -> Ctr_L_Ear_02
+SECMAP J_Opt_L_CatEar2_end_05 -> Ctr_L_Ear_02
+SECMAP J_Opt_R_CatEar1_05 -> Ctr_R_Ear_01
+SECMAP J_Opt_R_CatEar2_05 -> Ctr_R_Ear_02
+SECMAP J_Opt_R_CatEar2_end_05 -> Ctr_R_Ear_02
+SECMAP J_Sec_Hair1_01 -> Ctr_B_HairA_01
+SECMAP J_Sec_Hair2_01 -> Ctr_B_HairA_02
+SECMAP J_Sec_Hair3_01 -> Ctr_B_HairA_03
+SECMAP J_Sec_Hair4_01 -> Ctr_B_HairA_04
+SECMAP J_Sec_Hair5_01 -> Ctr_B_HairA_05
+SECMAP J_Sec_Hair6_01 -> Ctr_B_HairA_06
+SECMAP J_Sec_Hair1_02 -> Ctr_B_HairA_01
+SECMAP J_Sec_Hair2_02 -> Ctr_B_HairA_02
+SECMAP J_Sec_Hair3_02 -> Ctr_B_HairA_03
+SECMAP J_Sec_Hair4_02 -> Ctr_B_HairA_04
+SECMAP J_Sec_Hair5_02 -> Ctr_B_HairA_05
+SECMAP J_Sec_Hair6_02 -> Ctr_B_HairA_06
+SECMAP J_Sec_Hair1_03 -> Ctr_B_HairA_01
+SECMAP J_Sec_Hair2_03 -> Ctr_B_HairA_02
+SECMAP J_Sec_Hair3_03 -> Ctr_B_HairA_03
+SECMAP J_Sec_Hair4_03 -> Ctr_B_HairA_04
+SECMAP J_Sec_Hair5_03 -> Ctr_B_HairA_05
+SECMAP J_Sec_Hair1_04 -> Ctr_B_HairA_01
+SECMAP J_Sec_Hair2_04 -> Ctr_B_HairA_02
+SECMAP J_Sec_Hair3_04 -> Ctr_B_HairA_03
+SECMAP J_Sec_Hair4_04 -> Ctr_B_HairA_04
+SECMAP J_Sec_Hair5_04 -> Ctr_B_HairA_05
+SECMAP J_Sec_Hair1_05 -> Ctr_B_HairA_01
+SECMAP J_Sec_Hair2_05 -> Ctr_B_HairA_02
+SECMAP J_Sec_Hair3_05 -> Ctr_B_HairA_03
+SECMAP J_Sec_Hair4_05 -> Ctr_B_HairA_04
+SECMAP J_Sec_Hair5_05 -> Ctr_B_HairA_05
+SECMAP J_Sec_Hair1_06 -> Ctr_B_HairA_01
+SECMAP J_Sec_Hair2_06 -> Ctr_B_HairA_02
+SECMAP J_Sec_Hair3_06 -> Ctr_B_HairA_03
+SECMAP J_Sec_Hair4_06 -> Ctr_B_HairA_04
+SECMAP J_Sec_Hair5_06 -> Ctr_B_HairA_05
+SECMAP count=146 total_tracked=192
+ARC L_UpperArm=(-0.0, 0, 1, 0) R_UpperArm=(0, 0, 0, 1)
+CONVERTED Attack_Branch_01_End tracks=194 keys=29327
+CONVERTED Attack_Branch_01_Start tracks=194 keys=5559
+CONVERTED Attack_Branch_02 tracks=194 keys=34664
+CONVERTED Attack_Counter_01 tracks=194 keys=19468
+CONVERTED Attack_Counter_01_End tracks=194 keys=26756
+CONVERTED Attack_ExSpecial_01 tracks=194 keys=26056
+CONVERTED Attack_ExSpecial_01_End tracks=194 keys=12324
+CONVERTED Attack_Normal_01 tracks=194 keys=12417
+CONVERTED Attack_Normal_01_End tracks=194 keys=8002
+CONVERTED Attack_Normal_02 tracks=194 keys=14819
+CONVERTED Attack_Normal_02_End tracks=194 keys=10487
+CONVERTED Attack_Normal_03 tracks=194 keys=7665
+CONVERTED Attack_Normal_03_End tracks=194 keys=19527
+CONVERTED Attack_Normal_04 tracks=194 keys=12795
+CONVERTED Attack_Normal_04_End tracks=194 keys=20616
+CONVERTED Attack_Normal_05 tracks=194 keys=16693
+CONVERTED Attack_Normal_05_End tracks=194 keys=15034
+CONVERTED Attack_Rush tracks=194 keys=9256
+CONVERTED Attack_Rush_End tracks=194 keys=23715
+CONVERTED Attack_Special_01 tracks=194 keys=16893
+CONVERTED Attack_Special_01_End tracks=194 keys=20595
+CONVERTED Death tracks=194 keys=21761
+CONVERTED Evade_Back tracks=194 keys=24147
+CONVERTED Evade_Front tracks=194 keys=23763
+CONVERTED Evade_Front_01 tracks=194 keys=7081
+CONVERTED Hit_Shake tracks=194 keys=3467
+CONVERTED Idle_Loop tracks=194 keys=10408
+CONVERTED MainCity_Idle_Loop tracks=194 keys=7541
+CONVERTED MainCity_RunToWalk tracks=194 keys=20133
+CONVERTED MainCity_Run_End_L tracks=194 keys=22602
+CONVERTED MainCity_Run_End_R tracks=194 keys=23718
+CONVERTED MainCity_Run_Loop tracks=194 keys=11726
+CONVERTED MainCity_Run_Start tracks=194 keys=19231
+CONVERTED MainCity_Run_TurnBack tracks=194 keys=23899
+CONVERTED MainCity_Sprint_Loop tracks=194 keys=5600
+CONVERTED MainCity_Stand_Idle01_Loop tracks=194 keys=7750
+CONVERTED MainCity_TurnAround_L tracks=194 keys=13879
+CONVERTED MainCity_TurnAround_R tracks=194 keys=13749
+CONVERTED MainCity_Walk_End_L tracks=194 keys=14449
+CONVERTED MainCity_Walk_End_R tracks=194 keys=15588
+CONVERTED MainCity_Walk_Loop tracks=194 keys=7836
+CONVERTED MainCity_Walk_Start tracks=194 keys=17231
+CONVERTED ParryAid_H tracks=194 keys=8667
+CONVERTED ParryAid_H_End tracks=194 keys=19483
+CONVERTED ParryAid_Start tracks=194 keys=6395
+CONVERTED Run_End tracks=194 keys=23049
+CONVERTED Run_Loop tracks=194 keys=3538
+CONVERTED Run_Start tracks=194 keys=11719
+CONVERTED SwitchIn_Attack_Ex tracks=194 keys=19556
+CONVERTED SwitchIn_Attack_Ex_End tracks=194 keys=11859
+CONVERTED SwitchIn_Attack_Ex_Start tracks=194 keys=24609
+CONVERTED TurnBack tracks=194 keys=14706
+CONVERTED Walk_End tracks=194 keys=21305
+CONVERTED Walk_Loop tracks=194 keys=5141
+CONVERTED Walk_Start tracks=194 keys=12368
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_L_UpperArm maid=(-0.458417, -0.871873, 0.172312) expect=(-0.458417, -0.871873, 0.172311) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_R_UpperArm maid=(0.333421, -0.924433, 0.185077) expect=(0.33342, -0.924433, 0.185078) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_L_LowerArm maid=(-0.5641, -0.814928, -0.132978) expect=(-0.564098, -0.81493, -0.132974) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_R_LowerArm maid=(0.556087, -0.830894, -0.019565) expect=(0.556087, -0.830894, -0.019565) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_L_UpperLeg maid=(-0.022845, -0.999739, -0.000259) expect=(-0.022846, -0.999739, -0.000259) ang=0.02
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_R_UpperLeg maid=(0.041277, -0.994883, -0.092219) expect=(0.041277, -0.994883, -0.092219) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_L_LowerLeg maid=(-0.060128, -0.993084, 0.100841) expect=(-0.060128, -0.993084, 0.10084) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_R_LowerLeg maid=(0.070615, -0.987407, 0.141565) expect=(0.070616, -0.987407, 0.141565) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_L_Foot maid=(0.161973, -0.889559, -0.427141) expect=(0.161969, -0.88956, -0.427141) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_R_Foot maid=(-0.114241, -0.898732, -0.423356) expect=(-0.114237, -0.898732, -0.423356) ang=0.00
+V6CHK MainCity_Idle_Loop t=0.00 J_Bip_C_Neck maid=(0.003786, 0.985615, 0.168964) expect=(0.003786, 0.985614, 0.168972) ang=0.02
+V6CHK MainCity_Idle_Loop t=0.00 ROOT maid=(-0.000025, -0.007083, 0.003433) expect=(-0.000025, -0.007083, 0.003433) err=0.0000 MAXANG=0.02
+V7TWIST MainCity_Idle_Loop t=0.00 J_Bip_L_UpperArm ang=0.00
+V7TWIST MainCity_Idle_Loop t=0.00 J_Bip_R_UpperArm ang=0.00
+V7TWIST MainCity_Idle_Loop t=0.00 J_Bip_L_LowerArm ang=0.04
+V7TWIST MainCity_Idle_Loop t=0.00 J_Bip_C_Head ang=0.00
+V7TWIST MainCity_Idle_Loop t=0.00 J_Bip_L_UpperLeg ang=0.00
+V7TWIST MainCity_Idle_Loop t=0.00 J_Bip_R_Foot ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_L_UpperArm maid=(-0.441862, -0.88227, 0.162352) expect=(-0.441862, -0.88227, 0.162352) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_R_UpperArm maid=(0.332504, -0.918789, 0.21276) expect=(0.332504, -0.91879, 0.212761) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_L_LowerArm maid=(-0.560018, -0.817951, -0.131669) expect=(-0.560017, -0.817952, -0.131664) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_R_LowerArm maid=(0.585856, -0.810198, -0.018766) expect=(0.585857, -0.810197, -0.018766) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_L_UpperLeg maid=(0.007637, -0.999511, -0.030326) expect=(0.007636, -0.999511, -0.030326) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_R_UpperLeg maid=(0.056277, -0.993421, -0.099735) expect=(0.056277, -0.993421, -0.099735) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_L_LowerLeg maid=(-0.04722, -0.991716, 0.119454) expect=(-0.04722, -0.991716, 0.119454) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_R_LowerLeg maid=(0.088618, -0.984304, 0.15262) expect=(0.088618, -0.984304, 0.15262) ang=0.02
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_L_Foot maid=(0.155292, -0.902989, -0.400618) expect=(0.155288, -0.90299, -0.400618) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_R_Foot maid=(-0.111536, -0.899517, -0.422408) expect=(-0.111532, -0.899518, -0.422408) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 J_Bip_C_Neck maid=(0.006265, 0.985739, 0.168167) expect=(0.006264, 0.985737, 0.168175) ang=0.00
+V6CHK MainCity_Idle_Loop t=2.01 ROOT maid=(-0.008501, -0.007292, 0.003435) expect=(-0.008501, -0.007292, 0.003435) err=0.0000 MAXANG=0.02
+V7TWIST MainCity_Idle_Loop t=2.01 J_Bip_L_UpperArm ang=0.00
+V7TWIST MainCity_Idle_Loop t=2.01 J_Bip_R_UpperArm ang=0.00
+V7TWIST MainCity_Idle_Loop t=2.01 J_Bip_L_LowerArm ang=0.00
+V7TWIST MainCity_Idle_Loop t=2.01 J_Bip_C_Head ang=0.04
+V7TWIST MainCity_Idle_Loop t=2.01 J_Bip_L_UpperLeg ang=0.00
+V7TWIST MainCity_Idle_Loop t=2.01 J_Bip_R_Foot ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_L_UpperArm maid=(-0.719513, 0.595072, -0.358036) expect=(-0.719513, 0.595073, -0.358036) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_R_UpperArm maid=(0.956045, 0.045873, 0.289608) expect=(0.956045, 0.045872, 0.289608) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_L_LowerArm maid=(-0.421101, 0.906668, 0.025034) expect=(-0.421105, 0.906667, 0.02503) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_R_LowerArm maid=(0.497056, 0.839774, 0.218439) expect=(0.497056, 0.839774, 0.218439) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_L_UpperLeg maid=(0.139394, -0.741863, -0.655903) expect=(0.139394, -0.741863, -0.655903) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_R_UpperLeg maid=(-0.017711, -0.965349, 0.260359) expect=(-0.017711, -0.965349, 0.260359) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_L_LowerLeg maid=(0.106996, -0.91579, -0.387145) expect=(0.106996, -0.91579, -0.387145) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_R_LowerLeg maid=(-0.11542, -0.05192, 0.991959) expect=(-0.11542, -0.05192, 0.991959) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_L_Foot maid=(0.070962, -0.410617, -0.909042) expect=(0.070959, -0.410619, -0.909042) ang=0.00
+V6CHK Run_Loop t=0.00 J_Bip_R_Foot maid=(-0.197826, 0.406167, 0.892128) expect=(-0.197823, 0.406168, 0.892129) ang=0.02
+V6CHK Run_Loop t=0.00 J_Bip_C_Neck maid=(0.019988, 0.951173, 0.30801) expect=(0.019988, 0.951171, 0.308017) ang=0.00
+V6CHK Run_Loop t=0.00 ROOT maid=(-0.034364, 0.006596, 0.00344) expect=(-0.034364, 0.006596, 0.00344) err=0.0000 MAXANG=0.02
+V7TWIST Run_Loop t=0.00 J_Bip_L_UpperArm ang=0.00
+V7TWIST Run_Loop t=0.00 J_Bip_R_UpperArm ang=0.00
+V7TWIST Run_Loop t=0.00 J_Bip_L_LowerArm ang=0.00
+V7TWIST Run_Loop t=0.00 J_Bip_C_Head ang=0.04
+V7TWIST Run_Loop t=0.00 J_Bip_L_UpperLeg ang=0.00
+V7TWIST Run_Loop t=0.00 J_Bip_R_Foot ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_L_UpperArm maid=(-0.822987, 0.357498, -0.441461) expect=(-0.822986, 0.357499, -0.441462) ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_R_UpperArm maid=(0.969256, -0.139335, -0.2028) expect=(0.969256, -0.139336, -0.2028) ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_L_LowerArm maid=(-0.297307, 0.953745, 0.044493) expect=(-0.29731, 0.953744, 0.04449) ang=0.03
+V6CHK Run_Loop t=0.19 J_Bip_R_LowerArm maid=(0.587308, 0.809339, -0.006213) expect=(0.587308, 0.80934, -0.006214) ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_L_UpperLeg maid=(0.142731, -0.974566, 0.172767) expect=(0.142731, -0.974566, 0.172767) ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_R_UpperLeg maid=(-0.051472, -0.783721, -0.618976) expect=(-0.051472, -0.783721, -0.618976) ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_L_LowerLeg maid=(0.059816, 0.300606, 0.951871) expect=(0.059816, 0.300606, 0.951871) ang=0.02
+V6CHK Run_Loop t=0.19 J_Bip_R_LowerLeg maid=(-0.001716, -0.964603, -0.263702) expect=(-0.001716, -0.964603, -0.263702) ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_L_Foot maid=(0.134996, 0.337381, 0.931638) expect=(0.134992, 0.337382, 0.931639) ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_R_Foot maid=(-0.175778, -0.656891, -0.73321) expect=(-0.175775, -0.656892, -0.73321) ang=0.00
+V6CHK Run_Loop t=0.19 J_Bip_C_Neck maid=(0.057579, 0.951989, 0.300669) expect=(0.057578, 0.951987, 0.300676) ang=0.00
+V6CHK Run_Loop t=0.19 ROOT maid=(-0.061616, -0.046329, -2.938291) expect=(-0.061616, -0.046329, -2.938291) err=0.0000 MAXANG=0.03
+V7TWIST Run_Loop t=0.19 J_Bip_L_UpperArm ang=0.00
+V7TWIST Run_Loop t=0.19 J_Bip_R_UpperArm ang=0.00
+V7TWIST Run_Loop t=0.19 J_Bip_L_LowerArm ang=0.00
+V7TWIST Run_Loop t=0.19 J_Bip_C_Head ang=0.00
+V7TWIST Run_Loop t=0.19 J_Bip_L_UpperLeg ang=0.00
+V7TWIST Run_Loop t=0.19 J_Bip_R_Foot ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_L_UpperArm maid=(0.132516, -0.811265, -0.569464) expect=(0.132516, -0.811265, -0.569464) ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_R_UpperArm maid=(0.29866, -0.717231, 0.629589) expect=(0.29866, -0.71723, 0.62959) ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_L_LowerArm maid=(0.924522, -0.37706, 0.055534) expect=(0.924521, -0.377064, 0.055531) ang=0.02
+V6CHK Walk_Loop t=0.00 J_Bip_R_LowerArm maid=(0.388839, -0.92058, 0.036565) expect=(0.388839, -0.92058, 0.036565) ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_L_UpperLeg maid=(0.153892, -0.859721, -0.487028) expect=(0.153891, -0.859721, -0.487028) ang=0.02
+V6CHK Walk_Loop t=0.00 J_Bip_R_UpperLeg maid=(0.060784, -0.99671, -0.053618) expect=(0.060784, -0.99671, -0.053618) ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_L_LowerLeg maid=(0.126424, -0.953132, -0.274873) expect=(0.126424, -0.953132, -0.274873) ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_R_LowerLeg maid=(-0.192344, 0.150742, 0.969681) expect=(-0.192344, 0.150742, 0.969681) ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_L_Foot maid=(0.08677, -0.682578, -0.725643) expect=(0.08677, -0.682578, -0.725643) ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_R_Foot maid=(-0.336303, 0.013273, 0.94166) expect=(-0.336304, 0.013272, 0.94166) ang=0.00
+V6CHK Walk_Loop t=0.00 J_Bip_C_Neck maid=(0.096388, 0.793296, -0.601157) expect=(0.096388, 0.793297, -0.601157) ang=0.02
+V6CHK Walk_Loop t=0.00 ROOT maid=(-0.034374, 0.019743, 0.00344) expect=(-0.034374, 0.019743, 0.00344) err=0.0000 MAXANG=0.02
+V7TWIST Walk_Loop t=0.00 J_Bip_L_UpperArm ang=0.00
+V7TWIST Walk_Loop t=0.00 J_Bip_R_UpperArm ang=0.00
+V7TWIST Walk_Loop t=0.00 J_Bip_L_LowerArm ang=0.00
+V7TWIST Walk_Loop t=0.00 J_Bip_C_Head ang=0.00
+V7TWIST Walk_Loop t=0.00 J_Bip_L_UpperLeg ang=0.00
+V7TWIST Walk_Loop t=0.00 J_Bip_R_Foot ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_L_UpperArm maid=(0.193479, -0.748058, -0.634803) expect=(0.193479, -0.748058, -0.634803) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_R_UpperArm maid=(0.407355, -0.620576, 0.670036) expect=(0.407355, -0.620575, 0.670036) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_L_LowerArm maid=(0.897302, -0.439943, -0.036049) expect=(0.8973, -0.439947, -0.036052) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_R_LowerArm maid=(0.351047, -0.926217, -0.137431) expect=(0.351047, -0.926217, -0.137432) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_L_UpperLeg maid=(0.188027, -0.977051, 0.100091) expect=(0.188027, -0.977051, 0.100091) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_R_UpperLeg maid=(-0.083184, -0.878071, -0.471245) expect=(-0.083184, -0.878071, -0.471246) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_L_LowerLeg maid=(-0.082558, 0.386389, 0.918633) expect=(-0.082558, 0.386389, 0.918634) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_R_LowerLeg maid=(-0.045763, -0.977286, -0.206923) expect=(-0.045763, -0.977286, -0.206924) ang=0.02
+V6CHK Walk_Loop t=0.31 J_Bip_L_Foot maid=(0.29126, 0.169552, 0.941499) expect=(0.29126, 0.169551, 0.941499) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_R_Foot maid=(-0.133811, -0.829373, -0.542435) expect=(-0.133811, -0.829373, -0.542435) ang=0.00
+V6CHK Walk_Loop t=0.31 J_Bip_C_Neck maid=(0.118516, 0.779608, -0.614952) expect=(0.11853, 0.77959, -0.614972) ang=0.00
+V6CHK Walk_Loop t=0.31 ROOT maid=(-0.03765, 0.001232, -2.168089) expect=(-0.03765, 0.001232, -2.168089) err=0.0000 MAXANG=0.02
+V7TWIST Walk_Loop t=0.31 J_Bip_L_UpperArm ang=0.00
+V7TWIST Walk_Loop t=0.31 J_Bip_R_UpperArm ang=0.00
+V7TWIST Walk_Loop t=0.31 J_Bip_L_LowerArm ang=0.04
+V7TWIST Walk_Loop t=0.31 J_Bip_C_Head ang=0.00
+V7TWIST Walk_Loop t=0.31 J_Bip_L_UpperLeg ang=0.00
+V7TWIST Walk_Loop t=0.31 J_Bip_R_Foot ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_L_UpperArm maid=(-0.871556, -0.460113, 0.169371) expect=(-0.871556, -0.460113, 0.16937) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_R_UpperArm maid=(0.61205, -0.553272, 0.565054) expect=(0.612049, -0.553272, 0.565054) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_L_LowerArm maid=(0.398212, -0.761147, -0.51194) expect=(0.398209, -0.76115, -0.511938) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_R_LowerArm maid=(0.822053, -0.560543, 0.100106) expect=(0.822053, -0.560543, 0.100107) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_L_UpperLeg maid=(-0.268647, -0.962614, -0.034681) expect=(-0.268648, -0.962614, -0.034681) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_R_UpperLeg maid=(0.126357, -0.9912, 0.039458) expect=(0.126357, -0.9912, 0.039458) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_L_LowerLeg maid=(-0.362979, -0.925651, 0.106846) expect=(-0.36298, -0.925651, 0.106847) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_R_LowerLeg maid=(0.089737, -0.958131, 0.271907) expect=(0.089737, -0.958131, 0.271905) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_L_Foot maid=(0.112281, -0.882762, -0.456206) expect=(0.11228, -0.882763, -0.456204) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 J_Bip_R_Foot maid=(-0.025966, -0.884667, -0.4655) expect=(-0.025966, -0.884667, -0.4655) ang=0.02
+V6CHK Attack_Normal_01 t=0.00 J_Bip_C_Neck maid=(-0.098574, 0.98056, 0.169664) expect=(-0.098573, 0.98056, 0.169665) ang=0.00
+V6CHK Attack_Normal_01 t=0.00 ROOT maid=(-0.00002, -0.026681, 2.555527) expect=(-0.00002, -0.026681, 2.555527) err=0.0000 MAXANG=0.02
+V7TWIST Attack_Normal_01 t=0.00 J_Bip_L_UpperArm ang=0.00
+V7TWIST Attack_Normal_01 t=0.00 J_Bip_R_UpperArm ang=0.04
+V7TWIST Attack_Normal_01 t=0.00 J_Bip_L_LowerArm ang=0.00
+V7TWIST Attack_Normal_01 t=0.00 J_Bip_C_Head ang=0.00
+V7TWIST Attack_Normal_01 t=0.00 J_Bip_L_UpperLeg ang=0.00
+V7TWIST Attack_Normal_01 t=0.00 J_Bip_R_Foot ang=0.00
+V6CHK Attack_Normal_01 t=0.68 J_Bip_L_UpperArm maid=(0.075275, -0.425226, -0.901952) expect=(0.07581, -0.424419, -0.902287) ang=0.06
+V6CHK Attack_Normal_01 t=0.68 J_Bip_R_UpperArm maid=(-0.988935, 0.043371, -0.14187) expect=(-0.988853, 0.04347, -0.142405) ang=0.03
+V6CHK Attack_Normal_01 t=0.68 J_Bip_L_LowerArm maid=(0.571879, -0.688819, -0.445515) expect=(0.572153, -0.688406, -0.445801) ang=0.03
+V6CHK Attack_Normal_01 t=0.68 J_Bip_R_LowerArm maid=(-0.794546, -0.211531, 0.569168) expect=(-0.79487, -0.21206, 0.568518) ang=0.05
+V6CHK Attack_Normal_01 t=0.68 J_Bip_L_UpperLeg maid=(0.750618, -0.655194, 0.085406) expect=(0.750586, -0.65525, 0.085257) ang=0.00
+V6CHK Attack_Normal_01 t=0.68 J_Bip_R_UpperLeg maid=(0.379944, -0.859475, 0.341972) expect=(0.379769, -0.85977, 0.341426) ang=0.03
+V6CHK Attack_Normal_01 t=0.68 J_Bip_L_LowerLeg maid=(0.081115, -0.996634, -0.011904) expect=(0.081148, -0.996621, -0.012745) ang=0.04
+V6CHK Attack_Normal_01 t=0.68 J_Bip_R_LowerLeg maid=(-0.384436, -0.869529, -0.310045) expect=(-0.384232, -0.869263, -0.311042) ang=0.06
+V6CHK Attack_Normal_01 t=0.68 J_Bip_L_Foot maid=(0.406738, -0.90622, -0.115452) expect=(0.406829, -0.906106, -0.116024) ang=0.03
+V6CHK Attack_Normal_01 t=0.68 J_Bip_R_Foot maid=(0.299999, -0.891886, 0.338438) expect=(0.299827, -0.892179, 0.337816) ang=0.03
+V6CHK Attack_Normal_01 t=0.68 J_Bip_C_Neck maid=(0.760992, 0.401545, -0.509562) expect=(0.761276, 0.40202, -0.508761) ang=0.06
+V6CHK Attack_Normal_01 t=0.68 ROOT maid=(0.025784, -0.082641, -0.142674) expect=(0.025785, -0.082641, -0.142674) err=0.0000 MAXANG=0.06
+V7TWIST Attack_Normal_01 t=0.68 J_Bip_L_UpperArm ang=0.06
+V7TWIST Attack_Normal_01 t=0.68 J_Bip_R_UpperArm ang=0.07
+V7TWIST Attack_Normal_01 t=0.68 J_Bip_L_LowerArm ang=0.07
+V7TWIST Attack_Normal_01 t=0.68 J_Bip_C_Head ang=0.06
+V7TWIST Attack_Normal_01 t=0.68 J_Bip_L_UpperLeg ang=0.06
+V7TWIST Attack_Normal_01 t=0.68 J_Bip_R_Foot ang=0.06
+MAID_RETARGET_OK
+MAID_RETARGET_OK
