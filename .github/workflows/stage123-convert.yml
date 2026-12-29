@@ -1,0 +1,53 @@
+name: Stage123 Convert (temp)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+      - name: Fetch assets and prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 'https://drive.usercontent.google.com/download?id=1yByLQRe1NdzRC8GuVTnXyxypN3wZGg0p&export=download&confirm=t' -o /tmp/pack.zip
+          unzip -q /tmp/pack.zip -d /tmp/pack
+          find /tmp/pack -name "*.glb" -o -name "*.anim" | head -20
+          mkdir -p game/tmp_stage
+          cp /tmp/pack/maid/goth-maid.glb game/tmp_stage/maid.glb
+          cp /tmp/pack/miyabi/miyabi-model-animasi.glb game/tmp_stage/miyabi.glb
+          python3 -m zipfile -c /tmp/zhao-lari.zip /tmp/pack/zhao-lari/*.anim
+          python3 tools/prepare_locomotion.py /tmp/zhao-lari.zip /tmp/curves_run --names tools/zhao_anim_paths.json --clips Run_Start Run_Loop Run_End
+          godot --version
+          godot --headless --path game --import > /tmp/import.log 2>&1 || tail -30 /tmp/import.log
+          mkdir -p /tmp/stage_out/runs /tmp/stage_out/maid_anims
+          godot --headless --path game --script res://tests/convert_zhao_animations.gd -- /tmp/curves_run /tmp/stage_out/runs > /tmp/convert.log 2>&1 || true
+          echo "::notice::$(grep -E 'CONVERT|ERROR|Error' /tmp/convert.log | head -c 2000 | tr '\n' '|')"
+          grep -q ZHAO_CONVERT_OK /tmp/convert.log
+          godot --headless --path game --script res://tests/retarget_maid.gd -- res://tmp_stage/maid.glb /tmp/stage_out/maid_anims > /tmp/maid.log 2>&1 || true
+          echo "::notice::$(grep -E 'CONVERTED|ERROR|FINGER|PROP|HEIGHT|DIRWARN|MISSING' /tmp/maid.log | head -c 3000 | tr '\n' '|')"
+          grep -q MAID_RETARGET_OK /tmp/maid.log
+          godot --headless --path game --script res://tests/inspect_characters.gd -- /tmp/stage_out/inspect.txt /tmp/stage_out/runs > /tmp/inspect.log 2>&1 || true
+          echo "::notice::$(grep -E 'INSPECT|ERROR' /tmp/inspect.log | head -c 1500 | tr '\n' '|')"
+          grep -q INSPECT_OK /tmp/inspect.log
+      - name: Upload blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/stage.tgz -C /tmp/stage_out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/stage.tgz; printf '"}'; } > /tmp/blob.json
+          echo "::notice::REVIEW_BLOB $(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)"
