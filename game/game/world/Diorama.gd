@@ -1054,7 +1054,7 @@ func _build_grass() -> void:
 	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-99.4, 16.0), Vector2(9.8, 5.6))
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-99.4, 16.0), Vector2(9.8, 5.6), Vector2(-118.0, 37.5), Vector2(8.4, 9.7))
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:

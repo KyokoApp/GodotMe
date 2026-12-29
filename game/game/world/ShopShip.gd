@@ -45,6 +45,7 @@ func build(world: Node3D) -> void:
 	_world = world
 	name = "ShopShip"
 	_build_yard()
+	_build_fence()
 	_build_pier()
 	_build_harbour()
 	_build_boat()
@@ -102,6 +103,49 @@ func _build_yard() -> void:
 	# No yard collision slab: the terrain itself is flat at APRON_TOP
 	# under the whole yard (Diorama's yard blend), so she walks the
 	# real ground with no hidden step at the deck edge.
+
+
+func _build_fence() -> void:
+	# Wooden rails along the yard apron's back (north), west and east
+	# edges, set just inside the slab edge and square with the deck.
+	# The south edge stays open (the pier lane mouth), and the north
+	# run keeps a gate gap on the yard-entrance corridor between the
+	# container and the fish shop, so the field lane still reaches
+	# the deck on foot. The container itself closes the west run
+	# where it stands against that edge.
+	var wood_mat := _mat(Color(0.32, 0.23, 0.16))
+	var north_z := 28.15
+	var west_x := -125.9
+	var east_x := -110.1
+	var south_z := 38.05
+	_fence_run(Vector2(-125.9, north_z), Vector2(-119.7, north_z), wood_mat)
+	_fence_run(Vector2(-117.7, north_z), Vector2(-110.1, north_z), wood_mat)
+	_fence_run(Vector2(west_x, north_z), Vector2(west_x, 29.9), wood_mat)
+	_fence_run(Vector2(west_x, 32.5), Vector2(west_x, south_z), wood_mat)
+	_fence_run(Vector2(east_x, north_z), Vector2(east_x, south_z), wood_mat)
+
+
+func _fence_run(a: Vector2, b: Vector2, mat: Material) -> void:
+	var along_x := is_equal_approx(a.y, b.y)
+	var length := a.distance_to(b)
+	var heading := 0.0 if along_x else PI * 0.5
+	var posts := maxi(2, int(length / 1.9) + 1)
+	for i in posts:
+		var at := a.lerp(b, float(i) / float(posts - 1))
+		_box(self, Vector3(0.1, 1.05, 0.1), Vector3(at.x, APRON_TOP + 0.525, at.y), mat, "FencePost")
+	for rail_y in [0.55, 0.92]:
+		var rail := _box(self, Vector3(length, 0.1, 0.05), Vector3.ZERO, mat, "FenceRail")
+		rail.position = Vector3((a.x + b.x) * 0.5, APRON_TOP + rail_y, (a.y + b.y) * 0.5)
+		rail.rotation.y = heading
+	var body := StaticBody3D.new()
+	body.name = "FenceCollision"
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(length, 1.05, 0.12) if along_x else Vector3(0.12, 1.05, length)
+	shape.shape = box
+	shape.position = Vector3((a.x + b.x) * 0.5, APRON_TOP + 0.525, (a.y + b.y) * 0.5)
+	body.add_child(shape)
+	add_child(body)
 
 
 func _build_pier() -> void:

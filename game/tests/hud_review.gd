@@ -1195,6 +1195,30 @@ func _run() -> void:
 		door_walk += 10
 	_player.set_move_input(Vector2.ZERO)
 	_check(_player.global_position.z < 33.3 and _player.global_position.x > -115.5 and _player.global_position.x < -112.5, "she walks through the fish shop doorway into the shop")
+	# The yard fence: the gate gap on the entrance corridor lets her
+	# in from the field lane, while the north run stops her elsewhere.
+	_teleport(Vector2(-118.7, 26.2))
+	_player._yaw = PI
+	_player.set_move_input(Vector2(0.0, -1.0))
+	var gate_walk := 0
+	while _player.global_position.z < 30.0 and gate_walk < 240:
+		await _step(10)
+		gate_walk += 10
+	_player.set_move_input(Vector2.ZERO)
+	_check(_player.global_position.z > 29.5, "she walks in through the yard fence gate gap")
+	_teleport(Vector2(-122.0, 26.2))
+	_player._yaw = PI
+	_player.set_move_input(Vector2(0.0, -1.0))
+	var fence_walk := 0
+	while fence_walk < 200:
+		await _step(10)
+		fence_walk += 10
+	_player.set_move_input(Vector2.ZERO)
+	_check(_player.global_position.z < 28.4, "the yard fence stops her at the back rail")
+	diag_cam.global_position = Vector3(-118.0, 2.1, 23.5)
+	diag_cam.look_at(Vector3(-118.0, 0.7, 36.0), Vector3.UP)
+	await _step(3)
+	await _shot("72_dermaga_pagar")
 	_teleport(Vector2(-118.7, 26.0))
 	_player._yaw = PI
 	_player._pitch = -0.3
