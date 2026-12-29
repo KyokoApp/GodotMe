@@ -60,3 +60,9 @@ jobs:
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
           echo "::notice::ZHAO_SKIN_REVIEW_BLOB $sha"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zhao-skin-review
+          path: /tmp/out/**
+          if-no-files-found: warn
