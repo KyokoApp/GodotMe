@@ -1,0 +1,65 @@
+name: Zhao candidate runtime review
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: zhao-candidate-runtime-review
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and rendering dependencies
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Materialize isolated candidate only in the CI workspace
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/out
+          # 473ab0e is the already reviewed FBX-atlas GLB variant. The tracked
+          # branch's GLB is deliberately left untouched in the repository.
+          git show 473ab0e:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/dc706e75ebfabffc0597722e8dcafa238164e4a0" --jq .content | base64 -d > game/game/characters/ZhaoVisual.gd
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/59e72e611e4f6ec32e971d8268c901c16e274cd6" --jq .content | base64 -d > game/tests/zhao_runtime_uv_audit.gd
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/a3b796e4b8fa2e53d83edf7e5ca470b58ab9591d" --jq .content | base64 -d > game/tests/zhao_visual_candidates.gd
+          sha256sum game/game/characters/zhao/DustBunnyZhao.glb
+          grep -n -A4 'Match FBX' game/game/characters/ZhaoVisual.gd
+      - name: Import candidate assets
+        run: |
+          timeout 300 godot --headless --path game --import > /tmp/out/import.log 2>&1 || true
+      - name: Run runtime UV binding material texture audit
+        run: |
+          timeout 240 godot --headless --path game --script res://tests/zhao_runtime_uv_audit.gd > /tmp/out/audit.log 2>&1 || true
+      - name: Capture real Godot runtime views
+        run: |
+          timeout 1500 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_visual_candidates.gd -- /tmp/out > /tmp/out/visual.log 2>&1 || true
+      - name: Hand review files over
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/out
+          tar -czf /tmp/review.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::ZHAO_REVIEW_BLOB $sha"
+      - name: Verify audit and all nine captures
+        if: always()
+        run: |
+          set -euo pipefail
+          grep -q ZHAO_RUNTIME_AUDIT_OK /tmp/out/audit.log
+          grep -q ZHAO_CANDIDATE_CAPTURE_OK /tmp/out/visual.log
+          test "$(find /tmp/out -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 9
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/audit.log /tmp/out/visual.log; then
+            exit 1
+          fi
