@@ -1,6 +1,12 @@
 name: Stage123 Convert (temp)
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/stage123-convert.yml
+      - game/tests/retarget_maid.gd
+      - game/tests/inspect_characters.gd
+      - tools/zhao_anim_paths.json
 permissions:
   contents: read
 jobs:
