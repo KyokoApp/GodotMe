@@ -21,6 +21,8 @@ var _weather: Node
 var _cam: Camera3D
 var _fill: SpotLight3D
 var _sun: DirectionalLight3D
+var _moon: DirectionalLight3D
+var _weather_orig_process: bool
 var _sun_orig_rot: Vector3
 var _sun_orig_shadow: bool
 var _sun_orig_energy: float
@@ -127,18 +129,24 @@ func _restore_hidden() -> void:
 func _set_lighting(day: bool) -> void:
 	if _sun == null:
 		return
+	# Weather._process rewrites the sun/moon every frame, so stop it for the
+	# clean sheets and drive the sun/moon ourselves.
+	if _weather != null:
+		_weather.set_process(false)
 	# Reposition the world sun to light the character from front-top so the
 	# clean sheets are evenly lit regardless of the diorama's afternoon angle.
 	_sun.look_at_from_position(_player.global_position + Vector3(0.0, 4.0, 3.2), _player.global_position)
 	_sun.shadow_enabled = false
+	if _moon != null:
+		_moon.light_energy = 0.0
 	if day:
-		_sun.light_energy = 2.2
+		_sun.light_energy = 2.4
 		_sun.light_color = Color(1.0, 0.98, 0.94)
 		_bg_env.ambient_light_energy = 0.7
 	else:
-		_sun.light_energy = 0.35
-		_sun.light_color = Color(0.55, 0.62, 0.85)
-		_bg_env.ambient_light_energy = 0.2
+		_sun.light_energy = 0.5
+		_sun.light_color = Color(0.6, 0.68, 0.9)
+		_bg_env.ambient_light_energy = 0.25
 
 
 func _run() -> void:
@@ -155,6 +163,7 @@ func _run() -> void:
 		return
 	_world = _player.get_parent()
 	_weather = get_first_node_in_group("weather")
+	_weather_orig_process = _weather.get_process() if _weather != null else false
 	_cam = _player.find_child("Camera3D", true, false) as Camera3D
 	if _cam == null:
 		printerr("ZHAO_SKIN: camera missing")
@@ -169,6 +178,9 @@ func _run() -> void:
 		_sun_orig_shadow = _sun.shadow_enabled
 		_sun_orig_energy = _sun.light_energy
 		_sun_orig_color = _sun.light_color
+	# Weather._process rewrites the sun/moon every frame; grab the moon so we
+	# can neutralise it for the clean sheets and restore Weather for in-game.
+	_moon = _weather.get("_moon") as DirectionalLight3D if _weather != null else null
 	# Plain green camera background so the character can be masked out in post.
 	# A camera-level Environment overrides the diorama's WorldEnvironment.
 	_bg_env = Environment.new()
@@ -215,6 +227,8 @@ func _run() -> void:
 		_sun.shadow_enabled = _sun_orig_shadow
 		_sun.light_energy = _sun_orig_energy
 		_sun.light_color = _sun_orig_color
+	if _weather != null:
+		_weather.set_process(_weather_orig_process)
 	_bg_env.ambient_light_energy = 0.0
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):
