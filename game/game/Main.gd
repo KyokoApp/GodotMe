@@ -172,6 +172,7 @@ func save_progress() -> void:
 		"health": health,
 		"yaw": float(player.get("_yaw")),
 		"minutes": float(weather.get("_minutes")) if is_instance_valid(weather) else -1.0,
+		"character": String(player.get("character_id")) if player.get("character_id") != null else "zhao",
 	})
 	_saved_at = pos
 	_saved_health = health
@@ -204,6 +205,9 @@ func _apply_save() -> void:
 	player.set("_turn_target", PI + yaw)
 	_saved_at = at
 	_saved_health = float(player.get("health"))
+	var saved_character := String(values.get("character", "zhao"))
+	if saved_character != "zhao" and player.has_method("set_character"):
+		player.call("set_character", saved_character)
 	var weather: Node = _diorama.get("weather")
 	var minutes := float(values.get("minutes", -1.0))
 	if minutes >= 0.0 and is_instance_valid(weather):

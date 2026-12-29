@@ -88,11 +88,15 @@ var max_health := 1248.0
 var health := 1248.0
 var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
+const SaveGame := preload("res://game/SaveGame.gd")
+const MAID_VISUAL := preload("res://game/characters/MaidVisual.gd")
+const MIYABI_VISUAL := preload("res://game/characters/MiyabiVisual.gd")
 const DRAGON_PET := preload("res://game/characters/DragonPet.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
 const ZHAO_SOUNDS := preload("res://game/characters/ZhaoSounds.gd")
 const GROUND_MARKS := preload("res://game/characters/GroundMarks.gd")
+var character_id := "zhao"
 var _zhao: Node3D
 var _sword_time := 0.0
 var _sword_duration := 0.0
@@ -269,17 +273,7 @@ func _ready() -> void:
 				_source_skeleton = rigs[0] as Skeleton3D
 	else:
 		push_error("Model karakter gagal dimuat: %d" % result)
-	if _source_skeleton != null and _animation != null:
-		_zhao = ZHAO_VISUAL.new()
-		_zhao.name = "ZhaoVisual"
-		_visual.add_child(_zhao)
-		if _zhao.setup(_source_skeleton, _animation):
-			_source_model.visible = false
-			# Nothing reads its pose any more; the clip names still drive the logic.
-			_animation.active = false
-		else:
-			_zhao.queue_free()
-			_zhao = null
+	_zhao = _make_visual("zhao")
 
 	# Her dragon companion flies at her shoulder; at night she carries the
 	# candle light that appears as the day darkens (see DragonPet._build_glow).
@@ -459,6 +453,69 @@ func set_wardrobe_open(value: bool) -> void:
 		_evade_timer = 0.0
 		if is_instance_valid(_zhao):
 			_zhao.release_action()
+
+# Swap the playable character (Zhao, Maid or Miyabi) live. The wardrobe
+# screen calls this while open; every visual exposes the same API, so the
+# rest of the game never notices. The choice persists in the save.
+func set_character(id: String) -> void:
+	if not (id in ["zhao", "maid", "miyabi"]):
+		return
+	if id == character_id and is_instance_valid(_zhao):
+		return
+	if is_instance_valid(_zhao):
+		var old := _zhao
+		_zhao = null
+		old.visible = false
+		_visual.remove_child(old)
+		old.free()
+	var created := _make_visual(id)
+	var used := id
+	if created == null and id != "zhao":
+		created = _make_visual("zhao")
+		used = "zhao"
+	_zhao = created
+	character_id = used
+	if is_instance_valid(_zhao):
+		_zhao.set("exploring", _combat_hold <= 0.0)
+		if resting_on_bed:
+			_zhao.call("set_pose_mode", "lie")
+	var values := SaveGame.load_values()
+	values["character"] = used
+	SaveGame.save_values(values)
+
+
+func _make_visual(id: String) -> Node3D:
+	if id == "maid":
+		var maid: Node3D = MAID_VISUAL.new()
+		maid.name = "ZhaoVisual"
+		_visual.add_child(maid)
+		if maid.call("setup"):
+			return maid
+		_visual.remove_child(maid)
+		maid.free()
+		return null
+	if id == "miyabi":
+		var miyabi: Node3D = MIYABI_VISUAL.new()
+		miyabi.name = "ZhaoVisual"
+		_visual.add_child(miyabi)
+		if miyabi.call("setup"):
+			return miyabi
+		_visual.remove_child(miyabi)
+		miyabi.free()
+		return null
+	if _source_skeleton != null and _animation != null:
+		var zhao: Node3D = ZHAO_VISUAL.new()
+		zhao.name = "ZhaoVisual"
+		_visual.add_child(zhao)
+		if zhao.call("setup", _source_skeleton, _animation):
+			_source_model.visible = false
+			# Nothing reads its pose any more; the clip names still drive the logic.
+			_animation.active = false
+			return zhao
+		_visual.remove_child(zhao)
+		zhao.free()
+	return null
+
 
 func set_move_input(value: Vector2) -> void:
 	move_input = value.limit_length(1.0)

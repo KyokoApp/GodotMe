@@ -6,7 +6,7 @@ extends RefCounted
 
 const PATH := "user://savegame.cfg"
 const SECTION := "progress"
-const KEYS := ["pos_x", "pos_y", "pos_z", "health", "yaw", "minutes"]
+const KEYS := ["pos_x", "pos_y", "pos_z", "health", "yaw", "minutes", "character"]
 
 static func has_save() -> bool:
 	return FileAccess.file_exists(PATH)

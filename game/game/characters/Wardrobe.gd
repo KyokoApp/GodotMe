@@ -22,6 +22,8 @@ var _transitioning := false
 var _opened := false
 var _tween: Tween
 var _hud_visibility: Dictionary = {}
+var _mannequin: Label
+var _character_buttons: Dictionary = {}
 
 func _ready() -> void:
 	name = "Wardrobe"
@@ -102,6 +104,17 @@ func _ready() -> void:
 	mannequin.add_theme_color_override("font_color", STYLE.WHITE)
 	_on_plate(mannequin)
 	_choices.add_child(mannequin)
+	_mannequin = mannequin
+	for spec in [["zhao", "Zhao", "CharacterZhao"], ["maid", "Maid", "CharacterMaid"], ["miyabi", "Miyabi", "CharacterMiyabi"]]:
+		var pick := Button.new()
+		pick.name = spec[2]
+		pick.text = spec[1]
+		pick.custom_minimum_size = Vector2(200, 44)
+		_style_button(pick)
+		var char_id: String = spec[0]
+		pick.pressed.connect(func() -> void: _choose_character(char_id))
+		_choices.add_child(pick)
+		_character_buttons[char_id] = pick
 
 # White words need a dark plate over grass and clouds.
 func _on_plate(label: Label) -> void:
@@ -118,6 +131,24 @@ func _on_plate(label: Label) -> void:
 func _style_button(button: Button) -> void:
 	STYLE.dress(button, _face, 18)
 
+func _choose_character(id: String) -> void:
+	if player == null or not player.has_method("set_character"):
+		return
+	player.call("set_character", id)
+	_refresh_character_buttons()
+
+
+func _refresh_character_buttons() -> void:
+	var current := "zhao"
+	if player != null and player.get("character_id") != null:
+		current = String(player.get("character_id"))
+	var titles := {"zhao": "Zhao", "maid": "Maid", "miyabi": "Miyabi"}
+	if _mannequin != null:
+		_mannequin.text = "%s  ·  Dipakai" % String(titles.get(current, "Zhao"))
+	for id in _character_buttons.keys():
+		(_character_buttons[id] as Button).disabled = String(id) == current
+
+
 func open_wardrobe() -> void:
 	if _transitioning or _opened or player == null or player.get("ride") != null:
 		return
@@ -126,6 +157,7 @@ func open_wardrobe() -> void:
 		return
 	_transitioning = true
 	_opened = true
+	_refresh_character_buttons()
 	player.set_wardrobe_open(true)
 	_hud_visibility.clear()
 	for sibling in get_parent().get_children():

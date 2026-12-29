@@ -93,8 +93,14 @@ func _run() -> void:
 		_say("MAID_SKEL name=%s bones=%d parent=%s path=%s" % [r.name, r.get_bone_count(), r.get_parent().name if r.get_parent() != null else "-", r.get_parent().get_path() if r.get_parent() != null else "-"])
 	_say("SKELSCALE_ZHAO %s" % zs.global_transform.basis.get_scale())
 	_say("SKELSCALE_MAID %s" % ms.global_transform.basis.get_scale())
-	_say("BONEHEIGHT_ZHAO %.4f" % _bone_height(zs))
-	_say("BONEHEIGHT_MAID %.4f" % _bone_height(ms))
+	var zb := _bone_height_named(zs)
+	_say("BONEHEIGHT_ZHAO %.4f top=%s bottom=%s" % zb)
+	var mb := _bone_height_named(ms)
+	_say("BONEHEIGHT_MAID %.4f top=%s bottom=%s" % mb)
+	_say("ZHAO_BASIS %s" % zs.global_transform.basis)
+	_say("MAID_BASIS %s" % ms.global_transform.basis)
+	_say("WORLDFWD_ZHAO %s" % _world_fwd(zs, "Bip001 L Foot", "Bip001 L Toe0"))
+	_say("WORLDFWD_MAID %s" % _world_fwd(ms, "J_Bip_L_Foot", "J_Bip_L_ToeBase"))
 	_say("ZHAO_HEIGHT %.4f" % _scene_height(zmodel))
 	_say("MAID_HEIGHT %.4f" % _scene_height(mmodel))
 	_say("FORWARD_ZHAO %s" % _forward_of(zs))
@@ -263,6 +269,33 @@ func _fail(message: String) -> void:
 		_log_file.flush()
 		_log_file.close()
 	quit(1)
+
+func _world_fwd(skel: Skeleton3D, foot: String, toe: String) -> String:
+	var fi := skel.find_bone(foot)
+	var ti := skel.find_bone(toe)
+	if fi < 0 or ti < 0:
+		return "none"
+	var a: Vector3 = skel.global_transform * skel.get_bone_global_rest(fi).origin
+	var b: Vector3 = skel.global_transform * skel.get_bone_global_rest(ti).origin
+	return str(b - a)
+
+func _bone_height_named(skel: Skeleton3D) -> Array:
+	var top := -999.0
+	var bottom := 999.0
+	var top_name := ""
+	var bottom_name := ""
+	for i in skel.get_bone_count():
+		var bn := String(skel.get_bone_name(i))
+		if "Wpn" in bn:
+			continue
+		var wp: Vector3 = skel.global_transform * skel.get_bone_global_rest(i).origin
+		if wp.y > top:
+			top = wp.y
+			top_name = bn
+		if wp.y < bottom:
+			bottom = wp.y
+			bottom_name = bn
+	return [top - bottom, top_name, bottom_name]
 
 func _bone_height(skel: Skeleton3D) -> float:
 	var top := -999.0
