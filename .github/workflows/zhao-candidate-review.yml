@@ -25,31 +25,41 @@ jobs:
           echo /tmp/godot >> "$GITHUB_PATH"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-      - name: Materialize isolated candidate only in the CI workspace
+      - name: Fetch historical variants and install the orientation probe
         run: |
           set -euo pipefail
           mkdir -p /tmp/out
-          exec > >(tee /tmp/out/materialize.log) 2>&1
-          set -x
-          # 473ab0e is the already reviewed FBX-atlas GLB variant. The tracked
-          # branch's GLB is deliberately left untouched in the repository.
-          # The default checkout is shallow, so fetch that historical commit.
           git fetch --no-tags origin 473ab0e0cb15969cbd6893a14fc07e711eef34af
-          git show 473ab0e0cb15969cbd6893a14fc07e711eef34af:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/dc706e75ebfabffc0597722e8dcafa238164e4a0" --jq .content | base64 -d > game/game/characters/ZhaoVisual.gd
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/59e72e611e4f6ec32e971d8268c901c16e274cd6" --jq .content | base64 -d > game/tests/zhao_runtime_uv_audit.gd
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/a3b796e4b8fa2e53d83edf7e5ca470b58ab9591d" --jq .content | base64 -d > game/tests/zhao_visual_candidates.gd
-          sha256sum game/game/characters/zhao/DustBunnyZhao.glb
-          grep -n -A4 'Match FBX' game/game/characters/ZhaoVisual.gd
-      - name: Import candidate assets
+          git fetch --no-tags origin 64fb605512c17acd27bef1d4f69123874f465a23
+          git fetch --no-tags origin 794f53100eef0707d129b51deec756bdb0b9335f
+          git fetch --no-tags origin a195f3c5676d2bb7a9e6036f74dd1fba63047675
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/c8719322b7fbdcc16b42ad8e650093df547e9085" --jq .content | base64 -d > game/tests/zhao_orientation_probe.gd
+      - name: Run original and candidate orientation matrix
         run: |
-          timeout 300 godot --headless --path game --import > /tmp/out/import.log 2>&1 || true
-      - name: Run runtime UV binding material texture audit
-        run: |
-          timeout 240 godot --headless --path game --script res://tests/zhao_runtime_uv_audit.gd > /tmp/out/audit.log 2>&1 || true
-      - name: Capture real Godot runtime views
-        run: |
-          timeout 1500 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_visual_candidates.gd -- /tmp/out > /tmp/out/visual.log 2>&1 || true
+          set -u
+          run_variant() {
+            label="$1"
+            visual_blob="$2"
+            glb_commit="$3"
+            mode="$4"
+            mkdir -p "/tmp/out/$label"
+            git show HEAD:game/game/characters/ZhaoVisual.gd > game/game/characters/ZhaoVisual.gd
+            git show HEAD:game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$visual_blob" --jq .content | base64 -d > game/game/characters/ZhaoVisual.gd
+            if [ "$glb_commit" != "none" ]; then
+              git show "$glb_commit":game/game/characters/zhao/DustBunnyZhao.glb > game/game/characters/zhao/DustBunnyZhao.glb
+            fi
+            echo "ZHAO_MATRIX_VARIANT $label visual=$visual_blob glb=$glb_commit mode=$mode"
+            timeout 300 godot --headless --path game --import > "/tmp/out/$label/import.log" 2>&1 || true
+            timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 --script res://tests/zhao_orientation_probe.gd -- "/tmp/out/$label" "$mode" > "/tmp/out/$label/visual.log" 2>&1 || true
+          }
+          run_variant original_idle 2e72dae903eb886c071251d5bb868ff0beb63af8 none idle
+          run_variant original_rest 2e72dae903eb886c071251d5bb868ff0beb63af8 none rest
+          run_variant candidate473_flip_idle dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af idle
+          run_variant candidate473_flip_rest dc706e75ebfabffc0597722e8dcafa238164e4a0 473ab0e0cb15969cbd6893a14fc07e711eef34af rest
+          run_variant candidate473_direct_idle 0145d37921e2a99a48fd3efcb5a59d2e6571e553 473ab0e0cb15969cbd6893a14fc07e711eef34af idle
+          run_variant candidate64_direct_idle 0145d37921e2a99a48fd3efcb5a59d2e6571e553 64fb605512c17acd27bef1d4f69123874f465a23 idle
+          run_variant candidate64_flip_idle dc706e75ebfabffc0597722e8dcafa238164e4a0 64fb605512c17acd27bef1d4f69123874f465a23 idle
       - name: Hand review files over
         if: always()
         run: |
@@ -58,14 +68,13 @@ jobs:
           tar -czf /tmp/review.tgz -C /tmp/out .
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
-          echo "::notice::ZHAO_REVIEW_BLOB $sha"
-      - name: Verify audit and all nine captures
+          echo "::notice::ZHAO_MATRIX_BLOB $sha"
+      - name: Verify probe completion
         if: always()
         run: |
           set -euo pipefail
-          grep -q ZHAO_RUNTIME_AUDIT_OK /tmp/out/audit.log
-          grep -q ZHAO_CANDIDATE_CAPTURE_OK /tmp/out/visual.log
-          test "$(find /tmp/out -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 9
-          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out/audit.log /tmp/out/visual.log; then
+          test "$(grep -rl 'ZHAO_PROBE_OK' /tmp/out --include=visual.log | wc -l)" -eq 7
+          test "$(find /tmp/out -type f -name '*.jpg' | wc -l)" -eq 28
+          if grep -E 'SCRIPT ERROR|Parse Error|SHADER ERROR' /tmp/out --include=visual.log; then
             exit 1
           fi
