@@ -21,7 +21,7 @@ var _weather: Node
 var _cam: Camera3D
 var _fill: SpotLight3D
 var _key: DirectionalLight3D
-var _ambient: AmbientLight3D
+var _bg_env: Environment
 var _out := ""
 var _hidden: Array = []
 var _failed := false
@@ -119,11 +119,11 @@ func _set_lighting(day: bool) -> void:
 	if day:
 		_key.light_energy = 1.15
 		_key.light_color = Color(1.0, 0.99, 0.96)
-		_ambient.light_energy = 0.35
+		_bg_env.ambient_light_energy = 0.35
 	else:
 		_key.light_energy = 0.12
 		_key.light_color = Color(0.45, 0.55, 0.80)
-		_ambient.light_energy = 0.07
+		_bg_env.ambient_light_energy = 0.07
 
 
 func _run() -> void:
@@ -154,18 +154,14 @@ func _run() -> void:
 	root.add_child(_key)
 	_key.global_position = Vector3(2.0, 6.0, 3.0)
 	_key.look_at(Vector3.ZERO, Vector3.UP)
-	_ambient = AmbientLight3D.new()
-	_ambient.name = "ReviewAmbient"
-	_ambient.light_energy = 0.35
-	root.add_child(_ambient)
 	# Plain green camera background so the character can be masked out in post.
 	# A camera-level Environment overrides the diorama's WorldEnvironment.
-	var bg_env := Environment.new()
-	bg_env.background_color = Color(0.0, 1.0, 0.0)
-	bg_env.ambient_light_color = Color(0.0, 0.0, 0.0)
-	bg_env.ambient_light_energy = 0.0
+	_bg_env = Environment.new()
+	_bg_env.background_color = Color(0.0, 1.0, 0.0)
+	_bg_env.ambient_light_color = Color(1.0, 1.0, 1.0)
+	_bg_env.ambient_light_energy = 0.35
 	var _orig_env := _cam.environment
-	_cam.environment = bg_env
+	_cam.environment = _bg_env
 	root.get_viewport().clear_color = Color(0.0, 1.0, 0.0)
 	# Stop the player and the visual from driving the camera/animator.
 	_freeze(_player)
@@ -199,7 +195,7 @@ func _run() -> void:
 	_restore_hidden()
 	_cam.environment = _orig_env
 	_key.light_energy = 0.0
-	_ambient.light_energy = 0.0
+	_bg_env.ambient_light_energy = 0.0
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):
 			(eff as Node).visible = true
@@ -214,7 +210,7 @@ func _run() -> void:
 
 	# ---- Zhao and Maid in the same four poses (clean background) ----
 	_hide_world_meshes()
-	_cam.environment = bg_env
+	_cam.environment = _bg_env
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):
 			(eff as Node).visible = false
