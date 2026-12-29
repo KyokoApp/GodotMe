@@ -210,7 +210,7 @@ func _run() -> void:
 				var parent_gm: Transform3D = mglobals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
 				var local: Transform3D = parent_gm.inverse() * gm
 				var lb := local.basis.orthonormalized()
-				mglobals[mi] = Transform3D(lb, local.origin)
+				mglobals[mi] = Transform3D(gm.basis.orthonormalized(), gm.origin)
 				var q := lb.get_rotation_quaternion().normalized()
 				var rk: Array = rot_keys[mi]
 				if not rk.is_empty():
