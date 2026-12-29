@@ -3,9 +3,100 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: Cannot find member "BG_PLAIN_COLOR" in base "Environment".
-          at: GDScript::reload (res://tests/zhao_skin_review.gd:160)
-ERROR: Failed to load script "res://tests/zhao_skin_review.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3607101620>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
+[GAME] boot_ok ditulis untuk versi 0.1.0
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _run (res://tests/zhao_skin_review.gd:182)
+              [2] _step (res://tests/zhao_skin_review.gd:44)
+CHECK FAILED Zhao visual and animator are ready
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:188)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT zhao_day_front
+ZHAO_SKIN_SHOT zhao_day_right
+ZHAO_SKIN_SHOT zhao_day_left
+ZHAO_SKIN_SHOT zhao_day_back
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:188)
+              [3] _shot (res://tests/zhao_skin_review.gd:60)
+ZHAO_SKIN_SHOT zhao_night_front
+ZHAO_SKIN_SHOT zhao_night_right
+ZHAO_SKIN_SHOT zhao_night_left
+ZHAO_SKIN_SHOT zhao_night_back
+ZHAO_SKIN_SHOT zhao_ingame_day_front
+ZHAO_SKIN_SHOT zhao_ingame_night_front
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:225)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_zhao_idle
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (MaidVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:235)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_maid_idle
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:225)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_zhao_walk
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (MaidVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:235)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_maid_walk
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:225)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_zhao_run
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (MaidVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:235)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_maid_run
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (ZhaoVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:225)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_zhao_attack
+SCRIPT ERROR: Invalid call. Nonexistent function 'has_property' in base 'Node3D (MaidVisual.gd)'.
+          at: _animator_of (res://tests/zhao_skin_review.gd:64)
+          GDScript backtrace (most recent call first):
+              [0] _animator_of (res://tests/zhao_skin_review.gd:64)
+              [1] _set_pose (res://tests/zhao_skin_review.gd:77)
+              [2] _run (res://tests/zhao_skin_review.gd:235)
+              [3] _step (res://tests/zhao_skin_review.gd:44)
+ZHAO_SKIN_SHOT pose_maid_attack
+ZHAO_SKIN_REVIEW_FAILED
