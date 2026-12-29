@@ -318,7 +318,6 @@ func _run() -> void:
 		_player.return_home()
 		_player._combat_hold = 0.0
 		await _step(45)
-		await _shot("74_maid_idle")
 		var maid_skel: Skeleton3D = _player._zhao.get("skeleton")
 		if maid_skel != null:
 			for bn in ["Root", "J_Bip_C_Hips", "J_Bip_C_Head", "J_Bip_R_Hand", "J_Bip_L_Foot"]:
@@ -336,6 +335,18 @@ func _run() -> void:
 				break
 			await _step(1)
 		_check(maid_stroll, "Maid settles into the strolling idle")
+		await _step(60)
+		await _shot("74_maid_idle")
+		if maid_skel != null:
+			for side in ["L", "R"]:
+				var ua := maid_skel.find_bone("J_Bip_" + side + "_UpperArm")
+				var la := maid_skel.find_bone("J_Bip_" + side + "_LowerArm")
+				var ha := maid_skel.find_bone("J_Bip_" + side + "_Hand")
+				if ua >= 0 and la >= 0 and ha >= 0:
+					var pu: Vector3 = maid_skel.get_bone_global_pose(ua).origin
+					var pl: Vector3 = maid_skel.get_bone_global_pose(la).origin
+					var ph: Vector3 = maid_skel.get_bone_global_pose(ha).origin
+					print("MAIDARM ", side, " upper_dir=", (pl - pu).normalized(), " fore_dir=", (ph - pl).normalized(), " hand_y=", ph.y)
 		for foe_n in maid_foe_spots.keys():
 			if is_instance_valid(foe_n):
 				foe_n.global_position = maid_foe_spots[foe_n]
