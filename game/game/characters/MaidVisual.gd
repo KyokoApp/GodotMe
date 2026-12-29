@@ -11,7 +11,7 @@ const TEXTURES := "res://game/characters/zhao/Textures/"
 const DIFFUSE := ["XiaoZhao_Body_Map1_D.png", "XiaoZhao_Body_Map2_D.png", "XiaoZhao_Face_D.png", "XiaoZhao_Weapon_D.png", "XiaoZhao_WeaponFX_A.png"]
 const TOON := preload("res://game/characters/zhao_toon.gdshader")
 # Filled from the retarget probe: scale so her height matches Zhao's.
-const MAID_SCALE := 1.0
+const MAID_SCALE := 1.0370
 const PROP_ORIGIN := Vector3(0.025056, 0.002843, -0.007572)
 const PROP_BASIS := Basis(Vector3(-0.666648, 0.744618, -0.033528), Vector3(-0.737175, -0.651995, 0.177414), Vector3(0.110245, 0.142989, 0.983565))
 

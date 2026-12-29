@@ -27,6 +27,14 @@ func _step(count := 1) -> void:
 		await physics_frame
 	_set_draw(true)
 
+func _pick_foe() -> Node3D:
+	for foe_v in get_nodes_in_group("targetable_enemies"):
+		var foe := foe_v as Node3D
+		if is_instance_valid(foe) and not foe.get("dead"):
+			return foe
+	return null
+
+
 func _teleport(at: Vector2) -> void:
 	_player.global_position = Vector3(at.x, _world.ground_at(at) + 0.05, at.y)
 	_player.velocity = Vector3.ZERO
@@ -287,6 +295,125 @@ func _run() -> void:
 	wardrobe.close_wardrobe()
 	await _step(60)
 	_check(_overlay.visible and _map.visible and not _player.wardrobe_open, "and closes again")
+	# Character select: Maid and Miyabi swap in live, each on her own rig.
+	wardrobe.open_wardrobe()
+	await _step(60)
+	var maid_button := wardrobe.find_child("CharacterMaid", true, false) as Button
+	_check(maid_button != null, "the character screen offers Maid")
+	if maid_button != null:
+		wardrobe._choose_character("maid")
+		await _step(30)
+		_check(_player.character_id == "maid", "Maid becomes the playable character")
+		_check(_player._zhao.get_script().resource_path.ends_with("MaidVisual.gd"), "Maid visual drives the body")
+		await _shot("73_maid_karakter")
+		wardrobe.close_wardrobe()
+		await _step(45)
+		var maid_weapons: Array = _player._zhao.get("_weapons")
+		var maid_sword_hidden := true
+		for w_v in maid_weapons:
+			maid_sword_hidden = maid_sword_hidden and not (w_v as Node3D).visible
+		_check(maid_sword_hidden, "Maid sword stays off while she strolls unarmed")
+		var maid_foe: Node3D = _pick_foe()
+		if maid_foe != null:
+			maid_foe.hp = maid_foe.max_hp
+			_player.return_home()
+			await _step(30)
+			_teleport(Vector2(maid_foe.global_position.x - 2.4, maid_foe.global_position.z))
+			_player.health = _player.max_health
+			_player._visual.rotation.y = PI * 0.25
+			await _step(30)
+			var maid_hp: float = maid_foe.hp
+			var maid_started: bool = _player.request_sword_attack()
+			_check(maid_started, "Maid starts her combo")
+			await _step(16)
+			_check(_player._zhao.action_clip() == "Attack_Normal_01", "Maid swings with Zhao's combo clip")
+			var maid_sword_out := false
+			for w_v in maid_weapons:
+				maid_sword_out = maid_sword_out or (w_v as Node3D).visible
+			_check(maid_sword_out, "Maid sword is out while she fights")
+			await _shot("75_maid_serang")
+			var maid_wait := 0
+			while _player._zhao._native_action and maid_wait < 600:
+				await _step(1)
+				maid_wait += 1
+			_check(not is_instance_valid(maid_foe) or maid_foe.hp < maid_hp or maid_foe.dead, "Maid hits land")
+			if is_instance_valid(maid_foe) and not maid_foe.dead:
+				maid_foe.hp = maid_foe.max_hp
+				_teleport(Vector2(maid_foe.global_position.x - 3.0, maid_foe.global_position.z))
+				_player._yaw = PI
+				_player.set_move_input(Vector2(0.0, -1.0))
+				await _step(55)
+				_check(_player._zhao.playing_clip() == "Run_Loop", "Maid battle-run uses the weapon-drag run near an enemy")
+				_player.set_move_input(Vector2.ZERO)
+				await _step(15)
+	wardrobe.open_wardrobe()
+	await _step(60)
+	var miyabi_button := wardrobe.find_child("CharacterMiyabi", true, false) as Button
+	_check(miyabi_button != null, "the character screen offers Miyabi")
+	if miyabi_button != null:
+		wardrobe._choose_character("miyabi")
+		await _step(30)
+		_check(_player.character_id == "miyabi", "Miyabi becomes the playable character")
+		_check(_player._zhao.get_script().resource_path.ends_with("MiyabiVisual.gd"), "Miyabi visual drives the body")
+		await _shot("76_miyabi_karakter")
+		wardrobe.close_wardrobe()
+		await _step(45)
+		var miyabi_weapons: Array = _player._zhao.get("_weapons")
+		var miyabi_katana_on := not miyabi_weapons.is_empty()
+		for w_v in miyabi_weapons:
+			miyabi_katana_on = miyabi_katana_on and (w_v as Node3D).visible
+		_check(miyabi_katana_on, "Miyabi katana is worn following her animations")
+		var miyabi_foe: Node3D = _pick_foe()
+		if miyabi_foe != null:
+			miyabi_foe.hp = miyabi_foe.max_hp
+			_player.return_home()
+			await _step(30)
+			_teleport(Vector2(miyabi_foe.global_position.x - 2.4, miyabi_foe.global_position.z))
+			_player.health = _player.max_health
+			_player._visual.rotation.y = PI * 0.25
+			await _step(30)
+			var miyabi_hp: float = miyabi_foe.hp
+			var miyabi_started: bool = _player.request_sword_attack()
+			_check(miyabi_started, "Miyabi starts her combo")
+			await _step(16)
+			_check(_player._zhao.action_clip() == "Attack_Normal_01", "Miyabi swings with her own combo clip")
+			await _shot("77_miyabi_serang")
+			var miyabi_wait := 0
+			while _player._zhao._native_action and miyabi_wait < 600:
+				await _step(1)
+				miyabi_wait += 1
+			_check(not is_instance_valid(miyabi_foe) or miyabi_foe.hp < miyabi_hp or miyabi_foe.dead, "Miyabi hits land")
+			if is_instance_valid(miyabi_foe) and not miyabi_foe.dead:
+				miyabi_foe.hp = miyabi_foe.max_hp
+				_player.energy = 1.0
+				var miyabi_skill: bool = _player.cast_skill(0)
+				_check(miyabi_skill, "Miyabi casts her skill")
+				var miyabi_skill_wait := 0
+				while _player._shot_timer > 0.0 and miyabi_skill_wait < 400:
+					await _step(1)
+					miyabi_skill_wait += 1
+	wardrobe.open_wardrobe()
+	await _step(60)
+	wardrobe._choose_character("zhao")
+	await _step(30)
+	_check(_player.character_id == "zhao", "Zhao is selectable again")
+	wardrobe.close_wardrobe()
+	await _step(45)
+	_player.return_home()
+	await _step(30)
+	var zhao_foe: Node3D = _pick_foe()
+	if zhao_foe != null:
+		_teleport(Vector2(zhao_foe.global_position.x - 3.0, zhao_foe.global_position.z))
+		_player._yaw = PI
+		_player.set_move_input(Vector2(0.0, -1.0))
+		await _step(40)
+		await _shot("78_zhao_lari_battle")
+		await _step(15)
+		_check(_player._zhao.playing_clip() == "Run_Loop", "Zhao battle-run drags her sword near an enemy")
+		_player.set_move_input(Vector2.ZERO)
+		await _step(15)
+	_player.return_home()
+	await _step(45)
 	for wide in [Vector2i(1920, 1080), Vector2i(1440, 1080), Vector2i(2400, 1080)]:
 		if _out.is_empty():
 			break
