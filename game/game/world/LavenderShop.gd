@@ -43,6 +43,7 @@ var _player: Node3D = null
 var _counts_label: Label = null
 var _status_label: Label = null
 var _buy_buttons: Array[Button] = []
+var _panel: Panel = null
 
 # Lavender's voice (ShopHouse owns the node; lines are 1..8, see
 # LavenderVoice.gd): greeting and suggestion on open, thanks on a buy,
@@ -118,9 +119,31 @@ func _resolve() -> void:
 		_farm.counts_changed.connect(_on_counts)
 
 
+func _fit_panel() -> void:
+	# Docked left with a margin, a touch below centre. Sized from the
+	# actual viewport at open time: the layout roots above this panel do
+	# not track window resizes in every shell, so anchor math against the
+	# parent would strand the panel off-screen.
+	if _panel == null:
+		return
+	var vp := get_viewport_rect().size
+	var ph: float = minf(540.0, vp.y - 16.0)
+	var pw: float = minf(600.0, vp.x - 72.0)
+	_panel.anchor_left = 0.0
+	_panel.anchor_right = 0.0
+	_panel.anchor_top = 0.0
+	_panel.anchor_bottom = 0.0
+	_panel.offset_left = 56.0
+	_panel.offset_right = 56.0 + pw
+	var top: float = clampf((vp.y - ph) * 0.5 + 44.0, 8.0, maxf(8.0, vp.y - ph - 8.0))
+	_panel.offset_top = top
+	_panel.offset_bottom = top + ph
+
+
 func open_panel() -> void:
 	_resolve()
 	_resolve_voice()
+	_fit_panel()
 	is_open = true
 	_root.visible = true
 	_set_flag(true)
@@ -253,6 +276,7 @@ func _build() -> void:
 	panel.offset_top = -214.0
 	panel.offset_bottom = 326.0
 	panel.custom_minimum_size = Vector2(600, 540)
+	_panel = panel
 	var outer := StyleBoxFlat.new()
 	outer.bg_color = Color(0.32, 0.20, 0.13, 0.98)
 	outer.border_color = Color(0.78, 0.61, 0.42)

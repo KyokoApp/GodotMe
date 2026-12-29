@@ -313,7 +313,7 @@ func _ready() -> void:
 	var fill := SpotLight3D.new()
 	fill.name = "CharacterFill"
 	fill.light_color = Color(1.0, 0.98, 0.94)
-	fill.light_energy = 2.2
+	fill.light_energy = 2.8
 	fill.spot_range = 30.0
 	fill.spot_angle = 55.0
 	fill.spot_attenuation = 0.8
@@ -508,7 +508,7 @@ func _brighten_character(root: Node) -> void:
 					var tint_v: Variant = sm.get_shader_parameter("albedo_tint")
 					if tint_v is Color:
 						var tint: Color = tint_v
-						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.35, tint.g * 1.35, tint.b * 1.35, tint.a))
+						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5, tint.a))
 
 
 ## Smooth sideways camera shift while the food shop panel is open, so
