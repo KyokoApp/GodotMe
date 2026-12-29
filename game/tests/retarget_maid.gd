@@ -263,8 +263,11 @@ func _run() -> void:
 				var gm_basis := (gz.basis * zs.get_bone_global_rest(zi).basis.inverse() * ms.get_bone_global_rest(mi).basis).orthonormalized()
 				if arm_bones.has(String(ms.get_bone_name(mi))):
 					gm_basis = (gz.basis * Basis(row[4] as Quaternion)).orthonormalized()
-				gm = Transform3D(gm_basis, gm.origin)
 				var parent_gm: Transform3D = mglobals.get(mp, Transform3D.IDENTITY) if mp >= 0 else Transform3D.IDENTITY
+				var gm_origin := gm.origin
+				if mp >= 0 and mglobals.has(mp):
+					gm_origin = parent_gm.origin + parent_gm.basis * ms.get_bone_rest(mi).origin
+				gm = Transform3D(gm_basis, gm_origin)
 				var local: Transform3D = parent_gm.inverse() * gm
 				var lb := local.basis.orthonormalized()
 				mglobals[mi] = gm
