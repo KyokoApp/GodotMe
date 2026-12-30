@@ -3,8 +3,6 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-FLIPDEBUG is_sword=true prop_bone=167 count=4937
-FLIPDEBUG flip_basis=[X: (1.0, 0.0, 0.0), Y: (0.0, -1.0, -0.0), Z: (0.0, 0.0, -1.0)] mesh_flip_basis=[X: (1.0, 0.0, 0.0), Y: (-0.0, -1.0, -0.0), Z: (0.0, 0.0, -1.0)]
 [GAME] boot_ok ditulis untuk versi 0.1.0
 CHECK ok Zhao visual ready
 CHECK ok skeleton ready
