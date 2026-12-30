@@ -428,10 +428,6 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
    at: _disconnect (core/object/object.cpp:1640)
 --- game/tests/hud_review.gd
 
-SCRIPT ERROR: Parse Error: There is already a variable named "maid_button" declared in this scope.
-          at: GDScript::reload (res://tests/hud_review.gd:421)
-ERROR: Failed to load script "res://tests/hud_review.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- game/tests/enemy_review.gd
@@ -468,12 +464,6 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
    at: _disconnect (core/object/object.cpp:1640)
 --- game/tests/decode_bc7.gd
 
-SCRIPT ERROR: Parse Error: Cannot call non-static function "load_dds_from_buffer()" on the class "Image" directly. Make an instance instead.
-          at: GDScript::reload (res://tests/decode_bc7.gd:27)
-SCRIPT ERROR: Parse Error: Value of type "Error" cannot be assigned to a variable of type "Image".
-          at: GDScript::reload (res://tests/decode_bc7.gd:27)
-ERROR: Failed to load script "res://tests/decode_bc7.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- game/tests/water_review.gd
@@ -552,4 +542,4 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
-PARSE_ALL_FAIL
+PARSE_ALL_OK
