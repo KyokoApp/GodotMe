@@ -309,7 +309,9 @@ func _scenario_resume() -> void:
 		"%d / %d" % [partial_size, full_size])
 
 	Updater.start()
-	var r2 := await _wait_state([Updater.State.READY, Updater.State.ERROR], 60.0)
+	# The slow server streams at 400 KB/s, so finishing the world pack can take
+	# longer than a minute; the check is about resuming, not about bandwidth.
+	var r2 := await _wait_state([Updater.State.READY, Updater.State.ERROR], 90.0)
 	_check(r2["state"] == Updater.State.READY, "lanjut sampai READY", str(r2))
 	_check(_transcript_has("dilanjutkan dari") or _transcript_has("Melanjutkan"),
 		"log menunjukkan resume")

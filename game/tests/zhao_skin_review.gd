@@ -81,6 +81,33 @@ func _set_pose(visual: Node, clip: String, phase: float) -> void:
 	anim.seek(phase * len, true)
 
 
+## Merge every visible surface of the body into one world-space box, so the
+## review camera frames her the way the reference art is cropped.
+func _body_box(visual: Node3D) -> AABB:
+	var box := AABB()
+	var found := false
+	for mi_v in visual.find_children("*", "MeshInstance3D", true, false):
+		var mi := mi_v as MeshInstance3D
+		if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var part := mi.global_transform * mi.get_aabb()
+		box = part if not found else box.merge(part)
+		found = true
+	return box
+
+
+## Distance that makes the body fill the frame vertically, plus a margin.
+func _fit(dir: Vector3, visual: Node3D, margin := 1.06) -> void:
+	var box := _body_box(visual)
+	if not box.has_volume():
+		_camera_front(dir, 0.95)
+		return
+	var center := box.position + box.size * 0.5
+	var dist := box.size.y * 0.5 * margin / tan(deg_to_rad(_cam.fov * 0.5))
+	_cam.global_position = center + dir.normalized() * maxf(dist, 0.5)
+	_cam.look_at(center, Vector3.UP)
+
+
 func _camera_front(offset: Vector3, aim_y := 0.85) -> void:
 	_cam.global_position = _player.global_position + offset + Vector3(0.0, aim_y, 0.0)
 	_cam.look_at(_player.global_position + Vector3(0.0, aim_y, 0.0), Vector3.UP)
@@ -188,7 +215,7 @@ func _run() -> void:
 		_set_pose(visual, "Idle_Loop", 0.0)
 		await _step(6)
 		for view: Array in views:
-			_camera_front(view[1])
+			_fit(view[1], visual)
 			await _step(4)
 			await _shot("zhao_%s_%s" % [tag, view[0]])
 
@@ -196,7 +223,7 @@ func _run() -> void:
 	_set_lighting(true)
 	_set_pose(visual, "Idle_Loop", 0.0)
 	await _step(6)
-	_camera_front(Vector3(0.0, 0.0, 2.35), 0.95)
+	_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
 	await _step(4)
 	await _shot("zhao_portrait_front")
 	# ---- In-game day/night front (world visible) for readability ----
@@ -227,7 +254,7 @@ func _run() -> void:
 	for pose: String in POSE_CLIPS:
 		_set_pose(visual, POSE_CLIPS[pose], POSE_PHASE[pose])
 		await _step(6)
-		_camera_front(Vector3(0.0, 0.0, 3.4))
+		_fit(Vector3(0.0, 0.0, 1.0), visual, 1.14)
 		await _step(4)
 		await _shot("pose_zhao_%s" % pose)
 

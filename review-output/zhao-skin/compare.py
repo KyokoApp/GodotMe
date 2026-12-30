@@ -33,10 +33,17 @@ def game_rgba(path):
     rgba = np.asarray(im).copy()
     rgba[:, :, 3] = alpha
     im = Image.fromarray(rgba, "RGBA")
-    ys, xs = np.nonzero(alpha > 40)
+    keep = alpha > 40
+    ys, xs = np.nonzero(keep)
     if len(xs) == 0:
         raise RuntimeError("no character foreground in " + path)
-    return im, (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+    # Ignore lone specks (lens dust, anti-aliased HUD edges): a row or column
+    # only counts once it carries a few foreground pixels.
+    rows = np.nonzero(keep.sum(1) >= 3)[0]
+    cols = np.nonzero(keep.sum(0) >= 3)[0]
+    if len(rows) == 0 or len(cols) == 0:
+        rows, cols = ys, xs
+    return im, (int(cols.min()), int(rows.min()), int(cols.max()) + 1, int(rows.max()) + 1)
 
 
 def palette(label, rgba, bbox):
@@ -95,6 +102,11 @@ def main():
         sheet([("Referensi Dust Bunny (tanpa background)", ref, rbbox),
                ("Game: Zhao Idle_Loop pose sama", game, gbbox)],
               os.path.join(ROOT, "compare_same_pose.jpg"))
+    for name in ["zhao_night_front", "zhao_ingame_day_front", "zhao_ingame_night_front"]:
+        p = os.path.join(SHOTS, name + ".jpg")
+        if os.path.exists(p):
+            im, bbox = game_rgba(p)
+            palette(name, im, bbox)
     views = []
     for name in ["zhao_day_front", "zhao_day_right", "zhao_day_left", "zhao_day_back"]:
         p = os.path.join(SHOTS, name + ".jpg")

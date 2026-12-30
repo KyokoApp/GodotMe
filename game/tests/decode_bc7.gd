@@ -24,7 +24,9 @@ func _run() -> void:
 		var bytes := FileAccess.get_file_as_bytes(path)
 		var img: Image = null
 		if ClassDB.class_has_method("Image", "load_dds_from_buffer"):
-			img = Image.load_dds_from_buffer(bytes)
+			var probe := Image.new()
+			if probe.load_dds_from_buffer(bytes) == OK:
+				img = probe
 		if img == null or img.is_empty():
 			var tex := load(path) as Texture2D
 			if tex != null:

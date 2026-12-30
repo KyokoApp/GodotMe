@@ -13,6 +13,10 @@ const DUST_BUNNY_HAIR_BONES := ["Ctr_L_HairBall_01", "Ctr_L_HairAc_01", "Ctr_L_H
 const DUST_BUNNY_FACE_BONES := ["Ctr_Nose_01", "Bip001 Head", "Skn_M_Mouth", "Skn_L_Mouth", "Ctr_L_Cheekbones_01", "Skn_R_Mouth", "Ctr_Up_Teeth", "Ctr_R_Cheekbones_01", "Ctr_Down_Teeth", "Skn_L_Highlights", "Skn_R_Highlights", "Skn_R_Eye", "Skn_L_Eye"]
 const DUST_BUNNY_SWORD_BONES := ["Ctr_Wpn_11", "Skn_Wpn_03", "Ctr_Wpn_01", "Ctr_Wpn_019", "Ctr_Wpn_011", "Ctr_Wpn_09", "Ctr_Wpn_010", "Ctr_Wpn_013", "Ctr_Wpn_017", "Ctr_Wpn_014", "Ctr_Wpn_015", "Ctr_Wpn_03", "Ctr_Wpn_12", "Skn_Wpn_01", "Skn_Wpn_05", "Skn_Wpn_02", "Ctr_Wpn_04", "Ctr_Wpn_Zhizhen", "Ctr_Wpn_05", "Skn_Wpn_04"]
 const TOON := preload("res://game/characters/zhao_toon.gdshader")
+# The charge attack repaints the blade's emission; BLADE_COOL is the plain
+# textured glow the body wears, so heating only moves along that one channel.
+const BLADE_COOL := Color(0.30, 0.29, 0.32)
+const BLADE_HOT := Color(1.9, 0.62, 0.08)
 const WORLD_ART := preload("res://game/world/WorldArt.gd")
 const OUTLINE := preload("res://game/characters/zhao_outline.gdshader")
 const SECONDARY := ["Ctr_B_HairA_01", "Ctr_B_HairB_01", "Ctr_F_Skirt_01", "Ctr_B_Skirt_02"]
@@ -702,10 +706,16 @@ func heat_blade(amount: float) -> void:
 		if mesh_node == null:
 			continue
 		for surface in mesh_node.mesh.get_surface_count():
-			var material := mesh_node.get_surface_override_material(surface) as ShaderMaterial
+			var material := mesh_node.get_surface_override_material(surface)
 			if material == null:
 				continue
-			material.set_shader_parameter("glow", Vector3(1.0, 0.36, 0.04) * amount)
+			var glow_mat := material as ShaderMaterial
+			if glow_mat != null:
+				glow_mat.set_shader_parameter("glow", Vector3(1.0, 0.36, 0.04) * amount)
+			else:
+				var glow_std := material as StandardMaterial3D
+				if glow_std != null:
+					glow_std.emission = BLADE_COOL.lerp(BLADE_HOT, amount)
 			var line := material.next_pass as ShaderMaterial
 			if line != null:
 				line.set_shader_parameter("line_color", Color(0.045, 0.055, 0.11).lerp(Color(1.0, 0.42, 0.06), amount))

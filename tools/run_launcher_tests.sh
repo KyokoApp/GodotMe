@@ -27,7 +27,7 @@ godot_headless() { "$GODOT" --headless --path launcher "$@"; }
 run_scenario() { # run_scenario <name> <data-root> [extra...]
   local name=$1 root=$2; shift 2
   note "scenario: $name ($root)"
-  timeout -k 5 110 "$GODOT" --headless --path launcher res://tests/TestRunner.tscn -- \
+  timeout -k 5 200 "$GODOT" --headless --path launcher res://tests/TestRunner.tscn -- \
       --scenario="$name" --data-root="user://$root" --budget=95 "$@"
   local code=$?
   [ $code -ne 0 ] && fail "$name (exit $code)"
