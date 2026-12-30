@@ -22,7 +22,6 @@ var _cam: Camera3D
 var _fill: SpotLight3D
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
-var _weather_orig_process: bool
 var _sun_orig_rot: Vector3
 var _sun_orig_shadow: bool
 var _sun_orig_energy: float
@@ -163,7 +162,6 @@ func _run() -> void:
 		return
 	_world = _player.get_parent()
 	_weather = get_first_node_in_group("weather")
-	_weather_orig_process = _weather.get_process() if _weather != null else false
 	_cam = _player.find_child("Camera3D", true, false) as Camera3D
 	if _cam == null:
 		printerr("ZHAO_SKIN: camera missing")
@@ -228,7 +226,7 @@ func _run() -> void:
 		_sun.light_energy = _sun_orig_energy
 		_sun.light_color = _sun_orig_color
 	if _weather != null:
-		_weather.set_process(_weather_orig_process)
+		_weather.set_process(true)
 	_bg_env.ambient_light_energy = 0.0
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):

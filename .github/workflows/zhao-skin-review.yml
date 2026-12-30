@@ -52,7 +52,7 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p /tmp/out/shots
-          timeout 2700 xvfb-run -a -s '-screen 0 1280x720x24' \
+          timeout 1200 xvfb-run -a -s '-screen 0 1280x720x24' \
             godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
             --fixed-fps 60 --resolution 1280x720 \
             --script res://tests/zhao_skin_review.gd -- /tmp/out/shots \
