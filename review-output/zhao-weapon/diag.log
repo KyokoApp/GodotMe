@@ -3,50 +3,33 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: Identifier "spec" not declared in the current scope.
-          at: GDScript::reload (res://game/characters/ZhaoVisual.gd:432)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://game/characters/Player.gd:0)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://game/world/Diorama.gd:0)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-ERROR: Failed to load script "res://game/world/Diorama.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-   GDScript backtrace (most recent call first):
-       [0] _build_world (res://game/Main.gd:145)
-       [1] _ready (res://game/Main.gd:87)
-       [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _make_visual (res://game/characters/Player.gd:597)
-          GDScript backtrace (most recent call first):
-              [0] _make_visual (res://game/characters/Player.gd:597)
-              [1] _ready (res://game/characters/Player.gd:278)
-              [2] _build_player (res://game/world/Diorama.gd:1117)
-              [3] _ready (res://game/world/Diorama.gd:122)
-              [4] _build_world (res://game/Main.gd:146)
-              [5] _ready (res://game/Main.gd:87)
-              [6] _run (res://tests/zhao_weapon_diag.gd:90)
 [GAME] boot_ok ditulis untuk versi 0.1.0
-CHECK FAILED Zhao visual ready
-SCRIPT ERROR: Cannot call method 'set_process' on a null value.
-          at: _freeze (res://tests/zhao_weapon_diag.gd:36)
-          GDScript backtrace (most recent call first):
-              [0] _freeze (res://tests/zhao_weapon_diag.gd:36)
-              [1] _run (res://tests/zhao_weapon_diag.gd:101)
-              [2] _step (res://tests/zhao_weapon_diag.gd:24)
-SCRIPT ERROR: Cannot call method 'get' on a null value.
-          at: _run (res://tests/zhao_weapon_diag.gd:107)
-          GDScript backtrace (most recent call first):
-              [0] _run (res://tests/zhao_weapon_diag.gd:107)
-              [1] _step (res://tests/zhao_weapon_diag.gd:24)
+CHECK ok Zhao visual ready
+CHECK ok skeleton ready
+CHECK ok weapon mesh ready
+DIAG === weapon node transform (local) ===
+DIAG weapon.transform: pos=(0.000, 0.000, 0.000) basis=[x=(1.000, 0.000, 0.000) y=(0.000, 1.000, 0.000) z=(0.000, 0.000, 1.000)] scale=(1.000, 1.000, 1.000)
+DIAG mesh_aabb_local: min=(-0.078, -0.866, -1.258) max=(0.068, 1.604, 0.471) size=(0.146, 2.470, 1.729) center=(-0.005, 0.369, -0.393)
+DIAG === bones (rest, global) ===
+DIAG bone Bip001 Prop1: idx=167 rest_origin=(-0.000, -0.000, -0.032) rest_basis=[x=(1.000, -0.000, -0.000) y=(-0.000, 1.000, 0.000) z=(0.000, -0.000, 1.000)]
+DIAG bone Bip001 R Hand: idx=142 rest_origin=(-0.253, 0.593, -0.015) rest_basis=[x=(-0.667, -0.737, 0.110) y=(0.745, -0.652, 0.143) z=(-0.034, 0.177, 0.984)]
+DIAG bone Bip001 R Forearm: idx=141 rest_origin=(-0.148, 0.707, -0.026) rest_basis=[x=(-0.676, -0.734, 0.070) y=(-0.059, -0.041, -0.997) z=(0.735, -0.678, -0.015)]
+DIAG bone Bip001 R UpperArm: idx=139 rest_origin=(-0.070, 0.791, -0.021) rest_basis=[x=(-0.678, -0.734, -0.042) y=(0.017, 0.042, -0.999) z=(0.735, -0.678, -0.015)]
+DIAG bone Bip001 Pelvis: idx=1 rest_origin=(0.000, 0.556, 0.002) rest_basis=[x=(0.000, 0.998, 0.060) y=(0.000, -0.060, 0.998) z=(1.000, -0.000, -0.000)]
+DIAG === Zhao forward (visual global basis +Z) ===
+DIAG visual_forward=(0.000, 0.000, 1.000)
+DIAG visual_right=(1.000, 0.000, 0.000)
+DIAG visual_up=(0.000, 1.000, 0.000)
+DIAG === pose Idle_Loop ===
+DIAG grip=(-0.342, 0.557, 0.060) tip=(-1.930, 0.100, 0.972) hand=(-0.252, 0.567, -0.034)
+DIAG grip_to_tip=(-1.587, -0.457, 0.912) len=1.887
+DIAG dot(grip_to_tip, forward)=0.912  dot(grip_to_tip, right)=-1.587  dot(grip_to_tip, up)=-0.457
+DIAG hand_to_tip=(-1.678, -0.467, 1.006)  dot(hand_to_tip,forward)=1.006
+DIAG Prop1_pose_origin=(-0.342, 0.515, 0.060) basis=[x=(-0.514, 0.565, -0.646) y=(0.384, 0.825, 0.415) z=(0.767, -0.035, -0.640)]
+DIAG === pose Attack_Normal_01 ===
+DIAG grip=(-0.342, 0.557, 0.060) tip=(-1.930, 0.100, 0.972) hand=(-0.252, 0.567, -0.034)
+DIAG grip_to_tip=(-1.587, -0.457, 0.912) len=1.887
+DIAG dot(grip_to_tip, forward)=0.912  dot(grip_to_tip, right)=-1.587  dot(grip_to_tip, up)=-0.457
+DIAG hand_to_tip=(-1.678, -0.467, 1.006)  dot(hand_to_tip,forward)=1.006
+DIAG Prop1_pose_origin=(-0.342, 0.515, 0.060) basis=[x=(-0.514, 0.565, -0.646) y=(0.384, 0.825, 0.415) z=(0.767, -0.035, -0.640)]
+WEAPON_DIAG_OK
