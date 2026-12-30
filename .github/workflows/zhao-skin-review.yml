@@ -40,19 +40,46 @@ jobs:
           mkdir -p /tmp/out
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
           tail -5 /tmp/out/import.log
-      - name: Parse-check modified scripts
+      - name: Full parse check (every script, like ci.yml)
         if: steps.guard.outputs.skip != 'true'
         run: |
           set +e
-          : > /tmp/out/parse.log
-          for f in game/game/GameSettings.gd game/game/characters/ZhaoVisual.gd game/game/world/FullMap.gd game/game/world/RailLine.gd game/game/world/Train.gd game/tests/zhao_skin_review.gd launcher/tests/ContentSmoke.gd; do
-            echo "=== $f" >> /tmp/out/parse.log
-            case "$f" in
-              game/*) godot --headless --path game --check-only --script "res://${f#game/}" 2>&1 | grep -v "^Godot Engine" >> /tmp/out/parse.log ;;
-              launcher/*) godot --headless --path launcher --check-only --script "res://${f#launcher/}" 2>&1 | grep -v "^Godot Engine" >> /tmp/out/parse.log ;;
-            esac
+          : > /tmp/out/parse_all.log
+          timeout 240 godot --headless --path launcher --import >/dev/null 2>&1
+          for f in $(cd launcher && find . -name "*.gd" | sed 's|^\./||'); do
+            echo "--- launcher/$f" >> /tmp/out/parse_all.log
+            timeout 60 godot --headless --path launcher --check-only --script "res://$f" 2>&1 \
+              | grep -v "^Godot Engine" \
+              | grep -vE "Identifier not found: (Cfg|Store|Log|Guard|Updater)" >> /tmp/out/parse_all.log
           done
-          cat /tmp/out/parse.log
+          for f in $(cd game && find . -name "*.gd" | sed 's|^\./||'); do
+            echo "--- game/$f" >> /tmp/out/parse_all.log
+            timeout 60 godot --headless --path game --check-only --script "res://$f" 2>&1 \
+              | grep -v "^Godot Engine" >> /tmp/out/parse_all.log
+          done
+          if grep -qE "Parse Error|Failed to parse" /tmp/out/parse_all.log; then
+            echo "PARSE_ALL_FAIL" >> /tmp/out/parse_all.log
+            grep -nE "Parse Error|Failed to parse" /tmp/out/parse_all.log | head -40
+          else
+            echo "PARSE_ALL_OK" >> /tmp/out/parse_all.log
+          fi
+          exit 0
+      - name: Resume launcher case (log only)
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GODOT: /tmp/godot/godot
+          PORT: "8765"
+        run: |
+          set +e
+          mkdir -p launcher/signing
+          openssl genrsa -out /tmp/rt_priv.pem 2048 2>/dev/null
+          openssl rsa -in /tmp/rt_priv.pem -pubout -out launcher/signing/public_key.pem 2>/dev/null
+          export SIGN_KEY=/tmp/rt_priv.pem
+          chmod +x tools/run_launcher_tests.sh
+          timeout 900 tools/run_launcher_tests.sh resume > /tmp/out/resume.log 2>&1
+          echo "RESUME_EXIT=$?" >> /tmp/out/resume.log
+          tail -40 /tmp/out/resume.log
+          exit 0
       - name: Capture same-pose Zhao skin shots
         if: steps.guard.outputs.skip != 'true'
         run: |
@@ -89,4 +116,11 @@ jobs:
             exit 0
           fi
           git commit -m "zhao-skin-review:output same-pose comparison"
-          git push origin "arena/496f6798-godotme"
+          for try in 1 2 3 4 5; do
+            if git push origin "arena/496f6798-godotme"; then exit 0; fi
+            git fetch -q origin "arena/496f6798-godotme"
+            git rebase -q FETCH_HEAD || git rebase --abort
+            sleep $((RANDOM % 12 + 3))
+          done
+          echo "could not push review output"
+          exit 1
