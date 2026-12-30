@@ -172,6 +172,13 @@ func _run() -> void:
 		_fail("Walking through the front door did not put her indoors")
 		return
 	player.health = 10.0
+	# Sleep only works in the dark: jump the clock to midnight and let the
+	# weather update its daylight before lying down.
+	var weather := world.get_node_or_null("Weather")
+	if weather != null and weather.has_method("set_hour"):
+		weather.call("set_hour", 0.0)
+	for i in range(5):
+		await physics_frame
 	player.lie_down_on_bed()
 	for i in range(25):
 		await physics_frame
