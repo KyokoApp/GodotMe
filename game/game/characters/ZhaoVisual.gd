@@ -430,11 +430,17 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 		# her hand and sword_tip_position() (which reads the same bind offset)
 		# stays consistent with the rendered blade.
 		if is_sword:
-			var prop := skeleton.find_bone("Bip001 Prop1")
-			if prop >= 0:
-				var c := skeleton.get_bone_global_rest(prop).origin
+			# Flip the weapon geometry 180 degrees about the X axis through the
+			# grip so the blade faces forward instead of backward. Vertices live
+			# in mesh-local space; the grip is the bone-origin point mapped back
+			# into mesh-local space via the inverse bind pose, so flipping about
+			# that point keeps the grip anchored to Prop1 while mirroring the
+			# blade. Normals get the same rigid rotation.
+			var bind_idx := remap[0]
+			if bind_idx >= 0:
+				var grip_local := target.skin.get_bind_pose(bind_idx).affine_inverse().origin
 				for i in count:
-					verts[i] = Vector3(verts[i].x, c.y - (verts[i].y - c.y), c.z - (verts[i].z - c.z))
+					verts[i] = Vector3(verts[i].x, grip_local.y - (verts[i].y - grip_local.y), grip_local.z - (verts[i].z - grip_local.z))
 					normals[i] = Vector3(normals[i].x, -normals[i].y, -normals[i].z)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
