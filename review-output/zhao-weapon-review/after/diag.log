@@ -6,10 +6,48 @@ OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Usi
 [GAME] boot_ok ditulis untuk versi 0.1.0
 CHECK ok Zhao visual and animator ready
 WEAPON_REVIEW idle grip=(-0.342, 0.557, 0.060) tip=(-2.276, 0.062, 1.215) to_tip=(-1.934, -0.495, 1.155) dot_forward=1.155 len=2.306
-WEAPON_REVIEW grip_vertex_distance: no Prop1 vertex found
+WEAPON_REVIEW bone bind=2 bind_name= skel_idx=168 skel_name=Ctr_Wpn_01
+WEAPON_REVIEW bone bind=0 bind_name= skel_idx=177 skel_name=Ctr_Wpn_11
+WEAPON_REVIEW bone bind=12 bind_name= skel_idx=178 skel_name=Ctr_Wpn_12
+WEAPON_REVIEW bone bind=11 bind_name= skel_idx=187 skel_name=Ctr_Wpn_03
+WEAPON_REVIEW bone bind=7 bind_name= skel_idx=173 skel_name=Ctr_Wpn_013
+WEAPON_REVIEW bone bind=10 bind_name= skel_idx=175 skel_name=Ctr_Wpn_015
+WEAPON_REVIEW bone bind=8 bind_name= skel_idx=176 skel_name=Ctr_Wpn_017
+WEAPON_REVIEW bone bind=3 bind_name= skel_idx=172 skel_name=Ctr_Wpn_019
+WEAPON_REVIEW bone bind=6 bind_name= skel_idx=170 skel_name=Ctr_Wpn_010
+WEAPON_REVIEW bone bind=5 bind_name= skel_idx=169 skel_name=Ctr_Wpn_09
+WEAPON_REVIEW bone bind=9 bind_name= skel_idx=174 skel_name=Ctr_Wpn_014
+WEAPON_REVIEW bone bind=4 bind_name= skel_idx=171 skel_name=Ctr_Wpn_011
+WEAPON_REVIEW bone bind=1 bind_name= skel_idx=183 skel_name=Skn_Wpn_03
+WEAPON_REVIEW bone bind=19 bind_name= skel_idx=185 skel_name=Skn_Wpn_04
+WEAPON_REVIEW bone bind=18 bind_name= skel_idx=180 skel_name=Ctr_Wpn_05
+WEAPON_REVIEW bone bind=13 bind_name= skel_idx=181 skel_name=Skn_Wpn_01
+WEAPON_REVIEW bone bind=15 bind_name= skel_idx=182 skel_name=Skn_Wpn_02
+WEAPON_REVIEW bone bind=17 bind_name= skel_idx=184 skel_name=Ctr_Wpn_Zhizhen
+WEAPON_REVIEW bone bind=16 bind_name= skel_idx=179 skel_name=Ctr_Wpn_04
+WEAPON_REVIEW closest_mesh_vertex_world=(-0.364, 0.522, 0.047) dist_to_hand=0.0429
 WEAPON_REVIEW_SHOT weapon_idle_side
 WEAPON_REVIEW_SHOT weapon_idle_front
 WEAPON_REVIEW attack grip=(-0.342, 0.557, 0.060) tip=(-2.276, 0.062, 1.215) to_tip=(-1.934, -0.495, 1.155) dot_forward=1.155 len=2.306
-WEAPON_REVIEW grip_vertex_distance: no Prop1 vertex found
+WEAPON_REVIEW bone bind=2 bind_name= skel_idx=168 skel_name=Ctr_Wpn_01
+WEAPON_REVIEW bone bind=0 bind_name= skel_idx=177 skel_name=Ctr_Wpn_11
+WEAPON_REVIEW bone bind=12 bind_name= skel_idx=178 skel_name=Ctr_Wpn_12
+WEAPON_REVIEW bone bind=11 bind_name= skel_idx=187 skel_name=Ctr_Wpn_03
+WEAPON_REVIEW bone bind=7 bind_name= skel_idx=173 skel_name=Ctr_Wpn_013
+WEAPON_REVIEW bone bind=10 bind_name= skel_idx=175 skel_name=Ctr_Wpn_015
+WEAPON_REVIEW bone bind=8 bind_name= skel_idx=176 skel_name=Ctr_Wpn_017
+WEAPON_REVIEW bone bind=3 bind_name= skel_idx=172 skel_name=Ctr_Wpn_019
+WEAPON_REVIEW bone bind=6 bind_name= skel_idx=170 skel_name=Ctr_Wpn_010
+WEAPON_REVIEW bone bind=5 bind_name= skel_idx=169 skel_name=Ctr_Wpn_09
+WEAPON_REVIEW bone bind=9 bind_name= skel_idx=174 skel_name=Ctr_Wpn_014
+WEAPON_REVIEW bone bind=4 bind_name= skel_idx=171 skel_name=Ctr_Wpn_011
+WEAPON_REVIEW bone bind=1 bind_name= skel_idx=183 skel_name=Skn_Wpn_03
+WEAPON_REVIEW bone bind=19 bind_name= skel_idx=185 skel_name=Skn_Wpn_04
+WEAPON_REVIEW bone bind=18 bind_name= skel_idx=180 skel_name=Ctr_Wpn_05
+WEAPON_REVIEW bone bind=13 bind_name= skel_idx=181 skel_name=Skn_Wpn_01
+WEAPON_REVIEW bone bind=15 bind_name= skel_idx=182 skel_name=Skn_Wpn_02
+WEAPON_REVIEW bone bind=17 bind_name= skel_idx=184 skel_name=Ctr_Wpn_Zhizhen
+WEAPON_REVIEW bone bind=16 bind_name= skel_idx=179 skel_name=Ctr_Wpn_04
+WEAPON_REVIEW closest_mesh_vertex_world=(-0.364, 0.522, 0.047) dist_to_hand=0.0429
 WEAPON_REVIEW_SHOT weapon_attack_side
 WEAPON_REVIEW_OK
