@@ -1,4 +1,4 @@
 reference white=43.2%  skin=30.9%  pink=15.9%  yellow=6.1%  orange=3.7%  purple=2.6%  green=0.0%  black=0.0%
-game_front white=6.8%  skin=18.3%  pink=0.5%  yellow=3.7%  orange=0.0%  purple=0.0%  green=0.0%  black=1.2%
-WROTE /tmp/out/compare_same_pose.jpg (2098, 812)
-WROTE /tmp/out/compare_views.jpg (4597, 632)
+game_front white=14.6%  skin=11.7%  pink=0.4%  yellow=1.1%  orange=0.0%  purple=1.0%  green=0.0%  black=13.3%
+WROTE /tmp/out/compare_same_pose.jpg (2155, 812)
+WROTE /tmp/out/compare_views.jpg (5482, 632)
