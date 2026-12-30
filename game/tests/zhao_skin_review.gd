@@ -229,7 +229,8 @@ func _run() -> void:
 	# clipping while the colours stay the asset's own. The in-game shots further
 	# down still run on the world's real environment.
 	_bg_env = Environment.new()
-	_bg_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_bg_env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_bg_env.tonemap_white = 6.0
 	_bg_env.tonemap_exposure = 1.0
 	_bg_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_bg_env.ambient_light_color = Color(1.0, 0.99, 0.97)
