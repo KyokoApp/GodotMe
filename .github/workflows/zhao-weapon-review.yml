@@ -62,7 +62,7 @@ jobs:
           set -uo pipefail
           mkdir -p "review-output/zhao-weapon-review/$WHEN"
           cp -r /tmp/out/. "review-output/zhao-weapon-review/$WHEN/" 2>/dev/null || true
-          REF="arena/dbc491ec-godotme"
+          REF="arena%2Fdbc491ec-godotme"
           write_to_branch() {
             local path="$1" file="$2"
             local b64; b64=$(base64 -w0 "$file")
