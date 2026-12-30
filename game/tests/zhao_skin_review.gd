@@ -187,35 +187,36 @@ func _fg_stats() -> Dictionary:
 			hist[maxi(r, maxi(g, b))] += 1
 			total += 1
 	if total == 0:
-		return {"p50": 0, "p90": 0, "count": 0}
-	var acc := 0
-	var p50 := 0
-	var p90 := 0
+		return {"mean": 0.0, "white": 0.0, "count": 0}
+	var sum := 0
+	var blown := 0
+	var pale := 0
 	for v in 256:
-		acc += hist[v]
-		if p50 == 0 and acc >= total * 0.50:
-			p50 = v
-		if p90 == 0 and acc >= total * 0.90:
-			p90 = v
-			break
-	return {"p50": p50, "p90": p90, "count": total}
+		sum += hist[v] * v
+		if v >= 248:
+			blown += hist[v]
+		if v >= 205:
+			pale += hist[v]
+	# The no-background art blows 40% of its pixels and holds a mean max channel
+	# of 204, so those two numbers, not a percentile, are the exposure target.
+	return {"mean": float(sum) / float(total), "white": float(blown + pale) / float(total * 2), "count": total}
 
 
 ## Raise or lower the key light until the lit fur matches the brightness of the
 ## supplied no-background art, so the sheet compares skin, not studio exposure.
-func _calibrate_key(visual: Node3D, target_p90 := 240) -> void:
+func _calibrate_key(visual: Node3D, target_mean := 204.0) -> void:
 	if _sun == null:
 		return
-	for pass_n in 3:
+	for pass_n in 4:
 		_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
 		await _step(3)
 		var stats := _fg_stats()
-		print("CALIB pass=%d energy=%.2f p50=%d p90=%d fg=%d" % [pass_n, _sun.light_energy, stats["p50"], stats["p90"], stats["count"]])
-		if stats["p90"] <= 0:
+		print("CALIB pass=%d energy=%.2f mean=%.1f bright=%.3f fg=%d" % [pass_n, _sun.light_energy, stats["mean"], stats["white"], stats["count"]])
+		if float(stats["mean"]) <= 1.0:
 			return
-		var ratio := clampf(float(target_p90) / float(stats["p90"]), 0.35, 3.0)
+		var ratio := clampf(target_mean / float(stats["mean"]), 0.6, 2.0)
 		_sun.light_energy = clampf(_sun.light_energy * ratio, 0.05, 14.0)
-		if absf(float(stats["p90"]) - float(target_p90)) <= 8.0:
+		if absf(float(stats["mean"]) - target_mean) <= 5.0:
 			break
 
 
