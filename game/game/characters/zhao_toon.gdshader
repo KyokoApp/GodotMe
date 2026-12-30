@@ -7,9 +7,9 @@ uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_m
 uniform vec4 albedo_tint : source_color = vec4(1.0);
 // Neutral warm shadow keeps the Dust Bunny cream/pink/white palette faithful
 // (a blue shadow tone cast a greenish/grey tint over the warm cloth accents).
-uniform vec3 shadow_tone = vec3(0.25, 0.245, 0.27);
-uniform float mid_gain = 0.33;
-uniform float lit_gain = 0.44;
+uniform vec3 shadow_tone = vec3(0.32, 0.30, 0.33);
+uniform float mid_gain = 0.60;
+uniform float lit_gain = 0.95;
 uniform float mid_edge = -0.12;
 uniform float lit_edge = 0.42;
 uniform float saturation = 1.0;
