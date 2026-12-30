@@ -14,7 +14,6 @@ var _cam: Camera3D
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
 var _bg_env: Environment
-var _day_energy := 1.15
 var _out := ""
 var _hidden: Array = []
 var _failed := false
@@ -173,53 +172,6 @@ func _isolate_off() -> void:
 	pass
 
 
-## Measure Zhao's own pixels in the last drawn frame, ignoring the green plate.
-## "white" is the share of near-white, low-saturation pixels, which is exactly the
-## quantity the supplied no-background art is made of (43.2% of its body).
-func _fg_stats() -> Dictionary:
-	var image := root.get_texture().get_image()
-	var total := 0
-	var white := 0
-	var sum := 0
-	for y in range(0, image.get_height(), 2):
-		for x in range(0, image.get_width(), 2):
-			var col := image.get_pixel(x, y)
-			var r := int(col.r * 255.0)
-			var g := int(col.g * 255.0)
-			var b := int(col.b * 255.0)
-			if g > 25 and g >= r and g >= b and g - maxi(r, b) > 15:
-				continue
-			var hi := maxi(r, maxi(g, b))
-			var lo := mini(r, mini(g, b))
-			total += 1
-			sum += hi
-			if hi >= 205 and (hi - lo) * 6 < hi:
-				white += 1
-	if total == 0:
-		return {"mean": 0.0, "white": 0.0, "count": 0}
-	return {"mean": float(sum) / float(total), "white": float(white) / float(total), "count": total}
-
-
-## Tune the studio key light until the lit fur covers the same share of the
-## frame as the reference art, so the sheet compares the skin and not the camera
-## exposure. Both too dark (grey cream) and too hot (blown white) fail it.
-func _calibrate_key(visual: Node3D, target_white := 0.30) -> void:
-	if _sun == null:
-		return
-	for pass_n in 8:
-		_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
-		await _step(3)
-		var stats := _fg_stats()
-		print("CALIB pass=%d energy=%.2f mean=%.1f white=%.3f fg=%d" % [pass_n, _sun.light_energy, stats["mean"], stats["white"], stats["count"]])
-		if float(stats["count"]) <= 0.0 or float(stats["white"]) <= 0.0:
-			return
-		if stats["white"] > target_white * 1.12:
-			_sun.light_energy = maxf(_sun.light_energy * 0.88, 0.05)
-		elif stats["white"] < target_white * 0.88:
-			_sun.light_energy = minf(_sun.light_energy * 1.16, 14.0)
-		else:
-			break
-
 func _set_lighting(day: bool) -> void:
 	if _sun == null:
 		return
@@ -230,15 +182,17 @@ func _set_lighting(day: bool) -> void:
 	if _moon != null:
 		_moon.light_energy = 0.0
 	if day:
-		# The day key is not a guess any more: _calibrate_key() tunes it to the
-		# reference art's own brightness before the first shot is saved.
-		_sun.light_energy = _day_energy
-		_sun.light_color = Color(1.0, 0.97, 0.92)
-		_bg_env.ambient_light_energy = 0.35
+		# Diorama's own midday light (1.32, warm sun, 0.66 lilac ambient) so the
+		# sheet shows the exposure the player actually gets, not a studio guess.
+		# Calibrating the key against the art's blown highlights fed back on the
+		# green plate and printed a black portrait.
+		_sun.light_energy = 1.32
+		_sun.light_color = Color(1.0, 0.84, 0.64)
+		_bg_env.ambient_light_energy = 0.66
 	else:
-		_sun.light_energy = _day_energy * 0.32
+		_sun.light_energy = 0.38
 		_sun.light_color = Color(0.70, 0.76, 0.95)
-		_bg_env.ambient_light_energy = 0.22
+		_bg_env.ambient_light_energy = 0.42
 
 
 func _run() -> void:
@@ -302,13 +256,6 @@ func _run() -> void:
 		if eff != null and is_instance_valid(eff):
 			(eff as Node).visible = false
 	_isolate_on()
-
-	# ---- Match the studio exposure to the reference art, once ----
-	_set_lighting(true)
-	_set_pose(visual, "Idle_Loop", 0.0)
-	await _step(6)
-	await _calibrate_key(visual)
-	_day_energy = _sun.light_energy
 
 	# ---- Clean sheets: same Idle_Loop 0.0 pose in four directions ----
 	var views := [["front", Vector3(0.0, 0.0, 3.4)], ["right", Vector3(3.4, 0.0, 0.0)], ["left", Vector3(-3.4, 0.0, 0.0)], ["back", Vector3(0.0, 0.0, -3.4)]]
