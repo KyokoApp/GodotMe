@@ -93,11 +93,9 @@ func _grip_vertex_distance() -> float:
 	if skel == null:
 		print("WEAPON_REVIEW grip_vertex_distance: skeleton missing")
 		return -1.0
-	var prop: int = skel.find_bone("Bip001 Prop1")
-	if prop < 0:
-		print("WEAPON_REVIEW grip_vertex_distance: Prop1 missing")
-		return -1.0
 	var grip: Vector3 = _visual.call("sword_grip_position")
+	# Debug: list distinct dominant skin bones and their skeleton names.
+	var seen := {}
 	var best_dist := -1.0
 	var best_world := Vector3.ZERO
 	for surface in blade.mesh.get_surface_count():
@@ -112,13 +110,19 @@ func _grip_vertex_distance() -> float:
 				if weights[v * stride + k] > weights[v * stride + best]:
 					best = k
 			var bind := bones[v * stride + best]
+			if not seen.has(bind):
+				var bname := blade.skin.get_bind_name(bind)
+				var sbone := blade.skin.get_bind_bone(bind)
+				var sname := skel.get_bone_name(sbone) if sbone >= 0 else ""
+				seen[bind] = true
+				print("WEAPON_REVIEW bone bind=%d bind_name=%s skel_idx=%d skel_name=%s" % [bind, bname, sbone, sname])
 			var bone := blade.skin.get_bind_bone(bind)
 			if bone < 0:
 				bone = skel.find_bone(blade.skin.get_bind_name(bind))
-			if bone != prop:
+			if bone < 0:
 				continue
 			var offset := blade.skin.get_bind_pose(bind) * vertices[v]
-			var world := skel.global_transform * (skel.get_bone_global_pose(prop) * offset)
+			var world := skel.global_transform * (skel.get_bone_global_pose(bone) * offset)
 			var d := world.distance_to(grip)
 			if best_dist < 0.0 or d < best_dist:
 				best_dist = d
@@ -126,9 +130,9 @@ func _grip_vertex_distance() -> float:
 		if best_dist >= 0.0:
 			break
 	if best_dist < 0.0:
-		print("WEAPON_REVIEW grip_vertex_distance: no Prop1 vertex found")
+		print("WEAPON_REVIEW grip_vertex_distance: no skinned vertex found")
 		return -1.0
-	print("WEAPON_REVIEW grip_vertex_world=%s dist_to_prop1=%.4f" % [_vec(best_world), best_dist])
+	print("WEAPON_REVIEW closest_mesh_vertex_world=%s dist_to_hand=%.4f" % [_vec(best_world), best_dist])
 	return best_dist
 
 
