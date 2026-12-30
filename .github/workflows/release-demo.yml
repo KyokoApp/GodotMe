@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.126
-      VERSION: 0.5.126
+      TAG: demo-v0.5.127
+      VERSION: 0.5.127
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,10 +134,9 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Tahap skin Zhao diselesaikan: skin Dust Bunny Zhao diverifikasi per-pixel terhadap gambar acuan pemilik melalui render CI. Rambut pirang-merah, pakaian gelap, celemek putih, aksen oranye/merah, dan senjata merah (saat charge attack) sudah tampil sesuai acuan; tidak ada perubahan konten game yang dibutuhkan.',
-              'Animasi Maid dikonfirmasi: idle/jalan/lari/menyerang sama persis dengan Zhao (deviasi sudut maksimal 0,09 derajat), tidak ada perubahan lagi.',
-              'Rilis ini murni tahap verifikasi: tidak ada pack game yang berubah dari 0.5.125, sehingga pembaruan diferensial berukuran 0 byte (tidak ada pack yang diunduh ulang).',
-              'Pembaruan dari 0.5.125: hanya pack yang berubah yang dikirim; karena tidak ada yang berubah, tidak ada pack yang dikirim.',
+              'Perbaikan skin Zhao (0.5.127): mengganti kembali file skin Dust Bunny Zhao dengan GLB asli dari paket Drive (hash e859f3c0) yang sama dengan build 0.5.125, dan mengembalikan saturasi toon shader ke 1,22. Sebelumnya rilis 0.5.126 memasang GLB salah (hash 548d407b) yang membuat tampilan Zhao di gameplay menjadi rusak (pola warna acak) dan kaki tampak memakai celana/kaus kaki bergaris. Dengan GLB asli, rambut pirang-merah, pakaian gelap, celemek putih, aksen oranye/merah, serta kaki telanjang warna kulit tampil persis seperti gambar acuan pemilik; senjata tetap merah hanya saat charge attack (tidak ada tint permanen).',
+              'Animasi Maid tidak diubah (sudah identik dengan Zhao: idle/jalan/lari/menyerang, deviasi sudut maksimal 0,09 derajat).',
+              'Pembaruan diferensial dari 0.5.126: hanya pack yang berubah (paket seni karakter yang memuat GLB Zhao dan shader) yang dikirim; ukuran update dinyatakan pada catatan rilis akhir.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -177,18 +176,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.125 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.126 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.125, downloaded above).
-          # This stage is a verification-only release: the Zhao skin review
-          # confirmed the skin already matches the preview, so no game content
-          # changed and no pack differs from 0.5.125. UPDATE_BYTES below prints
-          # the exact figure measured against 0.5.125 (expected 0).
+          # Measured against the previous release (0.5.126, downloaded above).
+          # 0.5.127 restores the original Zhao skin GLB (and toon saturation),
+          # so the changed pack is patch_character_art. UPDATE_BYTES below prints
+          # the exact differential figure measured against 0.5.126.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=75000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -219,7 +217,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.126" --notes "Tahap skin Zhao diselesaikan dalam satu rilis verifikasi di atas 0.5.125. Skin Dust Bunny Zhao dibandingkan per-pixel terhadap gambar acuan pemilik lewat render CI: rambut pirang-merah, pakaian gelap, celemek putih, aksen oranye/merah, dan senjata merah (tampil saat charge attack) sudah sesuai acuan, jadi tidak ada perubahan konten game yang dibutuhkan dan tidak ada tint permanen pada senjata. Animasi Maid dikonfirmasi sama persis dengan Zhao (idle/jalan/lari/menyerang, deviasi maksimal 0,09 derajat). Karena tidak ada pack game yang berubah dari 0.5.125, pembaruan diferensial berukuran 0 byte: tidak ada pack yang diunduh ulang. Rilis ini menandai tahap skin selesai; APK disertakan. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.127" --notes "Perbaikan skin Zhao (0.5.127) di atas 0.5.126. Rilis 0.5.126 keliru memasang GLB skin Dust Bunny Zhao yang salah (hash 548d407b) sehingga tampilan Zhao di gameplay rusak (pola warna acak) dan kaki tampak memakai celana/kaus kaki bergaris. 0.5.127 memasang kembali GLB asli dari paket Drive (hash e859f3c0, sama dengan build 0.5.125) dan mengembalikan saturasi toon shader ke 1,22. Hasil: rambut pirang-merah, pakaian gelap, celemek putih, aksen oranye/merah, dan kaki telanjang warna kulit tampil persis seperti gambar acuan pemilik; senjata tetap merah hanya saat charge attack (tidak ada tint permanen). Animasi Maid tidak diubah (sudah identik dengan Zhao). Pembaruan diferensial dari 0.5.126 hanya mengirim pack yang berubah (patch_character_art); ukuran update dinyatakan di catatan akhir rilis. APK disertakan. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
