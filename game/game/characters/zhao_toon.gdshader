@@ -10,7 +10,7 @@ uniform float mid_gain = 0.33;
 uniform float lit_gain = 0.44;
 uniform float mid_edge = -0.12;
 uniform float lit_edge = 0.42;
-uniform float saturation = 1.0;
+uniform float saturation = 1.22;
 uniform float rim_gain = 0.30;
 uniform float rim_light = 0.0; // Thin warm edge, whatever the cloth's own colour.
 

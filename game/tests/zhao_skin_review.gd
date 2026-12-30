@@ -236,7 +236,7 @@ func _run() -> void:
 			_weather.call("set_hour", 12.0 if time_of_day else 0.0)
 		await _step(40)
 		var tag := "day" if time_of_day else "night"
-		_camera_front(Vector3(0.0, 0.0, 4.2))
+		_camera_front(Vector3(0.0, 0.0, 2.8))
 		await _step(6)
 		await _shot("zhao_ingame_%s_front" % tag)
 
