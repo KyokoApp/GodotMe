@@ -3,26 +3,8 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: Cannot find member "normalized" in base "Basis".
-          at: GDScript::reload (res://game/characters/ZhaoVisual.gd:447)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Parse Error: Function "normalized()" not found in base Basis.
-          at: GDScript::reload (res://game/characters/ZhaoVisual.gd:447)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "axis" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://game/characters/ZhaoVisual.gd:447)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "flipped" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://game/characters/ZhaoVisual.gd:451)
+SCRIPT ERROR: Parse Error: No constructor of "Basis" matches the signature "Basis(Vector3.Axis, float)".
+          at: GDScript::reload (res://game/characters/ZhaoVisual.gd:442)
           GDScript backtrace (most recent call first):
               [0] _build_world (res://game/Main.gd:145)
               [1] _ready (res://game/Main.gd:87)
