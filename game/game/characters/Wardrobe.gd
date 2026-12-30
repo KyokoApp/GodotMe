@@ -105,7 +105,7 @@ func _ready() -> void:
 	_on_plate(mannequin)
 	_choices.add_child(mannequin)
 	_mannequin = mannequin
-	for spec in [["zhao", "Zhao", "CharacterZhao"], ["maid", "Maid", "CharacterMaid"]]:
+	for spec in [["zhao", "Zhao", "CharacterZhao"]]:
 		var pick := Button.new()
 		pick.name = spec[2]
 		pick.text = spec[1]
@@ -142,7 +142,7 @@ func _refresh_character_buttons() -> void:
 	var current := "zhao"
 	if player != null and player.get("character_id") != null:
 		current = String(player.get("character_id"))
-	var titles := {"zhao": "Zhao", "maid": "Maid"}
+	var titles := {"zhao": "Zhao"}
 	if _mannequin != null:
 		_mannequin.text = "%s  ·  Dipakai" % String(titles.get(current, "Zhao"))
 	for id in _character_buttons.keys():

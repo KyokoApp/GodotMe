@@ -1,0 +1,59 @@
+name: Maid removal visual review
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/496f6798-godotme"]
+    paths: [".github/workflows/maid-removal-review.yml", "game/tests/maid_removal_review.gd", "game/game/characters/**"]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip if this is the review-output commit
+        id: guard
+        run: |
+          if git log -1 --pretty=%s | grep -q "maid-removal-review:output"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Godot and GL dependencies
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Capture the character screen without Maid
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/shots review-output/maid-removal
+          timeout 240 godot --headless --path game --import > /tmp/import.log 2>&1
+          timeout 600 xvfb-run -a -s '-screen 0 1280x720x24' \
+            godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
+            --fixed-fps 30 --resolution 1280x720 \
+            --script res://tests/maid_removal_review.gd -- /tmp/shots > /tmp/review.log 2>&1
+          grep -E 'CHECK |MAID_REMOVAL' /tmp/review.log
+          grep -q MAID_REMOVAL_OK /tmp/review.log
+          cp /tmp/shots/*.jpg review-output/maid-removal/
+          ls -la review-output/maid-removal
+      - name: Commit review screenshots
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "arena-ci"
+          git config user.email "ci@arena.ai"
+          git add -A review-output/maid-removal
+          if git diff --cached --quiet; then
+            echo "No screenshot changes to commit."
+            exit 0
+          fi
+          git commit -m "maid-removal-review:output screenshots"
+          git push origin "$GITHUB_REF_NAME"

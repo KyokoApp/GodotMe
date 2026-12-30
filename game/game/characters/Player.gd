@@ -92,7 +92,6 @@ var health := 1248.0
 var _damage_invulnerability := 0.0
 const ZHAO_VISUAL := preload("res://game/characters/ZhaoVisual.gd")
 const SaveGame := preload("res://game/SaveGame.gd")
-const MAID_VISUAL := preload("res://game/characters/MaidVisual.gd")
 const DRAGON_PET := preload("res://game/characters/DragonPet.gd")
 const SWORD_TRAIL := preload("res://game/characters/SwordTrail.gd")
 const SWORD_VFX := preload("res://game/characters/SwordVfx.gd")
@@ -309,7 +308,7 @@ func _ready() -> void:
 	camera.current = true
 	_spring.add_child(camera)
 	_camera = camera
-	# Soft fill that rides the camera so Zhao and Maid stay readable at
+	# Soft fill that rides the camera so Zhao stays readable at
 	# dusk and night without lifting the whole world's lighting.
 	var fill := SpotLight3D.new()
 	fill.name = "CharacterFill"
@@ -475,9 +474,8 @@ func set_wardrobe_open(value: bool) -> void:
 ## shade, dusk and night while the world keeps its own lighting.
 func _lifted_emission_image(tex: Texture2D) -> Texture2D:
 	# Emission copy of the albedo with shadows lifted toward a dim grey, so
-	# near-black cloth/hair (Maid's dress and hair at night) keeps a readable
-	# form instead of vanishing into the dark. One alpha blend over a
-	# duplicate: blacks rise toward ~0.15, whites barely move.
+	# dark cloth/hair keeps a readable form instead of vanishing into the dark.
+	# One alpha blend over a duplicate: blacks rise toward ~0.15, whites barely move.
 	var img := tex.get_image()
 	if img == null or img.is_empty():
 		return null
@@ -491,16 +489,12 @@ func _lifted_emission_image(tex: Texture2D) -> Texture2D:
 	return ImageTexture.create_from_image(out_img)
 
 func _brighten_character(root: Node) -> void:
-	# Character-only lift so Zhao/Maid stay readable at dusk/night without
+	# Character-only lift so Zhao stays readable at dusk/night without
 	# brightening the world: standard materials get a soft self-emission
 	# from their own albedo; Zhao's toon shader material gets a brighter
 	# albedo tint instead (surface overrides hide the mesh materials).
 	if root == null:
 		return
-	var is_maid := false
-	var root_script := root.get_script() as Script
-	if root_script != null and "MaidVisual" in root_script.resource_path:
-		is_maid = true
 	var seen: Dictionary = {}
 	for mi_v in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := mi_v as MeshInstance3D
@@ -536,7 +530,7 @@ func _brighten_character(root: Node) -> void:
 						var tint: Color = tint_v
 						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.12, tint.g * 1.12, tint.b * 1.12, tint.a))
 					if sm.shader != null and sm.shader.get_shader_uniform_list().has("emission_lift"):
-						sm.set_shader_parameter("emission_lift", 0.5 if is_maid else 0.15)
+						sm.set_shader_parameter("emission_lift", 0.15)
 					raw.set_meta("character_brightened", true)
 
 
@@ -552,13 +546,15 @@ func set_shop_framing(on: bool) -> void:
 	_shop_tween.tween_property(_camera, "h_offset", 1.6 if on else 0.0, 0.45)
 
 
-# Swap the playable character (Zhao or Maid) live. The wardrobe
-# screen calls this while open; every visual exposes the same API, so the
-# rest of the game never notices. The choice persists in the save.
+# Zhao is the only playable character now. The wardrobe screen still calls
+# this on selection, and old saves may still name a removed character, so any
+# id normalises to Zhao and the save is rewritten to "zhao".
 func set_character(id: String) -> void:
-	if not (id in ["zhao", "maid"]):
-		return
-	if id == character_id and is_instance_valid(_zhao):
+	var used := "zhao"
+	if used == character_id and is_instance_valid(_zhao):
+		var values := SaveGame.load_values()
+		values["character"] = used
+		SaveGame.save_values(values)
 		return
 	if is_instance_valid(_zhao):
 		var old := _zhao
@@ -566,11 +562,7 @@ func set_character(id: String) -> void:
 		old.visible = false
 		_visual.remove_child(old)
 		old.free()
-	var created := _make_visual(id)
-	var used := id
-	if created == null and id != "zhao":
-		created = _make_visual("zhao")
-		used = "zhao"
+	var created := _make_visual(used)
 	_zhao = created
 	character_id = used
 	_brighten_character(_zhao)
@@ -583,16 +575,7 @@ func set_character(id: String) -> void:
 	SaveGame.save_values(values)
 
 
-func _make_visual(id: String) -> Node3D:
-	if id == "maid":
-		var maid: Node3D = MAID_VISUAL.new()
-		maid.name = "ZhaoVisual"
-		_visual.add_child(maid)
-		if maid.call("setup"):
-			return maid
-		_visual.remove_child(maid)
-		maid.free()
-		return null
+func _make_visual(_id: String) -> Node3D:
 	if _source_skeleton != null and _animation != null:
 		var zhao: Node3D = ZHAO_VISUAL.new()
 		zhao.name = "ZhaoVisual"

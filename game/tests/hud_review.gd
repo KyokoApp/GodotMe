@@ -418,6 +418,8 @@ func _run() -> void:
 	await _step(60)
 	var miyabi_button := wardrobe.find_child("CharacterMiyabi", true, false) as Button
 	_check(miyabi_button == null, "the character screen no longer offers Miyabi")
+	var maid_button := wardrobe.find_child("CharacterMaid", true, false) as Button
+	_check(maid_button == null, "the character screen no longer offers Maid")
 	wardrobe.open_wardrobe()
 	await _step(60)
 	wardrobe._choose_character("zhao")
