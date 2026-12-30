@@ -81,31 +81,47 @@ func _set_pose(visual: Node, clip: String, phase: float) -> void:
 	anim.seek(phase * len, true)
 
 
-## Merge every visible surface of the body into one world-space box, so the
-## review camera frames her the way the reference art is cropped.
-func _body_box(visual: Node3D) -> AABB:
-	var box := AABB()
-	var found := false
-	for mi_v in visual.find_children("*", "MeshInstance3D", true, false):
-		var mi := mi_v as MeshInstance3D
-		if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
-			continue
-		var part := mi.global_transform * mi.get_aabb()
-		box = part if not found else box.merge(part)
-		found = true
-	return box
+## Frame her from the rig, not from a mesh AABB: a skinned MeshInstance3D still
+## reports its bind-pose box, which sat far away from the posed body and threw
+## the camera out of the frame. Head, ear tips and feet give the real extent.
+func _body_span(visual: Node3D) -> Dictionary:
+	var skel: Skeleton3D = visual.get("skeleton") as Skeleton3D
+	if skel == null:
+		return {}
+	var top := -INF
+	var bottom := INF
+	for cand: Array in [
+		["Bip001 Head", "Ctr_L_Ear_02", "Ctr_R_Ear_02", "Ctr_L_Ear_01", "Ctr_R_Ear_01"],
+		["Bip001 L Foot", "Bip001 R Foot", "Skn_L_Toe0", "Skn_R_Toe0", "Skn_L_Foot_02", "Skn_R_Foot_02"],
+	]:
+		for bone_name: String in cand:
+			var index := skel.find_bone(bone_name)
+			if index < 0:
+				continue
+			var y: float = (skel.global_transform * skel.get_bone_global_pose(index).origin).y
+			if cand[0].ends_with("Head") or cand[0].contains("Ear"):
+				top = maxf(top, y)
+			else:
+				bottom = minf(bottom, y)
+	if not is_finite(top) or not is_finite(bottom) or bottom >= top:
+		return {}
+	return {"top": top, "bottom": bottom}
 
 
-## Distance that makes the body fill the frame vertically, plus a margin.
+## Place the review camera so the whole body, ears included, fills the frame the
+## way the reference art is cropped.
 func _fit(dir: Vector3, visual: Node3D, margin := 1.06) -> void:
-	var box := _body_box(visual)
-	if not box.has_volume():
+	var span := _body_span(visual)
+	if span.is_empty():
 		_camera_front(dir, 0.95)
 		return
-	var center := box.position + box.size * 0.5
-	var dist := box.size.y * 0.5 * margin / tan(deg_to_rad(_cam.fov * 0.5))
-	_cam.global_position = center + dir.normalized() * maxf(dist, 0.5)
-	_cam.look_at(center, Vector3.UP)
+	var center_y: float = (span["top"] + span["bottom"]) * 0.5
+	var height: float = (span["top"] - span["bottom"]) * 1.12
+	var dist: float = height * 0.5 * margin / tan(deg_to_rad(_cam.fov * 0.5))
+	var aim := _player.global_position + Vector3(0.0, center_y - _player.global_position.y, 0.0)
+	_cam.global_position = aim + dir.normalized() * maxf(dist, 0.4)
+	_cam.look_at(aim, Vector3.UP)
+	print("FIT top=%.2f bottom=%.2f aim=%.2f dist=%.2f" % [span["top"], span["bottom"], center_y, dist])
 
 
 func _camera_front(offset: Vector3, aim_y := 0.85) -> void:
