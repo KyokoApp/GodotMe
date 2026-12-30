@@ -82,7 +82,7 @@ func _set_pose(visual: Node, clip: String, phase: float) -> void:
 
 
 func _camera_front(offset: Vector3, aim_y := 0.85) -> void:
-	_cam.global_position = _player.global_position + offset + Vector3(0.0, 1.0, 0.0)
+	_cam.global_position = _player.global_position + offset + Vector3(0.0, aim_y, 0.0)
 	_cam.look_at(_player.global_position + Vector3(0.0, aim_y, 0.0), Vector3.UP)
 
 
@@ -144,11 +144,16 @@ func _run() -> void:
 		return
 	_world = _player.get_parent()
 	_weather = get_first_node_in_group("weather")
-	_cam = _player.find_child("Camera3D", true, false) as Camera3D
-	if _cam == null:
-		printerr("ZHAO_SKIN: camera missing")
-		quit(1)
-		return
+	# Independent camera: the player's SpringArm rewrites its child camera every
+	# physics frame, which pushed the old harness's shots off the character.
+	_cam = Camera3D.new()
+	_cam.name = "SkinReviewCamera"
+	_cam.fov = 45.0
+	_world.add_child(_cam)
+	_cam.current = true
+	var hud := scene.get("_hud") as CanvasLayer
+	if hud != null:
+		hud.visible = false
 	_sun = _world.find_child("Sunlight", true, false) as DirectionalLight3D
 	_moon = _weather.get("_moon") as DirectionalLight3D if _weather != null else null
 	# Pure green background so the exact character silhouette can be masked out
@@ -198,8 +203,6 @@ func _run() -> void:
 	# ---- In-game day/night front (world visible) for readability ----
 	_restore_hidden()
 	_cam.environment = _orig_env
-	if _sun != null:
-		_sun.rotation_degrees = _sun.rotation_degrees # Weather takes over below.
 	if _weather != null:
 		_weather.set_process(true)
 	_bg_env.ambient_light_energy = 0.0
