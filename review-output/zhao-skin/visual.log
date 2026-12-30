@@ -23,6 +23,8 @@ FIT top=1.16 bottom=0.04 aim=0.60 dist=1.61
 ZHAO_SKIN_SHOT zhao_night_back
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
 ZHAO_SKIN_SHOT zhao_portrait_front
+FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
+ZHAO_SKIN_SHOT zhao_portrait_city
 ZHAO_SKIN_SHOT zhao_ingame_day_front
 ZHAO_SKIN_SHOT zhao_ingame_night_front
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.73
