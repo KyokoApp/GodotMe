@@ -75,6 +75,8 @@ func _set_pose(visual: Node, clip: String, phase: float) -> void:
 	var anim := _animator_of(visual)
 	if anim == null:
 		return
+	if anim.current_animation != clip:
+		print("ZHAO_SKIN note: clip unavailable ", clip, " showing ", anim.current_animation)
 	var len := anim.current_animation_length
 	if len <= 0.0:
 		return
@@ -154,6 +156,18 @@ func _restore_hidden() -> void:
 	_hidden.clear()
 
 
+## Zhao alone on a dedicated render layer, so no rail, fence or decal can leak
+## into the capture the way hidden-but-still-drawn geometry did before.
+func _isolate_on() -> void:
+	for node in _player.find_children("*", "VisualInstance3D", true, false):
+		(node as VisualInstance3D).layers = 2
+	_cam.cull_mask = 2
+
+
+func _isolate_off() -> void:
+	_cam.cull_mask = 0xFFFFFFFF
+
+
 func _set_lighting(day: bool) -> void:
 	if _sun == null:
 		return
@@ -164,13 +178,15 @@ func _set_lighting(day: bool) -> void:
 	if _moon != null:
 		_moon.light_energy = 0.0
 	if day:
-		_sun.light_energy = 2.4
-		_sun.light_color = Color(1.0, 0.98, 0.94)
-		_bg_env.ambient_light_energy = 0.7
+		# Diorama's own midday strength: 1.32. Anything hotter clipped the cream
+		# fur and the face to flat white through ACES.
+		_sun.light_energy = 1.32
+		_sun.light_color = Color(1.0, 0.94, 0.84)
+		_bg_env.ambient_light_energy = 0.66
 	else:
-		_sun.light_energy = 0.9
-		_sun.light_color = Color(0.7, 0.76, 0.95)
-		_bg_env.ambient_light_energy = 0.5
+		_sun.light_energy = 0.55
+		_sun.light_color = Color(0.68, 0.74, 0.95)
+		_bg_env.ambient_light_energy = 0.40
 
 
 func _run() -> void:
@@ -201,12 +217,17 @@ func _run() -> void:
 	_moon = _weather.get("_moon") as DirectionalLight3D if _weather != null else null
 	# Pure green background so the exact character silhouette can be masked out
 	# and placed next to the transparent no-background reference.
-	_bg_env = Environment.new()
+	# Reuse the island's own environment so the sheet shows the same tonemap,
+	# ambient colour and grade the player sees in game, with only the sky swapped
+	# for flat green. A hand-made flat environment clipped the face to pure white.
+	var world_env := _world.find_child("DayEnvironment", true, false) as WorldEnvironment
+	_bg_env = (world_env.environment.duplicate() as Environment) if world_env != null else Environment.new()
 	_bg_env.background_mode = Environment.BG_COLOR
 	_bg_env.background_color = Color(0.0, 1.0, 0.0)
-	_bg_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_bg_env.ambient_light_color = Color(1.0, 1.0, 1.0)
-	_bg_env.ambient_light_energy = 0.35
+	_bg_env.fog_enabled = false
+	_bg_env.volumetric_fog_enabled = false
+	_bg_env.glow_enabled = false
+	_bg_env.ssr_enabled = false
 	var _orig_env := _cam.environment
 	_cam.environment = _bg_env
 	_freeze(_player)
@@ -222,6 +243,7 @@ func _run() -> void:
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):
 			(eff as Node).visible = false
+	_isolate_on()
 
 	# ---- Clean sheets: same Idle_Loop 0.0 pose in four directions ----
 	var views := [["front", Vector3(0.0, 0.0, 3.4)], ["right", Vector3(3.4, 0.0, 0.0)], ["left", Vector3(-3.4, 0.0, 0.0)], ["back", Vector3(0.0, 0.0, -3.4)]]
@@ -242,7 +264,13 @@ func _run() -> void:
 	_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
 	await _step(4)
 	await _shot("zhao_portrait_front")
+	_set_pose(visual, "MainCity_Stand_Idle01_Loop", 0.0)
+	await _step(6)
+	_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
+	await _step(4)
+	await _shot("zhao_portrait_city")
 	# ---- In-game day/night front (world visible) for readability ----
+	_isolate_off()
 	_restore_hidden()
 	_cam.environment = _orig_env
 	if _weather != null:
@@ -263,6 +291,7 @@ func _run() -> void:
 	# ---- Same four gameplay poses (single character, no Maid) ----
 	_hide_world_meshes()
 	_cam.environment = _bg_env
+	_isolate_on()
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):
 			(eff as Node).visible = false
@@ -274,6 +303,7 @@ func _run() -> void:
 		await _step(4)
 		await _shot("pose_zhao_%s" % pose)
 
+	_isolate_off()
 	_restore_hidden()
 	print("ZHAO_SKIN_REVIEW_OK" if not _failed else "ZHAO_SKIN_REVIEW_FAILED")
 	quit(0 if not _failed else 1)

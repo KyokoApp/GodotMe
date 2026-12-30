@@ -95,13 +95,16 @@ def sheet(items, out_path, height=720):
 def main():
     ref, rbbox = ref_rgba()
     palette("reference", ref, rbbox)
-    portrait = os.path.join(SHOTS, "zhao_portrait_front.jpg")
-    if os.path.exists(portrait):
-        game, gbbox = game_rgba(portrait)
-        palette("game_front", game, gbbox)
-        sheet([("Referensi Dust Bunny (tanpa background)", ref, rbbox),
-               ("Game: Zhao Idle_Loop pose sama", game, gbbox)],
-              os.path.join(ROOT, "compare_same_pose.jpg"))
+    panels = [("Referensi Dust Bunny (tanpa background)", ref, rbbox)]
+    for name, label in [("zhao_portrait_front", "Game: Zhao Idle_Loop pose sama"),
+                        ("zhao_portrait_city", "Game: Zhao MainCity stand idle")]:
+        p = os.path.join(SHOTS, name + ".jpg")
+        if os.path.exists(p):
+            im, bbox = game_rgba(p)
+            palette(name, im, bbox)
+            panels.append((label, im, bbox))
+    if len(panels) > 1:
+        sheet(panels, os.path.join(ROOT, "compare_same_pose.jpg"))
     for name in ["zhao_night_front", "zhao_ingame_day_front", "zhao_ingame_night_front"]:
         p = os.path.join(SHOTS, name + ".jpg")
         if os.path.exists(p):
