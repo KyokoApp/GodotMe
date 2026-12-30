@@ -14,6 +14,9 @@ ZHAO_SKIN_SHOT zhao_night_right
 ZHAO_SKIN_SHOT zhao_night_left
 ZHAO_SKIN_SHOT zhao_night_back
 ZHAO_SKIN_SHOT zhao_portrait_front
+ZHAO_SKIN_SHOT zhao_diag_raw_diffuse
+ZHAO_SKIN_SHOT zhao_diag_standard
+DIAG SUN energy=2.40000009536743 z=(0.0, 0.780869, 0.624695) weather=true
 ZHAO_SKIN_SHOT zhao_ingame_day_front
 ZHAO_SKIN_SHOT zhao_ingame_night_front
 ZHAO_SKIN_SHOT pose_zhao_idle
