@@ -83,7 +83,7 @@ func _vec(v: Vector3) -> String:
 # skinned to Prop1 with the highest weight. ~0 means the rendered mesh is glued
 # to the hand; a large value means the blade has floated off the grip.
 func _grip_vertex_distance() -> float:
-	var blade := _visual.get("weapon") as MeshInstance3D
+	var blade: MeshInstance3D = _visual.get("weapon") as MeshInstance3D
 	if blade == null or blade.mesh == null or blade.skin == null:
 		print("WEAPON_REVIEW grip_vertex_distance: weapon/skin missing")
 		return -1.0
@@ -91,7 +91,7 @@ func _grip_vertex_distance() -> float:
 	if skel == null:
 		print("WEAPON_REVIEW grip_vertex_distance: skeleton missing")
 		return -1.0
-	var prop := skel.find_bone("Bip001 Prop1")
+	var prop: int = skel.find_bone("Bip001 Prop1")
 	if prop < 0:
 		print("WEAPON_REVIEW grip_vertex_distance: Prop1 missing")
 		return -1.0
@@ -150,7 +150,7 @@ func _run() -> void:
 		return
 
 	_freeze(_player)
-	var visual := _player.get("_zhao") as Node3D
+	var visual: Node3D = _player.get("_zhao") as Node3D
 	_visual = visual
 	_freeze(visual)
 	_player.global_position = Vector3(0.0, _world.ground_at(Vector2(0.0, 0.0)) + 0.05, 0.0)
