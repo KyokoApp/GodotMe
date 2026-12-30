@@ -37,15 +37,17 @@ func _freeze(node: Node) -> void:
 	node.set_physics_process(false)
 
 func _set_pose(clip: String, phase: float) -> void:
-	_visual.call("play_original", clip, true)
+	_visual.call("play_original", clip, false)
 	_freeze(_visual)
 	var anim := _animator_of(_visual)
 	if anim == null:
 		return
+	await _step(4)
 	var len := anim.current_animation_length
 	if len <= 0.0:
 		return
 	anim.seek(phase * len, true)
+	await _step(3)
 
 func _vec(v: Vector3) -> String:
 	return "(%.3f, %.3f, %.3f)" % [v.x, v.y, v.z]
@@ -97,7 +99,7 @@ func _run() -> void:
 	for clip: String in ["Walk_Loop", "Run_Loop"]:
 		print("DIAG === %s across phases ===" % clip)
 		for phase in [0.0, 0.2, 0.4, 0.6, 0.8]:
-			_set_pose(clip, phase)
+			await _set_pose(clip, phase)
 			await _step(6)
 			print("DIAG %s phase=%.2f" % [clip, phase])
 			_foot_line(skeleton, "thigh", "Bip001 L Thigh", "Bip001 R Thigh")
