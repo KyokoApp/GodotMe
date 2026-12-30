@@ -143,10 +143,14 @@ func _hide_world_meshes() -> void:
 func _hide_meshes_recursive(node: Node) -> void:
 	for child in node.get_children():
 		_hide_meshes_recursive(child)
-	if node is MeshInstance3D:
+	# Rails, grass and litter are MultiMeshInstances and decals are Decals, so
+	# mesh-only hiding left a dotted fence line across the clean sheet.
+	var drawable := node is GeometryInstance3D or node is MultiMeshInstance3D \
+		or node is Decal or node is SpriteBase3D or node is Label3D
+	if drawable:
 		if not node.is_visible_in_tree():
 			return
-		node.visible = false
+		(node as VisualInstance3D).visible = false
 		_hidden.append(node)
 
 
@@ -169,13 +173,14 @@ func _isolate_off() -> void:
 	pass
 
 
-## Measure the foreground of the last drawn frame: the brightest non-green
-## pixels are the lit cream fur, and the reference art puts them near 240.
+## Measure Zhao's own pixels in the last drawn frame, ignoring the green plate.
+## "white" is the share of near-white, low-saturation pixels, which is exactly the
+## quantity the supplied no-background art is made of (43.2% of its body).
 func _fg_stats() -> Dictionary:
 	var image := root.get_texture().get_image()
-	var hist := PackedInt32Array()
-	hist.resize(256)
 	var total := 0
+	var white := 0
+	var sum := 0
 	for y in range(0, image.get_height(), 2):
 		for x in range(0, image.get_width(), 2):
 			var col := image.get_pixel(x, y)
@@ -184,41 +189,36 @@ func _fg_stats() -> Dictionary:
 			var b := int(col.b * 255.0)
 			if g > 25 and g >= r and g >= b and g - maxi(r, b) > 15:
 				continue
-			hist[maxi(r, maxi(g, b))] += 1
+			var hi := maxi(r, maxi(g, b))
+			var lo := mini(r, mini(g, b))
 			total += 1
+			sum += hi
+			if hi >= 205 and (hi - lo) * 6 < hi:
+				white += 1
 	if total == 0:
 		return {"mean": 0.0, "white": 0.0, "count": 0}
-	var sum := 0
-	var blown := 0
-	var pale := 0
-	for v in 256:
-		sum += hist[v] * v
-		if v >= 248:
-			blown += hist[v]
-		if v >= 205:
-			pale += hist[v]
-	# The no-background art blows 40% of its pixels and holds a mean max channel
-	# of 204, so those two numbers, not a percentile, are the exposure target.
-	return {"mean": float(sum) / float(total), "white": float(blown + pale) / float(total * 2), "count": total}
+	return {"mean": float(sum) / float(total), "white": float(white) / float(total), "count": total}
 
 
-## Raise or lower the key light until the lit fur matches the brightness of the
-## supplied no-background art, so the sheet compares skin, not studio exposure.
-func _calibrate_key(visual: Node3D, target_mean := 204.0) -> void:
+## Tune the studio key light until the lit fur covers the same share of the
+## frame as the reference art, so the sheet compares the skin and not the camera
+## exposure. Both too dark (grey cream) and too hot (blown white) fail it.
+func _calibrate_key(visual: Node3D, target_white := 0.432) -> void:
 	if _sun == null:
 		return
-	for pass_n in 4:
+	for pass_n in 6:
 		_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
 		await _step(3)
 		var stats := _fg_stats()
-		print("CALIB pass=%d energy=%.2f mean=%.1f bright=%.3f fg=%d" % [pass_n, _sun.light_energy, stats["mean"], stats["white"], stats["count"]])
-		if float(stats["mean"]) <= 1.0:
+		print("CALIB pass=%d energy=%.2f mean=%.1f white=%.3f fg=%d" % [pass_n, _sun.light_energy, stats["mean"], stats["white"], stats["count"]])
+		if float(stats["count"]) <= 0.0 or float(stats["white"]) <= 0.0:
 			return
-		var ratio := clampf(target_mean / float(stats["mean"]), 0.6, 2.0)
-		_sun.light_energy = clampf(_sun.light_energy * ratio, 0.05, 14.0)
-		if absf(float(stats["mean"]) - target_mean) <= 5.0:
+		if stats["white"] > target_white * 1.12:
+			_sun.light_energy = maxf(_sun.light_energy * 0.86, 0.05)
+		elif stats["white"] < target_white * 0.88:
+			_sun.light_energy = minf(_sun.light_energy * 1.16, 14.0)
+		else:
 			break
-
 
 func _set_lighting(day: bool) -> void:
 	if _sun == null:
