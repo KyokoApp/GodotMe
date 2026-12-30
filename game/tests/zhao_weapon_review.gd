@@ -95,7 +95,7 @@ func _grip_vertex_distance() -> float:
 	if prop < 0:
 		print("WEAPON_REVIEW grip_vertex_distance: Prop1 missing")
 		return -1.0
-	var grip := _visual.call("sword_grip_position")
+	var grip: Vector3 = _visual.call("sword_grip_position")
 	var best_dist := -1.0
 	var best_world := Vector3.ZERO
 	for surface in blade.mesh.get_surface_count():
