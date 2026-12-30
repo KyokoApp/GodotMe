@@ -143,9 +143,9 @@ func _set_lighting(day: bool) -> void:
 		_sun.light_color = Color(1.0, 0.98, 0.94)
 		_bg_env.ambient_light_energy = 0.7
 	else:
-		_sun.light_energy = 0.5
-		_sun.light_color = Color(0.6, 0.68, 0.9)
-		_bg_env.ambient_light_energy = 0.25
+		_sun.light_energy = 0.9
+		_sun.light_color = Color(0.7, 0.76, 0.95)
+		_bg_env.ambient_light_energy = 0.5
 
 
 func _run() -> void:
