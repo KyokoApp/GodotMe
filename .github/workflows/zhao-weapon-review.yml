@@ -59,19 +59,24 @@ jobs:
       - name: Commit review output to the branch
         if: steps.guard.outputs.skip != 'true'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p "review-output/zhao-weapon-review/$WHEN"
           cp -r /tmp/out/. "review-output/zhao-weapon-review/$WHEN/" 2>/dev/null || true
+          REF="arena/dbc491ec-godotme"
           write_to_branch() {
             local path="$1" file="$2"
             local b64; b64=$(base64 -w0 "$file")
-            local sha; sha=$(gh api "repos/KyokoApp/GodotMe/contents/$path" --jq .sha 2>/dev/null || true)
+            local sha; sha=$(gh api "repos/KyokoApp/GodotMe/contents/$path?ref=$REF" --jq .sha 2>/dev/null || true)
             if [ -n "$sha" ]; then
-              gh api -X PUT "repos/KyokoApp/GodotMe/contents/$path" -f message="zhao-weapon-review: $path" -f content="$b64" -f sha="$sha" >/dev/null 2>&1 || true
+              gh api -X PUT "repos/KyokoApp/GodotMe/contents/$path?ref=$REF" -f message="zhao-weapon-review: $path" -f content="$b64" -f sha="$sha" >/dev/null 2>&1 \
+                && echo "PUT ok $path" || echo "PUT FAILED $path"
             else
-              gh api -X PUT "repos/KyokoApp/GodotMe/contents/$path" -f message="zhao-weapon-review: $path" -f content="$b64" >/dev/null 2>&1 || true
+              gh api -X PUT "repos/KyokoApp/GodotMe/contents/$path?ref=$REF" -f message="zhao-weapon-review: $path" -f content="$b64" >/dev/null 2>&1 \
+                && echo "PUT ok $path" || echo "PUT FAILED $path"
             fi
           }
+          echo "=== screenshot sizes ==="
+          ls -l "review-output/zhao-weapon-review/$WHEN"/shots/ 2>/dev/null || true
           # Upload every screenshot and the log individually.
           for f in "review-output/zhao-weapon-review/$WHEN"/shots/*.jpg; do
             [ -e "$f" ] || continue
