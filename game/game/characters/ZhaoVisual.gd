@@ -444,13 +444,14 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 				if prop >= 0:
 					var bp := target.skin.get_bind_pose(bind_idx)
 					var m_basis := skeleton.global_transform.basis * skeleton.get_bone_global_rest(prop).basis * bp.basis
-					var axis := (m_basis.inverse() * Vector3.AXIS_X).normalized()
+					var axis_vec: Vector3 = m_basis.inverse() * Vector3.AXIS_X
+					var axis: Vector3 = axis_vec.normalized()
 					var grip_local := bp.affine_inverse().origin
 					for i in count:
-						var d := verts[i] - grip_local
-						var flipped := grip_local + (2.0 * axis * (axis.dot(d))) - d
+						var d: Vector3 = verts[i] - grip_local
+						var flipped: Vector3 = grip_local + (2.0 * axis * (axis.dot(d))) - d
 						verts[i] = flipped
-						var nd := normals[i]
+						var nd: Vector3 = normals[i]
 						normals[i] = (2.0 * axis * (axis.dot(nd))) - nd
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
