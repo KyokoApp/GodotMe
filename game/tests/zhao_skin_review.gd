@@ -178,8 +178,9 @@ func _set_lighting(day: bool) -> void:
 	if _moon != null:
 		_moon.light_energy = 0.0
 	if day:
-		# Lit cream fur lands just under white: 0.9 * (0.85 * 0.9 + 0.35) ~ 0.95.
-		_sun.light_energy = 0.85
+		# Lit cream fur lands on white the way the reference art does:
+		# 0.9 * (0.95 * 0.9 + 0.35) ~ 1.06, with the shaded side still at ~0.31.
+		_sun.light_energy = 0.95
 		_sun.light_color = Color(1.0, 0.97, 0.92)
 		_bg_env.ambient_light_energy = 0.35
 	else:
@@ -222,7 +223,7 @@ func _run() -> void:
 	# clipping while the colours stay the asset's own. The in-game shots further
 	# down still run on the world's real environment.
 	_bg_env = Environment.new()
-	_bg_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_bg_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_bg_env.tonemap_exposure = 1.0
 	_bg_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_bg_env.ambient_light_color = Color(1.0, 0.99, 0.97)

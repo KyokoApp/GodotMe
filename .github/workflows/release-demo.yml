@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.131
-      VERSION: 0.5.131
+      TAG: demo-v0.5.132
+      VERSION: 0.5.132
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -134,9 +134,11 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Karakter Maid dihapus total dari pilihan Karakter/Penampilan dan dari game; hanya Zhao yang tetap bisa dimainkan. Save lama yang masih menyimpan Maid otomatis kembali ke Zhao tanpa error.',
-              'Skin Zhao yang sudah benar, senjata Zhao keadaan 0.5.130, tidur di kasur, rel kereta antarpulau, kaki, dunia dua pulau, Toko Lavender, feri, UI dan sistem simpan tidak diubah.',
-              'Pembaruan diferensial dari 0.5.130: hanya pack yang berubah yang dikirim; ukuran update dinyatakan pada catatan rilis akhir.',
+              'Pulau kedua ditutup aksesnya dan rel kereta dipendekkan sampai Pulau Awal. Pulau, stasiun, dan seluruh asetnya tetap utuh di dalam game - hanya keretanya yang tidak lagi berangkat ke sana, dan peta menandainya sebagai Pulau Jauh (ditutup).',
+              'Kereta dan dunia dioptimalkan untuk HP: default grafis mobile (kualitas 0, bayangan 1), tabel perhentian dan lookup suara kereta dihitung sekali per frame, sehingga frame lag berkurang.',
+              'Skin Zhao kini merender aset Dust Bunny asli apa adanya - diffuse, warna, hood, apron, pita, dan pedang dari berkas aslinya, tanpa material buatan sendiri. Bukti berdampingan: review-output/zhao-skin/compare_same_pose.jpg.',
+              'Maid tetap dihapus seperti 0.5.131; senjata Zhao, tidur di kasur, kaki, feri, Toko Lavender, UI, dan sistem simpan tidak diubah.',
+              'Pembaruan diferensial dari 0.5.131: hanya pack yang berubah yang dikirim; ukuran update terukur ada di lampiran UPDATE_SIZE.txt.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -176,17 +178,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.130 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.131 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.130, downloaded above).
-          # 0.5.131 removes Maid from code and stops shipping her GLB/clips,
-          # so only the changed code and art patches are sent. UPDATE_BYTES
-          # below prints the exact differential figure measured against 0.5.130.
+          # Measured against the previous release (0.5.131, downloaded above).
+          # Only the changed code and art patches are sent, and the byte
+          # figures below (and in UPDATE_SIZE.txt) are what the real launcher
+          # actually downloaded on the way from 0.5.131.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=75000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -195,6 +197,16 @@ jobs:
           got = [r for r in json.load(open('/tmp/requests.json')) if r['path'].startswith('/new/')]
           packs = [r for r in got if r['path'].endswith('.pck')]
           print('::notice::SERVER_DELTA packs=%d pack_bytes=%d total_bytes=%d %s' % (len(packs), sum(r['bytes'] for r in packs), sum(r['bytes'] for r in got), [r['path'] for r in packs]))
+          # The launcher's own measured delta, shipped as a release asset so the
+          # update size is readable without the (unavailable) run log.
+          with open('/tmp/release/UPDATE_SIZE.txt', 'w', encoding='utf-8') as f:
+              f.write('basis=demo-v0.5.131\n')
+              f.write('packs=%d\n' % len(packs))
+              f.write('pack_names=%s\n' % ' '.join(r['path'].rsplit('/', 1)[-1] for r in packs))
+              f.write('pack_bytes=%d\n' % sum(r['bytes'] for r in packs))
+              f.write('total_bytes=%d\n' % sum(r['bytes'] for r in got))
+              f.write('catatan=byte yang benar-benar diunduh launcher saat naik dari 0.5.131\n')
+          print('::notice::UPDATE_SIZE pack_bytes=%d total_bytes=%d' % (sum(r['bytes'] for r in packs), sum(r['bytes'] for r in got)))
           for log in ('/tmp/delta.log', '/tmp/fresh.log'):
               for line in open(log):
                   if line.startswith(('UPDATE_BYTES', 'RESULT')): print('::notice::' + line.strip())
@@ -234,7 +246,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.131" --notes "Pembaruan di atas 0.5.130. Karakter Maid dihapus dari pilihan Karakter/Penampilan dan dari game; save lama yang masih memilih Maid otomatis kembali ke Zhao tanpa error. Zhao, skin Zhao yang sudah benar, senjata Zhao keadaan 0.5.130, tidur di kasur, rel kereta, kaki, dua pulau, Toko Lavender, feri, UI dan simpan tidak diubah. Pembaruan diferensial dari 0.5.130 hanya mengirim pack yang berubah; ukuran update dinyatakan pada catatan akhir rilis. APK disertakan. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.132" --notes "Pembaruan di atas 0.5.131. Akses Pulau Jauh ditutup dan rel kereta dipendekkan sampai Pulau Awal; pulau, stasiun, dan asetnya tetap ada di dalam game, hanya keretanya tidak lagi berangkat ke sana. Kereta dan default grafis mobile dioptimalkan supaya frame di HP lebih lancar. Skin Zhao kini merender aset Dust Bunny asli apa adanya (bukti berdampingan: review-output/zhao-skin/compare_same_pose.jpg). Maid tetap dihapus seperti 0.5.131; senjata Zhao, tidur di kasur, feri, Toko Lavender, UI, dan simpan tidak diubah. Pembaruan diferensial dari 0.5.131 hanya mengirim pack yang berubah; ukuran update terukur ada di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
