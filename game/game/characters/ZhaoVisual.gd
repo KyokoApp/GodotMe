@@ -430,29 +430,20 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 		# her hand and sword_tip_position() (which reads the same bind offset)
 		# stays consistent with the rendered blade.
 		if is_sword:
-			# Flip the weapon geometry 180 degrees about the world X axis through
-			# the grip so the blade faces forward instead of backward. Vertices
-			# live in mesh-local space and the single-bone skin maps them to
-			# world via M = skin.global * bone_rest * bind_pose, so the world X
-			# axis expressed in mesh-local space is M.basis.inverse() * X. A
-			# 180-degree rotation about that axis (Rodrigues) keeps the grip
-			# anchored to Prop1 while mirroring the blade front/back. Normals
-			# get the same rigid rotation.
+			# Flip the weapon geometry 180 degrees about the bone-local X axis
+			# through the grip (the bone origin in bone-local space) so the
+			# blade faces forward instead of backward. In bone-local space the
+			# flip is simply (x, y, z) -> (x, -y, -z). Composing with the bind
+			# pose maps it back to mesh-local space as a single rigid transform,
+			# so the grip stays anchored to Prop1 and normals rotate correctly.
 			var bind_idx := remap[0]
 			if bind_idx >= 0:
-				var prop := skeleton.find_bone("Bip001 Prop1")
-				if prop >= 0:
-					var bp := target.skin.get_bind_pose(bind_idx)
-					var m_basis := skeleton.global_transform.basis * skeleton.get_bone_global_rest(prop).basis * bp.basis
-					var axis_vec: Vector3 = m_basis.inverse() * Vector3.AXIS_X
-					var axis: Vector3 = axis_vec.normalized()
-					var grip_local := bp.affine_inverse().origin
-					for i in count:
-						var d: Vector3 = verts[i] - grip_local
-						var flipped: Vector3 = grip_local + (2.0 * axis * (axis.dot(d))) - d
-						verts[i] = flipped
-						var nd: Vector3 = normals[i]
-						normals[i] = (2.0 * axis * (axis.dot(nd))) - nd
+				var bp := target.skin.get_bind_pose(bind_idx)
+				var flip := Transform3D(Basis(Vector3.AXIS_X, PI), Vector3.ZERO)
+				var mesh_flip: Transform3D = bp.affine_inverse() * flip * bp
+				for i in count:
+					verts[i] = mesh_flip * verts[i]
+					normals[i] = mesh_flip.basis * normals[i]
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		if prim.has("indices"):
