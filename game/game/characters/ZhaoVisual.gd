@@ -430,18 +430,28 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 		# her hand and sword_tip_position() (which reads the same bind offset)
 		# stays consistent with the rendered blade.
 		if is_sword:
-			# Flip the weapon geometry 180 degrees about the X axis through the
-			# grip so the blade faces forward instead of backward. Vertices live
-			# in mesh-local space; the grip is the bone-origin point mapped back
-			# into mesh-local space via the inverse bind pose, so flipping about
-			# that point keeps the grip anchored to Prop1 while mirroring the
-			# blade. Normals get the same rigid rotation.
+			# Flip the weapon geometry 180 degrees about the world X axis through
+			# the grip so the blade faces forward instead of backward. Vertices
+			# live in mesh-local space and the single-bone skin maps them to
+			# world via M = skin.global * bone_rest * bind_pose, so the world X
+			# axis expressed in mesh-local space is M.basis.inverse() * X. A
+			# 180-degree rotation about that axis (Rodrigues) keeps the grip
+			# anchored to Prop1 while mirroring the blade front/back. Normals
+			# get the same rigid rotation.
 			var bind_idx := remap[0]
 			if bind_idx >= 0:
-				var grip_local := target.skin.get_bind_pose(bind_idx).affine_inverse().origin
-				for i in count:
-					verts[i] = Vector3(verts[i].x, grip_local.y - (verts[i].y - grip_local.y), grip_local.z - (verts[i].z - grip_local.z))
-					normals[i] = Vector3(normals[i].x, -normals[i].y, -normals[i].z)
+				var prop := skeleton.find_bone("Bip001 Prop1")
+				if prop >= 0:
+					var bp := target.skin.get_bind_pose(bind_idx)
+					var m_basis := skeleton.global_transform.basis * skeleton.get_bone_global_rest(prop).basis * bp.basis
+					var axis := (m_basis.inverse() * Vector3.AXIS_X).normalized()
+					var grip_local := bp.affine_inverse().origin
+					for i in count:
+						var d := verts[i] - grip_local
+						var flipped := grip_local + (2.0 * axis * (axis.dot(d))) - d
+						verts[i] = flipped
+						var nd := normals[i]
+						normals[i] = (2.0 * axis * (axis.dot(nd))) - nd
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		if prim.has("indices"):
