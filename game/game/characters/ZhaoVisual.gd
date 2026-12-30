@@ -277,7 +277,7 @@ func _apply_dust_bunny(model: Node3D) -> bool:
 			push_error("Dust Bunny mesh missing: " + String(spec[0]))
 			return false
 		var slot_bones: Array = spec[1]
-		if not _swap_dust_bunny_part(target, mod_mesh, slot_bones, buffer_views, accessors, materials, images, textures, bin):
+		if not _swap_dust_bunny_part(target, mod_mesh, slot_bones, buffer_views, accessors, materials, images, textures, bin, String(spec[0]) == "ZhaoSword"):
 			return false
 	dust_bunny_applied = true
 	return true
@@ -371,7 +371,7 @@ func _read_uvs(accessors: Array, buffer_views: Array, bin: PackedByteArray, inde
 			out[i] = Vector2(uvf[i * 2], uvf[i * 2 + 1])
 	return out
 
-func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bones: Array, buffer_views: Array, accessors: Array, materials: Array, images: Array, textures: Array, bin: PackedByteArray) -> bool:
+func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bones: Array, buffer_views: Array, accessors: Array, materials: Array, images: Array, textures: Array, bin: PackedByteArray, is_sword: bool = false) -> bool:
 	var skin := target.skin
 	var remap := PackedInt32Array()
 	remap.resize(slot_bones.size())
@@ -429,7 +429,7 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 		# again. This is a rigid rotation of the bind pose, so the grip stays in
 		# her hand and sword_tip_position() (which reads the same bind offset)
 		# stays consistent with the rendered blade.
-		if String(spec[0]) == "ZhaoSword":
+		if is_sword:
 			var prop := skeleton.find_bone("Bip001 Prop1")
 			if prop >= 0:
 				var c := skeleton.get_bone_global_rest(prop).origin
