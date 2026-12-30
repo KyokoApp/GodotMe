@@ -178,15 +178,14 @@ func _set_lighting(day: bool) -> void:
 	if _moon != null:
 		_moon.light_energy = 0.0
 	if day:
-		# Diorama's own midday strength: 1.32. Anything hotter clipped the cream
-		# fur and the face to flat white through ACES.
-		_sun.light_energy = 1.32
-		_sun.light_color = Color(1.0, 0.94, 0.84)
-		_bg_env.ambient_light_energy = 0.66
+		# Lit cream fur lands just under white: 0.9 * (0.85 * 0.9 + 0.35) ~ 0.95.
+		_sun.light_energy = 0.85
+		_sun.light_color = Color(1.0, 0.97, 0.92)
+		_bg_env.ambient_light_energy = 0.35
 	else:
-		_sun.light_energy = 0.55
-		_sun.light_color = Color(0.68, 0.74, 0.95)
-		_bg_env.ambient_light_energy = 0.40
+		_sun.light_energy = 0.45
+		_sun.light_color = Color(0.70, 0.76, 0.95)
+		_bg_env.ambient_light_energy = 0.22
 
 
 func _run() -> void:
@@ -217,11 +216,17 @@ func _run() -> void:
 	_moon = _weather.get("_moon") as DirectionalLight3D if _weather != null else null
 	# Pure green background so the exact character silhouette can be masked out
 	# and placed next to the transparent no-background reference.
-	# Reuse the island's own environment so the sheet shows the same tonemap,
-	# ambient colour and grade the player sees in game, with only the sky swapped
-	# for flat green. A hand-made flat environment clipped the face to pure white.
-	var world_env := _world.find_child("DayEnvironment", true, false) as WorldEnvironment
-	_bg_env = (world_env.environment.duplicate() as Environment) if world_env != null else Environment.new()
+	# A neutral studio box, not the island's environment: ACES plus the lilac
+	# ambient and warm grade of the world desaturated the cream fur until it read
+	# grey next to the flat-lit reference art. Filmic keeps the highlights from
+	# clipping while the colours stay the asset's own. The in-game shots further
+	# down still run on the world's real environment.
+	_bg_env = Environment.new()
+	_bg_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_bg_env.tonemap_exposure = 1.0
+	_bg_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_bg_env.ambient_light_color = Color(1.0, 0.99, 0.97)
+	_bg_env.ambient_light_energy = 0.35
 	_bg_env.background_mode = Environment.BG_COLOR
 	_bg_env.background_color = Color(0.0, 1.0, 0.0)
 	_bg_env.fog_enabled = false
