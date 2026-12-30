@@ -495,22 +495,21 @@ func _dust_bunny_material(prim: Dictionary, materials: Array, images: Array, tex
 
 
 
-# The supplied vertex colours and alpha are Unity shader masks, not albedo or
-# opacity, so only the diffuse map reaches the toon shader.
-func _toon_material(original: BaseMaterial3D, outlined: bool) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = TOON
-	material.set_shader_parameter("albedo_tint", original.albedo_color)
-	material.set_shader_parameter("rim_light", 0.24)
-	var texture := original.albedo_texture
-	if texture != null:
-		material.set_shader_parameter("albedo_tex", texture)
-		if "Face" in texture.resource_path:
-			# Keep small facial features clean: fewer light steps across the cheeks.
-			material.set_shader_parameter("lit_edge", 0.10)
-			material.set_shader_parameter("mid_edge", -0.35)
-			material.set_shader_parameter("rim_gain", 0.0)
-			material.set_shader_parameter("rim_light", 0.0)
+# The Dust Bunny diffuse maps are painted for direct sRGB sampling; Godot's
+# built-in lighting reproduces the original cream/pink/white/black palette
+# faithfully (the custom step shader crushed skin and white into grey). Keep a
+# matte surface, a small textured emission floor for night readability, and the
+# inverted-hull outline as a second pass.
+func _toon_material(original: BaseMaterial3D, outlined: bool) -> BaseMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = original.albedo_texture
+	material.albedo_color = original.albedo_color
+	material.roughness = 1.0
+	material.metallic = 0.0
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	material.emission_enabled = true
+	material.emission = Color(0.30, 0.29, 0.32)
+	material.emission_texture = original.albedo_texture
 	if outlined:
 		var line := ShaderMaterial.new()
 		line.shader = OUTLINE
