@@ -15,7 +15,7 @@ const DUST_BUNNY_SWORD_BONES := ["Ctr_Wpn_11", "Skn_Wpn_03", "Ctr_Wpn_01", "Ctr_
 const TOON := preload("res://game/characters/zhao_toon.gdshader")
 # The charge attack repaints the blade's emission; BLADE_COOL is the plain
 # textured glow the body wears, so heating only moves along that one channel.
-const BLADE_COOL := Color(0.30, 0.29, 0.32)
+const BLADE_COOL := Color(0.20, 0.195, 0.21)
 const BLADE_HOT := Color(1.9, 0.62, 0.08)
 const WORLD_ART := preload("res://game/world/WorldArt.gd")
 const OUTLINE := preload("res://game/characters/zhao_outline.gdshader")
@@ -515,8 +515,11 @@ func _toon_material(original: BaseMaterial3D, outlined: bool) -> BaseMaterial3D:
 	material.metallic = 0.0
 	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	material.emission_enabled = true
-	material.emission = Color(0.30, 0.29, 0.32)
+	material.emission = Color(0.20, 0.195, 0.21)
 	material.emission_texture = original.albedo_texture
+	# Player._brighten_character would replace this textured floor with a dimmer
+	# grey-veiled lift and crush Zhao at night, so the material opts out.
+	material.set_meta("character_brightened", true)
 	if outlined:
 		var line := ShaderMaterial.new()
 		line.shader = OUTLINE

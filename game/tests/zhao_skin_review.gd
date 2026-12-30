@@ -14,6 +14,7 @@ var _cam: Camera3D
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
 var _bg_env: Environment
+var _day_energy := 1.15
 var _out := ""
 var _hidden: Array = []
 var _failed := false
@@ -168,6 +169,56 @@ func _isolate_off() -> void:
 	_cam.cull_mask = 0xFFFFFFFF
 
 
+## Measure the foreground of the last drawn frame: the brightest non-green
+## pixels are the lit cream fur, and the reference art puts them near 240.
+func _fg_stats() -> Dictionary:
+	var image := root.get_texture().get_image()
+	var hist := PackedInt32Array()
+	hist.resize(256)
+	var total := 0
+	for y in range(0, image.get_height(), 2):
+		for x in range(0, image.get_width(), 2):
+			var col := image.get_pixel(x, y)
+			var r := int(col.r * 255.0)
+			var g := int(col.g * 255.0)
+			var b := int(col.b * 255.0)
+			if g > 25 and g >= r and g >= b and g - maxi(r, b) > 15:
+				continue
+			hist[maxi(r, maxi(g, b))] += 1
+			total += 1
+	if total == 0:
+		return {"p50": 0, "p90": 0, "count": 0}
+	var acc := 0
+	var p50 := 0
+	var p90 := 0
+	for v in 256:
+		acc += hist[v]
+		if p50 == 0 and acc >= total * 0.50:
+			p50 = v
+		if p90 == 0 and acc >= total * 0.90:
+			p90 = v
+			break
+	return {"p50": p50, "p90": p90, "count": total}
+
+
+## Raise or lower the key light until the lit fur matches the brightness of the
+## supplied no-background art, so the sheet compares skin, not studio exposure.
+func _calibrate_key(visual: Node3D, target_p90 := 240) -> void:
+	if _sun == null:
+		return
+	for pass_n in 3:
+		_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
+		await _step(3)
+		var stats := _fg_stats()
+		print("CALIB pass=%d energy=%.2f p50=%d p90=%d fg=%d" % [pass_n, _sun.light_energy, stats["p50"], stats["p90"], stats["count"]])
+		if stats["p90"] <= 0:
+			return
+		var ratio := clampf(float(target_p90) / float(stats["p90"]), 0.35, 3.0)
+		_sun.light_energy = clampf(_sun.light_energy * ratio, 0.05, 14.0)
+		if absf(float(stats["p90"]) - float(target_p90)) <= 8.0:
+			break
+
+
 func _set_lighting(day: bool) -> void:
 	if _sun == null:
 		return
@@ -178,12 +229,13 @@ func _set_lighting(day: bool) -> void:
 	if _moon != null:
 		_moon.light_energy = 0.0
 	if day:
-		# Lit cream fur lands on white the way the reference art does.
-		_sun.light_energy = 1.15
+		# The day key is not a guess any more: _calibrate_key() tunes it to the
+		# reference art's own brightness before the first shot is saved.
+		_sun.light_energy = _day_energy
 		_sun.light_color = Color(1.0, 0.97, 0.92)
 		_bg_env.ambient_light_energy = 0.35
 	else:
-		_sun.light_energy = 0.45
+		_sun.light_energy = _day_energy * 0.32
 		_sun.light_color = Color(0.70, 0.76, 0.95)
 		_bg_env.ambient_light_energy = 0.22
 
@@ -249,6 +301,13 @@ func _run() -> void:
 		if eff != null and is_instance_valid(eff):
 			(eff as Node).visible = false
 	_isolate_on()
+
+	# ---- Match the studio exposure to the reference art, once ----
+	_set_lighting(true)
+	_set_pose(visual, "Idle_Loop", 0.0)
+	await _step(6)
+	await _calibrate_key(visual)
+	_day_energy = _sun.light_energy
 
 	# ---- Clean sheets: same Idle_Loop 0.0 pose in four directions ----
 	var views := [["front", Vector3(0.0, 0.0, 3.4)], ["right", Vector3(3.4, 0.0, 0.0)], ["left", Vector3(-3.4, 0.0, 0.0)], ["back", Vector3(0.0, 0.0, -3.4)]]
