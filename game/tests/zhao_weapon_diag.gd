@@ -130,11 +130,11 @@ func _run() -> void:
 		print("DIAG === pose %s ===" % clip)
 		_set_pose(clip, 0.0 if clip == "Idle_Loop" else 0.4)
 		await _step(8)
-		var grip := _visual.call("sword_grip_position")
-		var tip := _visual.call("sword_tip_position")
-		var hand := _visual.call("hand_position")
-		var fwd := _visual.global_transform.basis.z
-		var to_tip := tip - grip
+		var grip: Vector3 = _visual.call("sword_grip_position")
+		var tip: Vector3 = _visual.call("sword_tip_position")
+		var hand: Vector3 = _visual.call("hand_position")
+		var fwd: Vector3 = _visual.global_transform.basis.z
+		var to_tip: Vector3 = tip - grip
 		print("DIAG grip=%s tip=%s hand=%s" % [_vec(grip), _vec(tip), _vec(hand)])
 		print("DIAG grip_to_tip=%s len=%.3f" % [_vec(to_tip), to_tip.length()])
 		print("DIAG dot(grip_to_tip, forward)=%.3f  dot(grip_to_tip, right)=%.3f  dot(grip_to_tip, up)=%.3f" % [to_tip.dot(fwd), to_tip.dot(_visual.global_transform.basis.x), to_tip.dot(_visual.global_transform.basis.y)])
