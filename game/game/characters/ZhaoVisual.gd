@@ -422,6 +422,20 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 			for k in 4:
 				bones[i * 4 + k] = remap[int(jouf[i * 4 + k] + 0.5)]
 				weights[i * 4 + k] = weif[i * 4 + k]
+		# The Dust Bunny sickle is authored with its blade facing backwards: in
+		# the idle pose the tip sits behind her (grip->tip dot forward ~ -0.98)
+		# where it should point forward. Flip the weapon geometry 180 degrees
+		# about the X axis through the grip (Prop1) so the blade faces forward
+		# again. This is a rigid rotation of the bind pose, so the grip stays in
+		# her hand and sword_tip_position() (which reads the same bind offset)
+		# stays consistent with the rendered blade.
+		if String(spec[0]) == "ZhaoSword":
+			var prop := skeleton.find_bone("Bip001 Prop1")
+			if prop >= 0:
+				var c := skeleton.get_bone_global_rest(prop).origin
+				for i in count:
+					verts[i] = Vector3(verts[i].x, c.y - (verts[i].y - c.y), c.z - (verts[i].z - c.z))
+					normals[i] = Vector3(normals[i].x, -normals[i].y, -normals[i].z)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		if prim.has("indices"):
