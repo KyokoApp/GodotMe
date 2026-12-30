@@ -87,9 +87,7 @@ func _grip_vertex_distance() -> float:
 	if blade == null or blade.mesh == null or blade.skin == null:
 		print("WEAPON_REVIEW grip_vertex_distance: weapon/skin missing")
 		return -1.0
-	var skel: Skeleton3D = _visual.get("_source") as Skeleton3D
-	if skel == null:
-		skel = blade.skeleton
+	var skel: Skeleton3D = blade.skeleton
 	if skel == null:
 		print("WEAPON_REVIEW grip_vertex_distance: skeleton missing")
 		return -1.0
