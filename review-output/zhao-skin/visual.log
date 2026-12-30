@@ -4,23 +4,8 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
 [GAME] boot_ok ditulis untuk versi 0.1.0
-CHECK ok Zhao visual and animator are ready
-ZHAO_SKIN_SHOT zhao_day_front
-ZHAO_SKIN_SHOT zhao_day_right
-ZHAO_SKIN_SHOT zhao_day_left
-ZHAO_SKIN_SHOT zhao_day_back
-ZHAO_SKIN_SHOT zhao_night_front
-ZHAO_SKIN_SHOT zhao_night_right
-ZHAO_SKIN_SHOT zhao_night_left
-ZHAO_SKIN_SHOT zhao_night_back
-ZHAO_SKIN_SHOT zhao_ingame_day_front
-ZHAO_SKIN_SHOT zhao_ingame_night_front
-ZHAO_SKIN_SHOT pose_zhao_idle
-ZHAO_SKIN_SHOT pose_maid_idle
-ZHAO_SKIN_SHOT pose_zhao_walk
-ZHAO_SKIN_SHOT pose_maid_walk
-ZHAO_SKIN_SHOT pose_zhao_run
-ZHAO_SKIN_SHOT pose_maid_run
-ZHAO_SKIN_SHOT pose_zhao_attack
-ZHAO_SKIN_SHOT pose_maid_attack
-ZHAO_SKIN_REVIEW_OK
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_process' in base 'Node (Weather.gd)'.
+          at: _run (res://tests/zhao_skin_review.gd:166)
+          GDScript backtrace (most recent call first):
+              [0] _run (res://tests/zhao_skin_review.gd:166)
+              [1] _step (res://tests/zhao_skin_review.gd:50)
