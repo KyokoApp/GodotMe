@@ -37,13 +37,27 @@ def game_rgba(path):
     ys, xs = np.nonzero(keep)
     if len(xs) == 0:
         raise RuntimeError("no character foreground in " + path)
-    # Ignore lone specks (lens dust, anti-aliased HUD edges): a row or column
-    # only counts once it carries a few foreground pixels.
-    rows = np.nonzero(keep.sum(1) >= 3)[0]
-    cols = np.nonzero(keep.sum(0) >= 3)[0]
-    if len(rows) == 0 or len(cols) == 0:
-        rows, cols = ys, xs
-    return im, (int(cols.min()), int(rows.min()), int(cols.max()) + 1, int(rows.max()) + 1)
+    # Lone specks (lens dirt, decals, anti-aliased HUD edges) must not widen the
+    # crop, so take the longest contiguous run of rows/columns that still carry
+    # real body pixels instead of the raw min/max.
+    def longest_run(flags, min_hits):
+        hits = np.nonzero(flags >= min_hits)[0]
+        if len(hits) == 0:
+            return 0, len(flags) - 1
+        best = (hits[0], hits[0])
+        start = prev = hits[0]
+        for v in hits[1:]:
+            if v - prev > 3:
+                if start == best[0] and prev - start > best[1] - best[0]:
+                    best = (start, prev)
+                start = v
+            prev = v
+        if start == best[0] and prev - start > best[1] - best[0]:
+            best = (start, prev)
+        return best
+    row_lo, row_hi = longest_run(keep.sum(1), 2)
+    col_lo, col_hi = longest_run(keep.sum(0), 2)
+    return im, (int(col_lo), int(row_lo), int(col_hi) + 1, int(row_hi) + 1)
 
 
 def palette(label, rgba, bbox):
