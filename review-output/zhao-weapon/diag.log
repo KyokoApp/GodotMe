@@ -3,40 +3,20 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: Cannot infer the type of "bp" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://game/characters/ZhaoVisual.gd:445)
+FLIPDEBUG is_sword=true prop_bone=167 count=4937
+SCRIPT ERROR: Invalid call. Nonexistent function 'get_bone_bind_pose' in base 'Skeleton3D'.
+          at: _swap_dust_bunny_part (res://game/characters/ZhaoVisual.gd:445)
           GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://game/characters/Player.gd:0)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://game/world/Diorama.gd:0)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_weapon_diag.gd:90)
-ERROR: Failed to load script "res://game/world/Diorama.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-   GDScript backtrace (most recent call first):
-       [0] _build_world (res://game/Main.gd:145)
-       [1] _ready (res://game/Main.gd:87)
-       [2] _run (res://tests/zhao_weapon_diag.gd:90)
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _make_visual (res://game/characters/Player.gd:597)
-          GDScript backtrace (most recent call first):
-              [0] _make_visual (res://game/characters/Player.gd:597)
-              [1] _ready (res://game/characters/Player.gd:278)
-              [2] _build_player (res://game/world/Diorama.gd:1117)
-              [3] _ready (res://game/world/Diorama.gd:122)
-              [4] _build_world (res://game/Main.gd:146)
-              [5] _ready (res://game/Main.gd:87)
-              [6] _run (res://tests/zhao_weapon_diag.gd:90)
+              [0] _swap_dust_bunny_part (res://game/characters/ZhaoVisual.gd:445)
+              [1] _apply_dust_bunny (res://game/characters/ZhaoVisual.gd:280)
+              [2] setup (res://game/characters/ZhaoVisual.gd:163)
+              [3] _make_visual (res://game/characters/Player.gd:600)
+              [4] _ready (res://game/characters/Player.gd:278)
+              [5] _build_player (res://game/world/Diorama.gd:1117)
+              [6] _ready (res://game/world/Diorama.gd:122)
+              [7] _build_world (res://game/Main.gd:146)
+              [8] _ready (res://game/Main.gd:87)
+              [9] _run (res://tests/zhao_weapon_diag.gd:90)
 [GAME] boot_ok ditulis untuk versi 0.1.0
 CHECK FAILED Zhao visual ready
 SCRIPT ERROR: Cannot call method 'set_process' on a null value.
