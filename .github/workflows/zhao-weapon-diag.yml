@@ -64,12 +64,14 @@ jobs:
           set -euo pipefail
           mkdir -p review-output/zhao-weapon
           cp -r /tmp/out/. review-output/zhao-weapon/ 2>/dev/null || true
-          git config user.name "arena-ci"
-          git config user.email "ci@arena.ai"
-          git add -A review-output/zhao-weapon
-          if git diff --cached --quiet; then
-            echo "No diag output changes to commit."
-            exit 0
+          # Write diag.log via the contents API so we never hit a non-fast-forward
+          # push conflict with other workflows.
+          B64=$(base64 -w0 /tmp/out/diag.log)
+          SHA=$(gh api repos/KyokoApp/GodotMe/contents/review-output/zhao-weapon/diag.log --jq .sha 2>/dev/null || true)
+          if [ -n "$SHA" ]; then
+            gh api -X PUT repos/KyokoApp/GodotMe/contents/review-output/zhao-weapon/diag.log \
+              -f message="zhao-weapon-diag:output logs" -f content="$B64" -f sha="$SHA"
+          else
+            gh api -X PUT repos/KyokoApp/GodotMe/contents/review-output/zhao-weapon/diag.log \
+              -f message="zhao-weapon-diag:output logs" -f content="$B64"
           fi
-          git commit -m "zhao-weapon-diag:output logs"
-          git push origin "arena/dbc491ec-godotme"
