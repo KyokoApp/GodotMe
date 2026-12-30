@@ -199,6 +199,36 @@ func _run() -> void:
 	_camera_front(Vector3(0.0, 0.0, 2.35), 0.95)
 	await _step(4)
 	await _shot("zhao_portrait_front")
+	# Diagnostics: raw diffuse UV sampling and Godot's built-in lighting.
+	var zhao_root := visual.find_child("ZhaoModel", true, false) as Node3D
+	var saved_mats := []
+	for mi in zhao_root.find_children("*", "MeshInstance3D", true, false):
+		for surf in (mi as MeshInstance3D).mesh.get_surface_count():
+			var sm := (mi as MeshInstance3D).get_surface_override_material(surf) as ShaderMaterial
+			if sm == null:
+				continue
+			saved_mats.append([mi, surf, sm])
+	var raw_shader := Shader.new()
+	raw_shader.code = "shader_type spatial; render_mode unshaded; uniform sampler2D albedo_tex : source_color; void fragment() { ALBEDO = texture(albedo_tex, UV).rgb; }"
+	for entry in saved_mats:
+		var sm: ShaderMaterial = entry[2]
+		var raw := ShaderMaterial.new()
+		raw.shader = raw_shader
+		raw.set_shader_parameter("albedo_tex", sm.get_shader_parameter("albedo_tex"))
+		(entry[0] as MeshInstance3D).set_surface_override_material(int(entry[1]), raw)
+	await _step(4)
+	await _shot("zhao_diag_raw_diffuse")
+	for entry in saved_mats:
+		var sm: ShaderMaterial = entry[2]
+		var std := StandardMaterial3D.new()
+		std.albedo_texture = sm.get_shader_parameter("albedo_tex")
+		std.roughness = 1.0
+		(entry[0] as MeshInstance3D).set_surface_override_material(int(entry[1]), std)
+	await _step(4)
+	await _shot("zhao_diag_standard")
+	for entry in saved_mats:
+		(entry[0] as MeshInstance3D).set_surface_override_material(int(entry[1]), entry[2])
+	print("DIAG SUN energy=", _sun.light_energy, " z=", _sun.global_transform.basis.z, " weather=", _weather != null)
 
 	# ---- In-game day/night front (world visible) for readability ----
 	_restore_hidden()
