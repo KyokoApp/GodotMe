@@ -1,0 +1,81 @@
+name: Zhao weapon review
+on:
+  workflow_dispatch:
+    inputs:
+      when:
+        description: "Output subdirectory (before/after)"
+        required: false
+        default: "after"
+  push:
+    branches: ["arena/dbc491ec-godotme"]
+permissions:
+  contents: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WHEN: ${{ github.event.inputs.when || 'after' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip if this is the review-output commit
+        id: guard
+        run: |
+          if git log -1 --pretty=%s | grep -q "zhao-weapon-review:output"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Godot and rendering dependencies
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+      - name: Import the game
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/out
+          timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
+          tail -5 /tmp/out/import.log
+      - name: Capture weapon review
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/out/shots
+          timeout 600 xvfb-run -a -s '-screen 0 1280x720x24' \
+            godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
+            --fixed-fps 60 --resolution 1280x720 \
+            --script res://tests/zhao_weapon_review.gd -- /tmp/out/shots \
+            > /tmp/out/diag.log 2>&1 || true
+          echo "===== diag.log ====="
+          cat /tmp/out/diag.log
+      - name: Commit review output to the branch
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "review-output/zhao-weapon-review/$WHEN"
+          cp -r /tmp/out/. "review-output/zhao-weapon-review/$WHEN/" 2>/dev/null || true
+          write_to_branch() {
+            local path="$1" file="$2"
+            local b64; b64=$(base64 -w0 "$file")
+            local sha; sha=$(gh api "repos/KyokoApp/GodotMe/contents/$path" --jq .sha 2>/dev/null || true)
+            if [ -n "$sha" ]; then
+              gh api -X PUT "repos/KyokoApp/GodotMe/contents/$path" -f message="zhao-weapon-review: $path" -f content="$b64" -f sha="$sha" >/dev/null 2>&1 || true
+            else
+              gh api -X PUT "repos/KyokoApp/GodotMe/contents/$path" -f message="zhao-weapon-review: $path" -f content="$b64" >/dev/null 2>&1 || true
+            fi
+          }
+          # Upload every screenshot and the log individually.
+          for f in "review-output/zhao-weapon-review/$WHEN"/shots/*.jpg; do
+            [ -e "$f" ] || continue
+            rel="review-output/zhao-weapon-review/$WHEN/shots/$(basename "$f")"
+            write_to_branch "$rel" "$f"
+          done
+          write_to_branch "review-output/zhao-weapon-review/$WHEN/diag.log" "review-output/zhao-weapon-review/$WHEN/diag.log"
