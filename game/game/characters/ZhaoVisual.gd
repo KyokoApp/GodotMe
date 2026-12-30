@@ -502,6 +502,9 @@ func _dust_bunny_material(prim: Dictionary, materials: Array, images: Array, tex
 # inverted-hull outline as a second pass.
 func _toon_material(original: BaseMaterial3D, outlined: bool) -> BaseMaterial3D:
 	var material := StandardMaterial3D.new()
+	# The Dust Bunny meshes are authored with an inside-out winding, so backface
+	# culling hides the body and the outline's inverted hull fills the silhouette.
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.albedo_texture = original.albedo_texture
 	material.albedo_color = original.albedo_color
 	material.roughness = 1.0
