@@ -51,6 +51,13 @@ jobs:
             > /tmp/out/diag.log 2>&1 || true
           echo "===== diag.log ====="
           cat /tmp/out/diag.log
+      - name: Upload diag artifact
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zhao-weapon-diag
+          path: /tmp/out
+          if-no-files-found: ignore
       - name: Commit diag output to the branch
         if: steps.guard.outputs.skip != 'true'
         run: |
