@@ -42,7 +42,7 @@ func _shot(label: String) -> void:
 		return
 	# Downscale so the committed JPG stays well under the 1 MB contents-API
 	# limit (a full 1280x720 capture can exceed it and fail to upload).
-	image = image.scaled(Vector2i(800, 450))
+	image.resize(Vector2i(800, 450))
 	var err := image.save_jpg(_out.path_join(label + ".jpg"), 0.85)
 	if err != OK:
 		printerr("WEAPON_REVIEW: save failed ", label, " ", err)
