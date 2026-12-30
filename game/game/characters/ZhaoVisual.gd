@@ -439,11 +439,19 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 			# flip is simply (x, y, z) -> (x, -y, -z). Composing with the bind
 			# pose maps it back to mesh-local space as a single rigid transform,
 			# so the grip stays anchored to Prop1 and normals rotate correctly.
-			var bind_idx := remap[0]
+			var prop_bone := skeleton.find_bone("Bip001 Prop1")
+			var bind_idx := -1
+			if prop_bone >= 0:
+				for j in target.skin.get_bind_count():
+					if target.skin.get_bind_bone(j) == prop_bone:
+						bind_idx = j
+						break
+			print("FLIPDEBUG is_sword=%s prop_bone=%d bind_idx=%d count=%d" % [is_sword, prop_bone, bind_idx, count])
 			if bind_idx >= 0:
 				var bp := target.skin.get_bind_pose(bind_idx)
 				var flip := Transform3D(Basis.from_euler(Vector3(PI, 0.0, 0.0)), Vector3.ZERO)
 				var mesh_flip: Transform3D = bp.affine_inverse() * flip * bp
+				print("FLIPDEBUG flip_basis=%s mesh_flip_basis=%s" % [str(flip.basis), str(mesh_flip.basis)])
 				for i in count:
 					verts[i] = mesh_flip * verts[i]
 					normals[i] = mesh_flip.basis * normals[i]
