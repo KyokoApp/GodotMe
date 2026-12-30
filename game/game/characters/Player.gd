@@ -81,6 +81,7 @@ var _bed_lerp := 0.0
 var _bed_yaw := 0.78
 var _bed_pitch := -0.44
 var _bed_settled := false
+var _sleep_advanced := false # Sleep skips the night: once the lie pose settles, the clock jumps to morning.
 var _source_model: Node3D
 var _source_skeleton: Skeleton3D
 var _whoosh_audio: AudioStreamPlayer
@@ -1493,6 +1494,37 @@ func teleport_to_world_pos(world_pos: Vector2, dest_id: String = "") -> void:
 # ---------------------------------------------------------- House Interior & Bed --
 # The front door is walked through in world space, so there is no
 # enter offer (and no exit offer below) any more.
+# Sleep rules: Zhao can only lie down to rest when it is dark or night
+# (daylight below SLEEP_DARK_MAX, i.e. dusk through night to dawn), and can
+# only wake up in the morning (MORNING_START..MORNING_END). Lying down at
+# night fast-forwards the clock to MORNING_HOUR so she always wakes in the
+# morning, never in the middle of the night.
+const SLEEP_DARK_MAX := 0.5
+const MORNING_START := 6.0
+const MORNING_END := 12.0
+const MORNING_HOUR := 7.0
+
+func _weather() -> Node:
+	var world := get_parent()
+	if world == null:
+		return null
+	return world.get_node_or_null("Weather")
+
+## True while it is dark or night: dusk, night and deep dawn.
+func _can_sleep() -> bool:
+	var w := _weather()
+	if w == null or not w.has_method("hour"):
+		return false
+	return float(w.get("daylight")) < SLEEP_DARK_MAX
+
+## True during the morning window (06:00-12:00), when waking is allowed.
+func _is_morning() -> bool:
+	var w := _weather()
+	if w == null or not w.has_method("hour"):
+		return false
+	var h: float = float(w.call("hour"))
+	return h >= MORNING_START and h < MORNING_END
+
 func world_offers() -> Array:
 	if inside_house or full_map_open or wardrobe_open or resting_on_bed:
 		return []
@@ -1504,20 +1536,28 @@ func house_offers() -> Array:
 	if not inside_house or full_map_open or wardrobe_open:
 		return []
 	if resting_on_bed:
-		return [["Bangun", wake_up_from_bed]]
+		# Wake only in the morning; while it is still night the button stays
+		# hidden so she sleeps through until the clock reaches morning.
+		if _is_morning():
+			return [["Bangun", wake_up_from_bed]]
+		return []
 	var world := get_parent()
 	var interior: Node3D = world.get("house_interior") if world != null else null
 	var opts: Array = []
 	if interior != null:
 		var bed_d: float = interior.call("bed_distance", global_position)
 		var bed_reach := float(interior.get("BED_REACH"))
-		if bed_d <= bed_reach:
+		if bed_d <= bed_reach and _can_sleep():
 			opts.append(["Berbaring", lie_down_on_bed])
 	return opts
 
 func lie_down_on_bed() -> void:
 	if not inside_house or resting_on_bed:
 		return
+	# Sleep is allowed only in the dark or at night.
+	if not _can_sleep():
+		return
+	_sleep_advanced = false
 	var world := get_parent()
 	var interior: Node3D = world.get("house_interior") if world != null else null
 	if interior == null:
@@ -1548,6 +1588,9 @@ func lie_down_on_bed() -> void:
 
 func wake_up_from_bed() -> void:
 	if not inside_house or not resting_on_bed:
+		return
+	# Waking is allowed only in the morning; she sleeps through the night.
+	if not _is_morning():
 		return
 	resting_on_bed = false
 	_bed_lerp = 0.0
@@ -1682,6 +1725,14 @@ func _physics_process(world_delta: float) -> void:
 			_zhao.call("advance_original", delta)
 			if not _bed_settled and float(_zhao.get("_pose_blend")) >= 0.99:
 				_bed_settled = true
+				# She lay down in the dark: let her sleep through the night and
+				# wake in the morning, so the clock jumps to a morning hour once
+				# the lie pose has settled (once only).
+				if not _sleep_advanced:
+					_sleep_advanced = true
+					var w := _weather()
+					if w != null and w.has_method("set_hour"):
+						w.call("set_hour", MORNING_HOUR)
 				var world := get_parent()
 				var interior: Node3D = world.get("house_interior") if world != null else null
 				if interior != null:
