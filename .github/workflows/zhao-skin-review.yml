@@ -40,6 +40,19 @@ jobs:
           mkdir -p /tmp/out
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
           tail -5 /tmp/out/import.log
+      - name: Parse-check modified scripts
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set +e
+          : > /tmp/out/parse.log
+          for f in game/game/GameSettings.gd game/game/characters/ZhaoVisual.gd game/game/world/FullMap.gd game/game/world/RailLine.gd game/game/world/Train.gd game/tests/zhao_skin_review.gd launcher/tests/ContentSmoke.gd; do
+            echo "=== $f" >> /tmp/out/parse.log
+            case "$f" in
+              game/*) godot --headless --path game --check-only --script "res://${f#game/}" 2>&1 | grep -v "^Godot Engine" >> /tmp/out/parse.log ;;
+              launcher/*) godot --headless --path launcher --check-only --script "res://${f#launcher/}" 2>&1 | grep -v "^Godot Engine" >> /tmp/out/parse.log ;;
+            esac
+          done
+          cat /tmp/out/parse.log
       - name: Capture same-pose Zhao skin shots
         if: steps.guard.outputs.skip != 'true'
         run: |
