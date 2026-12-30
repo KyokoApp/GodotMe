@@ -208,6 +208,23 @@ jobs:
         run: |
           set +e
           { echo '--- builder'; grep -E "aset berubah|Hilang|patch_|code_100|world_100" /tmp/builder.log | tail -40; ls -l /tmp/rel/packs; echo '--- smoke'; tail -c 20000 /tmp/content-smoke.log; echo '--- delta'; tail -c 30000 /tmp/delta.log; echo '--- fresh'; tail -c 20000 /tmp/fresh.log; echo '--- server'; tail -c 8000 /tmp/server.log; echo '--- sizes new'; ls -l /tmp/release | head -40; echo '--- sizes old'; ls -l /tmp/site/old | head -40; } > /tmp/diag.txt 2>&1
+          # Also surface the raw logs on the branch via the contents API so the
+          # exact failure line is readable without the (unavailable) run log.
+          write_to_branch() {
+            local path="$1" file="$2"
+            local b64; b64=$(base64 -w0 "$file")
+            local sha; sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/$path" --jq .sha 2>/dev/null || true)
+            if [ -n "$sha" ]; then
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$path" -f message="release-diag: $path" -f content="$b64" -f sha="$sha" >/dev/null 2>&1 || true
+            else
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$path" -f message="release-diag: $path" -f content="$b64" >/dev/null 2>&1 || true
+            fi
+          }
+          mkdir -p review-output/release-smoke
+          cp /tmp/content-smoke.log review-output/release-smoke/content-smoke.log 2>/dev/null || true
+          cp /tmp/diag.txt review-output/release-smoke/diag.txt 2>/dev/null || true
+          write_to_branch "review-output/release-smoke/content-smoke.log" review-output/release-smoke/content-smoke.log
+          write_to_branch "review-output/release-smoke/diag.txt" review-output/release-smoke/diag.txt
           { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/diag.txt; printf '"}'; } > /tmp/blob.json
           sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
           echo "::notice::SMOKE_LOG_BLOB $sha"
