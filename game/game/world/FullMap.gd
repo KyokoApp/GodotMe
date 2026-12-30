@@ -13,6 +13,7 @@ const ISLAND_PIC_PATH := "res://game/hud/island.webp"
 const FAR_PIC_PATH := "res://game/world/railway/map.webp"
 const ISLAND_JSON_PATH := "res://game/world/island.json"
 const FAR_JSON_PATH := "res://game/world/railway/far.json"
+const RailLine = preload("res://game/world/RailLine.gd")
 
 
 const DESTINATIONS: Array[Dictionary] = [
@@ -160,7 +161,7 @@ func _load_assets() -> void:
 	# Compute clean combined world bounds with balanced padding
 	var combined := _island_rect.merge(_far_rect)
 	_world_bounds = combined.grow(12.0)
-	for d in DESTINATIONS:
+	for d in destinations():
 		var key: String = d.icon
 		if not _icons.has(key):
 			var p := "res://game/ui/icons/icon_%s.png" % key
@@ -214,12 +215,23 @@ func close_map() -> void:
 	closed.emit()
 
 
+## Far-island destinations stay in the data but are hidden while rail access is
+## closed, so the island remains visible on the map without teleport access.
+func destinations() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for d in destinations():
+		if not RailLine.FAR_ACCESS_OPEN and String(d.get("island", "")) == "Pulau Jauh":
+			continue
+		out.append(d)
+	return out
+
+
 func get_destinations() -> Array[Dictionary]:
-	return DESTINATIONS
+	return destinations()
 
 
 func teleport_to_id(dest_id: String) -> bool:
-	for d in DESTINATIONS:
+	for d in destinations():
 		if d.id == dest_id:
 			var pos: Vector2 = d.pos
 			if dest_id == "home" and player != null and is_instance_valid(player):
@@ -252,8 +264,8 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		if ke.keycode >= KEY_1 and ke.keycode <= KEY_8:
 			var idx := int(ke.keycode - KEY_1)
-			if idx >= 0 and idx < DESTINATIONS.size():
-				teleport_to_id(DESTINATIONS[idx].id)
+			if idx >= 0 and idx < destinations().size():
+				teleport_to_id(destinations()[idx].id)
 				accept_event()
 				return
 	elif event is InputEventMouseMotion:
@@ -497,7 +509,7 @@ func _draw_map_canvas(box: Rect2, s: float, a: float) -> void:
 	var far_label_pos := _world_to_map(Vector2(250.0, -372.0))
 
 	_draw_centered_shadowed("Pulau Awal", first_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
-	_draw_centered_shadowed("Pulau Jauh", far_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
+	_draw_centered_shadowed("Pulau Jauh" + ("" if RailLine.FAR_ACCESS_OPEN else "  (ditutup)"), far_label_pos, lbl_sz, Color(0.91, 0.88, 0.80, 0.86 * a))
 
 
 	# Zhao's current position marker
@@ -519,7 +531,7 @@ func _draw_map_canvas(box: Rect2, s: float, a: float) -> void:
 	var icon_sz := clampf(minf(_map_rect.size.x, _map_rect.size.y) * 0.138, 24.0, 42.0 * s)
 	var dest_lbl_sz := maxi(9, roundi(11.8 * s))
 
-	for d in DESTINATIONS:
+	for d in destinations():
 		var id: String = d.id
 		var wp: Vector2 = d.pos
 		var pt := _world_to_map(wp)
@@ -588,13 +600,13 @@ func _draw_destination_list(box: Rect2, s: float, a: float) -> void:
 	var y := roundf(box.position.y + pad + title_sz + hint_sz + roundf(16.0 * s))
 	var avail_h := box.end.y - y - pad
 	var row_gap := roundf(6.0 * s)
-	var row_h := clampf((avail_h - row_gap * (DESTINATIONS.size() - 1)) / float(DESTINATIONS.size()), 26.0 * s, 54.0 * s)
+	var row_h := clampf((avail_h - row_gap * (destinations().size() - 1)) / float(destinations().size()), 26.0 * s, 54.0 * s)
 	var icon_sz := minf(roundf(32.0 * s), row_h - roundf(6.0 * s))
 	var name_sz := maxi(11, roundi(15.5 * s))
 
 	_list_rects.clear()
-	for i in range(DESTINATIONS.size()):
-		var d: Dictionary = DESTINATIONS[i]
+	for i in range(destinations().size()):
+		var d: Dictionary = destinations()[i]
 		var id: String = d.id
 		var rr := Rect2(Vector2(box.position.x + pad, y), Vector2(box.size.x - pad * 2.0, row_h))
 		_list_rects.append({"id": id, "rect": rr})

@@ -6,6 +6,7 @@ extends Node3D
 ## "Duduk" mounts her on the bench, "Jalan" drives, "Keluar" steps back out
 ## to the platform. No drive button from outside.
 
+const RailLine = preload("res://game/world/RailLine.gd")
 const SOUND_DIR := "res://game/world/railway/sound/"
 const RAIL := 0.435 # Top of the rails above the ground (added to lowered track_y_at(s)).
 const WHEELS_APART := {"Loco": 2.8, "Tender": 1.7, "Coach": 2.6} # Half the distance of the points held to the line.
@@ -77,6 +78,15 @@ var _sounds := {}
 var _announce_player: AudioStreamPlayer
 var _announce_streams: Array = []
 var _announce_last := -1
+# Mobile frame-cost guards: skip redundant transforms, wake rebuilds and audio
+# parameter writes when the train is parked or has barely moved.
+var _placed_s := -1.0
+var _placed_door := -1.0
+var _placed_state := -1
+var _stirred_s := -10000.0
+var _stirred_strength := -1.0
+var _sound_frame := 0
+var _pitch_cache := {} # Quantised track pitch; avoids rebuilding Basis every frame.
 
 func build(world: Node3D, line: RefCounted, model: Node3D, railway: Node3D = null) -> void:
 	name = "Train"
@@ -546,27 +556,60 @@ func _process(delta: float) -> void:
 	_track_walker()
 	_sound(delta)
 
-# The empty train never strands her: out of her sight it changes places and rolls
-# in at the island she is on.
+# When the far island is closed the train runs one short loop from the first
+# platform and back. If an empty train is parked out of sight away from the
+# platform, park it back at the platform instead of running a fetch leg.
 func _fetch() -> void:
-	var player: Node3D = _world.player
-	if rider != null or walker != null or _busy or not is_instance_valid(player):
+	if RailLine.FAR_ACCESS_OPEN:
+		var player: Node3D = _world.player
+		if rider != null or walker != null or _busy or not is_instance_valid(player):
+			return
+		var island: int = int(_world.island_index_at(Vector2(player.global_position.x, player.global_position.z)))
+		var goal_stop: int = [0, 1][island]
+		var away: Vector2 = _line.at(s) - Vector2(player.global_position.x, player.global_position.z)
+		if goal_stop == stop_index or away.length() < UNSEEN:
+			return
+		var goal: float = float(_line.stops[goal_stop])
+		if goal_stop < stop_index:
+			goal += _line.length
+		var plan := HOME if goal_stop == 0 else OUT
+		stop_index = goal_stop
+		door = 0.0
+		_start_run(goal - FETCH, goal, plan, true)
 		return
-	var island: int = int(_world.island_index_at(Vector2(player.global_position.x, player.global_position.z)))
-	# Island 1 is the far island (stop 1); island 0 is the first island (stop 0).
-	var goal_stop: int = [0, 1][island]
-	var away: Vector2 = _line.at(s) - Vector2(player.global_position.x, player.global_position.z)
-	if goal_stop == stop_index or away.length() < UNSEEN:
+	if rider != null or walker != null or _busy or state != OPEN or stop_index != 0:
 		return
-	var goal: float = float(_line.stops[goal_stop])
-	if goal_stop < stop_index:
-		goal += _line.length # Around the loop the other way is the only way.
-	var plan := HOME if goal_stop == 0 else OUT
-	stop_index = goal_stop
-	door = 0.0
-	_start_run(goal - FETCH, goal, plan, true)
+	var watcher: Node3D = _world.player
+	if not is_instance_valid(watcher):
+		return
+	var dist: float = _line.at(s).distance_to(Vector2(watcher.global_position.x, watcher.global_position.z))
+	if dist > UNSEEN:
+		s = 0.0
+		_placed_s = -1.0
+
+func _track_pitch(middle: float) -> float:
+	var key := roundi(middle * 2.0)
+	if _pitch_cache.has(key):
+		return float(_pitch_cache[key])
+	var pitch := 0.0
+	if _railway != null:
+		var t_xf: Transform3D = _railway.track_transform_at(float(key) * 0.5, 0.0)
+		pitch = asin(clampf(t_xf.basis.z.y, -0.35, 0.35))
+	if _pitch_cache.size() > 2048:
+		_pitch_cache.clear()
+	_pitch_cache[key] = pitch
+	return pitch
 
 func _place() -> void:
+	var smoke_on := speed > 0.5 or state == CALLING
+	if _smoke.emitting != smoke_on:
+		_smoke.emitting = smoke_on
+	# Parked and unchanged: nothing below needs recomputing on mobile.
+	if state == OPEN and absf(s - _placed_s) < 0.001 and absf(door - _placed_door) < 0.001 and _placed_state == state:
+		return
+	_placed_s = s
+	_placed_door = door
+	_placed_state = state
 	var beat: float = s * TAU / 6.8
 	var lively := clampf(speed / 9.0, 0.0, 1.0)
 	for car: String in _cars:
@@ -578,10 +621,7 @@ func _place() -> void:
 		var sway: float = sin(beat * 0.5 + AHEAD[car]) * 0.0055 * lively
 		var bob: float = RAIL + absf(sin(beat * 0.5 + AHEAD[car])) * 0.006 * lively
 		var track_y: float = float(_railway.track_y_at(middle)) if _railway != null else 0.0
-		var pitch := 0.0
-		if _railway != null:
-			var t_xf: Transform3D = _railway.track_transform_at(middle, 0.0)
-			pitch = asin(clampf(t_xf.basis.z.y, -0.35, 0.35))
+		var pitch := _track_pitch(middle)
 		var basis := Basis.looking_at(Vector3(way.x, 0.0, way.y)) * Basis(Vector3.RIGHT, -pitch) * Basis(Vector3.BACK, sway)
 		var node: Node3D = _cars[car]
 		node.transform = Transform3D(basis, Vector3((front.x + back.x) * 0.5, track_y + bob, (front.y + back.y) * 0.5))
@@ -602,7 +642,6 @@ func _place() -> void:
 		# platform deck at its outer edge (local ~0.51): flush at both ends.
 		_ramp_shape.position = Vector3(side * 2.2, 0.50, 0.0)
 		_ramp_shape.rotation = Vector3(0.0, 0.0, -side * 0.043)
-	_smoke.emitting = speed > 0.5 or state == CALLING
 	_stir()
 
 # She is inside the coach: keep her logical world position synced to the carriage.
@@ -632,17 +671,25 @@ func _build_wake(world: Node3D) -> void:
 
 # The ribbon of stirred water, laid along the line from the nose backwards.
 func _stir() -> void:
-	_ribbon.clear_surfaces()
 	var strength := smoothstep(0.6, 6.5, speed)
 	if _railway != null and float(_railway.track_y_at(s)) > 0.4:
 		strength = 0.0 # Up on the viaduct the water is far below: no wake.
 	_wake.visible = strength > 0.0
 	if not _wake.visible:
+		_stirred_strength = 0.0
 		return
+	# Rebuilding an ImmediateMesh and sampling shore_distance 27 times every
+	# frame is costly on mobile. 12 segments refreshed every ~1.5 m look the
+	# same at speed and cut the work by roughly eight times.
+	if absf(s - _stirred_s) < 1.5 and absf(strength - _stirred_strength) < 0.02:
+		return
+	_stirred_s = s
+	_stirred_strength = strength
+	_ribbon.clear_surfaces()
 	var middle: Vector2 = _line.at(s)
 	_wake.position = Vector3(middle.x, _world.SEA_LEVEL + 0.035, middle.y)
 	_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var steps := 26
+	var steps := 12
 	for i in steps + 1:
 		var behind := -1.5 + (TAIL + 1.5) * i / steps
 		var along: float = s + NOSE - behind
@@ -790,6 +837,10 @@ func _duck_music(on: bool) -> void:
 		music.call("set_duck", on)
 
 func _sound(_delta: float) -> void:
+	# 20 Hz parameter updates are imperceptible for rolling/wind ambience.
+	_sound_frame += 1
+	if _sound_frame % 3 != 0:
+		return
 	var near := _nearness()
 	var share := clampf(speed / OUT.speed, 0.0, 1.0)
 	var brakes: AudioStreamPlayer = _sounds.get("brakes")

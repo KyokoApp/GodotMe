@@ -356,11 +356,16 @@ func _read_uvs(accessors: Array, buffer_views: Array, bin: PackedByteArray, inde
 	var packed := count > 0 and stride >= 4
 	if packed:
 		var sample: int = mini(count, 256)
+		var votes := 0
 		for i in sample:
 			var o: int = start + i * stride
-			if o + 4 > bin.size() or bin.decode_float(o) > 0.02:
-				packed = false
+			if o + 4 > bin.size():
 				break
+			var hu := _half_to_float(bin.decode_u16(o))
+			var hv := _half_to_float(bin.decode_u16(o + 2))
+			if bin.decode_float(o) < 0.02 and hu >= -0.01 and hu <= 1.01 and hv >= -0.01 and hv <= 1.01:
+				votes += 1
+		packed = votes >= int(sample * 0.95)
 	if packed:
 		for i in count:
 			var oo: int = start + i * stride

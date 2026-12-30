@@ -1,119 +1,109 @@
 #!/usr/bin/env python3
-"""Compare Zhao review screenshots against the owner preview.
+"""Same-pose side-by-side proof: Dust Bunny reference vs in-game render.
 
-Framing differs (preview is a tight portrait, sheets are full-body), so we
-normalize by cropping each image to its foreground bounding box, then compare
-the normalized RGB histograms (histogram intersection + cosine similarity).
-Also report presence of the preview's key palette colors in each shot.
+Masks the green capture background, crops both figures to their bounding box,
+scales them to a common height and places them next to each other. Also prints
+a palette comparison so a colour mismatch cannot hide behind a histogram.
 """
-import os, math
-from collections import Counter
-from PIL import Image
+import os
+from PIL import Image, ImageDraw
+import numpy as np
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SHOTS = os.path.join(ROOT, "shots")
-PREVIEW = os.path.join(ROOT, "preview.png")
-NB = 6  # bins per RGB channel
+REF = os.path.join(ROOT, "reference.png")
+BG = (247, 245, 242)
 
 
-def is_bg(r, g, b, is_preview):
-    if is_preview:
-        # transparent background: handled by alpha in load
-        return False
-    return g > 25 and g >= r and g >= b and (g - max(r, b)) > 15
+def ref_rgba():
+    im = Image.open(REF).convert("RGBA")
+    a = np.asarray(im)[:, :, 3]
+    ys, xs = np.nonzero(a > 60)
+    return im, (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
 
 
-def load_fg(path, is_preview):
+def game_rgba(path):
     im = Image.open(path).convert("RGBA")
-    px = im.load()
-    w, h = im.size
-    xs, ys = [], []
-    fg = []
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            if is_preview:
-                if a < 60:
-                    continue
-            else:
-                if is_bg(r, g, b, False):
-                    continue
-            xs.append(x); ys.append(y); fg.append((r, g, b))
-    if not xs:
-        return None, None
-    return (min(xs), min(ys), max(xs), max(ys)), fg
+    a = np.asarray(im.convert("RGB")).astype(np.int16)
+    r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+    green = (g > 25) & (g >= r) & (g >= b) & ((g - np.maximum(r, b)) > 15)
+    # Green spill on anti-aliased edges: fade alpha where green still dominates.
+    spill = (g > r + 6) & (g > b + 6) & (g > 18)
+    alpha = np.where(green, 0, np.where(spill, 90, 255)).astype(np.uint8)
+    rgba = np.asarray(im).copy()
+    rgba[:, :, 3] = alpha
+    im = Image.fromarray(rgba, "RGBA")
+    ys, xs = np.nonzero(alpha > 40)
+    if len(xs) == 0:
+        raise RuntimeError("no character foreground in " + path)
+    return im, (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
 
 
-def hist(fg, nb=NB):
-    h = [0] * (nb ** 3)
-    step = 256 // nb
-    for (r, g, b) in fg:
-        idx = (r // step) * (nb * nb) + (g // step) * nb + (b // step)
-        h[idx] += 1
-    n = len(fg) or 1
-    return [c / n for c in h]
+def palette(label, rgba, bbox):
+    crop = np.asarray(rgba.crop(bbox)).astype(np.float32) / 255.0
+    a = crop[:, :, 3]
+    c = crop[:, :, :3][a > 0.6]
+    if len(c) == 0:
+        return
+    r, g, b = c[:, 0], c[:, 1], c[:, 2]
+    mx = c.max(1)
+    sat = (mx - c.min(1)) / np.maximum(mx, 1e-6)
+    stats = {
+        "white": ((mx > 0.8) & (sat < 0.16)).mean(),
+        "skin": ((r > 0.7) & (g > 0.55) & (b > 0.45) & (sat < 0.35) & (r >= g) & (g >= b)).mean(),
+        "pink": ((r > 0.75) & (r > g * 1.12) & (g >= b * 0.95) & (b > 0.55)).mean(),
+        "yellow": ((r > 0.75) & (g > 0.62) & (b < 0.55) & (sat > 0.3)).mean(),
+        "orange": ((r > 0.75) & (g > 0.25) & (g < 0.62) & (b < 0.35)).mean(),
+        "purple": ((b > 0.25) & (r > 0.2) & (b > g * 1.2) & (r > g * 1.05)).mean(),
+        "green": ((g > r * 1.12) & (g > b * 1.12) & (g > 0.2)).mean(),
+        "black": ((mx < 0.14)).mean(),
+    }
+    print(label, "  ".join("%s=%.1f%%" % (k, v * 100.0) for k, v in stats.items()))
 
 
-def cosine(a, b):
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(x * x for x in b))
-    return dot / (na * nb) if na and nb else 0.0
+def fit(im, bbox, height):
+    crop = im.crop(bbox)
+    w = max(1, int(round(crop.width * height / crop.height)))
+    return crop.resize((w, height), Image.LANCZOS)
 
 
-def intersect(a, b):
-    return sum(min(x, y) for x, y in zip(a, b))
-
-
-def bbox_crop_stats(fg, bbox):
-    x0, y0, x1, y1 = bbox
-    return (x1 - x0 + 1) * (y1 - y0 + 1)
+def sheet(items, out_path, height=720):
+    pad = 24
+    label_h = 44
+    parts = []
+    for label, im, bbox in items:
+        parts.append((label, fit(im, bbox, height)))
+    total_w = sum(p[1].width for p in parts) + pad * (len(parts) + 1)
+    canvas = Image.new("RGB", (total_w, height + label_h + pad * 2), BG)
+    draw = ImageDraw.Draw(canvas)
+    x = pad
+    for label, part in parts:
+        draw.text((x, 10), label, fill=(30, 32, 36))
+        canvas.paste(part, (x, label_h + pad), part)
+        x += part.width + pad
+    canvas.save(out_path, quality=93)
+    print("WROTE", out_path, canvas.size)
 
 
 def main():
-    pbbox, pfg = load_fg(PREVIEW, True)
-    ph = hist(pfg)
-    print("=== Preview ===")
-    print(f"  fg_pixels={len(pfg)} bbox={pbbox} size={bbox_crop_stats(pfg, pbbox)}")
-
-    order = ["zhao_day_front", "zhao_day_right", "zhao_day_left", "zhao_day_back",
-             "zhao_night_front", "zhao_night_right", "zhao_night_left", "zhao_night_back"]
-    print("\n=== Shot vs preview (bbox-normalized histogram) ===")
-    print(f"  {'shot':<20} {'fg':>7} {'cosine':>7} {'intersect':>9}  top-colors")
-    for name in order:
+    ref, rbbox = ref_rgba()
+    palette("reference", ref, rbbox)
+    portrait = os.path.join(SHOTS, "zhao_portrait_front.jpg")
+    if os.path.exists(portrait):
+        game, gbbox = game_rgba(portrait)
+        palette("game_front", game, gbbox)
+        sheet([("Referensi Dust Bunny (tanpa background)", ref, rbbox),
+               ("Game: Zhao Idle_Loop pose sama", game, gbbox)],
+              os.path.join(ROOT, "compare_same_pose.jpg"))
+    views = []
+    for name in ["zhao_day_front", "zhao_day_right", "zhao_day_left", "zhao_day_back"]:
         p = os.path.join(SHOTS, name + ".jpg")
-        if not os.path.exists(p):
-            print(f"  {name}: MISSING")
-            continue
-        bbox, fg = load_fg(p, False)
-        if not fg:
-            print(f"  {name}: no foreground")
-            continue
-        sh = hist(fg)
-        co = cosine(ph, sh)
-        it = intersect(ph, sh)
-        # top 4 raw quantized colors
-        cnt = Counter(((c[0] // 32) * 32, (c[1] // 32) * 32, (c[2] // 32) * 32) for c in fg)
-        top = ", ".join("%s:%.0f%%" % (c, 100.0 * v / len(fg)) for c, v in cnt.most_common(4))
-        print(f"  {name:<20} {len(fg):>7} {co:7.3f} {it:9.3f}  {top}")
-
-    # Key palette presence: fraction of fg pixels close to preview-dominant colors.
-    print("\n=== Key palette presence (fraction of fg near preview-dominant colors) ===")
-    pcnt = Counter(((c[0] // 32) * 32, (c[1] // 32) * 32, (c[2] // 32) * 32) for c in pfg)
-    keys = [c for c, _ in pcnt.most_common(8)]
-    for name in ["zhao_day_front", "zhao_night_front"]:
-        p = os.path.join(SHOTS, name + ".jpg")
-        if not os.path.exists(p):
-            continue
-        _, fg = load_fg(p, False)
-        if not fg:
-            continue
-        n = len(fg)
-        line = []
-        for k in keys:
-            near = sum(1 for c in fg if abs(c[0]-k[0])<40 and abs(c[1]-k[1])<40 and abs(c[2]-k[2])<40)
-            line.append("%s:%.1f%%" % (k, 100.0 * near / n))
-        print(f"  {name}: " + "  ".join(line))
+        if os.path.exists(p):
+            im, bbox = game_rgba(p)
+            views.append((name.replace("zhao_day_", "Game ").title(), im, bbox))
+    if views:
+        sheet([("Referensi", ref, rbbox)] + views,
+              os.path.join(ROOT, "compare_views.jpg"), height=540)
 
 
 if __name__ == "__main__":

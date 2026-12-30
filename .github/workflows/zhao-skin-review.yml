@@ -2,7 +2,7 @@ name: Zhao skin review
 on:
   workflow_dispatch:
   push:
-    branches: ["arena/dbc491ec-godotme"]
+    branches: ["arena/496f6798-godotme"]
 permissions:
   contents: write
 jobs:
@@ -32,6 +32,7 @@ jobs:
           echo /tmp/godot >> "$GITHUB_PATH"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+          pip3 install --quiet pillow numpy
       - name: Import the game
         if: steps.guard.outputs.skip != 'true'
         run: |
@@ -39,15 +40,7 @@ jobs:
           mkdir -p /tmp/out
           timeout 240 godot --headless --path game --import > /tmp/out/import.log 2>&1
           tail -5 /tmp/out/import.log
-      - name: Numeric Maid/Zhao pose verification (retarget v7)
-        if: steps.guard.outputs.skip != 'true'
-        run: |
-          set -uo pipefail
-          mkdir -p /tmp/out/retarget
-          timeout 600 godot --headless --path game --script res://tests/retarget_maid.gd -- \
-              res://game/characters/maid/goth-maid.glb /tmp/out/retarget > /tmp/out/retarget.log 2>&1 || true
-          grep -E "MAID_RETARGET_OK|MAID_RETARGET_ERROR|V6CHK" /tmp/out/retarget.log | tail -40
-      - name: Capture Zhao skin and Maid/Zhao pose shots
+      - name: Capture same-pose Zhao skin shots
         if: steps.guard.outputs.skip != 'true'
         run: |
           set -uo pipefail
@@ -61,6 +54,14 @@ jobs:
           tail -40 /tmp/out/visual.log
           echo "===== shots ====="
           ls -la /tmp/out/shots 2>/dev/null || true
+          grep -q ZHAO_SKIN_REVIEW_OK /tmp/out/visual.log
+      - name: Build side-by-side comparison sheets
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          cp review-output/zhao-skin/reference.png /tmp/out/reference.png
+          cp review-output/zhao-skin/compare.py /tmp/out/compare.py
+          python3 /tmp/out/compare.py | tee /tmp/out/palette.log
       - name: Commit review output to the branch
         if: steps.guard.outputs.skip != 'true'
         run: |
@@ -74,5 +75,5 @@ jobs:
             echo "No review output changes to commit."
             exit 0
           fi
-          git commit -m "zhao-skin-review:output logs and screenshots"
-          git push origin "arena/dbc491ec-godotme"
+          git commit -m "zhao-skin-review:output same-pose comparison"
+          git push origin "arena/496f6798-godotme"

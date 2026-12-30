@@ -1,15 +1,7 @@
 extends SceneTree
-## Zhao Dust Bunny skin review + Maid/Zhao same-pose review.
-##
-## Captures, for the owner's per-pixel comparison with the preview:
-##   - Clean character sheets on a plain green background (world meshes hidden,
-##     own key light) so the character can be masked and compared with the
-##     transparent preview: Zhao in day and night, front/right/left/back.
-##   - In-game day/night front shots (world visible) so readability and glare
-##     can be judged in the real scene.
-##   - Zhao and Maid each in the same four poses (idle/walk/run/attack) on the
-##     clean background, so the two can be placed side by side and their pose
-##     alignment compared directly.
+## Zhao Dust Bunny skin review: same-pose side-by-side proof against the
+## supplied no-background reference, plus clean day/night sheets and in-game
+## readability shots. Maid is gone, so this harness only poses Zhao.
 ##
 ## godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
 ##   --fixed-fps 60 --resolution 1280x720 \
@@ -19,13 +11,8 @@ var _player: CharacterBody3D
 var _world: Node3D
 var _weather: Node
 var _cam: Camera3D
-var _fill: SpotLight3D
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
-var _sun_orig_rot: Vector3
-var _sun_orig_shadow: bool
-var _sun_orig_energy: float
-var _sun_orig_color: Color
 var _bg_env: Environment
 var _out := ""
 var _hidden: Array = []
@@ -57,7 +44,7 @@ func _shot(label: String) -> void:
 		printerr("ZHAO_SKIN: empty image ", label)
 		_failed = true
 		return
-	var err := image.save_jpg(_out.path_join(label + ".jpg"), 0.94)
+	var err := image.save_jpg(_out.path_join(label + ".jpg"), 0.96)
 	if err != OK:
 		printerr("ZHAO_SKIN: save failed ", label, " ", err)
 		_failed = true
@@ -66,7 +53,6 @@ func _shot(label: String) -> void:
 
 
 func _animator_of(visual: Node) -> AnimationPlayer:
-	# This Godot build lacks Object.has/has_property, so scan the property list.
 	for prop in visual.get_property_list():
 		var pname: String = prop.get("name", "")
 		if pname == "native_animator":
@@ -77,6 +63,8 @@ func _animator_of(visual: Node) -> AnimationPlayer:
 
 
 func _freeze(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
 	node.set_process(false)
 	node.set_physics_process(false)
 
@@ -93,14 +81,12 @@ func _set_pose(visual: Node, clip: String, phase: float) -> void:
 	anim.seek(phase * len, true)
 
 
-func _camera_front(offset: Vector3) -> void:
+func _camera_front(offset: Vector3, aim_y := 0.85) -> void:
 	_cam.global_position = _player.global_position + offset + Vector3(0.0, 1.0, 0.0)
-	_cam.look_at(_player.global_position + Vector3(0.0, 0.85, 0.0), Vector3.UP)
+	_cam.look_at(_player.global_position + Vector3(0.0, aim_y, 0.0), Vector3.UP)
 
 
 func _hide_world_meshes() -> void:
-	# Hide the diorama's geometry so only the character and lights remain.
-	# World lights stay on (repositioned by _set_lighting) to light the sheets.
 	for node in _world.get_children():
 		if node == _player:
 			continue
@@ -128,12 +114,8 @@ func _restore_hidden() -> void:
 func _set_lighting(day: bool) -> void:
 	if _sun == null:
 		return
-	# Weather._process rewrites the sun/moon every frame, so stop it for the
-	# clean sheets and drive the sun/moon ourselves.
 	if _weather != null:
 		_weather.set_process(false)
-	# Reposition the world sun to light the character from front-top so the
-	# clean sheets are evenly lit regardless of the diorama's afternoon angle.
 	_sun.look_at_from_position(_player.global_position + Vector3(0.0, 4.0, 3.2), _player.global_position)
 	_sun.shadow_enabled = false
 	if _moon != null:
@@ -167,20 +149,10 @@ func _run() -> void:
 		printerr("ZHAO_SKIN: camera missing")
 		quit(1)
 		return
-	_fill = _cam.find_child("CharacterFill", true, false) as SpotLight3D
-	# Use the diorama's own sun for the clean sheets (proven portrait pattern):
-	# keep world lights on, hide only meshes, and reposition the sun front-top.
 	_sun = _world.find_child("Sunlight", true, false) as DirectionalLight3D
-	if _sun != null:
-		_sun_orig_rot = _sun.rotation_degrees
-		_sun_orig_shadow = _sun.shadow_enabled
-		_sun_orig_energy = _sun.light_energy
-		_sun_orig_color = _sun.light_color
-	# Weather._process rewrites the sun/moon every frame; grab the moon so we
-	# can neutralise it for the clean sheets and restore Weather for in-game.
 	_moon = _weather.get("_moon") as DirectionalLight3D if _weather != null else null
-	# Plain green camera background so the character can be masked out in post.
-	# A camera-level Environment overrides the diorama's WorldEnvironment.
+	# Pure green background so the exact character silhouette can be masked out
+	# and placed next to the transparent no-background reference.
 	_bg_env = Environment.new()
 	_bg_env.background_mode = Environment.BG_COLOR
 	_bg_env.background_color = Color(0.0, 1.0, 0.0)
@@ -189,23 +161,21 @@ func _run() -> void:
 	_bg_env.ambient_light_energy = 0.35
 	var _orig_env := _cam.environment
 	_cam.environment = _bg_env
-	# Stop the player and the visual from driving the camera/animator.
 	_freeze(_player)
 	var visual := _player.get("_zhao") as Node3D
 	_freeze(visual)
+	_check(visual != null and _animator_of(visual) != null, "Zhao visual and animator are ready")
 	_player.global_position = Vector3(0.0, _world.ground_at(Vector2(0.0, 0.0)) + 0.05, 0.0)
 	_player._yaw = 0.0
 	_player._visual.rotation.y = 0.0
 	_player.velocity = Vector3.ZERO
 
-	# ---- Clean character sheets (green background) ----
 	_hide_world_meshes()
-	# Also hide the player's own transient effects for a clean silhouette.
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):
 			(eff as Node).visible = false
-	_check(visual != null and _animator_of(visual) != null, "Zhao visual and animator are ready")
 
+	# ---- Clean sheets: same Idle_Loop 0.0 pose in four directions ----
 	var views := [["front", Vector3(0.0, 0.0, 3.4)], ["right", Vector3(3.4, 0.0, 0.0)], ["left", Vector3(-3.4, 0.0, 0.0)], ["back", Vector3(0.0, 0.0, -3.4)]]
 	for time_of_day in [true, false]:
 		_set_lighting(time_of_day)
@@ -217,14 +187,19 @@ func _run() -> void:
 			await _step(4)
 			await _shot("zhao_%s_%s" % [tag, view[0]])
 
+	# ---- Tight same-pose portrait matched to the reference's framing ----
+	_set_lighting(true)
+	_set_pose(visual, "Idle_Loop", 0.0)
+	await _step(6)
+	_camera_front(Vector3(0.0, 0.0, 2.35), 0.95)
+	await _step(4)
+	await _shot("zhao_portrait_front")
+
 	# ---- In-game day/night front (world visible) for readability ----
 	_restore_hidden()
 	_cam.environment = _orig_env
 	if _sun != null:
-		_sun.rotation_degrees = _sun_orig_rot
-		_sun.shadow_enabled = _sun_orig_shadow
-		_sun.light_energy = _sun_orig_energy
-		_sun.light_color = _sun_orig_color
+		_sun.rotation_degrees = _sun.rotation_degrees # Weather takes over below.
 	if _weather != null:
 		_weather.set_process(true)
 	_bg_env.ambient_light_energy = 0.0
@@ -240,7 +215,7 @@ func _run() -> void:
 		await _step(6)
 		await _shot("zhao_ingame_%s_front" % tag)
 
-	# ---- Zhao and Maid in the same four poses (clean background) ----
+	# ---- Same four gameplay poses (single character, no Maid) ----
 	_hide_world_meshes()
 	_cam.environment = _bg_env
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
@@ -248,26 +223,11 @@ func _run() -> void:
 			(eff as Node).visible = false
 	_set_lighting(true)
 	for pose: String in POSE_CLIPS:
-		# Zhao in this pose.
-		_player.set_character("zhao")
-		await _step(10)
-		var vz := _player.get("_zhao") as Node3D
-		_freeze(vz)
-		_set_pose(vz, POSE_CLIPS[pose], POSE_PHASE[pose])
+		_set_pose(visual, POSE_CLIPS[pose], POSE_PHASE[pose])
 		await _step(6)
 		_camera_front(Vector3(0.0, 0.0, 3.4))
 		await _step(4)
 		await _shot("pose_zhao_%s" % pose)
-		# Maid in the same pose.
-		_player.set_character("maid")
-		await _step(10)
-		var vm := _player.get("_zhao") as Node3D
-		_freeze(vm)
-		_set_pose(vm, POSE_CLIPS[pose], POSE_PHASE[pose])
-		await _step(6)
-		_camera_front(Vector3(0.0, 0.0, 3.4))
-		await _step(4)
-		await _shot("pose_maid_%s" % pose)
 
 	_restore_hidden()
 	print("ZHAO_SKIN_REVIEW_OK" if not _failed else "ZHAO_SKIN_REVIEW_FAILED")

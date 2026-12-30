@@ -8,9 +8,12 @@ const SECTION := "game"
 const SCALES := [0.7, 0.85, 1.0] # Share of the screen's pixels the 3D scene is drawn at.
 const FPS_LIMITS := [30, 60, 0] # 0 means no limit.
 const DEFAULTS := {"quality": 1, "sensitivity": 1.0, "music": 0.8, "sfx": 1.0, "fps": 1, "show_fps": false, "shadow": 2} # shadow: 0 off, 1 low, 2 high.
+# Phones render fewer pixels and a shorter shadow reach by default, which cuts
+# frame-time spikes without touching desktop quality or any saved preference.
+const MOBILE_DEFAULTS := {"quality": 0, "sensitivity": 1.0, "music": 0.8, "sfx": 1.0, "fps": 1, "show_fps": false, "shadow": 1}
 
 static func load_values() -> Dictionary:
-	var values := DEFAULTS.duplicate()
+	var values := (MOBILE_DEFAULTS if OS.has_feature("mobile") else DEFAULTS).duplicate()
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) == OK:
 		for key in DEFAULTS:

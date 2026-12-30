@@ -147,8 +147,8 @@ func _run() -> void:
 	# Verify Full Map and the house (door swings open, walk in, bed heal, walk out) from the packs.
 	player.open_full_map()
 	await process_frame
-	if not player.full_map_open or player.get_full_map().get_destinations().size() != 9:
-		_fail("FullMap did not open with 9 destinations")
+	if not player.full_map_open or player.get_full_map().get_destinations().size() != 7:
+		_fail("FullMap did not open with 7 destinations (far island closed)")
 		return
 	player.close_full_map()
 	if player.full_map_open:
@@ -387,8 +387,9 @@ func _run() -> void:
 		await physics_frame
 		if int(train.get("state")) == 4: # ARRIVED on the far platform
 			break
-	if int(train.get("state")) != 4 or absf(float(train.get("s")) - float(train.get("_line").get("far_stop"))) > 0.6:
-		_fail("Train did not reach the far station (state=%d s=%.1f)" % [int(train.get("state")), float(train.get("s"))])
+	var loop_len: float = float(train.get("_line").get("length"))
+	if int(train.get("state")) != 4 or fposmod(float(train.get("s")), loop_len) > 0.6:
+		_fail("Train did not come back to the first platform (state=%d s=%.1f)" % [int(train.get("state")), float(train.get("s"))])
 		return
 	train.call("let_go", player.global_position)
 	var run: Dictionary = train.get("_run")
@@ -635,25 +636,21 @@ func _run() -> void:
 	player._yaw = 0.0
 	player._visual.rotation = Vector3(0.0, PI, 0.0)
 	player._turn_target = PI
-	# Two islands: the loop joins the two platforms, their stations line up,
-	# and the maps put every island at its place.
+	# Far-island access is temporarily closed: the rail is a shorter loop on the
+	# first island, but the island, its station and its map rect stay in place.
 	var railway = root.find_child("Railway", true, false)
 	var line = railway.get("line") if railway != null else null
-	if line == null or float(line.get("far_stop")) < 1500.0 or float(line.get("length")) < 2300.0:
-		_fail("Railway did not grow to the two islands")
+	if line == null or float(line.get("far_stop")) >= 0.0 or line.get("stops").size() != 1 or float(line.get("length")) < 400.0 or float(line.get("length")) > 1400.0:
+		_fail("Railway was not shortened to the first island")
 		return
 	var far_station_node = root.find_child("FarStation", true, false)
-	var far_gate: Vector3 = line.call("frame", float(line.get("far_stop")), 0.0).origin
-	if far_station_node == null or absf(far_station_node.global_position.x - far_gate.x - 39.45) > 2.0 or absf(far_station_node.global_position.z - far_gate.z - 43.6) > 2.0:
-		_fail("Far platform no longer lines up with its station (gate=%s station=%s)" % [far_gate, far_station_node.global_position if far_station_node != null else "none"])
+	if far_station_node == null or root.find_child("FarIsland", true, false) == null:
+		_fail("Far island or its station was deleted instead of closed")
 		return
-	var far_dest := {}
 	for dest in player.get_full_map().get_destinations():
-		if String(dest.get("id")) == "far_station":
-			far_dest = dest
-	if far_dest.is_empty() or absf(float(far_dest.get("pos").y) + 430.0) > 2.0:
-		_fail("Full map far destination did not move with the island")
-		return
+		if String(dest.get("island")) == "Pulau Jauh":
+			_fail("Full map still offers access to the closed far island")
+			return
 	var minimap = root.find_child("MiniMap", true, false)
 	var far_rect: Rect2 = minimap.get("_far_world")
 	if not far_rect.has_point(Vector2(far_station_node.global_position.x, far_station_node.global_position.z)):

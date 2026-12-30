@@ -1,13 +1,15 @@
 extends RefCounted
-## The one-way loop between the two islands: north-west from the first
-## platform, climbing over the sea, east across the north sea, then
-## down to the far island's west beach, once around it, and home along the
-## sea snake to the first platform. `s` is metres along it from the first stop;
-## the middle of the first wagon stands at the platforms at s = 0 and far_stop.
+## The shortened coastal loop on the first island: north-west from the first
+## platform, climbing over the sea past the cave, then back along the north
+## sea to the first platform. `s` is metres along it from the first stop;
+## the middle of the first wagon stands at the first platform (s = 0), and a
+## round trip returns there. The far island stays in the world, but rail
+## access to it is closed for now.
 ## Points are the plan's track: x, height, z in world metres.
 
 const STEP := 0.5
-const FAR_STOP_POS := Vector2(156.4, -430.0)
+const FAR_ACCESS_OPEN := false # Temporary: restore the long route when reopened.
+const FAR_STOP_POS := Vector2(156.4, -430.0) # Kept for the future two-island route.
 const POINTS: Array[Vector3] = [
 	Vector3(43.60, -0.32, -39.45),
 	Vector3(-30.00, -0.32, -39.45),
@@ -15,43 +17,16 @@ const POINTS: Array[Vector3] = [
 	Vector3(-150.00, -0.72, -68.00),
 	Vector3(-185.00, 0.80, -140.00),
 	Vector3(-170.00, 3.20, -260.00),
-	Vector3(-160.00, 5.20, -430.00),
-	Vector3(-120.00, 7.00, -560.00),
-	Vector3(0.00, 7.60, -630.00),
-	Vector3(120.00, 4.20, -580.00),
-	Vector3(185.00, 1.20, -540.00),
-	Vector3(225.00, -0.72, -502.00),
-	Vector3(300.00, -0.72, -502.00),
-	Vector3(345.00, -0.72, -488.00),
-	Vector3(359.00, -0.72, -455.00),
-	Vector3(359.00, -0.72, -405.00),
-	Vector3(345.00, -0.72, -372.00),
-	Vector3(315.00, -0.72, -358.00),
-	Vector3(240.00, -0.72, -358.00),
-	Vector3(190.00, -0.72, -368.00),
-	Vector3(170.00, -0.66, -392.00),
-	Vector3(160.00, -0.50, -415.00),
-	Vector3(156.40, -0.32, -430.00),
-	Vector3(156.40, -0.55, -460.00),
-	Vector3(150.00, -0.68, -488.00),
-	Vector3(144.00, -0.72, -526.00),
-	Vector3(124.00, -0.72, -562.00),
-	Vector3(100.00, -0.72, -588.00),
-	Vector3(70.00, -0.72, -592.00),
-	Vector3(48.00, -0.72, -568.00),
-	Vector3(40.00, -0.72, -522.00),
-	Vector3(50.00, -0.72, -455.00),
-	Vector3(62.00, -0.72, -365.00),
-	Vector3(84.00, -0.72, -260.00),
-	Vector3(100.00, -0.72, -160.00),
+	Vector3(-80.00, 2.60, -235.00),
+	Vector3(20.00, 0.40, -190.00),
 	Vector3(104.00, -0.70, -80.00),
 	Vector3(82.00, -0.62, -44.00),
 	Vector3(64.00, -0.32, -39.45),
 ]
 
 var length := 0.0
-var far_stop := 0.0
-var stops := PackedFloat32Array([0.0, 0.0]) # main, far; stops[0] is 0.
+var far_stop := -1.0 # No far-island stop while access is closed.
+var stops := PackedFloat32Array([0.0]) # Only the first-island platform.
 var _at := PackedVector2Array()
 var _height := PackedFloat32Array()
 var _turn := PackedFloat32Array() # Unwrapped; 0 looks west, ahead is (-cos, -sin).
@@ -98,8 +73,12 @@ func _init() -> void:
 			while ang - _turn[i - 1] < -PI:
 				ang += TAU
 		_turn.append(ang)
-	far_stop = _nearest(FAR_STOP_POS)
-	stops = PackedFloat32Array([0.0, far_stop])
+	if FAR_ACCESS_OPEN:
+		far_stop = _nearest(FAR_STOP_POS)
+		stops = PackedFloat32Array([0.0, far_stop])
+	else:
+		far_stop = -1.0
+		stops = PackedFloat32Array([0.0])
 
 func _nearest(pos: Vector2) -> float:
 	var best := 0
