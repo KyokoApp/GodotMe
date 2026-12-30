@@ -203,10 +203,10 @@ func _fg_stats() -> Dictionary:
 ## Tune the studio key light until the lit fur covers the same share of the
 ## frame as the reference art, so the sheet compares the skin and not the camera
 ## exposure. Both too dark (grey cream) and too hot (blown white) fail it.
-func _calibrate_key(visual: Node3D, target_white := 0.432) -> void:
+func _calibrate_key(visual: Node3D, target_white := 0.30) -> void:
 	if _sun == null:
 		return
-	for pass_n in 6:
+	for pass_n in 8:
 		_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
 		await _step(3)
 		var stats := _fg_stats()
@@ -214,7 +214,7 @@ func _calibrate_key(visual: Node3D, target_white := 0.432) -> void:
 		if float(stats["count"]) <= 0.0 or float(stats["white"]) <= 0.0:
 			return
 		if stats["white"] > target_white * 1.12:
-			_sun.light_energy = maxf(_sun.light_energy * 0.86, 0.05)
+			_sun.light_energy = maxf(_sun.light_energy * 0.88, 0.05)
 		elif stats["white"] < target_white * 0.88:
 			_sun.light_energy = minf(_sun.light_energy * 1.16, 14.0)
 		else:
@@ -329,11 +329,6 @@ func _run() -> void:
 	_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
 	await _step(4)
 	await _shot("zhao_portrait_front")
-	_set_pose(visual, "MainCity_Stand_Idle01_Loop", 0.0)
-	await _step(6)
-	_fit(Vector3(0.0, 0.0, 1.0), visual, 1.02)
-	await _step(4)
-	await _shot("zhao_portrait_city")
 	# ---- In-game day/night front (world visible) for readability ----
 	_isolate_off()
 	_restore_hidden()

@@ -110,8 +110,7 @@ def main():
     ref, rbbox = ref_rgba()
     palette("reference", ref, rbbox)
     panels = [("Referensi Dust Bunny (tanpa background)", ref, rbbox)]
-    for name, label in [("zhao_portrait_front", "Game: Zhao Idle_Loop pose sama"),
-                        ("zhao_portrait_city", "Game: Zhao MainCity stand idle")]:
+    for name, label in [("zhao_portrait_front", "Game: Zhao Idle_Loop pose sama")]:
         p = os.path.join(SHOTS, name + ".jpg")
         if os.path.exists(p):
             im, bbox = game_rgba(p)
