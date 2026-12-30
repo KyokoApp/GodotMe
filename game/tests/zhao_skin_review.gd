@@ -226,6 +226,24 @@ func _run() -> void:
 		(entry[0] as MeshInstance3D).set_surface_override_material(int(entry[1]), std)
 	await _step(4)
 	await _shot("zhao_diag_standard")
+	# Light-space probes: R = attenuation, G = clamped dot(NORMAL, LIGHT),
+	# B = directional flag. Then the same probe multiplied by LIGHT_COLOR / PI.
+	var probe_shader := Shader.new()
+	probe_shader.code = "shader_type spatial; render_mode cull_disabled, ambient_light_disabled; void fragment() { ALBEDO = vec3(0.0); EMISSION = vec3(0.0); } void light() { DIFFUSE_LIGHT = vec3(ATTENUATION, max(dot(NORMAL, LIGHT), 0.0), LIGHT_IS_DIRECTIONAL ? 1.0 : 0.0); }"
+	for entry in saved_mats:
+		var probe := ShaderMaterial.new()
+		probe.shader = probe_shader
+		(entry[0] as MeshInstance3D).set_surface_override_material(int(entry[1]), probe)
+	await _step(4)
+	await _shot("zhao_diag_lightspace")
+	var energy_shader := Shader.new()
+	energy_shader.code = "shader_type spatial; render_mode cull_disabled, ambient_light_disabled; void fragment() { ALBEDO = vec3(0.0); EMISSION = vec3(0.0); } void light() { DIFFUSE_LIGHT = (LIGHT_COLOR / PI) * (0.2 + 0.8 * max(dot(NORMAL, LIGHT), 0.0)) * ATTENUATION; }"
+	for entry in saved_mats:
+		var probe := ShaderMaterial.new()
+		probe.shader = energy_shader
+		(entry[0] as MeshInstance3D).set_surface_override_material(int(entry[1]), probe)
+	await _step(4)
+	await _shot("zhao_diag_lightenergy")
 	for entry in saved_mats:
 		(entry[0] as MeshInstance3D).set_surface_override_material(int(entry[1]), entry[2])
 	print("DIAG SUN energy=", _sun.light_energy, " z=", _sun.global_transform.basis.z, " weather=", _weather != null)
