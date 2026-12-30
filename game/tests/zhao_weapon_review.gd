@@ -12,6 +12,7 @@ var _world: Node3D
 var _cam: Camera3D
 var _out := ""
 var _failed := false
+var _visual: Node3D
 
 const POSE_CLIPS := {"idle": "Idle_Loop", "attack": "Attack_Normal_01"}
 const POSE_PHASE := {"idle": 0.0, "attack": 0.40}
@@ -78,6 +79,48 @@ func _vec(v: Vector3) -> String:
 	return "(%.3f, %.3f, %.3f)" % [v.x, v.y, v.z]
 
 
+# Distance from the Prop1 bone origin (the hand) to the mesh vertex that is
+# skinned to Prop1 with the highest weight. ~0 means the rendered mesh is glued
+# to the hand; a large value means the blade has floated off the grip.
+func _grip_vertex_distance() -> float:
+	var blade := _visual.get("weapon") as MeshInstance3D
+	if blade == null or blade.mesh == null or blade.skin == null:
+		return -1.0
+	var skel: Skeleton3D = _visual.get("_source") as Skeleton3D
+	if skel == null:
+		return -1.0
+	var prop := skel.find_bone("Bip001 Prop1")
+	if prop < 0:
+		return -1.0
+	var best_dist := -1.0
+	var best_world := Vector3.ZERO
+	for surface in blade.mesh.get_surface_count():
+		var arrays := blade.mesh.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var stride := bones.size() / maxi(vertices.size(), 1)
+		for v in vertices.size():
+			var best := 0
+			for k in stride:
+				if weights[v * stride + k] > weights[v * stride + best]:
+					best = k
+			if bones[v * stride + best] != prop:
+				continue
+			var offset := blade.skin.get_bind_pose(prop) * vertices[v]
+			var world := skel.global_transform * (skel.get_bone_global_pose(prop) * offset)
+			var d := world.distance_to(_visual.call("sword_grip_position"))
+			if best_dist < 0.0 or d < best_dist:
+				best_dist = d
+				best_world = world
+		if best_dist >= 0.0:
+			break
+	if best_dist < 0.0:
+		return -1.0
+	print("WEAPON_REVIEW grip_vertex_world=%s dist_to_prop1=%.4f" % [_vec(best_world), best_dist])
+	return best_dist
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	_out = args[0] if not args.is_empty() else ""
@@ -99,6 +142,7 @@ func _run() -> void:
 
 	_freeze(_player)
 	var visual := _player.get("_zhao") as Node3D
+	_visual = visual
 	_freeze(visual)
 	_player.global_position = Vector3(0.0, _world.ground_at(Vector2(0.0, 0.0)) + 0.05, 0.0)
 	_player._yaw = 0.0
@@ -126,6 +170,7 @@ func _run() -> void:
 		var to_tip: Vector3 = tip - grip
 		print("WEAPON_REVIEW %s grip=%s tip=%s to_tip=%s dot_forward=%.3f len=%.3f" % [
 			pose, _vec(grip), _vec(tip), _vec(to_tip), to_tip.dot(fwd), to_tip.length()])
+		_grip_vertex_distance()
 		# Side view: camera to the character's right, looking at the grip, so the
 		# blade's forward/backward direction is clear.
 		_cam.global_position = grip + Vector3(1.1, 0.35, 0.25)
