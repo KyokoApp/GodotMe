@@ -443,7 +443,7 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 			if prop_bone >= 0:
 				var bp: Transform3D = skeleton.get_bone_global_rest(prop_bone)
 				var flip := Transform3D(Basis.from_euler(Vector3(PI, 0.0, 0.0)), Vector3.ZERO)
-				var mesh_flip: Transform3D = bp.affine_inverse() * flip * bp
+				var mesh_flip: Transform3D = bp * flip * bp.affine_inverse()
 				for i in count:
 					verts[i] = mesh_flip * verts[i]
 					normals[i] = mesh_flip.basis * normals[i]
