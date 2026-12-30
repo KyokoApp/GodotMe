@@ -441,11 +441,10 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 			# so the grip stays anchored to Prop1 and normals rotate correctly.
 			var prop_bone := skeleton.find_bone("Bip001 Prop1")
 			var bind_idx := -1
-			if prop_bone >= 0:
-				for j in target.skin.get_bind_count():
-					if target.skin.get_bind_bone(j) == prop_bone:
-						bind_idx = j
-						break
+			for j in target.skin.get_bind_count():
+				if target.skin.get_bind_name(j) == "Bip001 Prop1":
+					bind_idx = j
+					break
 			print("FLIPDEBUG is_sword=%s prop_bone=%d bind_idx=%d count=%d" % [is_sword, prop_bone, bind_idx, count])
 			if bind_idx >= 0:
 				var bp := target.skin.get_bind_pose(bind_idx)
