@@ -3,11 +3,11 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-[GAME] boot_ok ditulis untuk versi 0.1.0
-CHECK ok Zhao visual and animator ready
-WEAPON_REVIEW idle grip=(-0.342, 0.557, 0.060) tip=(-2.276, 0.062, 1.215) to_tip=(-1.934, -0.495, 1.155) dot_forward=1.155 len=2.306
-WEAPON_REVIEW_SHOT weapon_idle_side
-WEAPON_REVIEW_SHOT weapon_idle_front
-WEAPON_REVIEW attack grip=(-0.342, 0.557, 0.060) tip=(-2.276, 0.062, 1.215) to_tip=(-1.934, -0.495, 1.155) dot_forward=1.155 len=2.306
-WEAPON_REVIEW_SHOT weapon_attack_side
-WEAPON_REVIEW_OK
+SCRIPT ERROR: Parse Error: Value of type "NodePath" cannot be assigned to a variable of type "Skeleton3D".
+          at: GDScript::reload (res://tests/zhao_weapon_review.gd:92)
+SCRIPT ERROR: Parse Error: The variable type is being inferred from a Variant value, so it will be typed as Variant. (Warning treated as error.)
+          at: GDScript::reload (res://tests/zhao_weapon_review.gd:100)
+ERROR: Failed to load script "res://tests/zhao_weapon_review.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3556769972>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
