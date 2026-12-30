@@ -1,8 +1,8 @@
 reference white=43.2%  skin=30.9%  pink=15.9%  yellow=6.1%  orange=3.7%  purple=2.6%  green=0.0%  black=0.0%
-zhao_portrait_front white=67.1%  skin=41.1%  pink=0.7%  yellow=0.7%  orange=0.1%  purple=2.4%  green=0.0%  black=0.8%
-zhao_portrait_city white=0.0%  skin=5.4%  pink=0.0%  yellow=1.4%  orange=0.1%  purple=0.0%  green=0.6%  black=13.9%
-WROTE /tmp/out/compare_same_pose.jpg (2403, 812)
-zhao_night_front white=46.0%  skin=28.6%  pink=0.4%  yellow=0.3%  orange=0.1%  purple=1.8%  green=0.0%  black=26.0%
-zhao_ingame_day_front white=23.7%  skin=43.1%  pink=0.2%  yellow=0.0%  orange=0.0%  purple=0.2%  green=0.1%  black=1.9%
-zhao_ingame_night_front white=3.0%  skin=3.6%  pink=0.2%  yellow=0.0%  orange=0.0%  purple=0.7%  green=0.3%  black=25.7%
-WROTE /tmp/out/compare_views.jpg (2344, 632)
+zhao_portrait_front white=65.0%  skin=39.8%  pink=0.6%  yellow=0.6%  orange=0.1%  purple=2.3%  green=0.0%  black=5.5%
+zhao_portrait_city white=0.0%  skin=0.0%  pink=0.0%  yellow=0.0%  orange=0.0%  purple=0.0%  green=0.0%  black=100.0%
+WROTE /tmp/out/compare_same_pose.jpg (2120, 812)
+zhao_night_front white=37.7%  skin=25.0%  pink=0.4%  yellow=0.2%  orange=0.1%  purple=1.5%  green=0.0%  black=37.6%
+zhao_ingame_day_front white=23.6%  skin=42.8%  pink=0.2%  yellow=0.0%  orange=0.0%  purple=0.2%  green=0.1%  black=2.1%
+zhao_ingame_night_front white=2.9%  skin=3.5%  pink=0.3%  yellow=0.1%  orange=0.0%  purple=0.7%  green=0.2%  black=25.2%
+WROTE /tmp/out/compare_views.jpg (2919, 632)

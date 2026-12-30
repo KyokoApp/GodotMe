@@ -6,7 +6,17 @@ OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Usi
 [GAME] boot_ok ditulis untuk versi 0.1.0
 CHECK ok Zhao visual and animator are ready
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
-CALIB pass=0 energy=1.15 mean=200.4 bright=0.582 fg=46520
+CALIB pass=0 energy=1.15 mean=207.2 white=0.637 fg=43866
+FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
+CALIB pass=1 energy=0.99 mean=200.4 white=0.611 fg=45464
+FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
+CALIB pass=2 energy=0.85 mean=192.7 white=0.584 fg=47422
+FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
+CALIB pass=3 energy=0.73 mean=184.3 white=0.555 fg=49849
+FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
+CALIB pass=4 energy=0.63 mean=175.8 white=0.525 fg=52553
+FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
+CALIB pass=5 energy=0.54 mean=167.4 white=0.497 fg=55503
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.61
 ZHAO_SKIN_SHOT zhao_day_front
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.61
