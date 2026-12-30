@@ -22,7 +22,9 @@ jobs:
       - name: Skip if this is the review-output commit
         id: guard
         run: |
-          if git log -1 --pretty=%s | grep -q "zhao-weapon-review:output"; then
+          # Only auto-triggered (push) runs skip after an output commit, so a
+          # manual workflow_dispatch can still capture before/after on demand.
+          if [ "${{ github.event_name }}" = "push" ] && git log -1 --pretty=%s | grep -q "zhao-weapon-review:output"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -59,28 +61,15 @@ jobs:
       - name: Commit review output to the branch
         if: steps.guard.outputs.skip != 'true'
         run: |
-          set -uo pipefail
+          set -euo pipefail
           mkdir -p "review-output/zhao-weapon-review/$WHEN"
-          cp -r /tmp/out/. "review-output/zhao-weapon-review/$WHEN/" 2>/dev/null || true
-          REF="arena%2Fdbc491ec-godotme"
-          write_to_branch() {
-            local path="$1" file="$2"
-            local b64; b64=$(base64 -w0 "$file")
-            local sha; sha=$(gh api "repos/KyokoApp/GodotMe/contents/$path?ref=$REF" --jq .sha 2>/dev/null || true)
-            if [ -n "$sha" ]; then
-              gh api -X PUT "repos/KyokoApp/GodotMe/contents/$path?ref=$REF" -f message="zhao-weapon-review: $path" -f content="$b64" -f sha="$sha" >/dev/null 2>&1 \
-                && echo "PUT ok $path" || echo "PUT FAILED $path"
-            else
-              gh api -X PUT "repos/KyokoApp/GodotMe/contents/$path?ref=$REF" -f message="zhao-weapon-review: $path" -f content="$b64" >/dev/null 2>&1 \
-                && echo "PUT ok $path" || echo "PUT FAILED $path"
-            fi
-          }
+          cp -r /tmp/out/. "review-output/zhao-weapon-review/$WHEN/"
           echo "=== screenshot sizes ==="
-          ls -l "review-output/zhao-weapon-review/$WHEN"/shots/ 2>/dev/null || true
-          # Upload every screenshot and the log individually.
-          for f in "review-output/zhao-weapon-review/$WHEN"/shots/*.jpg; do
-            [ -e "$f" ] || continue
-            rel="review-output/zhao-weapon-review/$WHEN/shots/$(basename "$f")"
-            write_to_branch "$rel" "$f"
-          done
-          write_to_branch "review-output/zhao-weapon-review/$WHEN/diag.log" "review-output/zhao-weapon-review/$WHEN/diag.log"
+          ls -l "review-output/zhao-weapon-review/$WHEN"/shots/
+          git config user.name "zhao-weapon-review"
+          git config user.email "zhao-weapon-review@users.noreply.github.com"
+          git add "review-output/zhao-weapon-review/$WHEN"
+          if ! git diff --cached --quiet; then
+            git commit -m "zhao-weapon-review:output"
+          fi
+          git push origin HEAD:refs/heads/arena/dbc491ec-godotme
