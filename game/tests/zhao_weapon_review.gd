@@ -85,13 +85,19 @@ func _vec(v: Vector3) -> String:
 func _grip_vertex_distance() -> float:
 	var blade := _visual.get("weapon") as MeshInstance3D
 	if blade == null or blade.mesh == null or blade.skin == null:
+		print("WEAPON_REVIEW grip_vertex_distance: weapon/skin missing")
 		return -1.0
 	var skel: Skeleton3D = _visual.get("_source") as Skeleton3D
 	if skel == null:
+		skel = blade.skeleton
+	if skel == null:
+		print("WEAPON_REVIEW grip_vertex_distance: skeleton missing")
 		return -1.0
 	var prop := skel.find_bone("Bip001 Prop1")
 	if prop < 0:
+		print("WEAPON_REVIEW grip_vertex_distance: Prop1 missing")
 		return -1.0
+	var grip := _visual.call("sword_grip_position")
 	var best_dist := -1.0
 	var best_world := Vector3.ZERO
 	for surface in blade.mesh.get_surface_count():
@@ -105,17 +111,22 @@ func _grip_vertex_distance() -> float:
 			for k in stride:
 				if weights[v * stride + k] > weights[v * stride + best]:
 					best = k
-			if bones[v * stride + best] != prop:
+			var bind := bones[v * stride + best]
+			var bone := blade.skin.get_bind_bone(bind)
+			if bone < 0:
+				bone = skel.find_bone(blade.skin.get_bind_name(bind))
+			if bone != prop:
 				continue
-			var offset := blade.skin.get_bind_pose(prop) * vertices[v]
+			var offset := blade.skin.get_bind_pose(bind) * vertices[v]
 			var world := skel.global_transform * (skel.get_bone_global_pose(prop) * offset)
-			var d := world.distance_to(_visual.call("sword_grip_position"))
+			var d := world.distance_to(grip)
 			if best_dist < 0.0 or d < best_dist:
 				best_dist = d
 				best_world = world
 		if best_dist >= 0.0:
 			break
 	if best_dist < 0.0:
+		print("WEAPON_REVIEW grip_vertex_distance: no Prop1 vertex found")
 		return -1.0
 	print("WEAPON_REVIEW grip_vertex_world=%s dist_to_prop1=%.4f" % [_vec(best_world), best_dist])
 	return best_dist
