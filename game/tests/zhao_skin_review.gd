@@ -157,16 +157,16 @@ func _restore_hidden() -> void:
 	_hidden.clear()
 
 
-## Zhao alone on a dedicated render layer, so no rail, fence or decal can leak
-## into the capture the way hidden-but-still-drawn geometry did before.
+## Kept as a hook. Zhao deliberately stays on render layer 1: Light3D only
+## illuminates the layers in its own cull mask, so moving her to a private layer
+## left her lit by ambient alone and no key-light change could reach her. The
+## clean sheets rely on _hide_world_meshes() plus compare.py's tight crop.
 func _isolate_on() -> void:
-	for node in _player.find_children("*", "VisualInstance3D", true, false):
-		(node as VisualInstance3D).layers = 2
-	_cam.cull_mask = 2
+	pass
 
 
 func _isolate_off() -> void:
-	_cam.cull_mask = 0xFFFFFFFF
+	pass
 
 
 ## Measure the foreground of the last drawn frame: the brightest non-green
