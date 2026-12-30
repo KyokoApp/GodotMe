@@ -1,0 +1,26 @@
+=== game/game/GameSettings.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3539992755>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+=== game/game/characters/ZhaoVisual.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+=== game/game/world/FullMap.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+=== game/game/world/RailLine.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+=== game/game/world/Train.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+=== game/tests/zhao_skin_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+=== launcher/tests/ContentSmoke.gd
+

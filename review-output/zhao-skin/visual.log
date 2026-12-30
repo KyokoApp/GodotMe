@@ -3,152 +3,21 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: Cannot infer the type of "bp" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://game/characters/ZhaoVisual.gd:445)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_skin_review.gd:156)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://game/characters/Player.gd:0)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_skin_review.gd:156)
-SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
-          at: GDScript::reload (res://game/world/Diorama.gd:0)
-          GDScript backtrace (most recent call first):
-              [0] _build_world (res://game/Main.gd:145)
-              [1] _ready (res://game/Main.gd:87)
-              [2] _run (res://tests/zhao_skin_review.gd:156)
-ERROR: Failed to load script "res://game/world/Diorama.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-   GDScript backtrace (most recent call first):
-       [0] _build_world (res://game/Main.gd:145)
-       [1] _ready (res://game/Main.gd:87)
-       [2] _run (res://tests/zhao_skin_review.gd:156)
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _make_visual (res://game/characters/Player.gd:597)
-          GDScript backtrace (most recent call first):
-              [0] _make_visual (res://game/characters/Player.gd:597)
-              [1] _ready (res://game/characters/Player.gd:278)
-              [2] _build_player (res://game/world/Diorama.gd:1117)
-              [3] _ready (res://game/world/Diorama.gd:122)
-              [4] _build_world (res://game/Main.gd:146)
-              [5] _ready (res://game/Main.gd:87)
-              [6] _run (res://tests/zhao_skin_review.gd:156)
 [GAME] boot_ok ditulis untuk versi 0.1.0
-SCRIPT ERROR: Cannot call method 'set_process' on a null value.
-          at: _freeze (res://tests/zhao_skin_review.gd:80)
-          GDScript backtrace (most recent call first):
-              [0] _freeze (res://tests/zhao_skin_review.gd:80)
-              [1] _run (res://tests/zhao_skin_review.gd:195)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
-CHECK FAILED Zhao visual and animator are ready
-SCRIPT ERROR: Invalid call. Nonexistent function 'play_original' in base 'Nil'.
-          at: _set_pose (res://tests/zhao_skin_review.gd:85)
-          GDScript backtrace (most recent call first):
-              [0] _set_pose (res://tests/zhao_skin_review.gd:85)
-              [1] _run (res://tests/zhao_skin_review.gd:213)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
+CHECK ok Zhao visual and animator are ready
 ZHAO_SKIN_SHOT zhao_day_front
 ZHAO_SKIN_SHOT zhao_day_right
 ZHAO_SKIN_SHOT zhao_day_left
 ZHAO_SKIN_SHOT zhao_day_back
-SCRIPT ERROR: Invalid call. Nonexistent function 'play_original' in base 'Nil'.
-          at: _set_pose (res://tests/zhao_skin_review.gd:85)
-          GDScript backtrace (most recent call first):
-              [0] _set_pose (res://tests/zhao_skin_review.gd:85)
-              [1] _run (res://tests/zhao_skin_review.gd:213)
-              [2] _shot (res://tests/zhao_skin_review.gd:65)
 ZHAO_SKIN_SHOT zhao_night_front
 ZHAO_SKIN_SHOT zhao_night_right
 ZHAO_SKIN_SHOT zhao_night_left
 ZHAO_SKIN_SHOT zhao_night_back
+ZHAO_SKIN_SHOT zhao_portrait_front
 ZHAO_SKIN_SHOT zhao_ingame_day_front
 ZHAO_SKIN_SHOT zhao_ingame_night_front
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _make_visual (res://game/characters/Player.gd:597)
-          GDScript backtrace (most recent call first):
-              [0] _make_visual (res://game/characters/Player.gd:597)
-              [1] set_character (res://game/characters/Player.gd:569)
-              [2] _run (res://tests/zhao_skin_review.gd:252)
-              [3] _shot (res://tests/zhao_skin_review.gd:65)
-SCRIPT ERROR: Cannot call method 'set_process' on a null value.
-          at: _freeze (res://tests/zhao_skin_review.gd:80)
-          GDScript backtrace (most recent call first):
-              [0] _freeze (res://tests/zhao_skin_review.gd:80)
-              [1] _run (res://tests/zhao_skin_review.gd:255)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
-SCRIPT ERROR: Invalid call. Nonexistent function 'play_original' in base 'Nil'.
-          at: _set_pose (res://tests/zhao_skin_review.gd:85)
-          GDScript backtrace (most recent call first):
-              [0] _set_pose (res://tests/zhao_skin_review.gd:85)
-              [1] _run (res://tests/zhao_skin_review.gd:256)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
 ZHAO_SKIN_SHOT pose_zhao_idle
-ZHAO_SKIN_SHOT pose_maid_idle
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _make_visual (res://game/characters/Player.gd:597)
-          GDScript backtrace (most recent call first):
-              [0] _make_visual (res://game/characters/Player.gd:597)
-              [1] set_character (res://game/characters/Player.gd:569)
-              [2] _run (res://tests/zhao_skin_review.gd:252)
-              [3] _shot (res://tests/zhao_skin_review.gd:65)
-SCRIPT ERROR: Cannot call method 'set_process' on a null value.
-          at: _freeze (res://tests/zhao_skin_review.gd:80)
-          GDScript backtrace (most recent call first):
-              [0] _freeze (res://tests/zhao_skin_review.gd:80)
-              [1] _run (res://tests/zhao_skin_review.gd:255)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
-SCRIPT ERROR: Invalid call. Nonexistent function 'play_original' in base 'Nil'.
-          at: _set_pose (res://tests/zhao_skin_review.gd:85)
-          GDScript backtrace (most recent call first):
-              [0] _set_pose (res://tests/zhao_skin_review.gd:85)
-              [1] _run (res://tests/zhao_skin_review.gd:256)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
 ZHAO_SKIN_SHOT pose_zhao_walk
-ZHAO_SKIN_SHOT pose_maid_walk
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _make_visual (res://game/characters/Player.gd:597)
-          GDScript backtrace (most recent call first):
-              [0] _make_visual (res://game/characters/Player.gd:597)
-              [1] set_character (res://game/characters/Player.gd:569)
-              [2] _run (res://tests/zhao_skin_review.gd:252)
-              [3] _shot (res://tests/zhao_skin_review.gd:65)
-SCRIPT ERROR: Cannot call method 'set_process' on a null value.
-          at: _freeze (res://tests/zhao_skin_review.gd:80)
-          GDScript backtrace (most recent call first):
-              [0] _freeze (res://tests/zhao_skin_review.gd:80)
-              [1] _run (res://tests/zhao_skin_review.gd:255)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
-SCRIPT ERROR: Invalid call. Nonexistent function 'play_original' in base 'Nil'.
-          at: _set_pose (res://tests/zhao_skin_review.gd:85)
-          GDScript backtrace (most recent call first):
-              [0] _set_pose (res://tests/zhao_skin_review.gd:85)
-              [1] _run (res://tests/zhao_skin_review.gd:256)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
 ZHAO_SKIN_SHOT pose_zhao_run
-ZHAO_SKIN_SHOT pose_maid_run
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: _make_visual (res://game/characters/Player.gd:597)
-          GDScript backtrace (most recent call first):
-              [0] _make_visual (res://game/characters/Player.gd:597)
-              [1] set_character (res://game/characters/Player.gd:569)
-              [2] _run (res://tests/zhao_skin_review.gd:252)
-              [3] _shot (res://tests/zhao_skin_review.gd:65)
-SCRIPT ERROR: Cannot call method 'set_process' on a null value.
-          at: _freeze (res://tests/zhao_skin_review.gd:80)
-          GDScript backtrace (most recent call first):
-              [0] _freeze (res://tests/zhao_skin_review.gd:80)
-              [1] _run (res://tests/zhao_skin_review.gd:255)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
-SCRIPT ERROR: Invalid call. Nonexistent function 'play_original' in base 'Nil'.
-          at: _set_pose (res://tests/zhao_skin_review.gd:85)
-          GDScript backtrace (most recent call first):
-              [0] _set_pose (res://tests/zhao_skin_review.gd:85)
-              [1] _run (res://tests/zhao_skin_review.gd:256)
-              [2] _step (res://tests/zhao_skin_review.gd:49)
 ZHAO_SKIN_SHOT pose_zhao_attack
-ZHAO_SKIN_SHOT pose_maid_attack
-ZHAO_SKIN_REVIEW_FAILED
+ZHAO_SKIN_REVIEW_OK
