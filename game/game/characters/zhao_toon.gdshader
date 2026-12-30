@@ -7,9 +7,9 @@ uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_m
 uniform vec4 albedo_tint : source_color = vec4(1.0);
 // Neutral warm shadow keeps the Dust Bunny cream/pink/white palette faithful
 // (a blue shadow tone cast a greenish/grey tint over the warm cloth accents).
-uniform vec3 shadow_tone = vec3(0.32, 0.30, 0.33);
-uniform float mid_gain = 0.60;
-uniform float lit_gain = 0.95;
+uniform vec3 shadow_tone = vec3(0.52, 0.49, 0.53);
+uniform float mid_gain = 1.00;
+uniform float lit_gain = 1.40;
 uniform float mid_edge = -0.12;
 uniform float lit_edge = 0.42;
 uniform float saturation = 1.0;
@@ -27,6 +27,9 @@ void fragment() {
 	ALBEDO = color * (1.0 - heat * 0.7);
 	EMISSION = color * shadow_tone + glow * (0.75 + 0.5 * grey) + heat * heat * vec3(0.0, 0.16, 0.02);
 	EMISSION += vec3(0.85, 0.88, 1.0) * emission_lift * 0.16 * (1.0 - grey);
+	// The black outfit in the Dust Bunny diffuse is near zero; a small warm
+	// floor keeps its silhouette readable at night without turning it grey.
+	EMISSION += vec3(0.040, 0.036, 0.040) * (1.0 - grey);
 	ROUGHNESS = 1.0;
 }
 
