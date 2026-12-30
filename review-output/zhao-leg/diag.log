@@ -1,0 +1,60 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
+
+[GAME] boot_ok ditulis untuk versi 0.1.0
+CHECK ok Zhao visual ready
+CHECK ok skeleton ready
+DIAG === rest pose legs ===
+DIAG rest Bip001 L Thigh: (0.064, 0.556, 0.002)
+DIAG rest Bip001 R Thigh: (-0.064, 0.556, 0.002)
+DIAG rest Bip001 L Calf: (0.083, 0.319, 0.004)
+DIAG rest Bip001 R Calf: (-0.083, 0.319, 0.004)
+DIAG rest Bip001 L Foot: (0.101, 0.094, -0.033)
+DIAG rest Bip001 R Foot: (-0.101, 0.094, -0.033)
+DIAG rest Bip001 L Toe0: (0.100, 0.008, 0.012)
+DIAG rest Bip001 R Toe0: (-0.100, 0.008, 0.012)
+DIAG === Walk_Loop across phases ===
+DIAG Walk_Loop phase=0.00
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG Walk_Loop phase=0.20
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG Walk_Loop phase=0.40
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG Walk_Loop phase=0.60
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG Walk_Loop phase=0.80
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG === Run_Loop across phases ===
+DIAG Run_Loop phase=0.00
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG Run_Loop phase=0.20
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG Run_Loop phase=0.40
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG Run_Loop phase=0.60
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+DIAG Run_Loop phase=0.80
+DIAG thigh L=(0.062, 0.549, 0.014) R=(-0.062, 0.547, -0.014)  dz=-0.028  dy=-0.002  dx=-0.124
+DIAG calf L=(0.060, 0.312, 0.031) R=(-0.071, 0.311, 0.013)  dz=-0.018  dy=-0.001  dx=-0.131
+DIAG foot L=(0.076, 0.088, -0.008) R=(-0.091, 0.087, -0.027)  dz=-0.019  dy=-0.001  dx=-0.167
+LEG_DIAG_OK
