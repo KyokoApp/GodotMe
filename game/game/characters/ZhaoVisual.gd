@@ -280,6 +280,9 @@ func _apply_dust_bunny(model: Node3D) -> bool:
 		if not _swap_dust_bunny_part(target, mod_mesh, slot_bones, buffer_views, accessors, materials, images, textures, bin, String(spec[0]) == "ZhaoSword"):
 			return false
 	dust_bunny_applied = true
+	# The sword geometry is flipped inside _swap_dust_bunny_part(); recompute
+	# the blade tip so sword_tip_position() reflects the flipped mesh.
+	_locate_blade_tip()
 	return true
 
 
