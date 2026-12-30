@@ -8,15 +8,19 @@ CHECK ok Zhao visual and animator are ready
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
 CALIB pass=0 energy=1.15 mean=207.2 white=0.637 fg=43866
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
-CALIB pass=1 energy=0.99 mean=200.4 white=0.611 fg=45464
+CALIB pass=1 energy=1.01 mean=201.4 white=0.615 fg=45216
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
-CALIB pass=2 energy=0.85 mean=192.7 white=0.584 fg=47422
+CALIB pass=2 energy=0.89 mean=195.1 white=0.593 fg=46774
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
-CALIB pass=3 energy=0.73 mean=184.3 white=0.555 fg=49849
+CALIB pass=3 energy=0.78 mean=188.4 white=0.569 fg=48627
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
-CALIB pass=4 energy=0.63 mean=175.8 white=0.525 fg=52553
+CALIB pass=4 energy=0.69 mean=181.2 white=0.544 fg=50801
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
-CALIB pass=5 energy=0.54 mean=167.4 white=0.497 fg=55503
+CALIB pass=5 energy=0.61 mean=174.2 white=0.520 fg=53073
+FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
+CALIB pass=6 energy=0.53 mean=167.1 white=0.496 fg=55606
+FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
+CALIB pass=7 energy=0.47 mean=160.6 white=0.473 fg=58199
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.61
 ZHAO_SKIN_SHOT zhao_day_front
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.61
@@ -35,8 +39,6 @@ FIT top=1.16 bottom=0.04 aim=0.60 dist=1.61
 ZHAO_SKIN_SHOT zhao_night_back
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
 ZHAO_SKIN_SHOT zhao_portrait_front
-FIT top=1.16 bottom=0.04 aim=0.60 dist=1.55
-ZHAO_SKIN_SHOT zhao_portrait_city
 ZHAO_SKIN_SHOT zhao_ingame_day_front
 ZHAO_SKIN_SHOT zhao_ingame_night_front
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.73
