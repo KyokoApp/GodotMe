@@ -439,7 +439,7 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 			var bind_idx := remap[0]
 			if bind_idx >= 0:
 				var bp := target.skin.get_bind_pose(bind_idx)
-				var flip := Transform3D(Basis.from_axis_angle(Vector3.AXIS_X, PI), Vector3.ZERO)
+				var flip := Transform3D(Basis.from_euler(Vector3(PI, 0.0, 0.0)), Vector3.ZERO)
 				var mesh_flip: Transform3D = bp.affine_inverse() * flip * bp
 				for i in count:
 					verts[i] = mesh_flip * verts[i]
