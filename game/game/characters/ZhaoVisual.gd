@@ -20,7 +20,6 @@ var skeleton: Skeleton3D
 var weapon: Node3D
 var weapon02: Node3D
 var dust_bunny_applied := false
-var _sword_flipped := false
 var _source: Skeleton3D
 var _source_indices: Array[int] = []
 var _target_indices: Array[int] = []
@@ -278,12 +277,9 @@ func _apply_dust_bunny(model: Node3D) -> bool:
 			push_error("Dust Bunny mesh missing: " + String(spec[0]))
 			return false
 		var slot_bones: Array = spec[1]
-		if not _swap_dust_bunny_part(target, mod_mesh, slot_bones, buffer_views, accessors, materials, images, textures, bin, String(spec[0]) == "ZhaoSword"):
+		if not _swap_dust_bunny_part(target, mod_mesh, slot_bones, buffer_views, accessors, materials, images, textures, bin):
 			return false
 	dust_bunny_applied = true
-	# The sword geometry is flipped inside _swap_dust_bunny_part(); recompute
-	# the blade tip so sword_tip_position() reflects the flipped mesh.
-	_locate_blade_tip()
 	return true
 
 
@@ -375,7 +371,7 @@ func _read_uvs(accessors: Array, buffer_views: Array, bin: PackedByteArray, inde
 			out[i] = Vector2(uvf[i * 2], uvf[i * 2 + 1])
 	return out
 
-func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bones: Array, buffer_views: Array, accessors: Array, materials: Array, images: Array, textures: Array, bin: PackedByteArray, is_sword: bool = false) -> bool:
+func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bones: Array, buffer_views: Array, accessors: Array, materials: Array, images: Array, textures: Array, bin: PackedByteArray) -> bool:
 	var skin := target.skin
 	var remap := PackedInt32Array()
 	remap.resize(slot_bones.size())
@@ -426,28 +422,6 @@ func _swap_dust_bunny_part(target: MeshInstance3D, mod_mesh: Dictionary, slot_bo
 			for k in 4:
 				bones[i * 4 + k] = remap[int(jouf[i * 4 + k] + 0.5)]
 				weights[i * 4 + k] = weif[i * 4 + k]
-		# The Dust Bunny sickle is authored with its blade facing backwards: in
-		# the idle pose the tip sits behind her (grip->tip dot forward ~ -0.98)
-		# where it should point forward. Flip the weapon geometry 180 degrees
-		# about the X axis through the grip (Prop1) so the blade faces forward
-		# again. This is a rigid rotation of the bind pose, so the grip stays in
-		# her hand and sword_tip_position() (which reads the same bind offset)
-		# stays consistent with the rendered blade.
-		if is_sword:
-			# Flip the weapon geometry 180 degrees about the bone-local X axis
-			# through the grip (the bone origin in bone-local space) so the
-			# blade faces forward instead of backward. In bone-local space the
-			# flip is simply (x, y, z) -> (x, -y, -z). Composing with the bind
-			# pose maps it back to mesh-local space as a single rigid transform,
-			# so the grip stays anchored to Prop1 and normals rotate correctly.
-			var prop_bone := skeleton.find_bone("Bip001 Prop1")
-			if prop_bone >= 0:
-				var bp: Transform3D = skeleton.get_bone_global_rest(prop_bone)
-				var flip := Transform3D(Basis.from_euler(Vector3(PI, 0.0, 0.0)), Vector3.ZERO)
-				var mesh_flip: Transform3D = bp.affine_inverse() * flip * bp
-				for i in count:
-					verts[i] = mesh_flip * verts[i]
-					normals[i] = mesh_flip.basis * normals[i]
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		if prim.has("indices"):
