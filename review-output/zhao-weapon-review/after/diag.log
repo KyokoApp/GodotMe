@@ -3,8 +3,6 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
-SCRIPT ERROR: Parse Error: Cannot assign a value of type NodePath to variable "skel" with specified type Skeleton3D.
-          at: GDScript::reload (res://tests/zhao_weapon_review.gd:90)
 SCRIPT ERROR: Parse Error: The variable type is being inferred from a Variant value, so it will be typed as Variant. (Warning treated as error.)
           at: GDScript::reload (res://tests/zhao_weapon_review.gd:98)
 ERROR: Failed to load script "res://tests/zhao_weapon_review.gd" with error "Parse error".
