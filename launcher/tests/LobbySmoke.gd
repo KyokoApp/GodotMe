@@ -117,7 +117,8 @@ func _run() -> void:
 	var market_fruit := 0
 	for piece: Dictionary in plan.pieces:
 		var at: Array = piece["p"]
-		if absf(float(at[0]) - float(market[0])) < 17.0 and absf(float(at[1]) - float(market[1])) < 14.0:
+		# piece.p is [x, y, z]: the square's own plane, not the height.
+		if absf(float(at[0]) - float(market[0])) < 17.0 and absf(float(at[2]) - float(market[1])) < 14.0:
 			stalls += 1
 			if String(piece["m"]).begins_with("fruitmodels/"):
 				market_fruit += 1
