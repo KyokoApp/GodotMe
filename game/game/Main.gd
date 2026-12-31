@@ -549,7 +549,7 @@ func _maybe_capture_or_quit() -> void:
 					# third, the rock face above it, the grass lip and the near rim's
 					# roofs cresting the edge. Angles were solved against the island
 					# profile so the whole face, the sea and the roofs land in frame.
-					"cliff": [Vector3(6.0, 5.5, 148.0), Vector3(2.0, -0.6, 106.0), 74.0],
+					"cliff": [Vector3(6.0, 5.2, 136.0), Vector3(2.0, 0.2, 104.0), 68.0],
 					# A low overview of the district and the tower, not a satellite
 					# shot: from up here the whole island would be fog.
 					"aerial": [Vector3(0.0, 34.0, 22.0), Vector3(0.0, 2.2, -14.0), 70.0],

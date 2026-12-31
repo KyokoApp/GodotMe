@@ -66,6 +66,12 @@ def edge_density(img):
     return float(np.abs(np.diff((img * 255.0)[:, :, 0].astype(np.int16), axis=1)).mean())
 
 
+def edge_band(img, lo, hi):
+    """Edges inside a horizontal strip of the frame only."""
+    h = img.shape[0]
+    return edge_density(img[int(h * lo):int(h * hi)])
+
+
 def ascii_map(img):
     """Structure, not brightness: the map is normalised to the shot's own range."""
     lum = luminance(img)
@@ -106,6 +112,9 @@ def describe(img):
         # foam or a dry beach can be that even, and the sky cannot reach here.
         "wash_low": float(np.mean(np.max(np.abs(band(img, 0.45, 1.0) - band(img, 0.0, 0.12).mean(axis=0)), axis=1) < 0.055)),
         "edge": edge_density(img),
+        # A sea-level shot is half open water and half sky, both perfectly smooth,
+        # so detail has to be judged where the land actually is.
+        "edge_land": edge_band(img, 0.18, 0.72),
     }
 
 
@@ -142,16 +151,16 @@ def main():
         shot += 1
         img = load(path)
         got = describe(img)
-        note("notice", "lobby_%s colours=%d lum=%.3f sky=%s ground=%s shade=%s warm=%.2f sea=%.2f/%.2f wash=%.2f/%.2f edge=%.2f" % (
+        note("notice", "lobby_%s colours=%d lum=%.3f sky=%s ground=%s shade=%s warm=%.2f sea=%.2f/%.2f wash=%.2f/%.2f edge=%.2f/%.2f" % (
             view, got["colours"], got["lum"], np.round(got["sky"], 3).tolist(),
             np.round(got["ground"], 3).tolist(), np.round(got["shade"], 3).tolist(),
-            got["warm"], got["sea"], got["sea_all"], got["wash"], got["wash_low"], got["edge"]))
+            got["warm"], got["sea"], got["sea_all"], got["wash"], got["wash_low"], got["edge"], got["edge_land"]))
         note("notice", "MAP lobby_%s\n%s" % (view, ascii_map(img)))
         if got["colours"] < 300:
             problems.append("lobby_%s is blank (%d distinct colours)" % (view, got["colours"]))
         if not 0.05 < got["lum"] < 0.97:
             problems.append("lobby_%s is black or white (mean lum %.3f)" % (view, got["lum"]))
-        if got["edge"] < (0.5 if view in ("aerial", "cliff") else 0.8):
+        if got["edge"] < (0.30 if view == "cliff" else 0.5 if view == "aerial" else 0.8):
             # A bare mesa has no fences, roofs or fruit crates to make edges.
             problems.append("lobby_%s shows no village detail (edge %.2f)" % (view, got["edge"]))
         if got["colours"] < 3000:
@@ -172,6 +181,13 @@ def main():
             if abs(got["lum"] - ref["lum"]) > 0.30:
                 problems.append("lobby_%s is exposed %+.2f against the island's own shot" % (
                     view, got["lum"] - ref["lum"]))
+        if view == "cliff":
+            # Photographed from the water, so this shot has one job: land, a hard
+            # line, and sea underneath it.
+            if got["sea"] < 0.35:
+                problems.append("lobby_cliff has no sea at the foot of the cliff (blue band %.2f)" % got["sea"])
+            if got["edge_land"] < 0.45:
+                problems.append("lobby_cliff has no cliff line to look at (edge across the land band %.2f)" % got["edge_land"])
         if view == "cliff" and got["wash_low"] < 0.06 and got["sea_all"] < 0.05:
             # The tebing must read as land dropping into water: an even, pale band
             # below the horizon is what the sea and its foam look like here.
