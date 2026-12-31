@@ -187,6 +187,12 @@ jobs:
             "$GITHUB_WORKSPACE/.tools/godot" --path game --resolution 1280x720 \
             -- --capture="$GITHUB_WORKSPACE/docs/screenshots" --capture-name=08_diorama \
             2>&1 | tee -a /tmp/capture.log | tail -20
+          # ...and the new shoreline itself: the meadow that grew has to meet the
+          # sea with a beach, a slope and no crack where the two meshes join.
+          xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
+            "$GITHUB_WORKSPACE/.tools/godot" --path game --resolution 1280x720 \
+            -- --capture-coast --capture="$GITHUB_WORKSPACE/docs/screenshots" \
+            --capture-name=09_pantai_baru 2>&1 | tee -a /tmp/capture.log | tail -12
           # ...and the map panel, which is how the owner reads the island's size
           xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
             "$GITHUB_WORKSPACE/.tools/godot" --path game --resolution 1280x720 \
