@@ -826,7 +826,10 @@ func _build_grass() -> void:
 	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(37.22, 8.78), Vector2(14.6, 10.6), Vector2(183.0, 4.5), Vector2(9.0, 10.0))
+	# Clearing mengikuti tapak kit: setengah tembok plus overhang-nya, jadi
+	# tidak ada bilah rumput yang berakar di pita tembok (rumus lama dari
+	# cangkang berskala membaca 3,21 dan membiarkan bilah berakar di sana).
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, maxf(_house_half.x, _house_half.y) + 0.20, Callable(), Callable(self, "ground_at"), Vector2(37.22, 8.78), Vector2(14.6, 10.6), Vector2(183.0, 4.5), Vector2(9.0, 10.0))
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:
