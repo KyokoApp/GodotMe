@@ -1,5 +1,5 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 [GAME] boot_ok ditulis untuk versi 0.1.0
-CONTENT_SMOKE_FAILED: Walking through the coach door failed (pos=(194.8553, 0.620941, -26.24472) coach=(193.6003, 0.535, -27.84596) platform=(194.954, 0.758524, -25.79896) door=(194.5011, 1.133798, -27.84739))
+CONTENT_SMOKE_FAILED: Ground is wrong at (-30.0, 22.0)
 SMOKE_EXIT=1
