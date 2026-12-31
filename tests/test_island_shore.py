@@ -11,6 +11,7 @@ times the area, the old coastline filled in, nothing planted in the new ring.
 import json
 import math
 import os
+import re
 try:  # the mask check below needs them; the runner may not carry them
     import numpy as np
     from PIL import Image
@@ -601,6 +602,28 @@ class IslandShoreTest(unittest.TestCase):
         for point in pts[3:-1]:
             self.assertTrue(shore_distance(self.plan, point) > 4.0 or self._channel(point) > 0.0,
                             "the line runs across the island at %s" % (point,))
+
+    def test_the_coach_floor_stands_a_step_above_its_platform(self):
+        # Train.gd sits the coach at track_y + RAIL, and its floor is COACH_FLOOR_Y
+        # above that; Station.gd's deck is DECK_Y. The sill ramp only works while the
+        # floor lands a hand's width above the deck - raise the line by 0,4 m and the
+        # ramp itself becomes a wall across the platform, so she can never walk in.
+        with open(os.path.join(ROOT, "game/game/world/RailLine.gd")) as handle:
+            rail = handle.read()
+        with open(os.path.join(ROOT, "game/game/world/Train.gd")) as handle:
+            train = handle.read()
+        with open(os.path.join(ROOT, "game/game/world/Station.gd")) as handle:
+            station = handle.read()
+        ys = [float(y) for _, y, _ in re.findall(
+            r"Vector3\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", rail)]
+        rail_top = float(re.search(r"const RAIL := ([-\d.]+)", train).group(1))
+        floor_y = float(re.search(r"const COACH_FLOOR_Y := ([-\d.]+)", train).group(1))
+        deck_y = float(re.search(r"const DECK_Y := ([-\d.]+)", station).group(1))
+        sill = ys[0] + rail_top + floor_y - deck_y
+        self.assertGreater(sill, 0.0, "the coach floor sits below the platform")
+        self.assertLess(sill, 0.25, "the step up into the coach is %.2f m" % sill)
+        self.assertLess(abs(ys[1] - ys[0]), 0.05, "the platform leg of the track is not level")
+        self.assertLess(abs(ys[-1] - ys[0]), 0.15, "the train comes into the stop on a slope")
 
     def test_the_harbour_was_moved_as_one_rigid_body(self):
         # ShopShip keeps every number it was built with and turns as a whole, so
