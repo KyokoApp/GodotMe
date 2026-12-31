@@ -150,6 +150,11 @@ def main():
     for view in views:
         path = os.path.join(args.dir, "lobby_%s.png" % view)
         if not os.path.exists(path):
+            # the committed owner-visible copies are numbered 09_lobby_*
+            numbered = os.path.join(args.dir, "09_lobby_%s.png" % view)
+            if os.path.exists(numbered):
+                path = numbered
+        if not os.path.exists(path):
             problems.append("lobby_%s.png missing" % view)
             continue
         shot += 1

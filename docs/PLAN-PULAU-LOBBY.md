@@ -133,6 +133,37 @@ Semua butir di atas sudah ada di repo dan sudah pernah dijalankan:
 Ukuran muatan baru ±660 KB (plan + mask + 18 GLB buah); modul kit sudah dikirim
 sejak rilis `kitmodels` sehingga tidak ikut ter-download lagi.
 
+### Tebing dibuktikan, bukan dikira-kira
+
+Dua gerbang menjaga bentuk tebing (tinggi bibir 8,6 m, muka tebing 107,4→111,6 m,
+laut sesudahnya) supaya tidak bisa diam-diam hilang lagi:
+
+1. **Di engine** (`launcher/tests/LobbySmoke.gd`): tinggi tanah disampel pada empat
+   arah mata angin di r = 10/60/105/112/126 m — datar di bawah, bibir di 8,6 m,
+   muka tebing turun, laut di luarnya — plus `keep_inside` tidak membiarkan Zhao
+   lewat bibir, plus sinar fisik: padat di bawah plaza dan pasar, tidak ada pijakan
+   di atas laut (r = 134 m).
+2. **Di pixel** (`tools/lobby_pixels.py`): view `cliff` ditembak dari laut
+   (6,0 · 8,5 · 170 → lihat 2,0 · 3,0 · 104, fov 70) dan wajib menunjukkan pita
+   laut di kaki tebing (`sea ≥ 0.35`), pita gelap muka tebing di antara puncak
+   terang dan pantai terang (`band 0.32..0.86`), dan tetap punya detail tanah
+   (`edge_land ≥ 0.30`). Hasil terkini: `sea 0.78/0.59`, `edge 0.37/0.39`,
+   `colours 10348`, `lum 0.593` (pulau utama 0.505) → `LOBBY_PIXELS_OK views=5`.
+
+### Rilis 0.5.133 (Latest, diferensial di atas 0.5.132)
+
+Dipublikalkan 2026-12-31 05:51 UTC dari `release-demo.yml`; gerbang `LobbySmoke`
+menjalan paket yang benar-benar dikirim (`LOBBY_SMOKE_OK pieces=2717 modules=69
+plots=21 fruit=49 tall=10 market=238`, log di `review-output/release-smoke/lobby-smoke.log`).
+
+| Berkas yang benar-benar berubah dari 0.5.132 | Ukuran |
+| --- | --- |
+| `patch_world_art_100.pck` (plan + mask + buah) | 11.670.704 B |
+| `code_100.pck` (skrip Main, LobbyIsland, simpan) | 1.386.708 B |
+| **Update yang diunduh HP** | **±13,1 MB** |
+
+Pasang penuh semua pack 195,2 MB; APK 31,5 MB disertakan.
+
 ## 7. Yang masih menunggu keputusan pemilik
 
 Keputusan pemilik yang sudah diterima (tidak ditanya lagi):
