@@ -484,7 +484,15 @@ func _run() -> void:
 		_fail("House floor is not the MegaKit tile asset")
 		return
 	var door_leaf = root.find_child("FrontDoorLeaf", true, false)
-	if door_leaf == null or not (door_leaf.get("mesh") is ArrayMesh):
+	# the leaf is the GLB scene itself (a Node3D root now, not a lone
+	# MeshInstance3D as the old house built it), so look for the mesh inside it
+	var leaf_mesh_ok := false
+	if door_leaf != null:
+		for mi in door_leaf.find_children("*", "MeshInstance3D", true, false):
+			if mi.get("mesh") is ArrayMesh:
+				leaf_mesh_ok = true
+				break
+	if not leaf_mesh_ok:
 		_fail("Front door leaf is not the GLB's own geometry")
 		return
 	var door_out3: Vector3 = world.call("house_door_pos")
