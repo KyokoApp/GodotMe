@@ -733,5 +733,87 @@ class IslandShoreTest(unittest.TestCase):
                            "the old harbour's yard is still standing in the meadow")
 
 
+class VillageKitTest(unittest.TestCase):
+    """The village's own papers, checked the way the engine would check them.
+
+    Godot compiles these scripts the moment the world loads, and a compile error
+    there is not a warning: the island simply does not appear. So the parts of
+    the village that live in .gd - the kit builder, the plan it reads, the file
+    that lays the rails - are read here and held against the kit's contents.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(ROOT, "game/game/world/island.json")) as handle:
+            cls.plan = json.load(handle)
+        with open(os.path.join(ROOT, "game/game/world/KitBuilding.gd")) as handle:
+            cls.kit = handle.read()
+
+    def test_no_shipped_script_borrows_a_name_from_javascript(self):
+        # Godot spells these ends_with / starts_with / find, and a wrong one is a
+        # parse error that takes the whole world down with it, not a warning.
+        bad = ("endsWith(", "startsWith(", "indexOf(", "charAt(", "toFixed(", "Math.")
+        world = os.path.join(ROOT, "game/game")
+        for folder, _, files in os.walk(world):
+            for name in sorted(files):
+                if not name.endswith(".gd"):
+                    continue
+                path = os.path.join(folder, name)
+                with open(path, encoding="utf-8", errors="ignore") as handle:
+                    text = handle.read()
+                for word in bad:
+                    self.assertNotIn(word, text,
+                                     "%s calls String.%s, which Godot has not got"
+                                     % (os.path.relpath(path, ROOT), word))
+
+    def test_the_builder_only_names_parts_the_kit_actually_ships(self):
+        # A missing part is not a fallback: _load_model answers null and the wall
+        # simply is not there, with an ERROR line the review fails on.
+        parts = set(re.findall(r"kitmodels/[a-z0-9_]+\.glb", self.kit))
+        for kind in ("window_wide_flat", "window_thin_round"):
+            for family in ("plaster", "unevenbrick"):
+                parts.add("kitmodels/shop_wall_%s_%s.glb" % (family, kind))
+        for plot in self.plan["buildings"]:
+            parts.add("kitmodels/shop_roof_%s.glb" % plot.get("roof", "roundtiles_8x8"))
+        for part in sorted(parts):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, "game/game/world", part)),
+                            "the kit builder names a part that is not in kitmodels/: " + part)
+
+    def test_the_village_is_spawned_by_path_not_by_class_name(self):
+        # A packed build carries no global class list, which is why every
+        # collaborator of the world is loaded by its res:// path.
+        with open(os.path.join(ROOT, "game/game/world/Diorama.gd")) as handle:
+            world = handle.read()
+        self.assertIn('preload("res://game/world/KitBuilding.gd")', world)
+        self.assertNotIn("KitBuilding.new()", world)
+
+    def test_every_plot_stands_on_ground_the_map_painted(self):
+        # The plots are placed at y = 0, so the painted map has to be flat and dry
+        # under every one of them, and under the doorway in front of it.
+        for plot in self.plan["buildings"]:
+            at = (float(plot["at"][0]), float(plot["at"][1]))
+            self.assertLess(shore_distance(self.plan, at), -12.0,
+                            "%s stands on the beach" % plot["name"])
+            self.assertEqual(mesh_height(self.plan, at), 0.0,
+                             "%s stands on ground %.1f m off the plot floor"
+                             % (plot["name"], mesh_height(self.plan, at)))
+        for door in self.plan["doors"]:
+            at = (float(door["at"][0]), float(door["at"][1]))
+            self.assertEqual(mesh_height(self.plan, at), 0.0,
+                             "%s's door opens on a slope" % door["name"])
+
+    def test_the_rail_file_is_a_whole_file(self):
+        # The line of rails is written from the plan by hand. A splice that leaves
+        # half of the old list behind reads as a stray list, Godot cannot compile
+        # the file, and every script that preloads it falls over in a heap.
+        with open(os.path.join(ROOT, "game/game/world/RailLine.gd")) as handle:
+            rail = handle.read()
+        self.assertEqual(rail.count("["), rail.count("]"), "a bracket is left over")
+        self.assertEqual(rail.count("("), rail.count(")"), "a parenthesis is left over")
+        self.assertNotIn("\n = [", rail, "a list is hanging off nothing")
+        self.assertEqual(len(re.findall(r"const POINTS", rail)), 1,
+                         "the line of rails is declared more than once")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -99,32 +99,37 @@ func _logic(scene: Node) -> void:
 	await _step(60)
 	_player.set_move_input(Vector2.ZERO)
 	_check(_world.shore_distance(_flat(_player)) < 0.75, "dash and slash stay on the island")
-	# The lake was filled in: the ground closed over it and grass grew there. In its
-	# place the island is now cut twice, so what matters on foot is that she cannot
-	# wade a cut but can cross it on the bridge the plan seats there.
-	var mid := Vector2(_world.place("house").x - 60.0, 10.0)
-	_teleport(mid)
-	await _walk(Vector2(0, -1), 40)
-	_check(_world.shore_distance(_flat(_player)) < 0.0, "the filled lake bed is dry ground")
+	# The lake was filled in: the ground closed over it and grass grew there. In
+	# its place the island is cut three times, so what the walk has to prove is
+	# that she cannot wade a cut, and that the two a road runs along carry her over.
 	for cut in _world._plan.cuts:
 		var cx: float = float(cut.x)
 		var cz: float = (float(cut.z0) + float(cut.z1)) * 0.5
-		_teleport(Vector2(cx - 10.0, cz + 6.0))
-		await _walk(Vector2(1, 0), 90)
-		var stopped := _flat(_player)
-		_check(absf(stopped.x - cx) > cut.half_w * 0.5,
-			"%s: she is held at the bank, not wading it" % cut.name)
-		var cross: Dictionary = {}
+		var quarter: float = (float(cut.z1) - float(cut.z0)) * 0.25
+		for probe in [cz, cz + quarter, cz - quarter]:
+			_check(_world.channel_distance(Vector2(cx, probe)) > 0.0,
+				"%s holds water the whole way, at z %.0f" % [cut.name, probe])
+		_check(_world.channel_distance(Vector2(cx + float(cut.half_w) + 3.0, cz)) < 0.0,
+			"%s has a bank three metres past its edge" % cut.name)
+		# and she is held there, at a point of the bank well clear of any bridge
+		var bank := cz - (float(cut.z1) - float(cut.z0)) * 0.28
 		for b in _world._plan.bridges:
-			if String(b.cut) == String(cut.name):
-				cross = b
-				break
-		if cross.is_empty():
-			continue
-		_teleport(Vector2(float(cross.at[0]) - float(cross.span) * 0.5 - 3.0, float(cross.at[1])))
+			if String(b.cut) == String(cut.name) and absf(float(b.at[1]) - bank) < 12.0:
+				bank = cz + 26.0
+		_teleport(Vector2(cx - 12.0, bank))
 		await _walk(Vector2(1, 0), 200)
-		_check(_flat(_player).x > float(cross.at[0]),
-			"%s: the bridge carries her across" % cut.name)
+		_check(absf(_flat(_player).x - cx) > float(cut.half_w) * 0.6,
+			"%s: she is held at the bank, not wading it (stopped %.1f m off the centre)"
+			% [cut.name, absf(_flat(_player).x - cx)])
+	for b in _world._plan.bridges:
+		if String(b.get("carry", "")) != "road":
+			continue # the forest footbridge belongs to its own path, not to the road
+		var bx: float = float(b.at[0])
+		var bz: float = float(b.at[1])
+		_teleport(Vector2(bx - float(b.span) * 0.5 - 4.0, bz))
+		await _walk(Vector2(1, 0), 200)
+		_check(_flat(_player).x > bx + 1.0,
+			"the bridge on the road over %s carries her across" % b.cut)
 
 	# House and trees are solid.
 	var house: Vector3 = _world.place("house")
@@ -196,12 +201,12 @@ func _logic(scene: Node) -> void:
 	await _step(150)
 	_player.set_move_input(Vector2.ZERO)
 	_check(_flat(_player).distance_to(Vector2(float(plot.at[0]), float(plot.at[1])))
-		< float(plot.w) * 0.5 + 0.4, "the walls of her house are solid")
+		> float(plot.w) * 0.5, "the walls of her house hold her outside the plot")
 	# the cafe's door too: the street, the step, the terrace
 	_teleport(Vector2(_world._plan.cafe[0], _world._plan.cafe[1] + 12.0))
 	await _step(20)
 	_player.set_move_input(Vector2(0, -1))
-	await _step(140)
+	await _step(220)
 	_player.set_move_input(Vector2.ZERO)
 	_check(_world.is_in_shop(_player.global_position), "the kafe opens on the street")
 

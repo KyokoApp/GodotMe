@@ -94,7 +94,7 @@ func _along(side: String) -> float:
 ## jadi tidak ada tembok yang menggantung di luar tapaknya sendiri.
 func _out(side: String) -> float:
 	var inset := (span_z if side in ["+z", "-z"] else span_x) * 0.5 - FACE
-	return inset if side.endsWith("+") else -inset
+	return inset if side.ends_with("+") else -inset
 
 
 func _at(side: String, t: float, y: float, lift := 0.0) -> Vector3:
@@ -105,7 +105,7 @@ func _at(side: String, t: float, y: float, lift := 0.0) -> Vector3:
 
 ## Vektor keluar (menjauhi bangunan) untuk sisi ini, dalam koordinat bangunan.
 func door_normal(side: String) -> float:
-	return 1.0 if side.endsWith("+") else -1.0
+	return 1.0 if side.ends_with("+") else -1.0
 
 
 func _wall_mesh() -> String:
@@ -215,30 +215,27 @@ func _door() -> void:
 		# pintu rumah: engsel di kusen kiri, DIPUTAR World.gd lewat _door_pivot
 		# seperti daun pintu lama - yang berubah cuma hadapnya
 		var pivot := Node3D.new()
-		pivot.name = "FrontDoorPivot"
-		pivot.position = at + Vector3(-0.74, 0.06, 0.0).rotated(Vector3.UP, rot)
-		pivot.rotation.y = rot
-		add_child(pivot)
-		var leaf := MeshInstance3D.new()
+	pivot.name = "FrontDoorPivot"
+	pivot.position = at + Vector3(-0.58, 0.0, 0.0).rotated(Vector3.UP, rot)
+	pivot.rotation.y = rot
+	add_child(pivot)
+	# daun pintinya pintu kit juga, engsel di tepi kiri seperti Kafe Lavender:
+	# titik asal modelnya sudah di engsel, jadi ia cukup digeser 0,04 m
+	var leaf := _piece("kitmodels/shop_door_2_flat.glb", at, rot)
+	if leaf != null:
 		leaf.name = "FrontDoorLeaf"
-		var box := BoxMesh.new()
-		box.size = Vector3(1.40, 2.16, 0.10)
-		leaf.mesh = box
-		leaf.position = Vector3(0.70, 1.06, 0.0)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.34, 0.24, 0.17)
-		mat.roughness = 0.88
-		leaf.material_override = mat
-		pivot.add_child(leaf)
-		var body := StaticBody3D.new()
-		body.name = "FrontDoorCollision"
-		body.collision_layer = 1
-		body.collision_mask = 0
-		var shape := CollisionShape3D.new()
-		var sbox := BoxShape3D.new()
-		sbox.size = Vector3(1.40, 2.16, 0.16)
-		shape.shape = sbox
-		shape.position = Vector3(0.70, 1.06, 0.0)
+		pivot.add_child(leaf) # add_child memindahkan daun pintu ke engselnya
+		leaf.position = Vector3(0.04, 0.0, 0.0)
+		leaf.rotation.y = 0.0
+	var body := StaticBody3D.new()
+	body.name = "FrontDoorCollision"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var sbox := BoxShape3D.new()
+	sbox.size = Vector3(1.12, 2.10, 0.14)
+	shape.shape = sbox
+	shape.position = Vector3(0.58, 1.06, 0.0)
 		body.add_child(shape)
 		pivot.add_child(body)
 
@@ -340,7 +337,7 @@ func _collide() -> void:
 				# dua tembok di kiri-kanan pintu, ambangnya tetap terbuka
 				var piece := maxf(0.4, _along(side) * 0.5 - 0.85)
 				for sgn in [-1.0, 1.0]:
-					var off := sgn * (0.85 + piece * 0.5)
+					var off: float = sgn * (0.85 + piece * 0.5)
 					if side in ["+z", "-z"]:
 						_add(body, Vector3(piece, WALL_H, DEEP), Vector3(off, cy, out))
 					else:

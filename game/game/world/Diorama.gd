@@ -8,6 +8,8 @@ const WORLD_DIR := "res://game/world/"
 const TEX_DIR := WORLD_DIR + "textures/"
 const WorldArtwork = preload("res://game/world/WorldArt.gd")
 const StationPlace = preload("res://game/world/Station.gd")
+const KitHouse = preload("res://game/world/KitBuilding.gd") # plots are built by path:
+# the shipped packs carry no global class list, so class_name alone cannot be spawned
 const FarIsland = preload("res://game/world/FarIsland.gd")
 
 const Railway = preload("res://game/world/Railway.gd")
@@ -629,7 +631,7 @@ func _build_village() -> void:
 		if bool(what.get("shop", false)):
 			continue # Kafe Lavender builds herself, in ShopHouse.gd
 		var at := Vector3(float(what.at[0]), 0.0, float(what.at[1]))
-		var plot := KitBuilding.new()
+		var plot := KitHouse.new() as Node3D
 		root.add_child(plot)
 		plot.call("build", at, what, self)
 		if bool(what.get("player", false)):
