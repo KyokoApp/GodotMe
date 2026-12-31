@@ -51,6 +51,16 @@ def shore_distance(plan, point, half=None, corner=None):
     return outside + min(max(qx, qy), 0.0) - corner
 
 
+def seg_dist(px, pz, ax, az, bx, bz):
+    """Metres from (px, pz) to the segment a-b: how far a spot stands from a way."""
+    abx, abz = bx - ax, bz - az
+    len2 = abx * abx + abz * abz
+    if len2 <= 1e-9:
+        return math.hypot(px - ax, pz - az)
+    t = max(0.0, min(1.0, ((px - ax) * abx + (pz - az) * abz) / len2))
+    return math.hypot(px - (ax + abx * t), pz - (az + abz * t))
+
+
 def lake_distance(plan, point):
     if "lake" not in plan:
         return 10000.0  # filled in to meadow; Diorama's guard, the same number
@@ -492,18 +502,28 @@ class IslandShoreTest(unittest.TestCase):
         self.assertGreater(east, 4, "no wood east of the inlet")
 
     def test_house_and_cafe_are_two_buildings_with_one_wall(self):
-        hx, hz, hscale = (float(v) for v in self.plan["house"])
-        half = 3.02 * hscale  # Diorama._in_house_footprint
+        # The village plan gives every plot its own width, depth and facing, so the
+        # pair is measured against the plots instead of against a model's size: her
+        # front wall and the cafe's front wall are one line, the cafe's west wall is
+        # her east wall, and both doors open on the same street.
+        plots = {b["name"]: b for b in self.plan["buildings"]}
+        home = plots["rumah"]
+        hx, hz = (float(v) for v in home["at"])
+        half_x, half_z = home["w"] * 0.5, home["d"] * 0.5
+        self.assertEqual(home["door"], "+z", "her door does not face the street")
         cx, cz = (float(v) for v in self.plan["cafe"])
-        cx_half, cz_half = 7.22, 5.22  # ShopHouse walls 10,44 x 14,44, turned -90 deg
-        self.assertAlmostEqual(hx - half, cx - cx_half, delta=0.06,
+        cx_half, cz_half = 7.22, 5.22  # ShopHouse walls 14,44 x 10,44, square to the street
+        self.assertAlmostEqual(hz + half_z, cz + cz_half, delta=0.06,
                               msg="the two front walls are not in one line")
-        self.assertAlmostEqual(hz + half, cz - cz_half, delta=0.06,
-                               msg="the two buildings do not touch")
-        self.assertGreater(cx + cx_half, hx + half, "the cafe is not the wider building")
+        self.assertAlmostEqual(hx + half_x, cx - cx_half, delta=0.06,
+                              msg="the two buildings do not touch")
+        self.assertGreater(cx + cx_half, hx + half_x, "the cafe is not the wider building")
+        doors = {d["name"]: [float(v) for v in d["at"]] for d in self.plan["doors"]}
+        self.assertAlmostEqual(doors["rumah"][1], doors["kafe"][1], delta=0.06,
+                              msg="the two doors do not open on one street")
         with open(os.path.join(ROOT, "game/game/world/ShopHouse.gd")) as handle:
             shop = handle.read()
-        self.assertIn("rotation.y = -PI * 0.5", shop, "the cafe does not face the same way")
+        self.assertIn("rotation.y = 0.0", shop, "the cafe does not face the same way")
 
     def test_everything_stands_on_the_right_of_the_canal(self):
         cut_x = self.plan["cuts"][0]["x"]
@@ -599,9 +619,77 @@ class IslandShoreTest(unittest.TestCase):
         self.assertLess(p0[1] - deck[1], 0.0, "the track runs north of the platform")
         self.assertGreater(p0[1] - deck[1], -10.0, "the track is too far south of the platform")
         self.assertGreater(shore_distance(self.plan, p0), -40.0, "the stop is out at sea")
-        for point in pts[3:-1]:
-            self.assertTrue(shore_distance(self.plan, point) > 4.0 or self._channel(point) > 0.0,
-                            "the line runs across the island at %s" % (point,))
+        # The line may run over water - it always has, and the owner wants it to - but
+        # it may never lie loose: every metre of it either stands in trestles (Railway
+        # builds them wherever the bed clears the floor by two metres), or rests on
+        # ground, or sits on the embankment the plan gives its two beach crossings. The
+        # band in between is what the owner photographed: rails standing in the surf.
+        laid = self.plan["rail"]
+        berm = self.plan["rail_berm"]
+        n = len(laid)
+        for i in range(n):
+            x0, z0, y0 = laid[i]
+            x1, z1, y1 = laid[(i + 1) % n]
+            steps = max(1, int(round(math.hypot(x1 - x0, z1 - z0) / 4.0)))
+            for k in range(steps):
+                t = k / float(steps)
+                x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+                y = y0 + (y1 - y0) * t
+                bed = y - 0.30  # Railway.SLEEPER_BOTTOM: where the bed itself sits
+                ground = bare_ground(self.plan, (x, z))
+                for leg in berm:
+                    for j in range(len(leg["line"]) - 1):
+                        ax, az = leg["line"][j]
+                        bx, bz = leg["line"][j + 1]
+                        if seg_dist(x, z, ax, az, bx, bz) < leg["half"]:
+                            ground = max(ground, float(leg["top"]))
+                clear = bed - ground
+                self.assertTrue(clear <= 0.55 or clear >= 2.0 or self._channel((x, z)) > 0.0,
+                                "the bed floats %.2f m over the ground at (%.0f, %.0f)"
+                                % (clear, x, z))
+
+    def test_the_plan_and_the_rails_measure_the_same_line(self):
+        # island.json: rail is the line of record; RailLine.gd: POINTS is the same
+        # centreline with its heights. A drift between them puts the train on ground
+        # the plan never measured, which is how the last one ended up in the surf.
+        with open(os.path.join(ROOT, "game/game/world/RailLine.gd")) as handle:
+            rail = handle.read()
+        start = rail.index("const POINTS")
+        block = rail[start:rail.index("\n]", start) + 2]
+        laid_by_godot = [(float(a), float(c)) for a, _, c in re.findall(
+            r"Vector3\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", block)]
+        laid = [(float(x), float(z)) for x, z, _ in self.plan["rail"]]
+        self.assertEqual(laid_by_godot, laid, "the laid line is not the planned line")
+        for x, z, y in self.plan["rail"]:
+            d = shore_distance(self.plan, (x, z))
+            if d > 4.0:  # the part out at sea has to stand clear of the floor
+                self.assertGreater(y - 0.30 - max(SEABED, SEA_LEVEL * (1.0 + d / 4.8) ** 1.5),
+                                   -0.05, "the rails sink into the floor at (%.0f, %.0f)" % (x, z))
+
+    def test_every_door_opens_on_a_way_that_reaches_a_road(self):
+        # Nothing stands where it cannot be walked to: each plot's door has to sit at
+        # the edge of a metalled way, and the street in front of it has to run to the
+        # square, the bridge or the station - the owner's "jangan asal pasang".
+        roads = self.plan["roads"]
+        for door in self.plan["doors"]:
+            x, z = (float(v) for v in door["at"])
+            near = min(seg_dist(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])
+                       for pts in roads.values() for i in range(len(pts) - 1))
+            self.assertLess(near, 8.5, "%s's door is %.0f m from any road" % (door["name"], near))
+            self.assertLess(shore_distance(self.plan, (x, z)), -14.0,
+                            "%s's door stands on the beach" % door["name"])
+        for plot in self.plan["buildings"]:
+            cx, cz = (float(v) for v in plot["at"])
+            half = max(float(plot["w"]), float(plot["d"])) * 0.5
+            for corner in ((cx - half, cz - half), (cx + half, cz + half)):
+                self.assertLess(shore_distance(self.plan, corner), -14.0,
+                                "%s is built on the shore" % plot["name"])
+            for other in self.plan["bridges"]:
+                bx, bz = (float(v) for v in other["at"])
+                straddles = (abs(bx - cx) <= plot["w"] * 0.5 + 1.5
+                             and abs(bz - cz) <= plot["d"] * 0.5 + 1.5)
+                self.assertFalse(straddles, "%s is stood on a bridge" % plot["name"])
+
 
     def test_the_coach_floor_stands_a_step_above_its_platform(self):
         # Train.gd sits the coach at track_y + RAIL, and its floor is COACH_FLOOR_Y

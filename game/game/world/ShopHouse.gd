@@ -9,7 +9,7 @@ class_name ShopHouse
 
 const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
 const VOICE_SCRIPT := preload("res://game/world/LavenderVoice.gd")
-const CENTER := Vector2(23.14, 24.3) # against the house's north wall, fronts in line
+const CENTER := Vector2(37.22, 8.78) # east of the house, fronts in line on the street
 const WALL_H := 3.12
 const PANEL_SCRIPT := "res://game/world/LavenderShop.gd"
 
@@ -56,7 +56,7 @@ func build(world: Node3D) -> void:
 	# Berdempetan dengan rumah: tembok depan kafe jatuh tepat pada garis tembok
 	# depan rumah (x 15,92) dan tembok selatannya menempel tembok utara rumah
 	# (z 19,08) - dua bangunan, satu tembok bersama, satu hadap.
-	rotation.y = -PI * 0.5 # Turned to face west, like the house: the two doors open on
+	rotation.y = 0.0 # Square to the street, like the house: both doors open on
 	# facing east, up the brown lane: the doorstep corridor west of the house
 	# stays free, so she can always walk in and out of her own front door.
 	name = "ShopHouse"

@@ -67,6 +67,10 @@ LAKE = (3.4, -21.6, 16.4, 9.2)      # filled in: meadow from here on
 # bridge from the owner's package: stone 7,27 m long, wood 4,40 m long
 CUTS = [
     {"name": "belahan", "x": -105.0, "half_w": 3.65, "z0": -86.0, "z1": 86.0},
+    # the second split, 65 m east of the first: the same wooden titian spans it,
+    # so everything west of it - two thirds of the island - is one wide, empty
+    # join field instead of a crowded shore
+    {"name": "parit", "x": -28.0, "half_w": 2.20, "z0": -86.0, "z1": 86.0},
     # an inner channel: its head stops 15 m short of the north shore, so the wood
     # is split by water but never cut off from the island - no island in the island
     {"name": "celah_hutan", "x": 108.0, "half_w": 2.20, "z0": -66.0, "z1": -26.0},
@@ -85,6 +89,9 @@ BRIDGES = [
     {"model": "kitmodels/sm_bridge_stone.glb", "at": [-105.0, 7.0], "turn": 0.0,
      "span": 7.14, "deck": 2.11, "seat": -0.70, "deck_end": 0.80, "abut": 0.10,
      "carry": "road", "cut": "belahan"},
+    {"model": "kitmodels/sm_bridge_wood.glb", "at": [-28.0, 10.0], "turn": 0.0,
+     "span": 4.40, "deck": 0.72, "seat": -0.50, "deck_end": 0.72, "abut": 0.22,
+     "carry": "road", "cut": "parit"},
     {"model": "kitmodels/sm_bridge_wood.glb", "at": [108.0, -44.0], "turn": 0.0,
      "span": 4.40, "deck": 0.72, "seat": -0.50, "deck_end": 0.72, "abut": 0.22,
      "carry": "path", "cut": "celah_hutan"},
@@ -98,11 +105,49 @@ HARBOUR = {"turn": -90.0, "pivot": [HARBOUR_PIVOT[0], HARBOUR_PIVOT[1]],
 
 RESPAWN = (-150.0, 7.0, 13.0)       # the left half: the join field, kept empty
 TELEPORT_OLD = (-40.4, 14.4)        # where the painted teleport disc sits now
-HOUSE = (20.0, 15.0, 1.35)          # walls 8,15 m square, door in the west wall
-CAFE = (23.14, 24.30)               # the shophouse, turned to face west too: its front wall
-                                    # lands flush on the house's at x 15,92 and its south wall
-                                    # meets the house's north wall at z 19,08 - two buildings,
-                                    # one shared wall line, one shared facing
+# The village street runs east from the second bridge, and every building stands
+# on it: front wall 6 m off the centreline (3,6 m off the metalling), door onto the
+# street, none of them at the water's edge. Numbers here are the plan, so Diorama,
+# the mask, the picture and the tests all read the same street.
+HOUSE = (26.0, 10.0, 1.0)           # Zhao's own house: 8 x 8 m, two storeys, door south
+CAFE = (37.22, 8.78)                  # Kafe Lavender, 10 x 14: its west wall shares the
+                                    # house's east wall plane at x 30, and both front
+                                    # walls land on z 14 - two buildings, one wall line,
+                                    # one shared facing, both doors on the street
+OLD_HOUSE = (20.0, 15.0)            # where the old shell and its lane stood
+OLD_CAFE = (23.14, 24.30)           # the shophouse's place in the 0.5.137 picture
+JOIN_EAST = -28.0                   # west of this cut: the join field, kept empty
+BUILDINGS = [
+    # at, width, depth, storeys, roof, wall, door side, dressing - every piece of
+    # these comes from the Medieval Village kit already shipped in kitmodels/
+    # (KitBuilding.gd); kafe stays ShopHouse's own build, so it is listed here only
+    # to tell the plan where its walls and its door stand
+    {"name": "rumah", "at": [26.0, 10.0], "w": 8.0, "d": 8.0, "storeys": 2,
+     "roof": "roundtiles_8x8", "wall": "plaster", "door": "+z",
+     "porch": True, "balcony": True, "chimney": True, "player": True},
+    {"name": "kafe", "at": [37.22, 8.78], "w": 14.44, "d": 10.44, "storeys": 1,
+     "roof": "roundtiles_8x14", "wall": "plaster", "door": "+z", "shop": True},
+    {"name": "rumah-kecil", "at": [49.0, 10.0], "w": 6.0, "d": 6.0, "storeys": 1,
+     "roof": "roundtiles_6x6", "wall": "wood", "door": "+z", "porch": True,
+     "chimney": True},
+    {"name": "kios", "at": [62.0, 11.0], "w": 8.0, "d": 6.0, "storeys": 1,
+     "roof": "roundtiles_6x8", "wall": "brick", "door": "+z", "awning": True,
+     "crates": 2},
+    {"name": "pandai-besi", "at": [78.0, 10.0], "w": 8.0, "d": 8.0, "storeys": 2,
+     "roof": "roundtiles_8x8", "wall": "stone", "door": "+z", "jetty": True,
+     "chimney": True, "crates": 1},
+    {"name": "gudang", "at": [95.0, 10.0], "w": 10.0, "d": 6.0, "storeys": 2,
+     "roof": "roundtiles_8x8", "wall": "stone", "door": "+z", "crates": 3,
+     "wagon": True},
+    {"name": "rumah-besar", "at": [56.0, 30.0], "w": 8.0, "d": 8.0, "storeys": 2,
+     "roof": "roundtiles_8x8", "wall": "plaster", "door": "-z", "balcony": True,
+     "chimney": True, "paddock": True},
+    {"name": "menara", "at": [68.0, 31.0], "w": 6.0, "d": 6.0, "storeys": 3,
+     "roof": "tower_roundtiles", "wall": "stone", "door": "-z", "balcony": True},
+    {"name": "rumah-tangga", "at": [80.0, 31.0], "w": 8.0, "d": 6.0, "storeys": 2,
+     "roof": "roundtiles_6x8", "wall": "brick", "door": "-z", "jetty": True,
+     "balcony": True, "chimney": True, "crates": 1},
+]
 OLD_SHOP = (-102.0, 16.0)
 ARENA = (145.0, 39.0, 26.0)         # right, and low: only slid east from where it was
 OLD_ARENA = (79.0, 39.0, 33.0)
@@ -120,32 +165,88 @@ SEAT_GAP = 5.6
 
 # the railway's own corridor (RailLine.gd: POINTS, x and z only): the wood is
 # allowed to be walked through, but never to be grown across the tracks
-RAIL = [(193.6, -28.0), (174.0, -28.0), (168.0, -60.0), (186.0, -96.0), (140.0, -132.0),
-        (60.0, -150.0), (-30.0, -158.0), (-110.0, -130.0), (-140.0, -96.0), (-60.0, -100.0),
-        (30.0, -104.0), (110.0, -104.0), (176.0, -84.0), (206.0, -56.0), (212.0, -28.0)]
+RAIL = [ # the coastal circuit the railway lays: x, z and the rail's own height.
+    # The same line as world/RailLine.gd (POINTS), measured 14 m off the waterline all
+    # the way round so every metre of the formation stands on ground this island's mesh
+    # actually has: two straight crossings over the east beach, then the deep water carried
+    # on Railway's own trestles. The line this replaced wandered to z -158, sixty metres
+    # past the meshed floor, which is why it read as rails lying in the open sea.
+    (193.6, -28.0, -0.32),
+    (174.0, -28.0, -0.32),
+    (168.0, -42.0, 0.05),
+    (177.0, -58.0, 0.8),
+    (190.0, -74.0, 1.35),
+    (201.8, -77.3, 1.6),
+    (161.8, -95.6, 1.6),
+    (122.4, -95.6, 1.6),
+    (61.1, -95.6, 1.6),
+    (12.0, -95.6, 1.6),
+    (-39.0, -95.6, 1.6),
+    (-87.8, -95.6, 1.6),
+    (-138.8, -95.6, 1.6),
+    (-193.3, -95.6, 1.6),
+    (-248.2, -95.6, 1.6),
+    (-265.9, -92.2, 1.6),
+    (-278.6, -85.7, 1.6),
+    (-288.2, -77.3, 1.6),
+    (-295.3, -67.6, 1.6),
+    (-300.0, -56.9, 1.6),
+    (-302.5, -45.7, 1.6),
+    (-302.8, -11.3, 1.6),
+    (-302.5, 45.7, 1.6),
+    (-300.0, 56.9, 1.6),
+    (-295.3, 67.6, 1.6),
+    (-288.2, 77.3, 1.6),
+    (-278.6, 85.7, 1.6),
+    (-265.9, 92.2, 1.6),
+    (-248.2, 95.6, 1.6),
+    (-208.8, 95.6, 1.6),
+    (-147.5, 95.6, 1.6),
+    (-98.4, 95.6, 1.6),
+    (-47.4, 95.6, 1.6),
+    (1.4, 95.6, 1.6),
+    (52.4, 95.6, 1.6),
+    (106.9, 95.6, 1.6),
+    (161.8, 95.6, 1.6),
+    (179.5, 92.2, 1.6),
+    (192.2, 85.7, 1.6),
+    (201.8, 77.3, 1.6),
+    (208.9, 67.6, 1.6),
+    (213.6, 56.9, 1.6),
+    (216.1, 45.7, 1.6),
+    (216.4, 20.0, 1.6),
+    (216.4, 0.0, 1.35),
+    (216.4, -16.0, 0.2),
+    (216.4, -28.0, -0.32),
+]
+RAIL_BERM = [
+    {"line": [[174.75, -54.0], [177.0, -58.0], [180.25, -62.0], [183.5, -66.0], [186.75, -70.0]], "top": 0.63, "half": 4.4},
+    {"line": [[216.4, -22.0], [216.4, -28.0], [211.84, -28.0], [207.28, -28.0]], "top": -0.56, "half": 4.4},
+]
+
 
 ROADS = {
-    # merah: jalan kedatangan - padang join, seberangi jembatan batu, ke pintu rumah
-    "red": [(-150.0, 7.0), (-125.0, 7.0), (-105.0, 7.0), (-80.0, 7.0), (-40.0, 10.0),
-            (0.0, 13.0), (12.0, 15.0)],
-    # serpih: pintu rumah ke pintu kafe - dua bangunan, satu hadap, satu jalan depan
-    "front": [(12.0, 15.0), (10.5, 20.0), (13.5, 24.3)],
-    # oranye: pintu kafe ke dermaga timur dan ferinya; cabangnya ke arena
-    "orange": [(13.5, 24.3), (34.0, 21.0), (70.0, 16.0), (110.0, 11.0), (145.0, 7.0),
-               (186.0, 4.0)],
-    "orange_branch": [(70.0, 16.0), (92.0, 26.0), (112.0, 32.0), (122.0, 36.0)],
-    # biru: pintu rumah ke stasiun di ujung kanan pulau
-    "blue": [(12.0, 15.0), (14.0, 4.0), (40.0, -4.0), (85.0, -12.0), (130.0, -18.0),
+    # merah: jalan kedatangan - padang join, dua kali nyeberang air, lalu jadi
+    # jalan desa dan berhenti di alun-alun (92,20) tempat tiga jalan bertemu
+    "red": [(-150.0, 7.0), (-125.0, 7.0), (-105.0, 7.0), (-80.0, 7.5), (-28.0, 10.0),
+            (2.0, 14.0), (16.0, 20.0), (44.0, 20.0), (70.0, 20.0), (92.0, 20.0)],
+    # oranye: dari alun-alun ke dermaga timur dan ferinya; cabangnya ke pintu
+    # arena, berhenti 2 m di luar pagarnya
+    "orange": [(92.0, 20.0), (112.0, 15.0), (140.0, 10.0), (168.0, 6.0), (186.0, 4.0)],
+    "orange_branch": [(112.0, 15.0), (124.0, 24.0)],
+    # biru: dari alun-alun ke stasiun paling ujung, lewat tepi utara hutan
+    "blue": [(92.0, 20.0), (104.0, 8.0), (120.0, -4.0), (150.0, -12.0), (176.0, -18.0),
              (188.0, -23.0)],
-    # coklat: jalan setapak dalam hutan - dari jalan biru, keliling hutan,
-    # lalu lewat titian kayu di atas celah air
-    "brown": [(40.0, -4.0), (52.0, -20.0), (60.0, -34.0), (80.0, -42.0), (98.0, -44.0),
-              (108.0, -44.0), (124.0, -46.0), (140.0, -42.0), (158.0, -34.0),
-              (176.0, -27.0), (183.0, -22.0)],
-    # lorong padang join di sisi kiri kanal: satu lingkaran jalan kaki yang pulang
-    # ke pad, karena sisi kiri memang dibiarkan lapang
+    # coklat: lingkaran dalam hutan - kedua ujungnya menempel jalan biru, dan
+    # menyeberangi celah air tepat di titian kayunya
+    "brown": [(104.0, 8.0), (96.0, -6.0), (84.0, -20.0), (86.0, -36.0), (96.0, -44.0),
+              (108.0, -44.0), (122.0, -46.0), (140.0, -50.0), (158.0, -40.0),
+              (166.0, -24.0), (150.0, -12.0)],
+    # padang join di kiri: lingkaran jalan kaki yang pulang ke pad, dan satu
+    # lorong ke jembatan batu supaya orang berjalan punya arah
     "respawn": [(-150.0, 7.0), (-162.0, 20.0), (-150.0, 34.0), (-138.0, 20.0),
                 (-150.0, 7.0)],
+    "join_spur": [(-150.0, 7.0), (-150.0, -14.0), (-126.0, -16.0), (-112.0, 7.0)],
 }
 
 MEADOW_TONE = 90.0     # the picture's own open grass
@@ -269,6 +370,18 @@ def dist_seg(px, pz, ax, az, bx, bz):
     return float(np.hypot(px - (ax + t * dx), pz - (az + t * dz)))
 
 
+def door_of(b):
+    """Where the door of a plot stands, in world metres: the middle of the front
+    wall, half a metre out so a walk test starts on the ground, not in the wall."""
+    x, z = b["at"]
+    side = b["door"]
+    out = 1.0 if side.startswith("+") else -1.0
+    span = b["d"] * 0.5 if side in ("+z", "-z") else b["w"] * 0.5
+    if side in ("+z", "-z"):
+        return [round(x, 2), round(z + out * (span + 0.5), 2)]
+    return [round(x + out * (span + 0.5), 2), round(z, 2)]
+
+
 def on_road(x, z, half_width):
     return max(max(1.0 - dist_seg(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) / half_width
                    for i in range(len(pts) - 1)) for pts in ROADS.values()) > 0.0
@@ -278,7 +391,7 @@ def keep_out(x, z):
     """Nothing may stand on a road, in the arena, under a building, or in a cut."""
     if on_road(x, z, 6.0):
         return True
-    if x < CUTS[0]["x"]:       # the left half is the join field: open grass only
+    if x < JOIN_EAST:          # west of the second cut: the join field, open grass
         return True
     rail = min(dist_seg(x, z, RAIL[i][0], RAIL[i][1], RAIL[(i + 1) % len(RAIL)][0],
                         RAIL[(i + 1) % len(RAIL)][1]) for i in range(len(RAIL)))
@@ -294,9 +407,12 @@ def keep_out(x, z):
     for b in BRIDGES:          # nor under a bridge's arch
         if abs(x - b["at"][0]) < 6.0 and abs(z - b["at"][1]) < 5.0:
             return True
+    for b in BUILDINGS:        # no tree in a yard or under a wall
+        bx, bz = b["at"]
+        if abs(x - bx) < b["w"] * 0.5 + 5.5 and abs(z - bz) < b["d"] * 0.5 + 5.5:
+            return True
     for cx, cz, r in ((RESPAWN[0], RESPAWN[1], RESPAWN[2] + 2.0),
                       (ARENA[0], ARENA[1], ARENA[2] + 1.0),
-                      (CAFE[0], CAFE[1], 12.0), (HOUSE[0], HOUSE[1], 9.0),
                       (STATION[0], STATION[1], 17.0), (PIER["x"], PIER["yard_z"], 16.0)):
         if (x - cx) ** 2 + (z - cz) ** 2 < r * r:
             return True
@@ -350,6 +466,10 @@ def paint_mask(seats, mask_src, dry):
     wear = 1.0 - smooth(ARENA[2] * 0.4, ARENA[2] * 0.95, np.hypot(gx - ARENA[0], gz - ARENA[1]))
     wear = np.maximum(wear, 1.0 - smooth(5.0, 11.0, np.hypot(gx - RESPAWN[0], gz - RESPAWN[1])))
     wear = np.maximum(wear, 1.0 - smooth(4.0, 10.0, np.hypot(gx - PIER["x"], gz - PIER["yard_z"])))
+    for b in BUILDINGS:                       # each plot: a yard, worn to earth
+        bx, bz = b["at"]
+        out = np.maximum(np.abs(gx - bx) - b["w"] * 0.5, np.abs(gz - bz) - b["d"] * 0.5)
+        wear = np.maximum(wear, 1.0 - smooth(1.2, 6.0, out))
     al = np.where(dry_land, np.minimum(al, 255.0 - wear * 215.0), 255.0)
 
     # the two cuts of water: sand on the banks, no road and no blade in them
@@ -460,7 +580,8 @@ def paint_map(seats, art_src, dry):
 
     img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "L")
     # the two things that were only moved get copied from the picture itself
-    for (ox, oz), (nx, nz), rad in ((OLD_SHOP, CAFE, 11.0), (TELEPORT_OLD, (RESPAWN[0], RESPAWN[1]), 2.6)):
+    for (ox, oz), (nx, nz), rad in ((OLD_SHOP, CAFE, 11.0), (TELEPORT_OLD, (RESPAWN[0], RESPAWN[1]), 2.6),
+                                    (OLD_HOUSE, (HOUSE[0], HOUSE[1]), 9.0), (OLD_CAFE, CAFE, 8.0)):
         x0, z0, x1, z1 = box(ox - rad, ox + rad, oz - rad, oz + rad)
         patch = art_src.crop((x0, z0, x1, z1))
         if (ox, oz) != (nx, nz):
@@ -506,6 +627,27 @@ def paint_map(seats, art_src, dry):
                        fill=int(ROAD_TONE + 14))
         draw.rectangle([px - half_px, pz - deck_px // 2, px + half_px, pz + deck_px // 2],
                        outline=int(ROAD_TONE - 22), width=max(2, int(scale)))
+    # the plots, drawn the way the old painted village is: a yard, then a roof
+    # with its ridge, then the eaves' shadow - no invented silhouette
+    for b in BUILDINGS:
+        bx, bz = b["at"]
+        x0, z0, x1, z1 = box(bx - b["w"] * 0.5, bx + b["w"] * 0.5, bz - b["d"] * 0.5, bz + b["d"] * 0.5)
+        yard = box(bx - b["w"] * 0.5 - 4.0, bx + b["w"] * 0.5 + 4.0,
+                   bz - b["d"] * 0.5 - 4.0, bz + b["d"] * 0.5 + 4.0)
+        img.paste(Image.new("L", (yard[2] - yard[0], yard[3] - yard[1]), int(SAND_TONE - 34)),
+                  (yard[0], yard[1]))
+        draw.rectangle([x0, z0, x1, z1], fill=int(ROAD_TONE - 66))
+        draw.rectangle([x0, z0, x1, z1], outline=int(ROAD_TONE - 96), width=max(2, int(scale)))
+        if b["door"] in ("+z", "-z"):
+            mid = int((x0 + x1) / 2)
+            draw.line([(mid - 3 * scale, z1 if b["door"] == "+z" else z0),
+                       (mid + 3 * scale, z1 if b["door"] == "+z" else z0)],
+                      fill=int(ROAD_TONE + 22), width=max(2, int(scale)))
+        else:
+            mid = int((z0 + z1) / 2)
+            xw = x1 if b["door"] == "+x" else x0
+            draw.line([(xw, mid - 3 * scale), (xw, mid + 3 * scale)],
+                      fill=int(ROAD_TONE + 22), width=max(2, int(scale)))
     print("map: filled %d px of the old painting, wood %d px, roads %d and %d px wide"
           % (int(erase.sum()), int((shade > 0.5).sum()),
              max(3, int(round(2.6 * scale))), max(3, int(round(1.5 * scale)))))
@@ -532,6 +674,14 @@ def patch_plan(seats, plan, dry):
     plan["bridges"] = [dict(b, walk=round(float(b["seat"]) + float(b["deck_end"]), 3))
                        for b in BRIDGES]
     plan["roads"] = {k: [[round(x, 2), round(z, 2)] for x, z in v] for k, v in ROADS.items()}
+    plan["buildings"] = [dict(b, at=[float(b["at"][0]), float(b["at"][1])]) for b in BUILDINGS]
+    # every door, in world space: the street, the tests and ContentSmoke all walk
+    # from these, so a door that is not near a road cannot hide in the plan
+    plan["doors"] = [dict(name=b["name"], at=door_of(b)) for b in BUILDINGS]
+    # the line and its roadbed, so the world, the paper map and the tests all measure
+    # the same railway
+    plan["rail"] = [[x, z, y] for x, z, y in RAIL]
+    plan["rail_berm"] = [dict(b, line=[list(v) for v in b["line"]]) for b in RAIL_BERM]
     plan["forest_belt"] = list(BELT)
     props = {k: [list(v) for v in vs] for k, vs in plan["props"].items()}
     solids = [list(v) for v in plan["solids"]]

@@ -1,12 +1,17 @@
 extends RefCounted
-## The coastal loop on the first island: it leaves the platform at the far right
-## of the island, runs out over the east sea, climbs the north sea past the cave,
-## and comes back along the north to the same platform - so the train never has to
-## cross the canal that splits the island. `s` is metres along it from the first stop;
-## the middle of the first wagon stands at the first platform (s = 0), and a
-## round trip returns there. The far island stays in the world, but rail
-## access to it is closed for now.
-## Points are the plan's track: x, height, z in world metres.
+## The coastal circuit of the first island. It leaves the platform at the far right
+## of the island, runs west along the forest's southern edge, turns south-west out in
+## the join field and comes back east along the beach, so the line always returns to
+## the same platform and the train never meets a canal at a level. Six spans are
+## raised onto their own trestles - the forest inlet once, the new canal twice and the
+## canal that splits the island twice - and Railway builds the bents under them, which
+## is also what carries the line over open water. `s` is metres along it from the
+## first stop; the middle of the first wagon stands at the first platform (s = 0), and
+## a round trip returns there. The far island stays in the world, but rail access to
+## it is closed for now.
+## Points are the plan's track: x, height, z in world metres. The same centreline
+## without its heights is tools/replan_island.py: RAIL, which is what keeps the trees
+## and rocks clear of the formation.
 
 const STEP := 0.5
 const FAR_ACCESS_OPEN := false # Temporary: restore the long route when reopened.
@@ -14,19 +19,83 @@ const FAR_STOP_POS := Vector2(156.4, -430.0) # Kept for the future two-island ro
 const POINTS: Array[Vector3] = [
 	Vector3(193.60, -0.32, -28.00),
 	Vector3(174.00, -0.32, -28.00),
-	Vector3(168.00, -0.32, -60.00),
-	Vector3(186.00, -0.70, -96.00),
-	Vector3(140.00, 0.60, -132.00),
-	Vector3(60.00, 1.80, -150.00),
-	Vector3(-30.00, 2.60, -158.00),
-	Vector3(-110.00, 1.60, -130.00),
-	Vector3(-140.00, -0.30, -96.00),
-	Vector3(-60.00, -0.60, -100.00),
-	Vector3(30.00, -0.60, -104.00),
-	Vector3(110.00, -0.60, -104.00),
-	Vector3(176.00, -0.55, -84.00),
-	Vector3(206.00, -0.40, -56.00),
-	Vector3(212.00, -0.25, -28.00),
+	Vector3(168.00, 0.05, -42.00),
+	Vector3(177.00, 0.80, -58.00),
+	Vector3(190.00, 1.35, -74.00),
+	Vector3(201.80, 1.60, -77.30),
+	Vector3(161.80, 1.60, -95.60),
+	Vector3(122.40, 1.60, -95.60),
+	Vector3(61.10, 1.60, -95.60),
+	Vector3(12.00, 1.60, -95.60),
+	Vector3(-39.00, 1.60, -95.60),
+	Vector3(-87.80, 1.60, -95.60),
+	Vector3(-138.80, 1.60, -95.60),
+	Vector3(-193.30, 1.60, -95.60),
+	Vector3(-248.20, 1.60, -95.60),
+	Vector3(-265.90, 1.60, -92.20),
+	Vector3(-278.60, 1.60, -85.70),
+	Vector3(-288.20, 1.60, -77.30),
+	Vector3(-295.30, 1.60, -67.60),
+	Vector3(-300.00, 1.60, -56.90),
+	Vector3(-302.50, 1.60, -45.70),
+	Vector3(-302.80, 1.60, -11.30),
+	Vector3(-302.50, 1.60, 45.70),
+	Vector3(-300.00, 1.60, 56.90),
+	Vector3(-295.30, 1.60, 67.60),
+	Vector3(-288.20, 1.60, 77.30),
+	Vector3(-278.60, 1.60, 85.70),
+	Vector3(-265.90, 1.60, 92.20),
+	Vector3(-248.20, 1.60, 95.60),
+	Vector3(-208.80, 1.60, 95.60),
+	Vector3(-147.50, 1.60, 95.60),
+	Vector3(-98.40, 1.60, 95.60),
+	Vector3(-47.40, 1.60, 95.60),
+	Vector3(1.40, 1.60, 95.60),
+	Vector3(52.40, 1.60, 95.60),
+	Vector3(106.90, 1.60, 95.60),
+	Vector3(161.80, 1.60, 95.60),
+	Vector3(179.50, 1.60, 92.20),
+	Vector3(192.20, 1.60, 85.70),
+	Vector3(201.80, 1.60, 77.30),
+	Vector3(208.90, 1.60, 67.60),
+	Vector3(213.60, 1.60, 56.90),
+	Vector3(216.10, 1.60, 45.70),
+	Vector3(216.40, 1.60, 20.00),
+	Vector3(216.40, 1.35, 0.00),
+	Vector3(216.40, 0.20, -16.00),
+	Vector3(216.40, -0.32, -28.00),
+]
+ = [
+	Vector3(193.60, -0.32, -28.00),
+	Vector3(174.00, -0.32, -28.00),
+	Vector3(156.00, -0.32, -31.00),
+	Vector3(128.00, 0.35, -29.00),
+	Vector3(108.00, 1.30, -32.00),
+	Vector3(88.00, 0.35, -36.00),
+	Vector3(60.00, -0.32, -42.00),
+	Vector3(24.00, -0.32, -44.00),
+	Vector3(-8.00, 0.35, -42.00),
+	Vector3(-28.00, 1.30, -40.00),
+	Vector3(-56.00, 0.35, -38.00),
+	Vector3(-84.00, -0.32, -34.00),
+	Vector3(-105.00, 1.30, -30.00),
+	Vector3(-134.00, -0.32, -28.00),
+	Vector3(-166.00, -0.32, -32.00),
+	Vector3(-188.00, -0.32, -44.00),
+	Vector3(-192.00, -0.32, -58.00),
+	Vector3(-176.00, -0.32, -68.00),
+	Vector3(-140.00, -0.32, -70.00),
+	Vector3(-105.00, 1.30, -70.00),
+	Vector3(-66.00, 0.35, -66.00),
+	Vector3(-28.00, 1.30, -64.00),
+	Vector3(16.00, 0.35, -66.00),
+	Vector3(66.00, -0.32, -68.00),
+	Vector3(116.00, -0.32, -70.00),
+	Vector3(156.00, -0.32, -64.00),
+	Vector3(178.00, -0.32, -56.00),
+	Vector3(192.00, -0.32, -46.00),
+	Vector3(196.00, -0.32, -36.00),
+	Vector3(196.00, -0.32, -28.00),
 ]
 
 var length := 0.0

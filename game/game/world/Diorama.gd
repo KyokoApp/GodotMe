@@ -89,8 +89,13 @@ var house_interior: Node3D
 var _island_at := Vector2.ZERO
 var _cuts: Array = [] # The canal that splits the island and the forest inlet.
 var _bridges: Array = [] # The owner's two bridge meshes, laid over those cuts.
+var _berms: Array = [] # The railway's roadbed where its line meets the sea.
 var _house_pos := Vector2(20.0, 15.0)
 var _house_scale := 1.35
+var _house_half := Vector2(4.0, 4.0) # the kit plot's own half width and depth
+var _house_dir := Vector2(0.0, 1.0) # which way its front door faces
+var _door_pos := Vector2(26.0, 14.5) # the doorway itself, on the street side
+var _door_base := 0.0 # the pivot's closed rotation, from the plot's facing
 var _door_pivot: Node3D
 var _door_angle := 0.0
 
@@ -106,6 +111,7 @@ func _ready() -> void:
 		_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
 	_cuts = _plan.cuts if _plan.has("cuts") else []
 	_bridges = _plan.bridges if _plan.has("bridges") else []
+	_berms = _plan.rail_berm if _plan.has("rail_berm") else []
 	_house_pos = Vector2(float(_plan.house[0]), float(_plan.house[1]))
 	_house_scale = float(_plan.house[2])
 	home = place("home") + SPAWN_OFFSET
@@ -114,7 +120,7 @@ func _ready() -> void:
 	_build_environment()
 	var sand := _build_terrain()
 	_build_bridges()
-	_build_house()
+	_build_village()
 	shop_house = load(WORLD_DIR + "ShopHouse.gd").new() as Node3D
 	add_child(shop_house)
 	shop_house.call("build", self)
@@ -157,7 +163,7 @@ func _physics_process(delta: float) -> void:
 			var to_player := Vector2(player.global_position.x, player.global_position.z) - Vector2(door_center.x, door_center.z)
 			near = to_player.length() < 3.4
 		_door_angle = move_toward(_door_angle, 1.85 if near else 0.0, delta * 3.0)
-		_door_pivot.rotation.y = _door_angle - PI * 0.5
+		_door_pivot.rotation.y = _door_base - _door_angle
 
 ## Centre of a zone of the plan: home, house, lake, forest, sand or arena.
 func place(zone: String) -> Vector3:
@@ -201,10 +207,11 @@ func lake_distance(point: Vector2) -> float:
 	var k := l.length()
 	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
 
-## Metres inside a cut of water: positive in it, negative on land. The island is
-## split in two by the canal at x -105, and the forest is split again by the
-## inlet at x 108; both are in the plan (island.json: cuts) so the paper map, the
-## ground and the grass all agree on where the water is.
+## Metres inside a cut of water: positive in it, negative on land. The island is cut
+## twice - the canal at x -105 and the new one at x -28, so all the ground west of -28
+## is the open join field people arrive in - and the forest is cut again by the inlet at
+## x 108. All three are in the plan (island.json: cuts) so the paper map, the ground,
+## the grass and the three bridges agree on where the water is.
 func channel_distance(point: Vector2) -> float:
 	var best := -1000.0
 	for c in _cuts:
@@ -232,6 +239,30 @@ func _crossing_height(point: Vector2) -> float:
 			continue # the span between the abutments stays open water under the arch
 		top = maxf(top, float(b.abut) * band * corridor)
 	return top
+
+## The railway's own earthwork. Where the circuit crosses the east beach it does not
+## lie on the sand: the plan (island.json: rail_berm) says how high the ground is built
+## up under its sleepers and how wide the shoulder is, and the fill feathers out to the
+## natural shore beyond it. Past the fill the sea floor drops away and Railway stands
+## the line up on trestles instead, which is the roadbed over open water.
+func _berm_height(point: Vector2) -> float:
+	var top := -1000.0
+	for leg in _berms:
+		var half := float(leg.half)
+		var line: Array = leg.line
+		for i in range(line.size() - 1):
+			var a := Vector2(float(line[i][0]), float(line[i][1]))
+			var ab := Vector2(float(line[i + 1][0]), float(line[i + 1][1])) - a
+			var len2 := ab.length_squared()
+			if len2 <= 0.001:
+				continue
+			var t := clampf((point - a).dot(ab) / len2, 0.0, 1.0)
+			var across := (point - (a + ab * t)).length()
+			if across > half:
+				continue
+			top = maxf(top, float(leg.top) * smoothstep(half, half - 2.6, across))
+	return top
+
 
 func ground_at(point: Vector2) -> float:
 	if _in_house_footprint(point):
@@ -264,24 +295,25 @@ func bare_ground_at(point: Vector2) -> float:
 	yw *= smoothstep(-5.0, -3.5, point.y) * (1.0 - smoothstep(12.5, 14.0, point.y))
 	if yw > 0.0:
 		base = lerpf(base, 0.10, yw)
-	# The two cuts are dug into the ground itself: sand banks, then open water.
+	# The cuts are dug into the ground itself: sand banks, then open water.
 	var chan := channel_distance(point)
 	base = lerpf(base, CANAL_BED, smoothstep(-0.6, 2.0, chan))
 	# and the bridge abutments are built back up over them.
 	base = maxf(base, _crossing_height(point))
+	# the railway's roadbed, where its line comes down across the beach
+	base = maxf(base, _berm_height(point))
 	return base
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
 func keep_inside(point: Vector2) -> Vector2:
 	if _in_house_footprint(point):
-		var half := 2.45 * _house_scale
+		var half := Vector2(_house_half.x - 0.60, _house_half.y - 0.60)
 		var rel := point - _house_pos
-		# The doorway corridor stays open (west wall now, facing the shop):
-		# clamping the front wall band would seal her inside, door or no door.
-		if rel.x < -1.6 * _house_scale and absf(rel.y) < 0.62 * _house_scale:
-			rel.y = clampf(rel.y, -half, half)
-			return _house_pos + rel
-		return _house_pos + rel.clamp(Vector2(-half, -half), Vector2(half, half))
+		# The doorway corridor stays open, as wide as the plan's own door:
+		# clamping the front band would seal her inside, door or no door.
+		if rel.dot(_house_dir) > 1.2 and absf(rel.cross(_house_dir)) < 0.80:
+			return _house_pos + rel.clamp(-half, half)
+		return _house_pos + rel.clamp(-half, half)
 	match island_index_at(point):
 		1:
 			return far.keep_inside(point)
@@ -581,468 +613,78 @@ func _dress(mesh: Mesh) -> void:
 # the front wall (|x| < 0.62, below the lintel) so a real hinged door can
 # stand in the opening. The Glass surfaces become see-through here, before
 # _dress keeps them as-is.
-func _cut_house_doorway(mesh: Mesh) -> Mesh:
-	var source := mesh as ArrayMesh
-	if source == null:
-		return mesh
-	var result := ArrayMesh.new()
-	var cut_any := false
-	for surface in source.get_surface_count():
-		var arrays := source.surface_get_arrays(surface)
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var indices := PackedInt32Array()
-		if arrays[Mesh.ARRAY_INDEX] != null:
-			indices = arrays[Mesh.ARRAY_INDEX]
-		var indexed := not indices.is_empty()
-		var normals := PackedVector3Array()
-		if arrays[Mesh.ARRAY_NORMAL] != null:
-			normals = arrays[Mesh.ARRAY_NORMAL]
-		var tangents := PackedFloat32Array()
-		if arrays[Mesh.ARRAY_TANGENT] != null:
-			tangents = arrays[Mesh.ARRAY_TANGENT]
-		var colors := PackedColorArray()
-		if arrays[Mesh.ARRAY_COLOR] != null:
-			colors = arrays[Mesh.ARRAY_COLOR]
-		var uvs := PackedVector2Array()
-		if arrays[Mesh.ARRAY_TEX_UV] != null:
-			uvs = arrays[Mesh.ARRAY_TEX_UV]
-		var uv2s := PackedVector2Array()
-		if arrays[Mesh.ARRAY_TEX_UV2] != null:
-			uv2s = arrays[Mesh.ARRAY_TEX_UV2]
-		var tri_count := (indices.size() / 3) if indexed else (verts.size() / 3)
-		var nv := PackedVector3Array()
-		var nn := PackedVector3Array()
-		var nt := PackedFloat32Array()
-		var nc := PackedColorArray()
-		var nu := PackedVector2Array()
-		var nu2 := PackedVector2Array()
-		var ni := PackedInt32Array()
-		for t in tri_count:
-			var i0: int = indices[t * 3] if indexed else t * 3
-			var i1: int = indices[t * 3 + 1] if indexed else t * 3 + 1
-			var i2: int = indices[t * 3 + 2] if indexed else t * 3 + 2
-			var in_doorway := false
-			for vi in [i0, i1, i2]:
-				var v := verts[vi]
-				if v.z > 2.55 and absf(v.x) < 0.62 and v.y < 2.18:
-					in_doorway = true
-					break
-			if in_doorway:
-				cut_any = true
-				continue
-			for vi in [i0, i1, i2]:
-				ni.append(nv.size())
-				nv.append(verts[vi])
-				if not normals.is_empty():
-					nn.append(normals[vi])
-				if not tangents.is_empty():
-					for k in 4:
-						nt.append(tangents[vi * 4 + k])
-				if not colors.is_empty():
-					nc.append(colors[vi])
-				if not uvs.is_empty():
-					nu.append(uvs[vi])
-				if not uv2s.is_empty():
-					nu2.append(uv2s[vi])
-		var out_arrays: Array = []
-		out_arrays.resize(Mesh.ARRAY_MAX)
-		out_arrays[Mesh.ARRAY_VERTEX] = nv
-		out_arrays[Mesh.ARRAY_INDEX] = ni
-		if not nn.is_empty():
-			out_arrays[Mesh.ARRAY_NORMAL] = nn
-		if not nt.is_empty():
-			out_arrays[Mesh.ARRAY_TANGENT] = nt
-		if not nc.is_empty():
-			out_arrays[Mesh.ARRAY_COLOR] = nc
-		if not nu.is_empty():
-			out_arrays[Mesh.ARRAY_TEX_UV] = nu
-		if not nu2.is_empty():
-			out_arrays[Mesh.ARRAY_TEX_UV2] = nu2
-		var mat := source.surface_get_material(surface)
-		if mat is BaseMaterial3D and (mat as BaseMaterial3D).resource_name == "Glass":
-			var see := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
-			see.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			var tint := see.albedo_color
-			tint.a = 0.25
-			see.albedo_color = tint
-			mat = see
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
-		result.surface_set_material(result.get_surface_count() - 1, mat)
-		result.surface_set_name(result.get_surface_count() - 1, source.surface_get_name(surface))
-	return result if cut_any else mesh
+## The village: Zhao's house, the kiosk, the smithy, the store, the great house, the
+## tower and the brick house across the street are assembled from the Medieval Village
+## kit pieces in kitmodels/ by KitBuilding.gd - no stand-in boxes, nothing scaled, no
+## new model. The plots, their storeys, which side the door is on and where each door
+## stands all come from the plan (island.json: buildings, doors), so the paper map, the
+## ground and the walls agree, and every door opens onto a path that runs to a road.
+func _build_village() -> void:
+	var root := Node3D.new()
+	root.name = "House" # the zone name the smoke test walks up and down
+	add_child(root)
+	if not _plan.has("buildings"):
+		return # a plan without plots: nothing to stand up, the map still works
+	for what in _plan.buildings:
+		if bool(what.get("shop", false)):
+			continue # Kafe Lavender builds herself, in ShopHouse.gd
+		var at := Vector3(float(what.at[0]), 0.0, float(what.at[1]))
+		var plot := KitBuilding.new()
+		root.add_child(plot)
+		plot.call("build", at, what, self)
+		if bool(what.get("player", false)):
+			_wire_player_house(plot, what, at)
 
-# The other half of the cut: the leaf triangles themselves (WoodTrim frame
-# and Glass pane) become the hinged door, vertices moved so the left jamb
-# is the origin. Same opening test as _cut_house_doorway.
-func _extract_house_door_leaf(mesh: Mesh) -> ArrayMesh:
-	var source := mesh as ArrayMesh
-	if source == null:
-		return null
-	var hinge := Vector3(-0.62, 0.0, 2.96)
-	var result := ArrayMesh.new()
-	var found := false
-	for surface in source.get_surface_count():
-		var mat := source.surface_get_material(surface) as BaseMaterial3D
-		if mat == null or not (mat.resource_name in ["WoodTrim", "Glass"]):
-			continue
-		var arrays := source.surface_get_arrays(surface)
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var indices := PackedInt32Array()
-		if arrays[Mesh.ARRAY_INDEX] != null:
-			indices = arrays[Mesh.ARRAY_INDEX]
-		var indexed := not indices.is_empty()
-		var normals := PackedVector3Array()
-		if arrays[Mesh.ARRAY_NORMAL] != null:
-			normals = arrays[Mesh.ARRAY_NORMAL]
-		var tangents := PackedFloat32Array()
-		if arrays[Mesh.ARRAY_TANGENT] != null:
-			tangents = arrays[Mesh.ARRAY_TANGENT]
-		var colors := PackedColorArray()
-		if arrays[Mesh.ARRAY_COLOR] != null:
-			colors = arrays[Mesh.ARRAY_COLOR]
-		var uvs := PackedVector2Array()
-		if arrays[Mesh.ARRAY_TEX_UV] != null:
-			uvs = arrays[Mesh.ARRAY_TEX_UV]
-		var uv2s := PackedVector2Array()
-		if arrays[Mesh.ARRAY_TEX_UV2] != null:
-			uv2s = arrays[Mesh.ARRAY_TEX_UV2]
-		var tri_count := (indices.size() / 3) if indexed else (verts.size() / 3)
-		var nv := PackedVector3Array()
-		var nn := PackedVector3Array()
-		var nt := PackedFloat32Array()
-		var nc := PackedColorArray()
-		var nu := PackedVector2Array()
-		var nu2 := PackedVector2Array()
-		var ni := PackedInt32Array()
-		for t in tri_count:
-			var i0: int = indices[t * 3] if indexed else t * 3
-			var i1: int = indices[t * 3 + 1] if indexed else t * 3 + 1
-			var i2: int = indices[t * 3 + 2] if indexed else t * 3 + 2
-			var cen := (verts[i0] + verts[i1] + verts[i2]) / 3.0
-			if not (cen.z > 2.55 and absf(cen.x) < 0.62 and cen.y < 2.18):
-				continue
-			found = true
-			for vi in [i0, i1, i2]:
-				ni.append(nv.size())
-				nv.append(verts[vi] - hinge)
-				if not normals.is_empty():
-					nn.append(normals[vi])
-				if not tangents.is_empty():
-					for k in 4:
-						nt.append(tangents[vi * 4 + k])
-				if not colors.is_empty():
-					nc.append(colors[vi])
-				if not uvs.is_empty():
-					nu.append(uvs[vi])
-				if not uv2s.is_empty():
-					nu2.append(uv2s[vi])
-		if ni.is_empty():
-			continue
-		var out_arrays: Array = []
-		out_arrays.resize(Mesh.ARRAY_MAX)
-		out_arrays[Mesh.ARRAY_VERTEX] = nv
-		out_arrays[Mesh.ARRAY_INDEX] = ni
-		if not nn.is_empty():
-			out_arrays[Mesh.ARRAY_NORMAL] = nn
-		if not nt.is_empty():
-			out_arrays[Mesh.ARRAY_TANGENT] = nt
-		if not nc.is_empty():
-			out_arrays[Mesh.ARRAY_COLOR] = nc
-		if not nu.is_empty():
-			out_arrays[Mesh.ARRAY_TEX_UV] = nu
-		if not nu2.is_empty():
-			out_arrays[Mesh.ARRAY_TEX_UV2] = nu2
-		if mat.resource_name == "Glass":
-			var see := mat.duplicate() as BaseMaterial3D
-			see.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			var tint := see.albedo_color
-			tint.a = 0.25
-			see.albedo_color = tint
-			mat = see
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
-		result.surface_set_material(result.get_surface_count() - 1, mat)
-		result.surface_set_name(result.get_surface_count() - 1, source.surface_get_name(surface))
-	return result if found else null
 
-func _add_wall_box(parent: Node3D, box_name: String, size: Vector3, pos: Vector3) -> void:
-	var shape := CollisionShape3D.new()
-	shape.name = box_name
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	shape.position = pos
-	parent.add_child(shape)
-
-# Collision follows the GLB walls, with a real gap at the front door (the
-# swinging leaf carries its own collision) and a tile floor slab inside.
-# On the ground's layer, so the camera also stays outside the walls.
-func _house_walls(house: Node3D, s: float) -> void:
-	var body := StaticBody3D.new()
-	body.name = "HouseCollision"
-	body.position = house.position
-	body.rotation.y = house.rotation.y
-	add_child(body)
-	var half := 3.02 * s
-	var thick := 0.38
-	var height := 4.5
-	var door_half := 0.62 * s
-	_add_wall_box(body, "WallNorth", Vector3(2.0 * half + thick, height, thick), Vector3(0.0, height * 0.5, -half))
-	_add_wall_box(body, "WallEast", Vector3(thick, height, 2.0 * half + thick), Vector3(half, height * 0.5, 0.0))
-	_add_wall_box(body, "WallWest", Vector3(thick, height, 2.0 * half + thick), Vector3(-half, height * 0.5, 0.0))
-	var seg_len := half + thick * 0.5 - door_half
-	_add_wall_box(body, "WallSouthL", Vector3(seg_len, height, thick), Vector3(-(door_half + seg_len * 0.5), height * 0.5, half))
-	_add_wall_box(body, "WallSouthR", Vector3(seg_len, height, thick), Vector3(door_half + seg_len * 0.5, height * 0.5, half))
-	var lintel_base := 2.18 * s
-	_add_wall_box(body, "WallLintel", Vector3(2.0 * door_half, height - lintel_base, thick), Vector3(0.0, (height + lintel_base) * 0.5, half))
-	_add_wall_box(body, "HouseFloor", Vector3(2.0 * half, 0.1, 2.0 * half), Vector3(0.0, 0.03, 0.0))
-	# Porch deck slab under the wooden tiles (top at deck height).
-	_add_wall_box(body, "PorchDeck", Vector3(2.11, 0.34, 4.05), Vector3(-5.10, 0.15, 1.01))
-	# Gentle threshold ramp from the doorstep up to the tile floor.
-	var ramp := CollisionShape3D.new()
-	ramp.name = "DoorRamp"
-	var ramp_box := BoxShape3D.new()
-	ramp_box.size = Vector3(1.7, 0.06, 1.2)
-	ramp.shape = ramp_box
-	ramp.position = Vector3(0.0, 0.01, 3.42 * s)
-	ramp.rotation_degrees = Vector3(3.9, 0.0, 0.0)
-	body.add_child(ramp)
-
-func _build_house() -> void:
-	var house := _load_model("models/house.glb")
-	if house == null:
-		return
-	house.name = "House"
-	house.position = place("house")
-	var scale_up: float = _plan.house[2]
-	house.scale = Vector3.ONE * scale_up
-	# The door faces west, toward the lane that runs down to the respawn ground.
-	house.rotation.y = -PI * 0.5
-	# The house's own wood, kept only if the cut-out leaf ever fails to appear.
-	var wood_mat: BaseMaterial3D = null
-	var leaf_mesh: ArrayMesh = null
-	for part0: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
-		if part0.mesh == null:
-			continue
-		if leaf_mesh == null:
-			leaf_mesh = _extract_house_door_leaf(part0.mesh)
-		for si in part0.mesh.get_surface_count():
-			var mm := part0.mesh.surface_get_material(si) as BaseMaterial3D
-			if mm == null:
-				continue
-			if mm.resource_name == "WoodTrim" and wood_mat == null:
-				wood_mat = mm
-	for part: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
-		part.mesh = _cut_house_doorway(part.mesh)
-		_dress(part.mesh)
-		part.mesh = WorldArtwork.with_lods(part.mesh)
-	add_child(house)
-	_house_walls(house, scale_up)
-	# The shell has no floor: the MegaKit wooddark plank tiles (the same
-	# asset as the shop's interior floor) laid inside, pulled back from
-	# the doorway so nothing sticks out past the walls, plus a short
-	# wooden threshold tile centred on the door (local x = -0.62).
-	for ix in range(3):
-		for iz in range(3):
-			var tile: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
-			if tile != null:
-				tile.name = "HouseWoodTile"
-				tile.position = Vector3(-2.0 + ix * 2.0, 0.03, -2.04 + iz * 2.0)
-				house.add_child(tile)
-	# The shell's own side porch (local x < -3) renders pale: deck it with
-	# the same wooddark tiles so it reads as a wooden porch, posts kept.
-	for pz in range(2):
-		var porch_deck_tile: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
-		if porch_deck_tile != null:
-			porch_deck_tile.name = "HousePorchDeck"
-			porch_deck_tile.position = Vector3(-3.78, 0.18, -0.25 + pz * 2.0)
-			house.add_child(porch_deck_tile)
-	var door_step: Node3D = _load_model("kitmodels/shop_floor_wooddark.glb")
-	if door_step != null:
-		door_step.name = "HouseDoorStep"
-		door_step.scale = Vector3(0.62, 1.0, 0.42)
-		door_step.position = Vector3(-0.62, 0.055, 3.02)
-		house.add_child(door_step)
-	# The real front door: the GLB's own leaf (cut out above, frame and pane
-	# included) hinged at the left jamb, swung by _physics_process as she
-	# nears. Unscaled pivot so its collision box rotates cleanly with it.
-	_door_pivot = Node3D.new()
-	_door_pivot.name = "FrontDoorPivot"
-	_door_pivot.position = Vector3(_house_pos.x - 2.96 * scale_up, 0.08, _house_pos.y - 0.62 * scale_up)
-	add_child(_door_pivot)
-	var leaf := MeshInstance3D.new()
-	leaf.name = "FrontDoorLeaf"
-	if leaf_mesh != null:
-		# The GLB's own leaf (frame, pane and knob), hinge at its left edge.
-		leaf.mesh = leaf_mesh
-		leaf.scale = Vector3.ONE * scale_up
-	else:
-		push_error("House door leaf missing from the GLB; falling back to a plain leaf")
-		var leaf_box := BoxMesh.new()
-		leaf_box.size = Vector3(1.24, 2.12, 0.07) * scale_up
-		leaf.mesh = leaf_box
-		leaf.position = Vector3(0.62, 1.06, 0.0) * scale_up
-		if wood_mat != null:
-			leaf.material_override = wood_mat
-	_door_pivot.add_child(leaf)
-	var door_body := StaticBody3D.new()
-	door_body.name = "FrontDoorCollision"
-	door_body.collision_layer = 1
-	door_body.collision_mask = 0
-	var door_shape := CollisionShape3D.new()
-	var door_box := BoxShape3D.new()
-	door_box.size = Vector3(1.24, 2.12, 0.14) * scale_up
-	door_shape.shape = door_box
-	door_shape.position = Vector3(0.62, 1.06, 0.0) * scale_up
-	door_body.add_child(door_shape)
-	_door_pivot.add_child(door_body)
-	# Glass in the window openings (the shell's panes never arrived, so
-	# every window stood open), flower boxes under the front pair,
-	# lanterns by the door and a woodpile by the side porch.
-	var glass_mat := StandardMaterial3D.new()
-	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.albedo_color = Color(0.62, 0.78, 0.86, 0.38)
-	glass_mat.roughness = 0.12
-	glass_mat.metallic = 0.05
-	var glass_specs: Array = [
-		[Vector3(0.0, 1.75, -2.98), Vector3(1.02, 1.38, 0.04)],
-		[Vector3(-1.55, 1.62, 2.98), Vector3(0.98, 1.38, 0.04)],
-		[Vector3(1.55, 1.62, 2.98), Vector3(0.98, 1.38, 0.04)],
-		[Vector3(-2.98, 1.62, 0.2), Vector3(0.04, 1.38, 1.02)],
-		[Vector3(2.98, 1.62, 0.2), Vector3(0.04, 1.38, 1.02)],
-	]
-	for spec in glass_specs:
-		var pane := MeshInstance3D.new()
-		pane.name = "WindowGlass"
-		var pbm := BoxMesh.new()
-		pbm.size = spec[1]
-		pane.mesh = pbm
-		pane.material_override = glass_mat
-		pane.position = spec[0]
-		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		house.add_child(pane)
-	var box_wood := StandardMaterial3D.new()
-	box_wood.albedo_color = Color(0.38, 0.28, 0.20)
-	box_wood.roughness = 0.9
-	var leaf_mat2 := StandardMaterial3D.new()
-	leaf_mat2.albedo_color = Color(0.36, 0.50, 0.36)
-	leaf_mat2.roughness = 0.95
-	var bloom_mat := StandardMaterial3D.new()
-	bloom_mat.albedo_color = Color(0.92, 0.55, 0.62)
-	bloom_mat.roughness = 0.7
-	for fx in [-1.55, 1.55]:
-		var fbox := MeshInstance3D.new()
-		fbox.name = "FlowerBox"
-		var fbm := BoxMesh.new()
-		fbm.size = Vector3(1.05, 0.22, 0.26)
-		fbox.mesh = fbm
-		fbox.material_override = box_wood
-		fbox.position = Vector3(fx, 0.92, 3.14)
-		house.add_child(fbox)
-		for k in 3:
-			var bush := MeshInstance3D.new()
-			bush.name = "FlowerBush"
-			var sm := SphereMesh.new()
-			sm.radius = 0.13
-			sm.height = 0.26
-			sm.radial_segments = 10
-			sm.rings = 6
-			bush.mesh = sm
-			bush.material_override = leaf_mat2
-			bush.scale = Vector3(1.2, 0.75, 0.9)
-			bush.position = Vector3(fx - 0.32 + k * 0.32, 1.06, 3.14)
-			house.add_child(bush)
-			var bloom := MeshInstance3D.new()
-			bloom.name = "FlowerBloom"
-			var bm2 := SphereMesh.new()
-			bm2.radius = 0.045
-			bm2.height = 0.09
-			bm2.radial_segments = 8
-			bm2.rings = 4
-			bloom.mesh = bm2
-			bloom.material_override = bloom_mat
-			bloom.position = Vector3(fx - 0.3 + k * 0.32, 1.16, 3.22)
-			house.add_child(bloom)
-	var lamp_glass := StandardMaterial3D.new()
-	lamp_glass.albedo_color = Color(0.98, 0.90, 0.72)
-	lamp_glass.emission_enabled = true
-	lamp_glass.emission = Color(1.0, 0.86, 0.62)
-	lamp_glass.emission_energy_multiplier = 1.5
-	for lx in [-1.02, 1.02]:
-		var lamp := MeshInstance3D.new()
-		lamp.name = "PorchLantern"
-		var lbm := BoxMesh.new()
-		lbm.size = Vector3(0.17, 0.25, 0.17)
-		lamp.mesh = lbm
-		lamp.material_override = lamp_glass
-		lamp.position = Vector3(lx, 2.05, 3.40)
-		house.add_child(lamp)
-		var cap := MeshInstance3D.new()
-		cap.name = "PorchLanternCap"
-		var cbm := BoxMesh.new()
-		cbm.size = Vector3(0.24, 0.05, 0.24)
-		cap.mesh = cbm
-		cap.material_override = box_wood
-		cap.position = Vector3(lx, 2.20, 3.40)
-		house.add_child(cap)
-		var omni := OmniLight3D.new()
-		omni.name = "PorchLampLight"
-		omni.position = Vector3(lx, 2.05, 3.58)
-		omni.light_color = Color(1.0, 0.85, 0.64)
-		omni.light_energy = 0.9
-		omni.omni_range = 4.0
-		omni.shadow_enabled = false
-		omni.add_to_group("warm_lamps")
-		omni.set_meta("base_energy", 0.9)
-		house.add_child(omni)
-	# A neat woodpile by the side porch (local x < -3).
-	var log_mat := StandardMaterial3D.new()
-	log_mat.albedo_color = Color(0.46, 0.34, 0.24)
-	log_mat.roughness = 0.95
-	for row in 3:
-		var count := 3 if row < 2 else 2
-		for k in count:
-			var log := MeshInstance3D.new()
-			log.name = "WoodpileLog"
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.09
-			cm.bottom_radius = 0.09
-			cm.height = 0.85
-			cm.radial_segments = 8
-			log.mesh = cm
-			log.material_override = log_mat
-			log.rotation.z = PI * 0.5
-			log.rotation.y = 0.12
-			log.position = Vector3(-3.48, 0.10 + row * 0.16, 2.35 + (k - (count - 1) * 0.5) * 0.19)
-			house.add_child(log)
-	# The bed and furniture stand inside the GLB walls from the start.
+## The player's own plot, wired to the door this file has always swung: the pivot, the
+## footprint the walk clamp and the indoors test use, and the spot her doorway stands
+## on. Two storeys of kit wall on the street, the same bed and table inside as before.
+func _wire_player_house(plot: Node3D, what: Dictionary, at: Vector3) -> void:
+	_house_pos = Vector2(at.x, at.z)
+	_house_half = Vector2(float(what.w) * 0.5, float(what.d) * 0.5)
+	_house_dir = Vector2(0.0, 1.0)
+	match String(what.get("door", "+z")):
+		"-z":
+			_house_dir = Vector2(0.0, -1.0)
+		"+x":
+			_house_dir = Vector2(1.0, 0.0)
+		"-x":
+			_house_dir = Vector2(-1.0, 0.0)
+	_door_base = float(plot.get("door_rot"))
+	var reach := _house_half.y if absf(_house_dir.x) < 0.5 else _house_half.x
+	_door_pos = _house_pos + _house_dir * (reach + 0.5)
+	for d in _plan.get("doors", []):
+		if String(d.get("name", "")) == String(what.get("name", "rumah")):
+			_door_pos = Vector2(float(d.at[0]), float(d.at[1]))
+	_door_pivot = plot.find_child("FrontDoorPivot", true, false) as Node3D
+	if _door_pivot == null:
+		push_error("The player's house has no door to swing")
+	# The bed, the table and the lamps stand inside the kit walls from the start.
 	ensure_house_interior()
-
 ## Walkable spot directly in front of the house's +Z wooden front door.
 func house_door_pos() -> Vector3:
-	var x_door := _house_pos.x - 3.0 * _house_scale - 1.35
-	var y := ground_at(Vector2(x_door, _house_pos.y))
-	return Vector3(x_door, y, _house_pos.y)
+	## A step in front of her own door, on the street side of the plot.
+	var out := _door_pos + _house_dir * 1.35
+	return Vector3(out.x, ground_at(out), out.y)
 
 ## Lazily builds the calm house interior during the loading screen.
 func _doorway_center() -> Vector3:
-	return Vector3(_house_pos.x - 3.0 * _house_scale, 0.0, _house_pos.y)
+	return Vector3(_door_pos.x, 0.0, _door_pos.y)
 
 func _in_house_footprint(point: Vector2, margin := 0.0) -> bool:
 	var d := point - _house_pos
-	var half := 3.02 * _house_scale + margin
-	return absf(d.x) < half and absf(d.y) < half
+	return absf(d.x) < _house_half.x + margin and absf(d.y) < _house_half.y + margin
 
 ## Inside the GLB walls (the tile floor within): she walks in through the
 ## real front door, so indoors is purely a place, not a swapped scene.
 func is_in_house(pos: Vector3) -> bool:
 	var d := pos - Vector3(_house_pos.x, 0.0, _house_pos.y)
-	var half := 2.98 * _house_scale
-	return absf(d.x) < half and absf(d.z) < half
+	return absf(d.x) < _house_half.x - 0.44 and absf(d.z) < _house_half.y - 0.44
 
 ## Inside Kafe Lavender's walls (for the rain gate; the cafe stands square
 ## to the lanes, so its interior is an axis-aligned rect in world space).
 func is_in_shop(pos: Vector3) -> bool:
-	return absf(pos.x - 23.14) < 7.0 and absf(pos.z - 24.30) < 5.0
+	return absf(pos.x - 37.22) < 7.3 and absf(pos.z - 8.78) < 5.3
 
 func ensure_house_interior() -> void:
 	if house_interior == null or not is_instance_valid(house_interior):
@@ -1171,7 +813,7 @@ func _build_grass() -> void:
 	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(23.14, 24.30), Vector2(10.6, 6.4), Vector2(183.0, 4.5), Vector2(9.0, 10.0))
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(37.22, 8.78), Vector2(14.6, 10.6), Vector2(183.0, 4.5), Vector2(9.0, 10.0))
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:

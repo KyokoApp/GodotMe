@@ -87,7 +87,8 @@ func _logic(scene: Node) -> void:
 		var at := _flat(_player)
 		steps += 1
 		var platform := Rect2(34.4, -38.35, 11.2, 4.82).has_point(at) # The station's house is in the way there.
-		_check(_world.shore_distance(at) < 0.75 and (platform or _world.shore_distance(at) > -4.0) and _player.global_position.y > -0.95 and _player.is_on_floor(), "border %d: stops %.2f m from the waterline at height %.2f" % [i, _world.shore_distance(at), _player.global_position.y])
+		var wet: float = minf(_world.shore_distance(at), -_world.channel_distance(at))
+		_check(_world.shore_distance(at) < 0.75 and (platform or wet > -4.0) and _player.global_position.y > -0.95 and _player.is_on_floor(), "border %d: stops %.2f m from the water, %.2f m above the floor" % [i, wet, _player.global_position.y])
 	_check(steps == 24, "every border was tried")
 	# A dash and a lunge cannot cross it either.
 	_teleport(Vector2(0, 40))
@@ -98,13 +99,33 @@ func _logic(scene: Node) -> void:
 	await _step(60)
 	_player.set_move_input(Vector2.ZERO)
 	_check(_world.shore_distance(_flat(_player)) < 0.75, "dash and slash stay on the island")
-	# The lake from four sides.
-	var lake: Vector3 = _world.place("lake")
-	for from in [Vector2(-22, 0), Vector2(22, 0), Vector2(0, 14), Vector2(0, -13.5)]:
-		_teleport(Vector2(lake.x, lake.z) + from)
-		await _walk(-from.normalized(), 200)
-		var depth: float = _world.lake_distance(_flat(_player))
-		_check(depth > -0.75 and depth < 2.6, "the lake stops her (%.2f m)" % depth)
+	# The lake was filled in: the ground closed over it and grass grew there. In its
+	# place the island is now cut twice, so what matters on foot is that she cannot
+	# wade a cut but can cross it on the bridge the plan seats there.
+	var mid := Vector2(_world.place("house").x - 60.0, 10.0)
+	_teleport(mid)
+	await _walk(Vector2(0, -1), 40)
+	_check(_world.shore_distance(_flat(_player)) < 0.0, "the filled lake bed is dry ground")
+	for cut in _world._plan.cuts:
+		var cx: float = float(cut.x)
+		var cz: float = (float(cut.z0) + float(cut.z1)) * 0.5
+		_teleport(Vector2(cx - 10.0, cz + 6.0))
+		await _walk(Vector2(1, 0), 90)
+		var stopped := _flat(_player)
+		_check(absf(stopped.x - cx) > cut.half_w * 0.5,
+			"%s: she is held at the bank, not wading it" % cut.name)
+		var cross: Dictionary = {}
+		for b in _world._plan.bridges:
+			if String(b.cut) == String(cut.name):
+				cross = b
+				break
+		if cross.is_empty():
+			continue
+		_teleport(Vector2(float(cross.at[0]) - float(cross.span) * 0.5 - 3.0, float(cross.at[1])))
+		await _walk(Vector2(1, 0), 200)
+		_check(_flat(_player).x > float(cross.at[0]),
+			"%s: the bridge carries her across" % cut.name)
+
 	# House and trees are solid.
 	var house: Vector3 = _world.place("house")
 	_teleport(Vector2(house.x, house.z + 8.0))
@@ -120,20 +141,70 @@ func _logic(scene: Node) -> void:
 		direct = direct and _flat(_player).distance_to(Vector2(tree[0], tree[1])) > 0.6
 	_player.set_move_input(Vector2.ZERO)
 	_check(direct, "a tree is solid")
-	# The whole path on foot, from the door to the sand.
+	# The whole way on foot, along the roads the plan drew: out of the join field,
+	# over both canals, down the village street to the square. This is the answer to
+	# "jangan asal pasang" - a road she cannot walk is a road that should not be there.
 	for enemy in get_nodes_in_group("targetable_enemies"):
 		enemy.set_physics_process(false)
-	_teleport(Vector2(-57.6, 31.5))
-	var road := [Vector2(-46, 33.8), Vector2(-31, 27.6), Vector2(-26, 14.6), Vector2(-20, -1.4), Vector2(-8.6, -6), Vector2(4, -2.4), Vector2(14, 7.6), Vector2(22.6, 13.8), Vector2(33, 7.6), Vector2(39, -6.4), Vector2(47, -16.4), Vector2(56.8, -21.2)]
+	var lanes: Array = _world._plan.roads.red
+	_teleport(Vector2(float(lanes[0][0]), float(lanes[0][1])))
 	var ticks := 0
-	for goal: Vector2 in road:
-		while _flat(_player).distance_to(goal) > 0.8 and ticks < 6000:
+	var reached := 0
+	for i in range(1, lanes.size()):
+		var goal := Vector2(float(lanes[i][0]), float(lanes[i][1]))
+		while _flat(_player).distance_to(goal) > 2.4 and ticks < 9000:
+			ticks += 1
 			_player._yaw = 0.0
 			_player.set_move_input((goal - _flat(_player)).normalized())
 			await _step()
-			ticks += 1
+		if _flat(_player).distance_to(goal) <= 2.4:
+			reached += 1
 	_player.set_move_input(Vector2.ZERO)
-	_check(_flat(_player).distance_to(road[-1]) < 1.0, "the path leads from the house to the sand (%.0f s on foot)" % (ticks / 60.0))
+	_check(reached == lanes.size() - 1,
+		"the red road walks end to end: %d of %d, %.0f s on foot"
+		% [reached, lanes.size() - 1, ticks / 60.0])
+	# and her own front door: a step off the street, through the swinging leaf, to the bed
+	var plot: Dictionary = {}
+	for b in _world._plan.buildings:
+		if bool(b.get("player", false)):
+			plot = b
+			break
+	var door: Dictionary = {}
+	for d in _world._plan.doors:
+		if String(d.name) == String(plot.name):
+			door = d
+			break
+	_teleport(Vector2(float(door.at[0]), float(door.at[1])))
+	await _step(30)
+	var outward := Vector2(0.0, 1.0)
+	match String(plot.door):
+		"-z":
+			outward = Vector2(0.0, -1.0)
+		"+x":
+			outward = Vector2(1.0, 0.0)
+		"-x":
+			outward = Vector2(-1.0, 0.0)
+	_player.set_move_input(-outward)
+	await _step(90)
+	_player.set_move_input(Vector2.ZERO)
+	await _step(10)
+	_check(_world.is_in_house(_player.global_position),
+		"her front door takes her in from the street")
+	_teleport(Vector2(float(plot.at[0]) + outward.x * (float(plot.w) * 0.5 + 4.0),
+			float(plot.at[1]) + outward.y * (float(plot.d) * 0.5 + 4.0)))
+	_player.set_move_input(-outward)
+	await _step(150)
+	_player.set_move_input(Vector2.ZERO)
+	_check(_flat(_player).distance_to(Vector2(float(plot.at[0]), float(plot.at[1])))
+		< float(plot.w) * 0.5 + 0.4, "the walls of her house are solid")
+	# the cafe's door too: the street, the step, the terrace
+	_teleport(Vector2(_world._plan.cafe[0], _world._plan.cafe[1] + 12.0))
+	await _step(20)
+	_player.set_move_input(Vector2(0, -1))
+	await _step(140)
+	_player.set_move_input(Vector2.ZERO)
+	_check(_world.is_in_shop(_player.global_position), "the kafe opens on the street")
+
 	# Teleport by the small map.
 	var map: Control = scene.find_child("MiniMap", true, false)
 	await _tap(map.get_global_rect().get_center())
@@ -190,15 +261,18 @@ func _pictures(scene: Node) -> void:
 	await _step(30)
 	await _shot("01_awal")
 	var views := {
-		"02_rumah": [Vector2(-54.0, 36.5), 0.35],
-		"03_teleport": [Vector2(-37.5, 18.5), 0.55],
-		"04_hutan": [Vector2(-42.0, -3.5), 0.4],
-		"05_danau": [Vector2(1.0, -9.5), -0.2],
-		"06_jalan": [Vector2(-14.0, -4.5), -1.5],
-		"07_area_musuh": [Vector2(-5.0, 31.5), 0.0],
-		"08_pasir": [Vector2(38.0, -5.5), -0.9],
-		"09_arena": [Vector2(50.0, 34.0), -0.1],
-		"10_pantai": [Vector2(70.0, 33.0), 2.6],
+		"02_rumah": [Vector2(float(_world._plan.house[0]), 24.5), 0.0],
+		"03_kafe": [Vector2(float(_world._plan.cafe[0]), 22.0), 0.0],
+		"04_desa": [Vector2(88.0, 20.0), PI * 0.5],
+		"05_parit": [Vector2(-16.0, 10.0), PI * 0.5],
+		"06_kanal": [Vector2(-90.0, 7.0), PI * 0.5],
+		"07_rel_pantai": [Vector2(164.0, -46.0), -0.66],
+		"08_rel_viaduct": [Vector2(193.0, -36.0), -1.05],
+		"09_stasiun": [Vector2(176.0, -25.0), -PI * 0.5],
+		"10_titian": [Vector2(96.0, -44.0), 0.0],
+		"11_arena": [Vector2(145.0, 8.0), PI],
+		"12_pantai": [Vector2(150.0, -60.0), 0.0],
+		"13_padang_join": [Vector2(-150.0, 34.0), 0.0],
 	}
 	for label in views:
 		_teleport(views[label][0], views[label][1])

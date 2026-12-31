@@ -426,6 +426,7 @@ const PACK_FILES := {
 			"game/world/Train.gd",
 			"game/world/FarIsland.gd",
 			"game/world/ShopHouse.gd",
+			"game/world/KitBuilding.gd",
 			"game/world/LavenderShop.gd",
 			"game/world/LavenderVoice.gd",
 			"game/world/ShopShip.gd",
