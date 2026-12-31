@@ -98,6 +98,10 @@ def describe(img):
         "shade": shade_signature(img),
         "warm": float(np.mean((lower[:, 0] > lower[:, 2] + 0.02) | (lower[:, 1] > lower[:, 2] + 0.02))),
         "sea": float(np.mean((lower[:, 2] > lower[:, 0] + 0.04) & (lower[:, 2] > 0.30))),
+        "sea_all": float(np.mean((flat[:, 2] > flat[:, 0] + 0.05) & (flat[:, 2] > 0.30))),
+        # How much of the frame is the same colour as the sky: a shot that is
+        # mostly fog says nothing about the village standing in it.
+        "wash": float(np.mean(np.max(np.abs(flat - band(img, 0.0, 0.12).mean(axis=0)), axis=1) < 0.045)),
         "edge": edge_density(img),
     }
 
@@ -135,10 +139,10 @@ def main():
         shot += 1
         img = load(path)
         got = describe(img)
-        note("notice", "lobby_%s colours=%d lum=%.3f sky=%s ground=%s shade=%s warm=%.2f sea=%.2f edge=%.2f" % (
+        note("notice", "lobby_%s colours=%d lum=%.3f sky=%s ground=%s shade=%s warm=%.2f sea=%.2f/%.2f wash=%.2f edge=%.2f" % (
             view, got["colours"], got["lum"], np.round(got["sky"], 3).tolist(),
             np.round(got["ground"], 3).tolist(), np.round(got["shade"], 3).tolist(),
-            got["warm"], got["sea"], got["edge"]))
+            got["warm"], got["sea"], got["sea_all"], got["wash"], got["edge"]))
         note("notice", "MAP lobby_%s\n%s" % (view, ascii_map(img)))
         if got["colours"] < 300:
             problems.append("lobby_%s is blank (%d distinct colours)" % (view, got["colours"]))
@@ -165,8 +169,11 @@ def main():
             if abs(got["lum"] - ref["lum"]) > 0.30:
                 problems.append("lobby_%s is exposed %+.2f against the island's own shot" % (
                     view, got["lum"] - ref["lum"]))
-        if view == "cliff" and got["sea"] < 0.05:
+        if view == "cliff" and got["sea_all"] < 0.03:
             problems.append("lobby_cliff shows no sea: the tebing is not readable")
+        if view in ("plaza", "market", "district") and got["wash"] > 0.35:
+            problems.append("lobby_%s is %.0f%% sky-coloured: the shot is fog, not village" % (
+                view, 100.0 * got["wash"]))
         if view == "aerial":
             flat = img.reshape(-1, 3)
             lum = luminance(img).reshape(-1)

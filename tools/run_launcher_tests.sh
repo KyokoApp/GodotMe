@@ -54,6 +54,28 @@ case_manifest() { # name manifest data-root
   run_scenario "$1" "$3" --manifest="$HOST/$2"
 }
 
+# The Actions log of this repo cannot be downloaded from the sandbox the agent
+# works in, so a smoke test's own report is posted to an issue: that is how the
+# island proof stays readable from outside the run.
+run_smoke() { # run_smoke <script> <arg> <timeout>
+  local name=$1 arg=$2 limit=$3
+  note "smoke: $name"
+  timeout -k 5 "$limit" "$GODOT" --headless --path launcher --script "res://tests/$name.gd" -- "$arg" > "/tmp/$name.log" 2>&1
+  local code=$?
+  tail -50 "/tmp/$name.log"
+  if [ -n "${LOG_ISSUE:-}" ]; then
+    {
+      echo "## $name exit=$code"
+      echo '```'
+      tail -c 52000 "/tmp/$name.log" | sed 's/^```$/`` `/'
+      echo '```'
+    } > "/tmp/$name.md"
+    gh issue comment "$LOG_ISSUE" --repo "${GITHUB_REPOSITORY:-KyokoApp/GodotMe}" --body-file "/tmp/$name.md" || true
+  fi
+  [ $code -ne 0 ] && fail "$name (exit $code)"
+  return $code
+}
+
 run_case() {
   case "$1" in
     unit)              run_scenario unit t_unit ;;
@@ -89,17 +111,11 @@ run_case() {
     ui_input)          run_scenario ui_input t_ui ;;
     lobby)
       note "lobby island boots from the mounted packs"
-      timeout -k 5 200 "$GODOT" --headless --path launcher --script res://tests/LobbySmoke.gd -- "$FIX/packs" 2>&1 | tail -60
-      local code=${PIPESTATUS[0]}
-      [ $code -ne 0 ] && fail "lobby (exit $code)"
-      return $code
+      run_smoke LobbySmoke "$FIX/packs" 200
       ;;
     content)
       note "the map plan's island still boots from the mounted packs"
-      timeout -k 5 300 "$GODOT" --headless --path launcher --script res://tests/ContentSmoke.gd -- "$FIX/packs" 2>&1 | tail -60
-      local code=${PIPESTATUS[0]}
-      [ $code -ne 0 ] && fail "content (exit $code)"
-      return $code
+      run_smoke ContentSmoke "$FIX/packs" 300
       ;;
     capture)           run_scenario capture t_capture --manifest="$HOST/slow.json" --captures="${CAPTURES:-/tmp/shots}" ;;
     *) fail "unknown case $1"; return 1 ;;

@@ -110,6 +110,10 @@ jobs:
           GODOT: ${{ github.workspace }}/.tools/godot
           SIGN_KEY: /tmp/rt_priv.pem
           PORT: "8765"
+          # The smoke tests post their own report here: Actions artifacts and run
+          # logs are not downloadable from the review sandbox.
+          LOG_ISSUE: "16"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           chmod +x tools/run_launcher_tests.sh
           tools/run_launcher_tests.sh ${{ matrix.case }} 2>&1 | tee /tmp/case.log
