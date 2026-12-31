@@ -75,7 +75,8 @@ func _run() -> void:
 	root.add_child(game)
 	for i in range(90):
 		await physics_frame
-	var world: Node = root.find_child("LobbyIsland", true, false)
+	var _pv: Dictionary = world.get("_levels")
+	var _at: Vector2 = world.get("_island_at") if world.get("_island_at") != null else Vector2.ZERO
 	if world == null or world.get("lobby_world") != true:
 		_fail("The game did not boot on the lobby island")
 		return
@@ -128,6 +129,45 @@ func _run() -> void:
 	var lavender := root.find_child("Lavender", true, false)
 	if lavender == null or absf((lavender as Node3D).global_position.x - float(market[0])) > 22.0:
 		_fail("Lavender is not keeping the market")
+		return
+	# The cliff is the island's ring, and that is measurable without a picture:
+	# the floor lies flat, the lip stands 8.6 m up, the face drops, and open water
+	# lies beyond. Four compass bearings are sampled, so a gap anywhere shows up.
+	var ground: Callable = Callable(world, "bare_ground_at")
+	var solid_ground: Callable = Callable(world, "ground_at")
+	var inside: Callable = Callable(world, "keep_inside")
+	var levels: Dictionary = plan.levels
+	var centre := Vector2(float(plan.at[0]), float(plan.at[1]))
+	var plateau := float(levels.plateau)
+	var rim := float(levels.rim)
+	for bearing in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+		for r in [10.0, 60.0]:
+			if absf(float(ground.call(centre + bearing * r)) - plateau) > 0.35:
+				_fail("The village floor is not flat at r %.0f on %s" % [r, bearing])
+				return
+		if float(ground.call(centre + bearing * 105.0)) < rim - 0.6:
+			_fail("The cliff lip is missing on %s" % bearing)
+			return
+		if float(ground.call(centre + bearing * 112.0)) > 3.0:
+			_fail("The tebing does not drop on %s" % bearing)
+			return
+		if float(ground.call(centre + bearing * 126.0)) > -0.5:
+			_fail("No sea beyond the cliff on %s" % bearing)
+			return
+		if inside.call(centre + bearing * 400.0).length() - float(levels.walk) > 0.6:
+			_fail("The border lets her past the lip on %s" % bearing)
+			return
+	# Real collision: solid under the plaza and the market, nothing out in the sea.
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	for probe in [[Vector2(0.0, 8.0), plateau, "plaza"], [Vector2(46.0, 44.0), plateau, "market"]]:
+		var query := PhysicsRayQueryParameters3D.create(Vector3(probe[0].x, 22.0, probe[0].y), Vector3(probe[0].x, -8.0, probe[0].y), 1)
+		var hit: Dictionary = space.intersect_ray(query)
+		if hit.is_empty() or absf(float(hit.position.y) - float(probe[1])) > 0.5:
+			_fail("Nothing solid under the %s (hit %s, ground says %.2f)" % [probe[2], hit, float(solid_ground.call(probe[0]))])
+			return
+	var sea := PhysicsRayQueryParameters3D.create(Vector3(0.0, 22.0, 134.0), Vector3(0.0, -8.0, 134.0), 1)
+	if not space.intersect_ray(sea).is_empty():
+		_fail("Something stands in the water south of the island")
 		return
 	# No way out: no minimap, no map panel, no teleport host at all.
 	if root.find_child("MiniMap", true, false) != null:

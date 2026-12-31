@@ -545,9 +545,10 @@ func _maybe_capture_or_quit() -> void:
 					# Down the alley into the first row of houses: near enough that
 					# the fog leaves the plaster and the roofs readable.
 					"district": [Vector3(-27.0, 7.5, -23.0), Vector3(4.0, 3.4, 6.0), 58.0],
-					# Standing on the lip and looking down it: the tebing, the beach
-					# and the water, all close enough to keep their colour.
-					"cliff": [Vector3(0.0, 10.5, 98.0), Vector3(0.0, -0.6, 124.0), 62.0],
+					# Standing on the lip and looking down the drop: the tebing, the
+					# beach and the shallow water fill the lower half of the frame,
+					# close enough that the haze leaves their colour alone.
+					"cliff": [Vector3(0.0, 9.4, 104.0), Vector3(0.0, -0.7, 118.0), 66.0],
 					# A low overview of the district and the tower, not a satellite
 					# shot: from up here the whole island would be fog.
 					"aerial": [Vector3(0.0, 34.0, 22.0), Vector3(0.0, 2.2, -14.0), 70.0],
