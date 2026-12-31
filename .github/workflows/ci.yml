@@ -73,6 +73,8 @@ jobs:
       matrix:
         case:
           - unit
+          - lobby
+          - content
           - first_install
           - partial_update
           - resume

@@ -87,12 +87,26 @@ run_case() {
       run_scenario startup_rollback t_crash --manifest="$HOST/v110.json"
       ;;
     ui_input)          run_scenario ui_input t_ui ;;
+    lobby)
+      note "lobby island boots from the mounted packs"
+      timeout -k 5 200 "$GODOT" --headless --path launcher --script res://tests/LobbySmoke.gd -- "$FIX/packs" 2>&1 | tail -60
+      local code=${PIPESTATUS[0]}
+      [ $code -ne 0 ] && fail "lobby (exit $code)"
+      return $code
+      ;;
+    content)
+      note "the map plan's island still boots from the mounted packs"
+      timeout -k 5 300 "$GODOT" --headless --path launcher --script res://tests/ContentSmoke.gd -- "$FIX/packs" 2>&1 | tail -60
+      local code=${PIPESTATUS[0]}
+      [ $code -ne 0 ] && fail "content (exit $code)"
+      return $code
+      ;;
     capture)           run_scenario capture t_capture --manifest="$HOST/slow.json" --captures="${CAPTURES:-/tmp/shots}" ;;
     *) fail "unknown case $1"; return 1 ;;
   esac
 }
 
-ALL_CASES="unit first_install partial_update resume bad_hash offline launcher_too_old blocked signed_ok signed_bad ui_input crash"
+ALL_CASES="unit lobby content first_install partial_update resume bad_hash offline launcher_too_old blocked signed_ok signed_bad ui_input crash"
 
 prepare || exit 1
 if [ $# -gt 0 ]; then
