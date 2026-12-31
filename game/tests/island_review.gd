@@ -287,7 +287,7 @@ func _pictures(scene: Node) -> void:
 	_player._damage_invulnerability = 99999.0
 	for enemy in get_nodes_in_group("targetable_enemies"):
 		enemy.set_physics_process(false)
-	await _step(30)
+	await _step(18)
 	await _shot("01_awal")
 	var views := {
 		"02_rumah": [Vector2(float(_world._plan.house[0]), 24.5), 0.0],
@@ -305,7 +305,9 @@ func _pictures(scene: Node) -> void:
 	}
 	for label in views:
 		_teleport(views[label][0], views[label][1])
-		await _step(50)
+		# a settled frame is enough for a picture: the CI
+		# budget is wall-clock, and a heavy view costs a second per frame
+		await _step(24)
 		await _shot(label)
 	# The combat effects in daylight, on grass and on the arena's floor.
 	var foe: Node3D = _world.get_node("ComplexCorrupted")
@@ -313,17 +315,19 @@ func _pictures(scene: Node) -> void:
 		foe.global_position = Vector3(spot[1].x, 0, spot[1].y)
 		foe.hp = foe.max_hp
 		_teleport(spot[1] + Vector2(0, 2.4))
-		await _step(20)
+		await _step(12)
 		for i in 5:
 			_player.request_sword_attack()
 		await _step(20)
 		await _shot(spot[0] + "_a")
-		await _step(66)
+		await _step(50)
 		await _shot(spot[0] + "_b")
-		await _step(200)
+		await _step(90)
 	# Moving through the grass.
+	# the walk-in shots need a moving body, not a loaded world: the
+	# 420 frames here were seven minutes of software GL
 	_teleport(Vector2(10, -2))
-	await _step(420)
+	await _step(70)
 	for part in [["13_lari", Vector2.RIGHT, 40], ["14_sprint", Vector2.RIGHT, 90], ["15_berhenti_a", Vector2.ZERO, 12], ["15_berhenti_b", Vector2.ZERO, 14],
 			["16_lari_lagi", Vector2.RIGHT, 60], ["17_balik_a", Vector2.LEFT, 8], ["17_balik_b", Vector2.LEFT, 14], ["17_balik_c", Vector2.LEFT, 24], ["18_jalan", Vector2(-0.3, 0), 100]]:
 		_player.set_move_input(part[1])
