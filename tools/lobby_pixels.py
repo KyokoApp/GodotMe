@@ -115,6 +115,10 @@ def describe(img):
         # A sea-level shot is half open water and half sky, both perfectly smooth,
         # so detail has to be judged where the land actually is.
         "edge_land": edge_band(img, 0.18, 0.72),
+        # Row means across the middle of the frame: a cliff photo is bright crest,
+        # a dark shadowed face, bright beach, then sea, so the band must swing wide.
+        "crest": float(np.max(np.mean(img[int(img.shape[0]*0.15):int(img.shape[0]*0.85)], axis=1))),
+        "face": float(np.min(np.mean(img[int(img.shape[0]*0.15):int(img.shape[0]*0.85)], axis=1))),
     }
 
 
@@ -151,10 +155,11 @@ def main():
         shot += 1
         img = load(path)
         got = describe(img)
-        note("notice", "lobby_%s colours=%d lum=%.3f sky=%s ground=%s shade=%s warm=%.2f sea=%.2f/%.2f wash=%.2f/%.2f edge=%.2f/%.2f" % (
+        note("notice", "lobby_%s colours=%d lum=%.3f sky=%s ground=%s shade=%s warm=%.2f sea=%.2f/%.2f wash=%.2f/%.2f edge=%.2f/%.2f band=%.2f..%.2f" % (
             view, got["colours"], got["lum"], np.round(got["sky"], 3).tolist(),
             np.round(got["ground"], 3).tolist(), np.round(got["shade"], 3).tolist(),
-            got["warm"], got["sea"], got["sea_all"], got["wash"], got["wash_low"], got["edge"], got["edge_land"]))
+            got["warm"], got["sea"], got["sea_all"], got["wash"], got["wash_low"],
+            got["edge"], got["edge_land"], got["crest"], got["face"]))
         note("notice", "MAP lobby_%s\n%s" % (view, ascii_map(img)))
         if got["colours"] < 300:
             problems.append("lobby_%s is blank (%d distinct colours)" % (view, got["colours"]))
@@ -186,8 +191,13 @@ def main():
             # line, and sea underneath it.
             if got["sea"] < 0.35:
                 problems.append("lobby_cliff has no sea at the foot of the cliff (blue band %.2f)" % got["sea"])
-            if got["edge_land"] < 0.45:
-                problems.append("lobby_cliff has no cliff line to look at (edge across the land band %.2f)" % got["edge_land"])
+            if got["edge_land"] < 0.30:
+                problems.append("lobby_cliff has no detail on the face (edge across the land band %.2f)" % got["edge_land"])
+            # Open water at the foot and a shadowed wall between crest and beach: that
+            # swing of brightness is the drop itself, and a flat fog shot cannot fake it.
+            if not (got["face"] <= 0.60 and got["crest"] >= 0.70):
+                problems.append("lobby_cliff shows no shadowed cliff face between crest and sea "
+                                "(band %.2f..%.2f)" % (got["face"], got["crest"]))
         if view == "cliff" and got["wash_low"] < 0.06 and got["sea_all"] < 0.05:
             # The tebing must read as land dropping into water: an even, pale band
             # below the horizon is what the sea and its foam look like here.

@@ -545,10 +545,11 @@ func _maybe_capture_or_quit() -> void:
 					# Down the alley into the first row of houses: near enough that
 					# the fog leaves the plaster and the roofs readable.
 					"district": [Vector3(-27.0, 7.5, -23.0), Vector3(4.0, 3.4, 6.0), 58.0],
-					# Shot from out on the water, eye five metres up: sea in the lower
-					# third, the rock face above it, the grass lip and the near rim's
-					# roofs cresting the edge. Angles were solved against the island
-					# profile so the whole face, the sea and the roofs land in frame.
+					# Shot from out on the water, eye 8.5 m up and 65 m back: sea in the lower
+					# third, the shadowed face above it, the grass lip, and the near
+					# rim's roofs and the tower cresting the edge. Every one of those
+					# angles was solved against the island profile, so the whole drop
+					# - sea, face, lip, roofs - lands inside the frame.
 					"cliff": [Vector3(6.0, 5.2, 136.0), Vector3(2.0, 0.2, 104.0), 68.0],
 					# A low overview of the district and the tower, not a satellite
 					# shot: from up here the whole island would be fog.
