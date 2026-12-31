@@ -1601,11 +1601,11 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
 [   0% ] [90m[1mreimport[22m | Jacquard12.woff2[39m[0m
 [   0% ] [90m[1mreimport[22m | hud_label.ttf[39m[0m
+res://game/assets/Jacquard12.woff2: Pixel font detected, disabling subpixel positioning.
+res://game/assets/Jacquard12.woff2: Pixel font detected, disabling hinting.
 [   0% ] [90m[1mreimport[22m | PixelifySans-SemiBold.woff2[39m[0m
 [   0% ] [90m[1mreimport[22m | PixelifySans.woff2[39m[0m
 [   0% ] [90m[1mreimport[22m | hud_bold.ttf[39m[0m
-res://game/assets/Jacquard12.woff2: Pixel font detected, disabling subpixel positioning.
-res://game/assets/Jacquard12.woff2: Pixel font detected, disabling hinting.
 [   0% ] [90m[1mreimport[22m | Jacquard12.woff2[39m[0m
 [   0% ] [90m[1mreimport[22m | hud_label.ttf[39m[0m
 [   0% ] [90m[1mreimport[22m | PixelifySans-SemiBold.woff2[39m[0m
@@ -1979,6 +1979,7 @@ res://game/assets/Jacquard12.woff2: Pixel font detected, disabling hinting.
 [  50% ] [90m[1mreimport[22m | suara_Common_v5.ogg[39m[0m
 [  50% ] [90m[1mreimport[22m | sfx_Attack_01_01.ogg[39m[0m
 [  51% ] [90m[1mreimport[22m | sfx_Attack_01_02.ogg[39m[0m
+[  51% ] [90m[1mreimport[22m | sfx_Attack_01_03.ogg[39m[0m
 [  51% ] [90m[1mreimport[22m | sfx_Attack_01_03.ogg[39m[0m
 [  51% ] [90m[1mreimport[22m | sfx_Attack_02_1.ogg[39m[0m
 [  51% ] [90m[1mreimport[22m | sfx_Attack_02_2.ogg[39m[0m
