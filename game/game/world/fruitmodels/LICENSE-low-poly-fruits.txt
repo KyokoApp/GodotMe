@@ -1,0 +1,26 @@
+Low-poly fruit pack — the owner's own asset, imported as it was bought.
+
+Source file:  low-poly-fruits-pack.zip (Google Drive, owner's library)
+Imported by:  tools/import_lobby_assets.sh  (Exports/GLB only)
+
+The 18 .glb exports are byte-identical to the files inside the pack's
+Exports/GLB folder: 96–240 triangles each, vertex-coloured, no external
+texture. Nothing was re-modelled, re-topologied or substituted; the models
+in game/game/world/fruitmodels are the pack's own meshes, placed on the
+market stalls by game/game/world/lobby/lobby.json.
+
+Pack's own model list (asset_list.txt, verbatim):
+
+Fruits_Pack: 18 models
+
+Apple                    118 tris  8x8x8 cm
+Apple_Slice               96 tris  7x7x1 cm
+Banana                   166 tris  18x3x8 cm
+Orange                   108 tris  7x7x8 cm
+Orange_Half              240 tris  7x7x4 cm
+Orange_Slice             192 tris  7x7x1 cm
+Strawberry               120 tris  4x4x5 cm
+Watermelon_Slice         124 tris  24x4x12 cm
+Pear                      ...      (see the pack)
+Cherries, Grapes, Kiwi_Half, Kiwi_Slice, Lemon, Lemon_Half, Lemon_Slice,
+Pineapple, Pineapple_Ring

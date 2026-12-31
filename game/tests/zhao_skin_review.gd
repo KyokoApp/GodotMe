@@ -235,6 +235,7 @@ func _run() -> void:
 	_out = args[0] if not args.is_empty() else ""
 	DirAccess.make_dir_recursive_absolute(_out)
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
+	scene.set("force_world", "diorama") # The skin sheets are shot on the island's midday light.
 	root.add_child(scene)
 	await _step(90)
 	_player = scene.find_child("Player", true, false)

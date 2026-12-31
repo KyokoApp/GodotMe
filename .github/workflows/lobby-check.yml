@@ -1,0 +1,203 @@
+name: Lobby island check
+# Proof for Pulau Lobby: the boot island must stand up from the mounted packs,
+# hold the district, the market and the tower, and be seen to be painted in the
+# main island's colours. Screenshots are measured in pixels here, because the
+# only thing that ships to a phone is a picture nobody in this pipeline can open.
+on:
+  workflow_dispatch:
+    inputs:
+      views:
+        description: "comma separated views to shoot (plaza,market,district,cliff,aerial)"
+        required: false
+        default: "plaza,market,district,cliff,aerial"
+
+permissions:
+  contents: read
+
+jobs:
+  check-lobby:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VIEWS: ${{ github.event.inputs.views }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reuse the imported game assets from the last run
+        uses: actions/cache@v4
+        with:
+          path: game/.godot
+          key: godot-import-${{ hashFiles('game/game/**', 'game/project.godot') }}
+          restore-keys: godot-import-
+
+      - name: Install Godot 4.7.2
+        run: |
+          set -euo pipefail
+          curl -fLsS -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /tmp/godot/godot
+          echo /tmp/godot >> "$GITHUB_PATH"
+
+      - name: Build packs, then boot the island from them
+        run: |
+          set +e
+          {
+            python3 -m unittest discover -s tests -v &&
+            timeout 240 godot --headless --path launcher --import &&
+            timeout 300 godot --headless --path game --import &&
+            timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel &&
+            timeout 200 godot --headless --path launcher --script res://tests/LobbySmoke.gd -- /tmp/rel/packs &&
+            timeout 300 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs
+          } > /tmp/lobby-boot.log 2>&1
+          code=$?
+          tail -c 40000 /tmp/lobby-boot.log
+          if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|Parse Error|LOBBY_SMOKE_FAIL|CONTENT_SMOKE_FAILED' /tmp/lobby-boot.log \
+             || ! grep -q LOBBY_SMOKE_OK /tmp/lobby-boot.log || ! grep -q CONTENT_SMOKE_OK /tmp/lobby-boot.log; then
+            python3 -c 'p=open("/tmp/lobby-boot.log", errors="replace").read(); print("::error::BOOT_LOG " + p[-3500:].replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D"))'
+            exit 1
+          fi
+          python3 - <<'PYCODE'
+          import re
+          text = open('/tmp/lobby-boot.log', errors='replace').read()
+          for line in text.splitlines():
+              if 'LOBBY_SMOKE_OK' in line or 'CONTENT_SMOKE_OK' in line or '[LOBBY]' in line:
+                  print('::notice::%s' % line.strip())
+          PYCODE
+
+      - name: Shoot the island and read the pixels
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+          python3 -m pip install --quiet Pillow numpy \
+            || python3 -m pip install --quiet --break-system-packages Pillow numpy
+          mkdir -p /tmp/lobby
+          set +e
+          for view in $(echo "${VIEWS:-plaza}" | tr ',' ' '); do
+            timeout 420 xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
+              godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
+              --fixed-fps 60 --resolution 1280x720 \
+              -- --world=lobby --capture=/tmp/lobby --capture-name="lobby_$view" \
+              --capture-lobby --capture-lobby-view="$view" > "/tmp/lobby-$view.log" 2>&1
+            echo "view $view exit $?"
+          done
+          timeout 420 xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
+            godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
+            --fixed-fps 60 --resolution 1280x720 \
+            -- --world=diorama --capture=/tmp/lobby --capture-name=ref_diorama \
+            2>&1 | tail -4
+          set -e
+          set +e
+          python3 - <<'PYCODE'
+          import os, sys
+          import numpy as np
+          from PIL import Image
+
+          SHOTS = [s.strip() for s in os.environ.get("VIEWS", "plaza").split(",") if s.strip()]
+          REF = "/tmp/lobby/ref_diorama.png"
+
+
+          def band(img, top, bottom):
+              h = img.shape[0]
+              a, b = int(h * top), int(h * bottom)
+              return img[a:b].reshape(-1, 3).astype(np.float64) / 255.0
+
+
+          def ground_signature(img):
+              """Median colour of the lower third: the ground the player sees most of."""
+              return np.median(band(img, 0.66, 0.96), axis=0)
+
+
+          def ascii_map(img, cols=64, rows=30):
+              h, w = img.shape[:2]
+              ys = np.linspace(0, h - 1, rows + 1).astype(int)
+              xs = np.linspace(0, w - 1, cols + 1).astype(int)
+              ramp = " .:-=+*#%@"
+              out = []
+              for r in range(rows):
+                  line = []
+                  for c in range(cols):
+                      cell = img[ys[r]:ys[r + 1], xs[c]:xs[c + 1]].reshape(-1, 3).mean(axis=0)
+                      lum = 0.2126 * cell[0] + 0.7152 * cell[1] + 0.0722 * cell[2]
+                      line.append(ramp[min(len(ramp) - 1, int(lum * len(ramp) * 1.35))])
+                  out.append("".join(line))
+              return "\n".join(out)
+
+
+          def palette_distance(a, b):
+              """0..1 distance between two ground colours, weighted to the eye."""
+              d = np.abs(np.asarray(a) - np.asarray(b))
+              return float(0.5 * d[0] + 0.35 * d[1] + 0.15 * d[2])
+
+
+          problems = []
+          if not os.path.exists(REF):
+              problems.append("reference diorama shot missing")
+              ref_sig = None
+          else:
+              ref = np.asarray(Image.open(REF).convert("RGB"))
+              ref_sig = ground_signature(ref)
+              print("::notice::REF diorama ground=%s" % np.round(ref_sig, 3).tolist())
+
+          for view in SHOTS:
+              path = "/tmp/lobby/lobby_%s.png" % view
+              log = "/tmp/lobby-%s.log" % view
+              if not os.path.exists(path):
+                  problems.append("lobby_%s.png missing" % view)
+                  continue
+              text = open(log, errors="replace").read() if os.path.exists(log) else ""
+              if "[GAME] capture lobby_%s" % view not in text:
+                  problems.append("lobby_%s not captured by the engine" % view)
+              if "SCRIPT ERROR" in text:
+                  problems.append("SCRIPT ERROR while shooting lobby_%s: %s" % (view, text[-1200:]))
+              img = np.asarray(Image.open(path).convert("RGB"))
+              flat = img.reshape(-1, 3).astype(np.float64) / 255.0
+              colours = len({tuple(p) for p in flat[::37].astype(np.uint8)})
+              lum = 0.2126 * flat[:, 0] + 0.7152 * flat[:, 1] + 0.0722 * flat[:, 2]
+              sky = band(img, 0.0, 0.12)
+              ground = ground_signature(img)
+              lower = band(img, 0.5, 1.0)
+              green_share = float(np.mean((lower[:, 1] > lower[:, 2] + 0.03) & (lower[:, 1] > 0.16)))
+              sea_share = float(np.mean((lower[:, 2] > lower[:, 1] + 0.05) & (lower[:, 2] > 0.35)))
+              edges = float(np.abs(np.diff(img[:, :, 0].astype(np.int16), axis=1)).mean())
+              report = ("lobby_%s colours=%d lum=%.3f sky=%s ground=%s green=%.2f sea=%.2f edge=%.2f"
+                        % (view, colours, lum.mean(), np.round(sky.mean(axis=0), 3).tolist(),
+                           np.round(ground, 3).tolist(), green_share, sea_share, edges))
+              print("::notice::%s" % report)
+              print("LOBBY %s\n%s" % (view, ascii_map(img)))
+              if colours < 400:
+                  problems.append("lobby_%s looks blank (%d distinct colours)" % (view, colours))
+              if not 0.05 < lum.mean() < 0.95:
+                  problems.append("lobby_%s is black or white (mean lum %.3f)" % (view, lum.mean()))
+              if ref_sig is not None and view in ("plaza", "market", "district"):
+                  delta = palette_distance(ground, ref_sig)
+                  print("::notice::lobby_%s ground is %.3f away from the main island's ground" % (view, delta))
+                  if delta > 0.22:
+                      problems.append("lobby_%s does not match the main island's palette (delta %.3f)" % (view, delta))
+              if view == "aerial":
+                  # the round island must sit inside the sea: count warm land pixels
+                  land = np.mean((flat[:, 1] > flat[:, 2] - 0.02) & (lum > 0.30))
+                  print("::notice::lobby_aerial land share %.2f" % land)
+                  if not 0.06 < land < 0.85:
+                      problems.append("lobby_aerial does not read as an island in the sea (land %.2f)" % land)
+          if problems:
+              for p in problems:
+                  print("::error::LOBBY %s" % p)
+              sys.exit(1)
+          print("LOBBY_PIXELS_OK views=%d" % len(SHOTS))
+          PYCODE
+          code=$?
+          set -e
+          ls -l /tmp/lobby
+          exit $code
+
+      - name: Keep the shots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lobby-island
+          path: |
+            /tmp/lobby
+            /tmp/lobby-boot.log
+            /tmp/lobby-*.log
+          if-no-files-found: warn

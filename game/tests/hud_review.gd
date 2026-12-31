@@ -60,6 +60,9 @@ func _run() -> void:
 	if not args.is_empty():
 		_out = args[0]
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
+	# This review measures the map plan's island, so it asks for that world by
+	# name: the game itself now boots on the lobby island.
+	scene.set("force_world", "diorama")
 	root.add_child(scene)
 	await _step(90)
 	_check(scene.find_child("LoadingScreen", true, false) == null, "no loading screen stands between boot and the world")

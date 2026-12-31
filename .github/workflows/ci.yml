@@ -185,8 +185,16 @@ jobs:
           # the screen the player actually lands on after tapping MAIN
           xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
             "$GITHUB_WORKSPACE/.tools/godot" --path game --resolution 1280x720 \
-            -- --capture="$GITHUB_WORKSPACE/docs/screenshots" --capture-name=08_diorama \
+            -- --world=diorama --capture="$GITHUB_WORKSPACE/docs/screenshots" --capture-name=08_diorama \
             2>&1 | tee -a /tmp/capture.log | tail -20
+          # ...and the island she really boots on now: Pulau Lobby, tower first.
+          for view in plaza market district cliff aerial; do
+            xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
+              "$GITHUB_WORKSPACE/.tools/godot" --path game --resolution 1280x720 \
+              -- --world=lobby --capture="$GITHUB_WORKSPACE/docs/screenshots" \
+              --capture-name="09_lobby_$view" --capture-lobby --capture-lobby-view="$view" \
+              2>&1 | tee -a /tmp/capture.log | tail -8
+          done
           ls -la docs/screenshots
 
       - name: Publish capture log to the PR

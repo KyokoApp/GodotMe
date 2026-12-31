@@ -37,6 +37,9 @@ func _run() -> void:
 	old_config.set_value("appearance", "outfit", {"body": "ranger"})
 	old_config.save(appearance_path)
 	var game := scene.instantiate()
+	# The shipped boot scene is the lobby island now (LobbySmoke.gd proves it);
+	# this pass walks the map plan's island, whose content must survive too.
+	game.set("force_world", "diorama")
 	root.add_child(game)
 	if had_appearance:
 		var previous_file := FileAccess.open(appearance_path, FileAccess.WRITE)
