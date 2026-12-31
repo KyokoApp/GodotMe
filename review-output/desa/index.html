@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surat desa - rencana yang dipasang</title>
+<style>
+ body { margin: 0; padding: 24px; background: #1d1f22; color: #ece7dd;
+        font: 15px/1.55 system-ui, sans-serif; }
+ h1 { font-size: 22px; margin: 0 0 4px; }
+ h2 { font-size: 17px; margin: 34px 0 6px; }
+ p { margin: 0 0 10px; color: #c7c1b5; max-width: 78ch; }
+ img { width: 100%; height: auto; border: 1px solid #3a3d42; background: #7d8f54; display: block; }
+ .note { color: #9a9488; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Surat desa</h1>
+<p>Semua gambar ini digambar dari <code>game/game/world/island.json</code> oleh
+<code>tools/draw_plan.py</code> - bukan dari ingatan dan bukan dari tangkapan layar.
+Jadi kalau gambar ini cocok dengan keinginan, dunia di HP akan cocok juga: file yang
+sama itulah yang dibaca <code>Diorama.gd</code> ketika pulau disusun.</p>
+
+<h2>1. Seluruh pulau - tiga potong air, desa, arena, stasiun, lingkar rel</h2>
+<img src="peta.png" alt="Peta seluruh pulau dari rencana">
+<p class="note">Kirinya padang join (yang masuk lewat sana) - kosong, di kiri parit x -28.
+Dua potong air yang menyeberangi pulau: BELAHAN di x -105 (jembatan batu) dan PARIT di
+x -28 (jembatan kayu). Keduanya dipotong di atas garis jalan merah, dan titiknya
+diseberangi jembatan yang dipasang apa adanya.</p>
+
+<h2>2. Desa - sembilan tapak, semua pintu hadap jalan</h2>
+<img src="desa.png" alt="Denah desa">
+<p class="note">Barisan bawah hadap jalan desa di z 20: rumah Zhao (2 tingkat, menempel
+tembok timur Kafe Lavender), rumah-kecil, kios, pandai-besi, gudang. Barisan atas hadap
+selatan: rumah-besar, menara tiga tingkat, rumah-tangga. Titik hitam = pintu; tiap pintu
+diukur tidak lebih dari 8,5 m dari jalan raya.</p>
+
+<h2>3. Parit kedua - jembatan kayu di atas jalan</h2>
+<img src="parit.png" alt="Parit baru di x minus 28">
+<p class="note">Lebar parit 4,40 m = panjang hamparan SM_Bridge_Wood; tidak di-scale,
+tidak diganti. Kirinya dibiarkan lapang supaya ada tempat masuk.</p>
+
+<h2>4. Rel - lingkar pantai dan badan jalannya</h2>
+<img src="rel.png" alt="Rel keliling pantai di ujung tenggara">
+<p class="note">Lintasan diukur 14 m dari garis air pada setiap segmen, jadi seluruhnya
+berdiri di atas tanah yang benar-benar ada. Yang tebal itu badan jalan (rail_berm) yang
+dibangun tanah; di air yang dalam Railway menegakkan trestle seperti biasa.</p>
+</body>
+</html>
