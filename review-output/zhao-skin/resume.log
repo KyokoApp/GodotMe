@@ -13,10 +13,10 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [FIXTURES] core_100.pck  56,1 KB  933acfeee292
 [FIXTURES] characters_100.pck  123,1 MB  6ac5e5c933c2
 [FIXTURES] enemies_100.pck  7,6 MB  f7c49fa162f8
-[FIXTURES] world_100.pck  30,9 MB  2e2fa028cc37
+[FIXTURES] world_100.pck  30,9 MB  6d78b60e896a
 [FIXTURES] ui_100.pck  5,5 MB  cbcf2a616609
 [FIXTURES] audio_100.pck  10,4 MB  f22b0719b15c
-[FIXTURES] code_100.pck  1,3 MB  8007c4b0f63f
+[FIXTURES] code_100.pck  1,3 MB  914ef6ab11ec
 [FIXTURES] manifest v100 -> /tmp/rt_fixtures/manifests/v100.json (+ root copy)
 [FIXTURES] characters_110.pck  123,1 MB  300b833e0099
 [FIXTURES] manifest v110 -> /tmp/rt_fixtures/manifests/v110.json (+ root copy)
@@ -24,7 +24,7 @@ Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 [FIXTURES] manifest v120_broken -> /tmp/rt_fixtures/manifests/v120_broken.json (+ root copy)
 [FIXTURES] manifest v110_badhash -> /tmp/rt_fixtures/manifests/v110_badhash.json (+ root copy)
 [FIXTURES] manifest v100_toonew -> /tmp/rt_fixtures/manifests/v100_toonew.json (+ root copy)
-[FIXTURES] world_slow.pck  30,9 MB  830bf28cd5ef
+[FIXTURES] world_slow.pck  30,9 MB  8816ea4a9c81
 [FIXTURES] manifest slow -> /tmp/rt_fixtures/manifests/slow.json (+ root copy)
 [FIXTURES] tanda tangan v100_signed (256 bita)
 [FIXTURES] manifest v100_signed -> /tmp/rt_fixtures/manifests/v100_signed.json (+ root copy)
