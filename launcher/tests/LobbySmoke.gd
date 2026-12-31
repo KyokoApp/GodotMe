@@ -75,8 +75,7 @@ func _run() -> void:
 	root.add_child(game)
 	for i in range(90):
 		await physics_frame
-	var _pv: Dictionary = world.get("_levels")
-	var _at: Vector2 = world.get("_island_at") if world.get("_island_at") != null else Vector2.ZERO
+	var world: Node = root.find_child("LobbyIsland", true, false)
 	if world == null or world.get("lobby_world") != true:
 		_fail("The game did not boot on the lobby island")
 		return
