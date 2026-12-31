@@ -153,6 +153,33 @@ func _hide_meshes_recursive(node: Node) -> void:
 		_hidden.append(node)
 
 
+## The grass field, the train and the props re-show themselves every frame, so
+## hiding them once was not enough: a pale lit blade survived the green mask and
+## filled the plate with noise. Freeze the world instead; only Zhao stays live.
+func _quiet_world() -> void:
+	for node in _world.get_children():
+		if node == _player:
+			continue
+		_freeze_branch(node, false)
+
+
+func _wake_world() -> void:
+	for node in _world.get_children():
+		if node == _player:
+			continue
+		_freeze_branch(node, true)
+
+
+func _freeze_branch(node: Node, on: bool) -> void:
+	for child in node.get_children():
+		_freeze_branch(child, on)
+	if node is Node:
+		node.set_process(on)
+		node.set_physics_process(on)
+		node.set_process_internal(on)
+		node.set_physics_process_internal(on)
+
+
 func _restore_hidden() -> void:
 	for node in _hidden:
 		if is_instance_valid(node):
@@ -233,8 +260,8 @@ func _run() -> void:
 	_bg_env.tonemap_white = 6.0
 	_bg_env.tonemap_exposure = 1.0
 	_bg_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_bg_env.ambient_light_color = Color(1.0, 0.99, 0.97)
-	_bg_env.ambient_light_energy = 0.35
+	_bg_env.ambient_light_color = Color(0.74, 0.71, 0.88)
+	_bg_env.ambient_light_energy = 0.66
 	_bg_env.background_mode = Environment.BG_COLOR
 	_bg_env.background_color = Color(0.0, 1.0, 0.0)
 	_bg_env.fog_enabled = false
@@ -253,6 +280,7 @@ func _run() -> void:
 	_player.velocity = Vector3.ZERO
 
 	_hide_world_meshes()
+	_quiet_world()
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
 		if eff != null and is_instance_valid(eff):
 			(eff as Node).visible = false
@@ -279,6 +307,7 @@ func _run() -> void:
 	await _shot("zhao_portrait_front")
 	# ---- In-game day/night front (world visible) for readability ----
 	_isolate_off()
+	_wake_world()
 	_restore_hidden()
 	_cam.environment = _orig_env
 	if _weather != null:
@@ -298,6 +327,7 @@ func _run() -> void:
 
 	# ---- Same four gameplay poses (single character, no Maid) ----
 	_hide_world_meshes()
+	_quiet_world()
 	_cam.environment = _bg_env
 	_isolate_on()
 	for eff in [_player.get("_sword_vfx"), _player.get("_ground_marks"), _player.get("_threat_flash")]:
