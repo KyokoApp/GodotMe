@@ -209,13 +209,12 @@ func _set_lighting(day: bool) -> void:
 	if _moon != null:
 		_moon.light_energy = 0.0
 	if day:
-		# Diorama's own midday light (1.32, warm sun, 0.66 lilac ambient) so the
-		# sheet shows the exposure the player actually gets, not a studio guess.
-		# Calibrating the key against the art's blown highlights fed back on the
-		# green plate and printed a black portrait.
-		_sun.light_energy = 1.32
+		# Diorama's midday strength through the island's lilac ambient, softened
+		# a notch because the plate has no sky, fog or bounce: 1.32/0.66 blew the
+		# cream fur to flat white and lost the art's shading.
+		_sun.light_energy = 0.95
 		_sun.light_color = Color(1.0, 0.84, 0.64)
-		_bg_env.ambient_light_energy = 0.66
+		_bg_env.ambient_light_energy = 0.42
 	else:
 		_sun.light_energy = 0.38
 		_sun.light_color = Color(0.70, 0.76, 0.95)
