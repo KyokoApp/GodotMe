@@ -110,8 +110,7 @@ def main():
     ref, rbbox = ref_rgba()
     palette("reference", ref, rbbox)
     panels = [("Referensi Dust Bunny (tanpa background)", ref, rbbox)]
-    for name, label in [("zhao_portrait_front", "Game: Zhao Idle_Loop, lampu siang Diorama"),
-                        ("zhao_ingame_day_front", "Game: Zhao siang, dunia asli")]:
+    for name, label in [("zhao_portrait_front", "Game: Zhao Idle_Loop, plate studio")]:
         p = os.path.join(SHOTS, name + ".jpg")
         if os.path.exists(p):
             im, bbox = game_rgba(p)
@@ -119,6 +118,14 @@ def main():
             panels.append((label, im, bbox))
     if len(panels) > 1:
         sheet(panels, os.path.join(ROOT, "compare_same_pose.jpg"))
+    # The real screenshot needs no mask: show it exactly as the phone renders it.
+    ingame = os.path.join(SHOTS, "zhao_ingame_day_front.jpg")
+    if os.path.exists(ingame):
+        raw = Image.open(ingame).convert("RGBA")
+        sheet([("Referensi Dust Bunny (tanpa background)", ref, rbbox),
+               ("Game: Zhao siang, dunia asli (tanpa mask)", raw,
+                (0, 0, raw.width, raw.height))],
+              os.path.join(ROOT, "compare_ingame.jpg"))
     for name in ["zhao_night_front", "zhao_ingame_day_front", "zhao_ingame_night_front"]:
         p = os.path.join(SHOTS, name + ".jpg")
         if os.path.exists(p):
