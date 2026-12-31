@@ -109,12 +109,27 @@ func _run() -> void:
 	if world.get_node("Nature").get_child_count() < 40:
 		_fail("The plants did not load")
 		return
-	# Real collision follows the visible shore and the lake.
+	# Real collision follows the visible shore and the lake. The shore spots come
+	# from the plan the island was built on rather than remembered coordinates, so
+	# a grown island is tested along its own waterline - dry a dozen metres inside
+	# it, wet just outside it - and the coast the island used to end at is checked
+	# to be land now, since that beach became meadow.
 	if world.get_node_or_null("IslandGround") == null or world.get_node_or_null("Ocean") == null:
 		_fail("Island or open sea is missing")
 		return
+	if world.get_node_or_null("GroundCollision/MeadowCollision") == null:
+		_fail("The grown meadow has no collision")
+		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	for spot in [[Vector2(-30, 22), true], [Vector2(20, -2), true], [Vector2(0, 38), false], [Vector2(3.4, -21.6), false]]:
+	var beach: Vector2 = world.get("_beach_half")
+	var middle: Vector2 = world.get("_island_at")
+	for spot in [[Vector2(-30, 22), true], [Vector2(20, -2), true], [Vector2(0, 38), true],
+			[middle + Vector2(beach.x - 12.0, 0.0), true],
+			[middle + Vector2(-(beach.x - 12.0), 0.0), true],
+			[middle + Vector2(0.0, beach.y - 10.0), true],
+			[middle + Vector2(beach.x + 8.0, 0.0), false],
+			[middle + Vector2(0.0, -(beach.y + 8.0)), false],
+			[Vector2(3.4, -21.6), false]]:
 		var p: Vector2 = spot[0]
 		var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 8, p.y), Vector3(p.x, -4, p.y), 1)
 		var hit: Dictionary = space.intersect_ray(query)
@@ -122,7 +137,10 @@ func _run() -> void:
 			_fail("Ground is wrong at %s" % p)
 			return
 	var original_position: Vector3 = player.global_position
-	for out in [Vector2(95, 10), Vector2(-90, -50), Vector2(10, 60), Vector2(4, -21)]:
+	for out in [Vector2(95, 10), Vector2(-90, -50), Vector2(4, -21),
+			middle + Vector2(beach.x + 14.0, 0.0), middle + Vector2(0.0, beach.y + 12.0),
+			middle + Vector2(-(beach.x + 14.0), 0.0),
+			middle + Vector2(beach.x + 10.0, beach.y + 10.0)]:
 		player.global_position = Vector3(out.x, 1.0, out.y)
 		await physics_frame
 		await physics_frame
