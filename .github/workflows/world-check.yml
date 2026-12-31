@@ -94,7 +94,9 @@ jobs:
             --fixed-fps 60 --resolution 1280x720 \
             -- --world=diorama --capture=/tmp/lobby --capture-name=ref_diorama > /tmp/lobby-ref.log 2>&1
           echo "ref exit $?"
-          set -e
+          # set -e would abort the report block on a red gate and nothing would be
+          # written to the issue, which is the only log channel that reaches me.
+          set +e
           {
             echo "## lobby pixels"
             python3 tools/lobby_pixels.py /tmp/lobby --views="$VIEWS" --ref=/tmp/lobby/ref_diorama.png 2>&1
