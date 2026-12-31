@@ -219,7 +219,7 @@ func close_map() -> void:
 ## closed, so the island remains visible on the map without teleport access.
 func destinations() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for d in destinations():
+	for d in DESTINATIONS:
 		if not RailLine.FAR_ACCESS_OPEN and String(d.get("island", "")) == "Pulau Jauh":
 			continue
 		out.append(d)

@@ -14,6 +14,7 @@ var _cam: Camera3D
 var _sun: DirectionalLight3D
 var _moon: DirectionalLight3D
 var _bg_env: Environment
+var _fill_lights: Array = []
 var _out := ""
 var _hidden: Array = []
 var _failed := false
@@ -204,6 +205,14 @@ func _set_lighting(day: bool) -> void:
 		return
 	if _weather != null:
 		_weather.set_process(false)
+	# Zhao's own fill light (Player's CharacterFill spot) sits centimetres from
+	# her and blows the cream fur to pure white on the plate; the key light does
+	# the shaping here instead.
+	if _fill_lights.is_empty():
+		for lit in _player.find_children("*", "Light3D", true, false):
+			_fill_lights.append([lit, (lit as Light3D).light_energy])
+	for entry in _fill_lights:
+		(entry[0] as Light3D).light_energy = 0.0
 	_sun.look_at_from_position(_player.global_position + Vector3(0.0, 4.0, 3.2), _player.global_position)
 	_sun.shadow_enabled = false
 	if _moon != null:
@@ -305,6 +314,8 @@ func _run() -> void:
 	await _step(4)
 	await _shot("zhao_portrait_front")
 	# ---- In-game day/night front (world visible) for readability ----
+	for entry in _fill_lights:
+		(entry[0] as Light3D).light_energy = entry[1]
 	_isolate_off()
 	_wake_world()
 	_restore_hidden()
