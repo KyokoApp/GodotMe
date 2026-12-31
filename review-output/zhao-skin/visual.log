@@ -3,6 +3,15 @@ WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by 
      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
 OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
 
+ERROR: BoxShape3D size cannot be negative.
+   at: set_size (scene/resources/3d/box_shape_3d.cpp:101)
+   GDScript backtrace (most recent call first):
+       [0] _build_pier (res://game/world/ShopShip.gd:189)
+       [1] build (res://game/world/ShopShip.gd:49)
+       [2] _ready (res://game/world/Diorama.gd:128)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/zhao_skin_review.gd:238)
 [GAME] boot_ok ditulis untuk versi 0.1.0
 CHECK ok Zhao visual and animator are ready
 FIT top=1.16 bottom=0.04 aim=0.60 dist=1.61
