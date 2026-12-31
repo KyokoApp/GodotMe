@@ -140,6 +140,11 @@ func _mid(side: String) -> int:
 	var n := _count(side)
 	return n / 2 if n % 2 == 1 else n / 2 - 1
 
+## Tengah modul tempat daun pintu berdiri: titik nol tapak kalau jumlah modul
+## sisi itu ganjil, setengah modul ke kiri kalau genap. Kusen kit memang duduk
+## di situ, jadi lubang di tembok tabrakan pun ikut ke situ, bukan ke tengah.
+func _door_t(side: String) -> float:
+	return _slot(side, _mid(side))
 
 # -------------------------------------------------------------------- shell --
 func _ring(course: int) -> void:
@@ -334,15 +339,30 @@ func _collide() -> void:
 			var along := _along(side) + DEEP
 			var out := _out(side)
 			if side == door_side and course == 0:
-				# dua tembok di kiri-kanan pintu, ambangnya tetap terbuka
-				var piece := maxf(0.4, _along(side) * 0.5 - 0.85)
-				for sgn in [-1.0, 1.0]:
-					var off: float = sgn * (0.85 + piece * 0.5)
-					if side in ["+z", "-z"]:
-						_add(body, Vector3(piece, WALL_H, DEEP), Vector3(off, cy, out))
-					else:
-						_add(body, Vector3(DEEP, WALL_H, piece), Vector3(out, cy, off))
-				_add(body, Vector3(along, 1.05, DEEP), Vector3(0.0, WALL_H - 0.48, out))
+				# dua tembok di kiri-kanan pintu, ambangnya tetap terbuka - dan
+				# lubangnya di tengah modul tempat kusen kit berdiri (_door_t)
+				var dt := _door_t(side)
+				var edge := _along(side) * 0.5
+				var left := (dt - 0.85) + edge
+				var right := edge - (dt + 0.85)
+				if side in ["+z", "-z"]:
+					if left > 0.2:
+						_add(body, Vector3(left, WALL_H, DEEP),
+							Vector3(dt - 0.85 - left * 0.5, cy, out))
+					if right > 0.2:
+						_add(body, Vector3(right, WALL_H, DEEP),
+							Vector3(dt + 0.85 + right * 0.5, cy, out))
+				else:
+					if left > 0.2:
+						_add(body, Vector3(DEEP, WALL_H, left),
+							Vector3(out, cy, dt - 0.85 - left * 0.5))
+					if right > 0.2:
+						_add(body, Vector3(DEEP, WALL_H, right),
+							Vector3(out, cy, dt + 0.85 + right * 0.5))
+				if side in ["+z", "-z"]:
+					_add(body, Vector3(along, 1.05, DEEP), Vector3(0.0, WALL_H - 0.48, out))
+				else:
+					_add(body, Vector3(DEEP, 1.05, along), Vector3(out, WALL_H - 0.48, 0.0))
 			elif side in ["+z", "-z"]:
 				_add(body, Vector3(along, WALL_H, DEEP), Vector3(0.0, cy, out))
 			else:

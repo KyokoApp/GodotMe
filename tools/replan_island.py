@@ -109,6 +109,9 @@ TELEPORT_OLD = (-40.4, 14.4)        # where the painted teleport disc sits now
 # on it: front wall 6 m off the centreline (3,6 m off the metalling), door onto the
 # street, none of them at the water's edge. Numbers here are the plan, so Diorama,
 # the mask, the picture and the tests all read the same street.
+# the kit's wall module, measured from the GLB: 2,00 m wide, 3,12 m high
+WALL_MODULE = 2.0
+
 HOUSE = (26.0, 10.0, 1.0)           # Zhao's own house: 8 x 8 m, two storeys, door south
 CAFE = (37.22, 8.78)                  # Kafe Lavender, 10 x 14: its west wall shares the
                                     # house's east wall plane at x 30, and both front
@@ -371,15 +374,26 @@ def dist_seg(px, pz, ax, az, bx, bz):
 
 
 def door_of(b):
-    """Where the door of a plot stands, in world metres: the middle of the front
-    wall, half a metre out so a walk test starts on the ground, not in the wall."""
+    """Where the door of a plot stands, in world metres, so that the plan, the
+    painted map and the walls KitBuilding puts up all say the same place.
+
+    A kit doorframe stands on the middle of a wall module of the kit's own 2 m
+    grid, not on the middle of the plot: when an odd number of modules fits the
+    face those two are the same point, and when an even number fits, the module
+    nearest the middle sits half a module to the left. Kafe Lavender builds
+    herself in ShopHouse.gd, so her doorway stays on her own centre."""
     x, z = b["at"]
     side = b["door"]
     out = 1.0 if side.startswith("+") else -1.0
     span = b["d"] * 0.5 if side in ("+z", "-z") else b["w"] * 0.5
+    along = b["w"] if side in ("+z", "-z") else b["d"]
+    shift = 0.0
+    if not b.get("shop"):
+        modules = max(2, int(round(along / WALL_MODULE)))
+        shift = -WALL_MODULE * 0.5 if modules % 2 == 0 else 0.0
     if side in ("+z", "-z"):
-        return [round(x, 2), round(z + out * (span + 0.5), 2)]
-    return [round(x + out * (span + 0.5), 2), round(z, 2)]
+        return [round(x + shift, 2), round(z + out * (span + 0.5), 2)]
+    return [round(x + out * (span + 0.5), 2), round(z + shift, 2)]
 
 
 def on_road(x, z, half_width):
