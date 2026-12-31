@@ -158,7 +158,7 @@ func _build_pier() -> void:
 		var tile := _piece("kitmodels/shop_floor_wooddark.glb", Vector3(PIER_X, _deck_y(z) - 0.05, z))
 		if tile != null:
 			tile.scale = Vector3(1.7, 1.0, 1.35)
-			tile.rotation = Vector3(-slope, 0.0, 0.0)
+			tile.rotation = Vector3(slope, 0.0, 0.0)
 	# Round support posts in straight pairs marching into the water,
 	# feet buried below the seabed where they stand.
 	var post_mesh := CylinderMesh.new()
@@ -180,17 +180,17 @@ func _build_pier() -> void:
 	# Edge beams under the deck lip, straight and parallel.
 	for side in [-1.55, 1.55]:
 		var zmid := (PIER_Z0 + PIER_Z1) * 0.5
-		_box(self, Vector3(0.16, 0.18, absf(PIER_Z1 - PIER_Z0) + 0.8), Vector3(PIER_X + side, _deck_y(zmid) - 0.16, zmid), wood_mat, "PierBeam", Vector3(-slope, 0.0, 0.0))
+		_box(self, Vector3(0.16, 0.18, absf(PIER_Z1 - PIER_Z0) + 0.8), Vector3(PIER_X + side, _deck_y(zmid) - 0.16, zmid), wood_mat, "PierBeam", Vector3(slope, 0.0, 0.0))
 	# One sloped slab does the walking surface's collision.
 	var body := StaticBody3D.new()
 	body.name = "PierCollision"
 	var shape := CollisionShape3D.new()
 	var slab := BoxShape3D.new()
-	slab.size = Vector3(DECK_W, 0.2, PIER_Z1 - PIER_Z0 + 0.8)
+	slab.size = Vector3(DECK_W, 0.2, absf(PIER_Z1 - PIER_Z0) + 0.8)
 	shape.shape = slab
 	var zmid := (PIER_Z0 + PIER_Z1) * 0.5
 	shape.position = Vector3(PIER_X, _deck_y(zmid) - 0.14, zmid)
-	shape.rotation = Vector3(-slope, 0.0, 0.0)
+	shape.rotation = Vector3(slope, 0.0, 0.0)
 	body.add_child(shape)
 	add_child(body)
 

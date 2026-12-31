@@ -2,7 +2,7 @@ Suara NPC Lavender — cewek cempreng tinggi bahasa Jepang, subtitle Indonesia u
 
 01-sapaan-selamat-datang.mp3
 JP: いらっしゃいませー！ラベンダーのお店へようこそ！ゆっくりしていってね！
-ID: Selamat datang! Selamat datang di Toko Lavender! Santai saja di sini ya!
+ID: Selamat datang! Selamat datang di Kafe Lavender! Santai saja di sini ya!
 
 02-tawaran-menu.mp3
 JP: 今日のおすすめはね、温かいスープと甘いベリージュースだよ！

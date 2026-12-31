@@ -15,7 +15,7 @@ const LINES: Array[String] = [
 	"lav05_bayar", "lav06_terima_kasih", "lav07_sampai_jumpa", "lav08_malam",
 ]
 const SUBTITLES: Array[String] = [
-	"Selamat datang! Selamat datang di Toko Lavender! Santai saja di sini ya!",
+	"Selamat datang! Selamat datang di Kafe Lavender! Santai saja di sini ya!",
 	"Rekomendasi hari ini sup hangat dan jus beri manis!",
 	"Lapar nggak? Makan yang enak pasti bikin kamu segar lagi!",
 	"Haus nggak? Ada teh dingin juga loh!",

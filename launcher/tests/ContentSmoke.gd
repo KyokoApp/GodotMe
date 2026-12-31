@@ -165,8 +165,8 @@ func _run() -> void:
 	# Verify Full Map and the house (door swings open, walk in, bed heal, walk out) from the packs.
 	player.open_full_map()
 	await process_frame
-	if not player.full_map_open or player.get_full_map().get_destinations().size() != 7:
-		_fail("FullMap did not open with 7 destinations (far island closed)")
+	if not player.full_map_open or player.get_full_map().get_destinations().size() != 6:
+		_fail("FullMap did not open with 6 destinations (far island closed, lake filled in)")
 		return
 	player.close_full_map()
 	if player.full_map_open:

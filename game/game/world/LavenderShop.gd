@@ -305,7 +305,7 @@ func _build() -> void:
 	hat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title_row.add_child(hat)
-	title_row.add_child(_label("Toko Lavender", 26, Color(0.98, 0.90, 0.76)))
+	title_row.add_child(_label("Kafe Lavender", 26, Color(0.98, 0.90, 0.76)))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(spacer)
