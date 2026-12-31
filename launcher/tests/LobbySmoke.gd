@@ -164,9 +164,14 @@ func _run() -> void:
 		if hit.is_empty() or absf(float(hit.position.y) - float(probe[1])) > 0.5:
 			_fail("Nothing solid under the %s (hit %s, ground says %.2f)" % [probe[2], hit, float(solid_ground.call(probe[0]))])
 			return
-	var sea := PhysicsRayQueryParameters3D.create(Vector3(0.0, 22.0, 134.0), Vector3(0.0, -8.0, 134.0), 1)
-	if not space.intersect_ray(sea).is_empty():
-		_fail("Something stands in the water south of the island")
+	# Out in the sea there is nothing to stand on: the only thing a ray finds is the
+	# seabed, well below the waterline.
+	var sea := PhysicsRayQueryParameters3D.create(Vector3(0.0, 22.0, 134.0), Vector3(0.0, -12.0, 134.0), 1)
+	var found: Dictionary = space.intersect_ray(sea)
+	if found.is_empty():
+		pass  # open water all the way down, exactly as it should be
+	elif float(found.position.y) > -1.0:
+		_fail("Something solid stands in the water south of the island at y %.2f" % float(found.position.y))
 		return
 	# No way out: no minimap, no map panel, no teleport host at all.
 	if root.find_child("MiniMap", true, false) != null:
