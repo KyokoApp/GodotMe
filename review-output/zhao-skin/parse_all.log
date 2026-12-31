@@ -248,12 +248,6 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
    at: _disconnect (core/object/object.cpp:1640)
 --- game/tests/island_review.gd
 
-SCRIPT ERROR: Parse Error: Cannot find member "z" in base "Vector2".
-          at: GDScript::reload (res://tests/island_review.gd:169)
-SCRIPT ERROR: Parse Error: Cannot find member "z" in base "Vector2".
-          at: GDScript::reload (res://tests/island_review.gd:169)
-ERROR: Failed to load script "res://tests/island_review.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- game/tests/hit_review.gd
@@ -552,4 +546,4 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
-PARSE_ALL_FAIL
+PARSE_ALL_OK
