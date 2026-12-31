@@ -166,7 +166,7 @@ func _logic(scene: Node) -> void:
 		var short := _flat(_player).distance_to(goal)
 		_check(short <= 2.4, "the red road is walkable as far as (%.0f, %.0f)%s"
 			% [goal.x, goal.y, "" if short <= 2.4 else " - held at (%.0f, %.0f), %.0f m short"
-			% [_flat(_player).x, _flat(_player).z, short]])
+			% [_flat(_player).x, _flat(_player).y, short]])
 		if short > 2.4:
 			break
 	await _step(6)
