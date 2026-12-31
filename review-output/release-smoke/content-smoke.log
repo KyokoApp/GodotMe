@@ -1,5 +1,131 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
+ERROR: Parameter "data" is null.
+   at: seek (core/io/file_access_memory.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Parameter "data" is null.
+   at: get_buffer (core/io/file_access_memory.cpp:131)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Parameter "data" is null.
+   at: seek (core/io/file_access_memory.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Parameter "data" is null.
+   at: get_length (core/io/file_access_memory.cpp:117)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: glTF: Error parsing .gltf JSON data: Unknown error getting token at line: 0
+   at: _parse (modules/gltf/gltf_document.cpp:6696)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_buffer (modules/gltf/gltf_document.cpp:7327)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Model 3D gagal dimuat: kitmodels/sm_bridge_stone.glb (43)
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:527)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Parameter "data" is null.
+   at: seek (core/io/file_access_memory.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Parameter "data" is null.
+   at: get_buffer (core/io/file_access_memory.cpp:131)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Parameter "data" is null.
+   at: seek (core/io/file_access_memory.cpp:100)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Parameter "data" is null.
+   at: get_length (core/io/file_access_memory.cpp:117)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: glTF: Error parsing .gltf JSON data: Unknown error getting token at line: 0
+   at: _parse (modules/gltf/gltf_document.cpp:6696)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: append_from_buffer (modules/gltf/gltf_document.cpp:7327)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:525)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
+ERROR: Model 3D gagal dimuat: kitmodels/sm_bridge_wood.glb (43)
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _load_model (res://game/world/Diorama.gd:527)
+       [1] _build_bridges (res://game/world/Diorama.gd:487)
+       [2] _ready (res://game/world/Diorama.gd:116)
+       [3] _build_world (res://game/Main.gd:146)
+       [4] _ready (res://game/Main.gd:87)
+       [5] _run (res://tests/ContentSmoke.gd:40)
 [GAME] boot_ok ditulis untuk versi 0.1.0
-CONTENT_SMOKE_OK character=true hud=true skills=true artifact=true water=true assist=true
-SMOKE_EXIT=0
+CONTENT_SMOKE_FAILED: The bridge package is not placed over the cuts
+SMOKE_EXIT=1
