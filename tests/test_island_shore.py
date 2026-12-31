@@ -849,7 +849,7 @@ class VillageKitTest(unittest.TestCase):
         # A missing part is not a fallback: _load_model answers null and the wall
         # simply is not there, with an ERROR line the review fails on.
         parts = set(re.findall(r"kitmodels/[a-z0-9_]+\.glb", self.kit))
-        for kind in ("window_wide_flat", "window_thin_round"):
+        for kind in ("window_wide_flat", "window_thin_round", "door_flat"):
             for family in ("plaster", "unevenbrick"):
                 parts.add("kitmodels/shop_wall_%s_%s.glb" % (family, kind))
         for plot in self.plan["buildings"]:
@@ -908,6 +908,27 @@ class VillageKitTest(unittest.TestCase):
                         bad = indent_problems(handle.read())
                     self.assertEqual(bad, [], "%s indents %s"
                                      % (os.path.relpath(path, ROOT), bad[:3]))
+
+    def test_the_shops_own_collision_keeps_off_the_road(self):
+        # ShopHouse places its furniture in metres of its own plan, so a box that
+        # reaches the street is invisible until she walks into it - which is how
+        # the terrace bench ended up standing in the red road and stopping her
+        # twelve metres short of the square.
+        with open(os.path.join(ROOT, "game/game/world/ShopHouse.gd")) as handle:
+            shop = handle.read()
+        centre = (self.plan["cafe"][0], self.plan["cafe"][1])
+        boxes = re.findall(
+            r"_box\(Vector3\(([-\d., ]+)\), Vector3\(([-\d., ]+)\)(?:, \"(\w+)\")?", shop)
+        self.assertGreater(len(boxes), 4, "the shop's collision boxes are not readable")
+        for size, at, name in boxes:
+            sx, _, sz = (float(v) for v in size.split(","))
+            x, _, z = (float(v) for v in at.split(","))
+            wx, wz = centre[0] + x, centre[1] + z
+            reach = max(sx, sz) * 0.5
+            near = min(seg_dist(wx, wz, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])
+                       for pts in self.plan["roads"].values() for i in range(len(pts) - 1))
+            self.assertGreater(near - reach, 1.2,
+                               "%s stands %.1f m into the street" % (name or "?", 1.2 - (near - reach)))
 
 
 if __name__ == "__main__":

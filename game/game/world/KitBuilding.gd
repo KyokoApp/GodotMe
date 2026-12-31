@@ -145,6 +145,11 @@ func _mid(side: String) -> int:
 ## di situ, jadi lubang di tembok tabrakan pun ikut ke situ, bukan ke tengah.
 func _door_t(side: String) -> float:
 	return _slot(side, _mid(side))
+## Keluarga tembok yang ikut dipotong pintunya di paket kit ini: plester dan
+## bata uneven - sama seperti yang dipakai ShopHouse menyusun depan kafedenya.
+## Kayu dan batu hanya punya tembok polos, jadi pintunya lubang plus kusen kit.
+func _has_door_module() -> bool:
+	return String(spec.get("wall", "plaster")) in ["plaster", "brick"]
 
 # -------------------------------------------------------------------- shell --
 func _ring(course: int) -> void:
@@ -155,13 +160,15 @@ func _ring(course: int) -> void:
 		var n := _count(side)
 		var mid := _mid(side)
 		for i in n:
-			if side == door_side and course == 0 and i == mid:
-				continue # pintunya dipasang sendiri, lengkap dengan kusen kit
 			var path := _wall_mesh()
-			if i == 0 or i == n - 1:
-				pass
+			if side == door_side and course == 0 and i == mid:
+				if not _has_door_module():
+					continue # keluarganya tak punya: lubang dibiarkan, kusennya tetap ada
+				path = _trim("door_flat") # tembok kit yang memang dipotong pintunya
+			elif i == 0 or i == n - 1:
+				pass # modul tepi: biarpun polos, ia yang menutup sambungan ke pojok
 			elif i == mid and side == door_side:
-				path = _trim("window_wide_flat") if course > 0 else _trim("window_thin_round")
+				path = _trim("window_wide_flat") # susun di atas pintu jadi jendela
 			elif n > 2 and course == 0:
 				path = _trim("window_wide_flat")
 			elif n > 2 and storeys > 1 and i % 2 == 1:
@@ -368,7 +375,11 @@ func _collide() -> void:
 				_add(body, Vector3(along, WALL_H, DEEP), Vector3(0.0, cy, out))
 			else:
 				_add(body, Vector3(DEEP, WALL_H, along), Vector3(out, cy, 0.0))
-	_add(body, Vector3(span_x, 0.20, span_z), Vector3(0.0, 0.0, 0.0))
+	# pelat lantainya ditenggelamkam: muka tanah di tapak ini 0,00 m, dan bibir
+	# 10 cm di ambang pintu itu tembok bagi CharacterBody3D - di situ dia berhenti
+	# mendadak di depan pintu rumahnya sendiri. Papan lantai kit yang kelihatan itu
+	# memang tidak ber-tumbukan, sama seperti lantainya Kafe Lavender.
+	_add(body, Vector3(span_x, 0.20, span_z), Vector3(0.0, -0.12, 0.0))
 
 
 func _add(body: StaticBody3D, size: Vector3, pos: Vector3) -> void:

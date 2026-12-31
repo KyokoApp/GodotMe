@@ -191,7 +191,8 @@ func _logic(scene: Node) -> void:
 			outward = Vector2(-1.0, 0.0)
 	await _walk(-outward, 90)
 	_check(_world.is_in_house(_player.global_position),
-		"her front door takes her in from the street")
+		"her front door takes her in from the street (stopped %.1f m off the doorway)"
+		% _flat(_player).distance_to(Vector2(float(door.at[0]), float(door.at[1]))))
 	_teleport(Vector2(float(plot.at[0]) + outward.x * (float(plot.w) * 0.5 + 4.0),
 			float(plot.at[1]) + outward.y * (float(plot.d) * 0.5 + 4.0)))
 	await _walk(-outward, 150)
@@ -228,7 +229,10 @@ func _logic(scene: Node) -> void:
 	_player._damage_invulnerability = 0.0
 	_player.receive_enemy_damage(99999.0)
 	await _step(400)
-	_check(_flat(_player).distance_to(home) < 0.3 and _player.health == _player.max_health, "defeated, she revives beside the diamond")
+	_check(_flat(_player).distance_to(home) < 0.3,
+		"defeated, she wakes beside the diamond (landed %.1f m away)"
+		% _flat(_player).distance_to(home))
+	_check(_player.health == _player.max_health, "and her health came back")
 	# Residents: asleep from afar, awake nearby, home again when she leaves.
 	var points: Array[Vector3] = _world.enemy_points()
 	var residents: Array = [_world.get_node("ComplexCorrupted"), _world.get_node("WaterMonster1"), _world.get_node("WaterMonster2"), _world.get_node("Dullahan")]

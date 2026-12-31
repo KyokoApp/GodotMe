@@ -267,8 +267,8 @@ func _build_terrace() -> void:
 	_furn_cyl("barrel_apples", Vector3(-3.7, 0.04, 9.3), 0.36, 0.9)
 	_furn_cyl("barrel", Vector3(4.3, 0.04, 9.6), 0.36, 0.9)
 	_piece("shophouse/farmcrate_apple.glb", Vector3(-2.7, 0.04, 10.4), 0.4)
-	_piece("shophouse/bench.glb", Vector3(-4.45, 0.04, 9.6), PI * 0.5)
-	_box(Vector3(0.53, 0.55, 2.78), Vector3(-4.45, 0.32, 9.6), "TerraceBench")
+	_piece("shophouse/bench.glb", Vector3(-4.45, 0.04, 7.4), PI * 0.5)
+	_box(Vector3(0.53, 0.55, 2.78), Vector3(-4.45, 0.32, 7.4), "TerraceBench")
 
 
 func _build_door() -> void:
