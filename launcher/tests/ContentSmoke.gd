@@ -711,18 +711,24 @@ func _run() -> void:
 	if player.find_child("SelectedSkin", true, false) != null or not player.find_children("Outfit_*", "Node3D", true, false).is_empty():
 		_fail("Removed appearance unexpectedly loaded")
 		return
+	# Zhao wears the supplied Dust Bunny art as it is: every surface must carry
+	# its own diffuse from that package (the textures take over a dustbunny path
+	# when they load) plus the outline pass. A self-made substitute must fail here.
 	var sword_mesh := player._zhao.weapon as MeshInstance3D
-	var sword_material := sword_mesh.get_surface_override_material(0) as ShaderMaterial
-	if sword_material == null or sword_material.shader != player._zhao.TOON or sword_material.get_shader_parameter("albedo_tex") == null or sword_material.next_pass == null:
-		_fail("Zhao sword is missing its texture, toon shading or outline")
+	var sword_material := sword_mesh.get_surface_override_material(0) as StandardMaterial3D
+	if sword_material == null or sword_material.albedo_texture == null or sword_material.next_pass == null:
+		_fail("Zhao sword is missing the original Dust Bunny texture or its outline")
 		return
 	for part in player._zhao.find_children("*", "MeshInstance3D", true, false):
 		if part.name == "XiaoZhao_HairShadow":
 			continue
 		for surface in part.mesh.get_surface_count():
-			var visual_material := part.get_surface_override_material(surface) as ShaderMaterial
-			if visual_material == null or visual_material.shader != player._zhao.TOON or visual_material.get_shader_parameter("albedo_tex") == null:
-				_fail("Zhao surface is missing its texture or toon shading: " + part.name)
+			var visual_material := part.get_surface_override_material(surface) as StandardMaterial3D
+			if visual_material == null or visual_material.albedo_texture == null:
+				_fail("Zhao surface is missing the original Dust Bunny diffuse: " + part.name)
+				return
+			if not String(visual_material.albedo_texture.resource_path).contains("dustbunny"):
+				_fail("Zhao surface is not the supplied Dust Bunny art: " + part.name)
 				return
 	var zrig: Skeleton3D = player._zhao.skeleton
 	var right_hand := zrig.find_bone("Bip001 R Hand")

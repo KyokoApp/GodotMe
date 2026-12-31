@@ -212,9 +212,9 @@ func _set_lighting(day: bool) -> void:
 		# Diorama's midday strength through the island's lilac ambient, softened
 		# a notch because the plate has no sky, fog or bounce: 1.32/0.66 blew the
 		# cream fur to flat white and lost the art's shading.
-		_sun.light_energy = 0.95
+		_sun.light_energy = 0.70
 		_sun.light_color = Color(1.0, 0.84, 0.64)
-		_bg_env.ambient_light_energy = 0.42
+		_bg_env.ambient_light_energy = 0.34
 	else:
 		_sun.light_energy = 0.38
 		_sun.light_color = Color(0.70, 0.76, 0.95)
