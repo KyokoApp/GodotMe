@@ -179,11 +179,17 @@ func _ring(course: int) -> void:
 			for lvl in storeys:
 				_piece("kitmodels/shop_corner_exterior_wood.glb",
 					   Vector3(sx, float(lvl) * WALL_H, sz), _corner_rot(sx, sz))
+	# lantai rumah memakai ubin papan wooddark MegaKit yang sama seperti dulu;
+	# ubinnya dinamai supaya ContentSmoke bisa menemukannya (find_child
+	# "HouseWoodTile") dan memastikan lantai itu memang ada
+	var is_player_house := bool(spec.get("player", false))
 	for ix in int(round(span_x / MOD)):
 		for iz in int(round(span_z / MOD)):
-			_piece("kitmodels/shop_floor_wooddark.glb",
+			var tile := _piece("kitmodels/shop_floor_wooddark.glb",
 				   Vector3(-span_x * 0.5 + MOD * (float(ix) + 0.5), 0.04,
 						   -span_z * 0.5 + MOD * (float(iz) + 0.5)))
+			if is_player_house and tile != null:
+				tile.name = "HouseWoodTile"
 
 
 func _corner_rot(sx: float, sz: float) -> float:
