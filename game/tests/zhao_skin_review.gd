@@ -223,7 +223,7 @@ func _set_lighting(day: bool) -> void:
 		# cream fur to flat white and lost the art's shading.
 		_sun.light_energy = 0.70
 		_sun.light_color = Color(1.0, 0.84, 0.64)
-		_bg_env.ambient_light_energy = 0.15
+		_bg_env.ambient_light_energy = 0.34
 	else:
 		_sun.light_energy = 0.38
 		_sun.light_color = Color(0.70, 0.76, 0.95)
@@ -235,7 +235,6 @@ func _run() -> void:
 	_out = args[0] if not args.is_empty() else ""
 	DirAccess.make_dir_recursive_absolute(_out)
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
-	scene.set("force_world", "diorama") # The skin sheets are shot on the island's midday light.
 	root.add_child(scene)
 	await _step(90)
 	_player = scene.find_child("Player", true, false)

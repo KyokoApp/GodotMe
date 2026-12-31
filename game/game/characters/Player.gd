@@ -1396,11 +1396,6 @@ func get_full_map() -> Control:
 func open_full_map() -> void:
 	if wardrobe_open or _death_timer > 0.0:
 		return
-	# The lobby island has no map yet: there is nowhere else to reach from it,
-	# so the medallion panel stays shut until the way out is built.
-	var host := get_parent()
-	if host != null and host.get("lobby_world") == true:
-		return
 	_let_go_controls()
 	velocity = Vector3.ZERO
 	_stand_down()

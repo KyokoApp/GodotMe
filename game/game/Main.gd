@@ -10,7 +10,6 @@ extends Control
 
 const STYLE := preload("res://game/characters/HudStyle.gd")
 const DIORAMA := "res://game/world/Diorama.tscn"
-const LOBBY := "res://game/world/LobbyIsland.tscn" # The boot island: the plan's round mesa.
 const TILT_SHIFT := "res://game/world/tiltshift.gdshader"
 
 const FONT_BODY := "res://game/assets/PixelifySans.woff2"
@@ -42,7 +41,6 @@ var _transitioning := false
 var _save_clock := 0.0
 var _saved_at := Vector3.INF
 var _saved_health := -1.0
-var force_world := "" # Set before add_child to boot a specific island (tests).
 
 
 ## A cog drawn in the HUD's cream, for the settings button.
@@ -80,10 +78,7 @@ func _ready() -> void:
 	GameSettings.ensure_buses()
 	var boot_values := GameSettings.load_values()
 	GameSettings.apply(boot_values, get_viewport())
-	# Reviews boot the game twice in one process, so the routing must be claimed
-	# once and released on the way out instead of erroring on the second boot.
-	if not get_tree().node_added.is_connected(GameSettings.route_sfx):
-		get_tree().node_added.connect(GameSettings.route_sfx)
+	get_tree().node_added.connect(GameSettings.route_sfx)
 	GameSettings.route_tree(get_tree().root)
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
@@ -95,11 +90,6 @@ func _ready() -> void:
 	_apply_boot_settings(boot_values)
 	_report_healthy_boot()
 	_maybe_capture_or_quit()
-
-
-func _exit_tree() -> void:
-	if get_tree() != null and get_tree().node_added.is_connected(GameSettings.route_sfx):
-		get_tree().node_added.disconnect(GameSettings.route_sfx)
 
 
 func _process(delta: float) -> void:
@@ -151,33 +141,12 @@ func request_teleport(dest_id: String, world_pos: Vector2, label: String, icon_k
 
 # ------------------------------------------------------------------ world ----
 func _build_world() -> void:
-	# The lobby island is where she boots now. The map plan keeps its own scene,
-	# untouched, until the way out of the lobby is built. Reviews and the package
-	# smoke still ask for the old island by name, so both worlds stay reachable.
-	var wanted := force_world
-	for arg in OS.get_cmdline_user_args():
-		if String(arg).begins_with("--world="):
-			wanted = String(arg).substr("--world=".length())
-	var order: Array[String] = []
-	if wanted == "diorama":
-		order = [DIORAMA]
-	elif wanted == "lobby":
-		order = [LOBBY]
+	if ResourceLoader.exists(DIORAMA):
+		_diorama = load(DIORAMA).instantiate() as Node3D
+		add_child(_diorama)
 	else:
-		order = [LOBBY, DIORAMA]
-	for scene_path in order:
-		if ResourceLoader.exists(scene_path):
-			_diorama = load(scene_path).instantiate() as Node3D
-			add_child(_diorama)
-			return
-	# A missing world pack must not look like a crash: say it plainly.
-	_diorama = null
-
-
-## True while she stands on the lobby island: no map overlay, no far island,
-## no saved place from anywhere else.
-func _in_lobby() -> bool:
-	return _diorama != null and _diorama.get("lobby_world") == true
+		# A missing world pack must not look like a crash: say it plainly.
+		_diorama = null
 
 # ------------------------------------------------------------ save progress --
 # Her place, health, facing and the world's clock, so reopening the game
@@ -227,20 +196,14 @@ func _apply_save() -> void:
 	var player: Node = _diorama.get("player")
 	if not is_instance_valid(player):
 		return
-	# Her place belongs to the island she was standing on. The lobby keeps
-	# her at the tower; health, outfit and the clock still come back.
-	if not _in_lobby():
-		var at := Vector3(float(values.get("pos_x", 0.0)), float(values.get("pos_y", 0.0)), float(values.get("pos_z", 0.0)))
-		# A place saved on another island is not dropped into this one. Worlds
-		# without an opinion of their own (the map plan's island) take anything.
-		if not _diorama.has_method("accepts_spawn") or _diorama.call("accepts_spawn", at):
-			(player as Node3D).global_position = at
-			player.set("velocity", Vector3.ZERO)
-			var yaw := float(values.get("yaw", 0.0))
-			player.set("_yaw", yaw)
-			player.set("_turn_target", PI + yaw)
+	var at := Vector3(float(values.get("pos_x", 0.0)), float(values.get("pos_y", 0.0)), float(values.get("pos_z", 0.0)))
+	(player as Node3D).global_position = at
+	player.set("velocity", Vector3.ZERO)
 	player.set("health", clampf(float(values.get("health", 1.0)), 1.0, float(player.get("max_health"))))
-	_saved_at = (player as Node3D).global_position
+	var yaw := float(values.get("yaw", 0.0))
+	player.set("_yaw", yaw)
+	player.set("_turn_target", PI + yaw)
+	_saved_at = at
 	_saved_health = float(player.get("health"))
 	var saved_character := String(values.get("character", "zhao"))
 	if saved_character != "zhao" and player.has_method("set_character"):
@@ -282,13 +245,11 @@ func _build_hud() -> void:
 		overlay.set_script(overlay_script)
 		overlay.set("player", _diorama.get("player"))
 		root.add_child(overlay)
-		# The map lies on the panel the overlay draws. The lobby has no map yet:
-		# its minimap would draw the islands she cannot reach from here.
-		if not _in_lobby():
-			var minimap := Control.new()
-			minimap.set_script(load("res://game/world/MiniMap.gd"))
-			minimap.set("player", _diorama.get("player"))
-			root.add_child(minimap)
+		# The map lies on the panel the overlay draws.
+		var minimap := Control.new()
+		minimap.set_script(load("res://game/world/MiniMap.gd"))
+		minimap.set("player", _diorama.get("player"))
+		root.add_child(minimap)
 
 	# --- gear icon, top right: opens the settings panel (the way back to
 	# the launcher now lives inside that panel)
@@ -532,42 +493,6 @@ func _maybe_capture_or_quit() -> void:
 					await get_tree().create_timer(3.6).timeout
 				else:
 					await get_tree().create_timer(0.4).timeout
-			elif "--capture-lobby" in OS.get_cmdline_user_args() and _diorama != null:
-				# Fixed views of the lobby island, for the plan review.
-				await get_tree().create_timer(1.6).timeout
-				var view := "plaza"
-				for arg3 in OS.get_cmdline_user_args():
-					if String(arg3).begins_with("--capture-lobby-view="):
-						view = String(arg3).substr("--capture-lobby-view=".length())
-				var spots := {
-					"plaza": [Vector3(0.0, 9.0, 26.0), Vector3(0.0, 4.2, 1.0), 52.0],
-					"market": [Vector3(28.0, 8.0, 24.0), Vector3(46.0, 3.4, 44.0), 55.0],
-					# Down the alley into the first row of houses: near enough that
-					# the fog leaves the plaster and the roofs readable.
-					"district": [Vector3(-27.0, 7.5, -23.0), Vector3(4.0, 3.4, 6.0), 58.0],
-					# Shot from out on the water, eye 8.5 m up and 65 m back: sea in the lower
-					# third, the shadowed face above it, the grass lip, and the near
-					# rim's roofs and the tower cresting the edge. Every one of those
-					# angles was solved against the island profile, so the whole drop
-					# - sea, face, lip, roofs - lands inside the frame.
-					"cliff": [Vector3(6.0, 8.5, 170.0), Vector3(2.0, 3.0, 104.0), 70.0],
-					# A low overview of the district and the tower, not a satellite
-					# shot: from up here the whole island would be fog.
-					"aerial": [Vector3(0.0, 34.0, 22.0), Vector3(0.0, 2.2, -14.0), 70.0],
-				}
-				var spec: Array = spots.get(view, spots["plaza"])
-				var lobby_player = _diorama.get("player")
-				if lobby_player != null:
-					lobby_player.global_position = _diorama.get("home")
-					lobby_player.velocity = Vector3.ZERO
-				var lobby_camera := Camera3D.new()
-				lobby_camera.fov = float(spec[2])
-				_diorama.add_child(lobby_camera)
-				lobby_camera.global_position = spec[0]
-				lobby_camera.look_at(spec[1], Vector3.UP)
-				lobby_camera.current = true
-				_hud.visible = false
-				await get_tree().create_timer(0.6).timeout
 			elif "--capture-magic" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				_diorama.get("player").request_shot()

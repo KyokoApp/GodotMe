@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.133
-      VERSION: 0.5.133
+      TAG: demo-v0.5.132
+      VERSION: 0.5.132
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -95,34 +95,6 @@ jobs:
             echo 'Content smoke test logged an error; refusing to publish.' >&2
             exit 1
           fi
-      - name: Prove the boot island from the shipped differential packs
-        run: |
-          set +e
-          timeout 260 godot --headless --path launcher --script res://tests/LobbySmoke.gd -- /tmp/rel/packs > /tmp/lobby-smoke.log 2>&1
-          code=$?
-          tail -24 /tmp/lobby-smoke.log
-          git config user.name "arena-ci"
-          git config user.email "ci@arena.ai"
-          mkdir -p review-output/release-smoke
-          cp /tmp/lobby-smoke.log review-output/release-smoke/lobby-smoke.log
-          git add -f review-output/release-smoke/lobby-smoke.log
-          git commit -q -m "release-diag: lobby smoke log" || true
-          for try in 1 2 3 4 5; do
-            git push -q origin HEAD:"$GITHUB_REF_NAME" && break
-            git fetch -q origin "$GITHUB_REF_NAME"
-            git rebase -q FETCH_HEAD || git rebase --abort
-            sleep $((RANDOM % 8 + 3))
-          done
-          if [ "$code" != 0 ]; then
-            echo "::error::lobby smoke exited $code"
-            exit "$code"
-          fi
-          grep -q LOBBY_SMOKE_OK /tmp/lobby-smoke.log || { echo "::error::no LOBBY_SMOKE_OK"; exit 1; }
-          if grep -E 'SCRIPT ERROR|Parse Error|LOBBY_SMOKE_FAIL' /tmp/lobby-smoke.log; then
-            echo 'Lobby smoke logged an error; refusing to publish.' >&2
-            exit 1
-          fi
-
       - name: Build updated calm RPG launcher APK
         run: |
           set -euo pipefail
@@ -183,12 +155,11 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Pulau Lobby jadi tempat boot: mesa bundar dikelilingi tebing (tebing 8,6 m turun ke laut), menara teleport di tengah, perumahan di sepanjang dua jalan cincin dan delapan gang, serta pasar buah di pojok kanan bawah. Semuanya aset milik sendiri dan dipakai apa adanya - 69 modul kit Medieval Village, 18 GLB pack buah, perabot shophouse - ditata dari ukuran asli mesh-nya: 2717 potongan, 20 rumah, 85 penumbra.',
-              'Menara = landmark sekaligus titik respawn: dari situ Zhao mulai dan ke situ dia kembali sesudah mati. Belum ada jalan keluar: pulau kedua, rel kereta, stasiun, dan feri tidak bisa dicapai dari lobby, peta kecil dan panel peta disembunyikan selama di lobby, dan peta utama tidak diubah sama sekali.',
-              'NPC hanya Lavender, berjalan di antara tujuh lapak pasar. Rumah tidak seragam: 10 dari 21 plot bertingkat dua, ada yang memanjang, ada beranda dan balkon; pasar diisi 49 potong buah low-poly.',
-              'Tema warna pulau utama dipertahankan persis: langit, matahari, laut, rumput, dan material tanah memakai shader serta nilai yang sama. Dibandingkan saat boot: kabut 0.0052, tonemap white 6.0, saturasi 0.98, ambient (0.74, 0.71, 0.88), warna dan sudut matahari sama.',
-              'Perbaikan penting pada simpan: pemulihan posisi dan nyawa dari berkas simpan sempat mati karena satu blok salah indentasi - kini berjalan lagi. Posisi dari pulau lain tidak dituang ke pulau lobby.',
-              'Pembaruan diferensial dari 0.5.132: hanya pack yang berubah yang dikirim (plan + mask tanah + buah masuk patch world, skrip masuk pack code); ukuran update terukur ada di lampiran UPDATE_SIZE.txt.',
+              'Pulau kedua ditutup aksesnya dan rel kereta dipendekkan sampai Pulau Awal. Pulau, stasiun, dan seluruh asetnya tetap utuh di dalam game - hanya keretanya yang tidak lagi berangkat ke sana, dan peta menandainya sebagai Pulau Jauh (ditutup).',
+              'Kereta dan dunia dioptimalkan untuk HP: default grafis mobile (kualitas 0, bayangan 1), tabel perhentian dan lookup suara kereta dihitung sekali per frame, sehingga frame lag berkurang.',
+              'Skin Zhao kini merender aset Dust Bunny asli apa adanya - diffuse, warna, hood, apron, pita, dan pedang dari berkas aslinya, tanpa material buatan sendiri. Bukti berdampingan: review-output/zhao-skin/compare_same_pose.jpg.',
+              'Maid tetap dihapus seperti 0.5.131; senjata Zhao, tidur di kasur, kaki, feri, Toko Lavender, UI, dan sistem simpan tidak diubah.',
+              'Pembaruan diferensial dari 0.5.131: hanya pack yang berubah yang dikirim; ukuran update terukur ada di lampiran UPDATE_SIZE.txt.',
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -228,17 +199,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.132 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.131 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.132, downloaded above).
+          # Measured against the previous release (0.5.131, downloaded above).
           # Only the changed code and art patches are sent, and the byte
           # figures below (and in UPDATE_SIZE.txt) are what the real launcher
-          # actually downloaded on the way from 0.5.132.
+          # actually downloaded on the way from 0.5.131.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=75000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -250,12 +221,12 @@ jobs:
           # The launcher's own measured delta, shipped as a release asset so the
           # update size is readable without the (unavailable) run log.
           with open('/tmp/release/UPDATE_SIZE.txt', 'w', encoding='utf-8') as f:
-              f.write('basis=demo-v0.5.132\n')
+              f.write('basis=demo-v0.5.131\n')
               f.write('packs=%d\n' % len(packs))
               f.write('pack_names=%s\n' % ' '.join(r['path'].rsplit('/', 1)[-1] for r in packs))
               f.write('pack_bytes=%d\n' % sum(r['bytes'] for r in packs))
               f.write('total_bytes=%d\n' % sum(r['bytes'] for r in got))
-              f.write('catatan=byte yang benar-benar diunduh launcher saat naik dari 0.5.132\n')
+              f.write('catatan=byte yang benar-benar diunduh launcher saat naik dari 0.5.131\n')
           print('::notice::UPDATE_SIZE pack_bytes=%d total_bytes=%d' % (sum(r['bytes'] for r in packs), sum(r['bytes'] for r in got)))
           for log in ('/tmp/delta.log', '/tmp/fresh.log'):
               for line in open(log):
@@ -296,7 +267,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.133" --notes "Pembaruan di atas 0.5.132: Pulau Lobby menjadi tempat boot. Pulau bundar dikelilingi tebing, menara teleport di tengah sebagai landmark sekaligus titik respawn (belum ada jalan keluar dari pulau), perumahan di sepanjang dua jalan cincin dan delapan gang dengan rumah yang tidak seragam (10 dari 21 plot bertingkat dua), dan pasar buah di pojok kanan bawah. Asetnya milik sendiri dan dipakai apa adanya: 69 modul kit Medieval Village, 18 GLB pack buah, perabot shophouse; 2717 potongan yang ditata dari ukuran asli mesh. NPC hanya Lavender. Pulau kedua, rel, stasiun, dan feri tidak dapat dicapai dari sini, dan peta utama tidak diubah. Langit, matahari, laut, rumput, dan material tanah memakai shader serta nilai yang sama persis dengan pulau utama (dibandingkan saat boot dan diukur dari tangkapan layar CI: docs/screenshots/09_lobby_*.png). Perbaikan penting: pemulihan posisi dan nyawa dari berkas simpan kembali berfungsi. Pembaruan diferensial dari 0.5.132 hanya mengirim pack yang berubah; ukuran update terukur ada di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.132" --notes "Pembaruan di atas 0.5.131. Akses Pulau Jauh ditutup dan rel kereta dipendekkan sampai Pulau Awal; pulau, stasiun, dan asetnya tetap ada di dalam game, hanya keretanya tidak lagi berangkat ke sana. Kereta dan default grafis mobile dioptimalkan supaya frame di HP lebih lancar. Skin Zhao kini merender aset Dust Bunny asli apa adanya (bukti berdampingan: review-output/zhao-skin/compare_same_pose.jpg). Maid tetap dihapus seperti 0.5.131; senjata Zhao, tidur di kasur, feri, Toko Lavender, UI, dan simpan tidak diubah. Pembaruan diferensial dari 0.5.131 hanya mengirim pack yang berubah; ukuran update terukur ada di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

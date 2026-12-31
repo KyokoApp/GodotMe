@@ -13,10 +13,6 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- launcher/tests/LobbySmoke.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
 --- launcher/addons/effekseer/plugin.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
@@ -287,10 +283,6 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- game/game/world/Diorama.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/LobbyIsland.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)

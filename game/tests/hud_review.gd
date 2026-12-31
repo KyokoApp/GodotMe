@@ -60,9 +60,6 @@ func _run() -> void:
 	if not args.is_empty():
 		_out = args[0]
 	var scene := (load("res://game/Main.tscn") as PackedScene).instantiate()
-	# This review measures the map plan's island, so it asks for that world by
-	# name: the game itself now boots on the lobby island.
-	scene.set("force_world", "diorama")
 	root.add_child(scene)
 	await _step(90)
 	_check(scene.find_child("LoadingScreen", true, false) == null, "no loading screen stands between boot and the world")
@@ -99,7 +96,7 @@ func _run() -> void:
 	_touch(rect.get_center(), false)
 	await _step(15)
 	_check(_player.full_map_open and _player.get_full_map().visible, "a tap on the small map opens the full map")
-	_check(_player.get_full_map().get_destinations().size() == 7, "full map lists the 7 open destinations while the far island is closed")
+	_check(_player.get_full_map().get_destinations().size() == 9, "full map lists 9 destinations across both islands")
 	await _shot("06b_peta_penuh")
 	# Teleport home via the full map.
 	_player.get_full_map().teleport_to_id("home")

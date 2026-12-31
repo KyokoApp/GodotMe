@@ -52,7 +52,6 @@ func _triangles() -> int:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	_scene = (load("res://game/Main.tscn") as PackedScene).instantiate()
-	_scene.set("force_world", "diorama") # Frame cost is profiled on the map plan's island.
 	root.add_child(_scene)
 	for i in 60:
 		await physics_frame
