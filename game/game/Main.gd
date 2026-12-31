@@ -80,7 +80,10 @@ func _ready() -> void:
 	GameSettings.ensure_buses()
 	var boot_values := GameSettings.load_values()
 	GameSettings.apply(boot_values, get_viewport())
-	get_tree().node_added.connect(GameSettings.route_sfx)
+	# Reviews boot the game twice in one process, so the routing must be claimed
+	# once and released on the way out instead of erroring on the second boot.
+	if not get_tree().node_added.is_connected(GameSettings.route_sfx):
+		get_tree().node_added.connect(GameSettings.route_sfx)
 	GameSettings.route_tree(get_tree().root)
 	_font_body = _font(FONT_BODY, 1)
 	_font_title = _font(FONT_TITLE, 3)
@@ -92,6 +95,11 @@ func _ready() -> void:
 	_apply_boot_settings(boot_values)
 	_report_healthy_boot()
 	_maybe_capture_or_quit()
+
+
+func _exit_tree() -> void:
+	if get_tree() != null and get_tree().node_added.is_connected(GameSettings.route_sfx):
+		get_tree().node_added.disconnect(GameSettings.route_sfx)
 
 
 func _process(delta: float) -> void:
@@ -219,18 +227,21 @@ func _apply_save() -> void:
 	var player: Node = _diorama.get("player")
 	if not is_instance_valid(player):
 		return
-		# Her place belongs to the island she was standing on. The lobby keeps
-		# her at the tower; health, outfit and the clock still come back.
-		if not _in_lobby():
-			var at := Vector3(float(values.get("pos_x", 0.0)), float(values.get("pos_y", 0.0)), float(values.get("pos_z", 0.0)))
+	# Her place belongs to the island she was standing on. The lobby keeps
+	# her at the tower; health, outfit and the clock still come back.
+	if not _in_lobby():
+		var at := Vector3(float(values.get("pos_x", 0.0)), float(values.get("pos_y", 0.0)), float(values.get("pos_z", 0.0)))
+		# A place saved on another island is not dropped into this one. Worlds
+		# without an opinion of their own (the map plan's island) take anything.
+		if not _diorama.has_method("accepts_spawn") or _diorama.call("accepts_spawn", at):
 			(player as Node3D).global_position = at
 			player.set("velocity", Vector3.ZERO)
 			var yaw := float(values.get("yaw", 0.0))
 			player.set("_yaw", yaw)
 			player.set("_turn_target", PI + yaw)
-		player.set("health", clampf(float(values.get("health", 1.0)), 1.0, float(player.get("max_health"))))
-		_saved_at = (player as Node3D).global_position
-		_saved_health = float(player.get("health"))
+	player.set("health", clampf(float(values.get("health", 1.0)), 1.0, float(player.get("max_health"))))
+	_saved_at = (player as Node3D).global_position
+	_saved_health = float(player.get("health"))
 	var saved_character := String(values.get("character", "zhao"))
 	if saved_character != "zhao" and player.has_method("set_character"):
 		player.call("set_character", saved_character)
