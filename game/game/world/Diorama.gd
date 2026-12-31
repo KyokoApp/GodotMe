@@ -224,8 +224,13 @@ func _crossing_height(point: Vector2) -> float:
 		if corridor <= 0.0:
 			continue
 		var ax := absf(point.x - float(b.at[0]))
-		var reach := float(b.span) * 0.5 + 0.4
-		top = maxf(top, float(b.abut) * smoothstep(reach + 4.5, reach, ax) * corridor)
+		var half := float(b.span) * 0.5
+		# the pad sits under each abutment and steps down into the bank outside it,
+		# while the middle of the span stays open water under the arch
+		var band := smoothstep(half - 1.6, half + 0.2, ax) * smoothstep(half + 8.0, half + 0.4, ax)
+		if band <= 0.001:
+			continue # the span between the abutments stays open water under the arch
+		top = maxf(top, float(b.abut) * band * corridor)
 	return top
 
 func ground_at(point: Vector2) -> float:
@@ -488,8 +493,7 @@ func _build_bridges() -> void:
 		if model == null:
 			continue
 		var at := Vector2(float(b.at[0]), float(b.at[1]))
-		var sink := -0.15 if String(b.model).ends_with("wood.glb") else 0.0
-		model.position = Vector3(at.x, _crossing_ground(at) + sink, at.y)
+		model.position = Vector3(at.x, float(b.seat), at.y)
 		model.rotation.y = deg_to_rad(float(b.turn))
 		model.name = "Bridge_" + String(b.cut)
 		root.add_child(model)
@@ -514,10 +518,6 @@ func _build_bridges() -> void:
 		shape.shape = carrier.mesh.create_trimesh_shape()
 		body.add_child(shape)
 		carrier.add_child(body)
-
-## The height of the crossing pad a bridge stands on.
-func _crossing_ground(at: Vector2) -> float:
-	return maxf(_crossing_height(at), bare_ground_at(at))
 
 func _load_model(file: String) -> Node3D:
 	var document := GLTFDocument.new()

@@ -74,11 +74,20 @@ CUTS = [
 BRIDGES = [
     # abut: how high the ground is built up under each end of the deck, so the
     # step from bank to bridge is a ramp she walks, not a wall. The stone bridge's
-    # cobble roadway starts 0,27 m above its footing and humps to 1,51 m.
+    # seat: tinggi tempat mesh itu diletakkan, dihitung dari profil mesh-nya
+    # sendiri (SM_Bridge_Stone: jalanan M_Cobble 0,27..1,51 di atas tumpuan
+    # 0..0,62 - permukaannya 0,80 di ujung dan 1,51 di punak, jadi diletakkan
+    # -0,70: ujungnya 0,10 di atas pantai, punaknya 0,81, tanjakan 11 derajat;
+    # SM_Bridge_Wood: lantai papan 0,66..0,72 di atas tiang 0..0,60, diletakkan
+    # -0,50: lantainya 0,22 di atas pantai, tiangnya berdiri di air.)
+    # abut: tinggi tanah yang dibangun di bawah tiap kepala jembatan, sampai ke
+    # ujung lantai tersebut, dinaikkan 8 m pelan-pelan (<= 0,08 m per sel 1,5 m).
     {"model": "kitmodels/sm_bridge_stone.glb", "at": [-105.0, 7.0], "turn": 0.0,
-     "span": 7.14, "deck": 2.11, "abut": 0.30, "carry": "road", "cut": "belahan"},
+     "span": 7.14, "deck": 2.11, "seat": -0.70, "abut": 0.18,
+     "carry": "road", "cut": "belahan"},
     {"model": "kitmodels/sm_bridge_wood.glb", "at": [108.0, -44.0], "turn": 0.0,
-     "span": 4.40, "deck": 0.72, "abut": 0.55, "carry": "path", "cut": "celah_hutan"},
+     "span": 4.40, "deck": 0.72, "seat": -0.50, "abut": 0.20,
+     "carry": "path", "cut": "celah_hutan"},
 ]
 # The harbour moves as one rigid body, so no piece of it is invented: every point
 # of ShopShip is turned -90 deg about Y around the old pier's land end and slid to

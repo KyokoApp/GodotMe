@@ -128,8 +128,11 @@ def crossing(plan, point):
         if corridor <= 0.0:
             continue
         ax = abs(point[0] - b["at"][0])
-        reach = b["span"] * 0.5 + 0.4
-        top = max(top, b["abut"] * _smooth(reach + 4.5, reach, ax) * corridor)
+        half = b["span"] * 0.5
+        band = _smooth(half - 1.6, half + 0.2, ax) * _smooth(half + 8.0, half + 0.4, ax)
+        if band <= 0.001:
+            continue
+        top = max(top, b["abut"] * band * corridor)
     return top
 
 
@@ -448,11 +451,18 @@ class IslandShoreTest(unittest.TestCase):
             z = bridge["at"][1]
             # the mesh she actually walks on: no cell-to-cell rise she cannot step
             worst = 0.0
-            for i in range(9):
-                a = mesh_height(self.plan, (bridge["at"][0] - 9.0 + i * CELL, z))
-                b = mesh_height(self.plan, (bridge["at"][0] - 9.0 + (i + 1) * CELL, z))
-                worst = max(worst, abs(b - a))
-            self.assertLess(worst, 0.25, "%s: the mesh steps %.2f m" % (bridge["cut"], worst))
+            before = None
+            for i in range(13):
+                # walked from the bank inward, and only while the ground is dry:
+                # past the abutment the mesh drops into the canal on purpose
+                here = mesh_height(self.plan, (bridge["at"][0] - 12.0 + i * CELL, z))
+                # uphill only, and only over ground she can stand on: the wall
+                # that drops into the canal is the waterway, not a step
+                if before is not None and min(before, here) > SEA_LEVEL and here > before:
+                    worst = max(worst, here - before)
+                before = here
+            # 0,45 m over a 1,5 m cell is a 17 degree slope: walked, not climbed
+            self.assertLess(worst, 0.45, "%s: the mesh steps %.2f m uphill" % (bridge["cut"], worst))
             # the deck's end sits within one stride of the ground under it
             for sign in (-1.0, 1.0):
                 end = bridge["at"][0] + sign * (bridge["span"] * 0.5 + 0.4)

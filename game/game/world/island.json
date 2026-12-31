@@ -2388,7 +2388,8 @@
    "turn": 0.0,
    "span": 7.14,
    "deck": 2.11,
-   "abut": 0.3,
+   "seat": -0.7,
+   "abut": 0.18,
    "carry": "road",
    "cut": "belahan"
   },
@@ -2401,7 +2402,8 @@
    "turn": 0.0,
    "span": 4.4,
    "deck": 0.72,
-   "abut": 0.55,
+   "seat": -0.5,
+   "abut": 0.2,
    "carry": "path",
    "cut": "celah_hutan"
   }
