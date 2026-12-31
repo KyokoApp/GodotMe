@@ -20,7 +20,7 @@ const DESTINATIONS: Array[Dictionary] = [
 	{
 		"id": "home",
 		"name": "Rumah",
-		"note": "Titik pulang di padang barat",
+		"note": "Padang join di sisi kiri kanal",
 		"pos": Vector2(-150.0, 7.0),
 		"icon": "house",
 		"island": "Pulau Awal",
@@ -30,25 +30,25 @@ const DESTINATIONS: Array[Dictionary] = [
 		"id": "house_front",
 		"name": "Teras Rumah",
 		"note": "Di depan pintu kayu rumah",
-		"pos": Vector2(-63.5, 25.4),
+		"pos": Vector2(14.1, 15.0),
 		"icon": "door",
 		"island": "Pulau Awal",
 		"lbl_side": "bl",
 	},
 	{
 		"id": "station",
-		"name": "Stasiun Pantai",
-		"note": "Peron kereta di pantai timur laut",
-		"pos": Vector2(88.6, -62.5),
+		"name": "Stasiun Timur",
+		"note": "Peron kereta di ujung kanan pulau",
+		"pos": Vector2(195.5, -25.0),
 		"icon": "station",
 		"island": "Pulau Awal",
 		"lbl_side": "br",
 	},
 	{
 		"id": "forest",
-		"name": "Hutan Utara",
-		"note": "Pelataran teduh di clearing hutan utara",
-		"pos": Vector2(-30.0, -30.0),
+		"name": "Hutan Jati",
+		"note": "Jalan setapak dan titian kayu di dalam hutan",
+		"pos": Vector2(70.0, -32.0),
 		"icon": "waypoint",
 		"island": "Pulau Awal",
 		"lbl_side": "tr",
@@ -57,7 +57,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"id": "arena",
 		"name": "Arena",
 		"note": "Pelataran tenggara, artifacts di tengah",
-		"pos": Vector2(79.0, 52.0),
+		"pos": Vector2(145.0, 52.0),
 		"icon": "arena",
 		"island": "Pulau Awal",
 		"lbl_side": "br",
@@ -65,8 +65,8 @@ const DESTINATIONS: Array[Dictionary] = [
 	{
 		"id": "shop",
 		"name": "Kafe Lavender",
-		"note": "Kafe di samping rumah; makanan dan minuman",
-		"pos": Vector2(-36.5, 38.0),
+		"note": "Sebelah rumah, tembok menempel, hadap sama",
+		"pos": Vector2(14.5, 24.3),
 		"icon": "house",
 		"island": "Pulau Awal",
 		"lbl_side": "br",
@@ -640,7 +640,7 @@ func _player_world_pos() -> Vector2:
 		var w := player.get_parent()
 		if w != null and w.get("_house_pos") is Vector2:
 			return w.get("_house_pos")
-		return Vector2(-57.6, 25.4)
+		return Vector2(20.0, 15.0)
 	var g: Vector3 = player.global_position
 	return Vector2(g.x, g.z)
 

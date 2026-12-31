@@ -1,5 +1,20 @@
 #!/usr/bin/env python3
-"""0.5.136: rapikan lokasi pulau utama menurut denah bergaris pemilik.
+"""0.5.137: pulau dibelah dua, semua lokasi dirapatkan ke sisi kanan.
+
+Tahap 2 dari denah yang sama, penilaian HP pemilik 0.5.136:
+  - kanal utara-selatan di x -105 membelah pulau; SM_Bridge_Stone (7,27 x 2,8 m,
+    ting2,11 m, dari paket Drive pemilik) melintang di atasnya, dipakai apa adanya;
+  - celah hutan di x 108 dari pantai utara ke z -26, SM_Bridge_Wood (4,4 x 2 m)
+    jadi titian di atas jalan hutan, jadi hutan bisa dijelajahi;
+  - sisi kiri (barat kanal) dibiarkan lapang: padang join + respawn (150 m);
+  - rumah dan kafe berdempetan, tembok menyatu, tetap dua bangunan, hadap sama
+    (dua-duanya pintu ke barat, pada garis x yang sama);
+  - arena hanya digeser ke kanan (z tetap), stasiun ke ujung kanan, dermaga + feri
+    dipindah ke pantai selatan-timur lewat transformasi kaku, bukan aset baru;
+  - tiap jalan punya tujuan yang jelas: merah = padang -> jembatan -> pintu,
+    oranye = pintu -> dermaga, biru = pintu -> stasiun, coklat = stasiun -> hutan
+    -> titian kayu.
+
 
 Satu spesifikasi (konstanta di bawah) dibaca, lalu dipakai untuk menggambar
 ulang dua gambar dan satu rencana:
@@ -47,32 +62,75 @@ CORNER = 42.0
 WIDTH = 4.8
 
 LAKE = (3.4, -21.6, 16.4, 9.2)      # filled in: meadow from here on
-RESPAWN = (-150.0, 7.0, 13.0)       # the grey band: home + the teleport disc
+
+# the two cuts of water that split the island, each one exactly the span of a
+# bridge from the owner's package: stone 7,27 m long, wood 4,40 m long
+CUTS = [
+    {"name": "belahan", "x": -105.0, "half_w": 3.65, "z0": -86.0, "z1": 86.0},
+    # an inner channel: its head stops 15 m short of the north shore, so the wood
+    # is split by water but never cut off from the island - no island in the island
+    {"name": "celah_hutan", "x": 108.0, "half_w": 2.20, "z0": -66.0, "z1": -26.0},
+]
+BRIDGES = [
+    # abut: how high the ground is built up under each end of the deck, so the
+    # step from bank to bridge is a ramp she walks, not a wall. The stone bridge's
+    # cobble roadway starts 0,27 m above its footing and humps to 1,51 m.
+    {"model": "kitmodels/sm_bridge_stone.glb", "at": [-105.0, 7.0], "turn": 0.0,
+     "span": 7.14, "deck": 2.11, "abut": 0.30, "carry": "road", "cut": "belahan"},
+    {"model": "kitmodels/sm_bridge_wood.glb", "at": [108.0, -44.0], "turn": 0.0,
+     "span": 4.40, "deck": 0.72, "abut": 0.55, "carry": "path", "cut": "celah_hutan"},
+]
+# The harbour moves as one rigid body, so no piece of it is invented: every point
+# of ShopShip is turned -90 deg about Y around the old pier's land end and slid to
+# the east beach, where the pier now runs due east over the waterline at z 4.
+HARBOUR_PIVOT = (-230.0, -73.0)
+HARBOUR = {"turn": -90.0, "pivot": [HARBOUR_PIVOT[0], HARBOUR_PIVOT[1]],
+           "at": [188.0, 4.0], "shift": [418.0, 77.0]}
+
+RESPAWN = (-150.0, 7.0, 13.0)       # the left half: the join field, kept empty
 TELEPORT_OLD = (-40.4, 14.4)        # where the painted teleport disc sits now
-HOUSE = (-57.6, 25.4, 1.35)
-CAFE = (-50.0, 38.0)                # Kafe Lavender: north of the house, terrace onto the brown lane
+HOUSE = (20.0, 15.0, 1.35)          # walls 8,15 m square, door in the west wall
+CAFE = (23.14, 24.30)               # the shophouse, turned to face west too: its front wall
+                                    # lands flush on the house's at x 15,92 and its south wall
+                                    # meets the house's north wall at z 19,08 - two buildings,
+                                    # one shared wall line, one shared facing
 OLD_SHOP = (-102.0, 16.0)
-ARENA = (79.0, 39.0, 33.0)          # the green circle, hologram at the centre
-OLD_ARENA = (52.8, 20.0, 13.6)
-ENEMIES = [(70.0, 30.0), (92.0, 34.0), (84.0, 52.0)]
-OLD_ENEMY_PATCHES = [(1.4, 19.2), (-9.2, 13.0), (-8.6, 24.4)]
-FOREST = (-30.0, -30.0)             # the clearing the wood is built around
-SAND = (199.0, 0.0)                 # the east beach: the sandy tip, the orange road's end
-STATION = (85.0, -63.5)             # the yellow stroke: the deck's new centre
-PIER = {"x": -230.0, "yard_z": -68.0, "z0": -73.0, "z1": -85.0, "berth": [-233.7, -88.0]}
-BELT = (-78.0, 70.0, -48.0, -13.0)  # forest + rocks: the dark green dashes
+ARENA = (145.0, 39.0, 26.0)         # right, and low: only slid east from where it was
+OLD_ARENA = (79.0, 39.0, 33.0)
+ENEMIES = [(130.0, 30.0), (160.0, 34.0), (145.0, 52.0)]
+OLD_ENEMY_PATCHES = [(70.0, 30.0), (92.0, 34.0), (84.0, 52.0)]
+FOREST = (70.0, -32.0)              # the clearing the wood is built around
+SAND = (188.0, 18.0)                # the south-east beach the orange road runs out to
+STATION = (190.0, -25.0)            # the far right: the deck's centre, 7 m off the water
+PIER = {"x": 203.0, "yard_z": 4.0, "z0": 188.0, "z1": 200.0, "berth": [203.0, 0.3],
+        "along": "x"}   # east beach: the deck runs from x 188 inland to x 200 over the sea
+BELT = (40.0, 168.0, -62.0, -8.0)   # forest + rocks, right of the cut, split by the inlet
 OLD_HALF = (122.8, 40.8)             # the shore the island had before it was grown
 OLD_CORNER = 21.0                     # its corner went with the growth, x0.5
 SEAT_GAP = 5.6
 
 ROADS = {
-    "orange": [(-25.0, 4.0), (20.0, 0.0), (70.0, 2.0), (120.0, 4.0), (199.0, 0.0)],
-    "blue": [(95.0, 2.0), (88.0, -20.0), (81.0, -39.0), (72.0, -58.0)],
-    "red": [(-21.0, 2.0), (-60.0, -18.0), (-100.0, -34.0), (-142.0, -58.0), (-215.0, -56.0)],
-    "red_branch": [(-100.0, -34.0), (-95.0, -58.0)],
-    "brown": [(-18.0, 29.0), (-60.0, 30.0), (-104.0, 30.0), (-140.0, 38.0), (-158.0, 54.0),
-              (-130.0, 66.0), (-92.0, 58.0), (-60.0, 44.0), (-18.0, 29.0)],
-    "respawn": [(-150.0, 7.0), (-150.0, 26.0), (-140.0, 38.0)],
+    # merah: jalan kedatangan - padang join, seberangi jembatan batu, ke pintu rumah
+    "red": [(-150.0, 7.0), (-125.0, 7.0), (-105.0, 7.0), (-80.0, 7.0), (-40.0, 10.0),
+            (0.0, 13.0), (12.0, 15.0)],
+    # serpih: pintu rumah ke pintu kafe - dua bangunan, satu hadap, satu jalan depan
+    "front": [(12.0, 15.0), (10.5, 20.0), (13.5, 24.3)],
+    # oranye: pintu kafe ke dermaga timur dan ferinya; cabangnya ke arena
+    "orange": [(13.5, 24.3), (34.0, 21.0), (70.0, 16.0), (110.0, 11.0), (145.0, 7.0),
+               (186.0, 4.0)],
+    "orange_branch": [(70.0, 16.0), (92.0, 26.0), (112.0, 32.0), (122.0, 36.0)],
+    # biru: pintu rumah ke stasiun di ujung kanan pulau
+    "blue": [(12.0, 15.0), (14.0, 4.0), (40.0, -4.0), (85.0, -12.0), (130.0, -18.0),
+             (188.0, -23.0)],
+    # coklat: jalan setapak dalam hutan - dari jalan biru, keliling hutan,
+    # lalu lewat titian kayu di atas celah air
+    "brown": [(40.0, -4.0), (52.0, -20.0), (60.0, -34.0), (80.0, -42.0), (98.0, -44.0),
+              (108.0, -44.0), (124.0, -46.0), (140.0, -42.0), (158.0, -34.0),
+              (176.0, -27.0), (183.0, -22.0)],
+    # lorong padang join di sisi kiri kanal: satu lingkaran jalan kaki yang pulang
+    # ke pad, karena sisi kiri memang dibiarkan lapang
+    "respawn": [(-150.0, 7.0), (-162.0, 20.0), (-150.0, 34.0), (-138.0, 20.0),
+                (-150.0, 7.0)],
 }
 
 MEADOW_TONE = 90.0     # the picture's own open grass
@@ -102,6 +160,35 @@ def lake_metres(gx, gz):
     k = np.hypot((gx - LAKE[0]) / rx, (gz - LAKE[1]) / rz)
     scaled = np.maximum(np.hypot((gx - LAKE[0]) / (rx * rx), (gz - LAKE[1]) / (rz * rz)), 1e-9)
     return np.where(k > 0.001, (k - 1.0) * k / scaled, -min(rx, rz))
+
+
+def disc_field(seats, to_px, shape, radius, blur):
+    """A crown per seat as a soft disc, so the wood dapples instead of tiling."""
+    h, w = shape
+    field = np.zeros(shape)
+    r = int(round(radius))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    disc = (xx * xx + yy * yy) <= radius * radius
+    for x, z in seats:
+        px, pz = int(round(to_px(x, z)[0])), int(round(to_px(x, z)[1]))
+        x0, x1 = max(0, px - r), min(w, px + r + 1)
+        z0, z1 = max(0, pz - r), min(h, pz + r + 1)
+        if x1 > x0 and z1 > z0:
+            field[z0:z1, x0:x1] = np.maximum(
+                field[z0:z1, x0:x1], disc[z0 - pz + r:z1 - pz + r, x0 - px + r:x1 - px + r])
+    if blur > 0.0:
+        field = np.asarray(Image.fromarray((field * 255).astype(np.uint8)).filter(
+            ImageFilter.GaussianBlur(blur)), float) / 255.0
+    return field
+
+
+def channel_field(gx, gz, grow=0.0):
+    """How deep into a cut of water a grid stands: positive inside, negative inland."""
+    best = np.full(gx.shape, -1e9)
+    for c in CUTS:
+        best = np.maximum(best, -rect_out(gx, gz, c["x"] - c["half_w"] - grow,
+                                         c["x"] + c["half_w"] + grow, c["z0"], c["z1"]))
+    return best
 
 
 def worn_field(gx, gz, half_width):
@@ -173,9 +260,21 @@ def on_road(x, z, half_width):
 
 
 def keep_out(x, z):
-    """Nothing may stand on a road, in the arena, under a building, or on the pier."""
+    """Nothing may stand on a road, in the arena, under a building, or in a cut."""
     if on_road(x, z, 6.0):
         return True
+    if x < CUTS[0]["x"]:       # the left half is the join field: open grass only
+        return True
+    for c in CUTS:             # no tree roots in a channel
+        if abs(x - c["x"]) < c["half_w"] + 4.0 and c["z0"] < z < c["z1"]:
+            return True
+    if abs(x - STATION[0]) < 12.0 and abs(z - STATION[1]) < 10.0:
+        return True            # the station platform and its sand rise
+    if np.hypot(x - (PIER["x"] - 10.0), z - PIER["yard_z"]) < 13.0:
+        return True            # the harbour yard
+    for b in BRIDGES:          # nor under a bridge's arch
+        if abs(x - b["at"][0]) < 6.0 and abs(z - b["at"][1]) < 5.0:
+            return True
     for cx, cz, r in ((RESPAWN[0], RESPAWN[1], RESPAWN[2] + 2.0),
                       (ARENA[0], ARENA[1], ARENA[2] + 1.0),
                       (CAFE[0], CAFE[1], 12.0), (HOUSE[0], HOUSE[1], 9.0),
@@ -193,7 +292,7 @@ def seats_for(d_in):
     for _ in range(2600):
         x = rng.uniform(bx0, bx1)
         z = rng.uniform(bz0, bz1)
-        if d_in(x, z) > -3.0 or d_old(x, z) > -3.0 or keep_out(x, z):
+        if d_in(x, z) > -12.0 or keep_out(x, z):
             continue
         if (x - FOREST[0]) ** 2 + (z - FOREST[1]) ** 2 < 10.0 ** 2:
             continue
@@ -234,28 +333,28 @@ def paint_mask(seats, mask_src, dry):
     wear = np.maximum(wear, 1.0 - smooth(4.0, 10.0, np.hypot(gx - PIER["x"], gz - PIER["yard_z"])))
     al = np.where(dry_land, np.minimum(al, 255.0 - wear * 215.0), 255.0)
 
+    # the two cuts of water: sand on the banks, no road and no blade in them
+    chan = channel_field(gx, gz)
+    banks = smooth(-3.6, -0.4, chan)
+    r = np.maximum(r, banks * 255.0)
+
     g = worn_field(gx, gz, 1.7)
     rng = random.Random(31)
     g = np.clip(g + (np.array([rng.random() - 0.5 for _ in range(w * h)]).reshape(h, w)) * 0.08, 0.0, 1.0)
-    g = np.where(dry_land, g * 255.0, 0.0)
+    g = np.where(dry_land & (chan < -1.2), g * 255.0, 0.0)
 
     # the wood's shade, with a border that is never ruled
     bx0, bx1, bz0, bz1 = BELT
     edge = rect_out(gx, gz, bx0, bx1, bz0, bz1) + wob(a.shape[:2], 26.0, 11, 9.0)
     band = smooth(3.0, -6.0, edge)
     band *= smooth(6.0, 13.0, np.hypot(gx - FOREST[0], gz - FOREST[1]))   # the clearing
-    band *= old_clip(gx, gz)                                               # not in the grown ring
+    band *= smooth(-8.0, -13.0, d)                                         # never on the beach ring
     band *= 1.0 - smooth(3.0, 7.0, worn_field(gx, gz, 3.0))               # roads stay open
+    band *= smooth(0.0, 2.4, -chan)                                       # not across a cut
     # the wood itself casts the shade: crowns dapple it, the way the old wood is
     # baked, instead of a flat rectangle of one tone
-    crown = np.zeros(a.shape[:2])
-    for x, z in seats:
-        px = int((x - sx[0]) / (sx[1] - sx[0]))
-        pz = int((z - sz[0]) / (sz[1] - sz[0]))
-        rad = 5
-        crown[max(0, pz - rad):pz + rad, max(0, px - rad):px + rad] = 1.0
-    crown = np.asarray(Image.fromarray((crown * 255).astype(np.uint8)).filter(
-        ImageFilter.GaussianBlur(1.4)), float) / 255.0
+    crown = disc_field(seats, lambda x, z: ((x - sx[0]) / (sx[1] - sx[0]) * w,
+                                            (z - sz[0]) / (sz[1] - sz[0]) * h), a.shape[:2], 5.0, 2.4)
     b = a[..., 2] - (a[..., 2] - 218.0) * band * (0.30 + 0.70 * crown)
 
     # levels the shader cannot tell apart, so the picture stays a small file
@@ -325,16 +424,20 @@ def paint_map(seats, art_src, dry):
     edge = rect_out(gx, gz, bx0, bx1, bz0, bz1) + wob(snap.shape[:2], 34.0, 11, 11.0)
     band = smooth(4.0, -8.0, edge)
     band *= smooth(7.0, 15.0, np.hypot(gx - FOREST[0], gz - FOREST[1]))
-    band *= (d < 2.0) * old_clip(gx, gz)   # the grown ring stays flat empty grass
-    crown = np.zeros(snap.shape)
-    for x, z in seats:
-        px, pz = int(round(w2p(x, z)[0])), int(round(w2p(x, z)[1]))
-        r = int(round(3.2 * scale))
-        crown[max(0, pz - r):pz + r, max(0, px - r):px + r] = 1.0
-    crown = np.asarray(Image.fromarray((crown * 255).astype(np.uint8)).filter(
-        ImageFilter.GaussianBlur(2.2)), float) / 255.0
+    band *= smooth(-8.0, -13.0, d)          # the beach ring stays flat empty grass
+    crown = disc_field(seats, w2p, snap.shape[:2], 3.4 * scale, 3.2)
     shade = np.clip(band * (0.34 + 0.66 * crown), 0.0, 1.0)
     out = out * (1.0 - shade * (1.0 - WOOD_RATIO))
+
+    # the channel is open water: the picture's own sea grey, with a sand rim
+    chan = channel_field(gx, gz)
+    sea_tone = float(np.median(snap[d > 9.0])) if (d > 9.0).any() else 44.0
+    water = smooth(-0.5, 0.9, chan)
+    out = out * (1.0 - water) + sea_tone * water
+    rim = smooth(-3.8, -0.5, chan) * (1.0 - water) * (1.0 - smooth(-7.0, -1.0, d))
+    out = out * (1.0 - rim * 0.8) + SAND_TONE * (rim * 0.8)
+    print("cut: %d px of water at tone %.0f, %d px of sand bank"
+          % (int((water > 0.5).sum()), sea_tone, int((rim > 0.5).sum())))
 
     img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "L")
     # the two things that were only moved get copied from the picture itself
@@ -353,7 +456,7 @@ def paint_map(seats, art_src, dry):
     draw = ImageDraw.Draw(img)
     # the arena's worn floor, feathered, then the sand at the new jetty
     for (cx, cz), rr, tone_v in (((ARENA[0], ARENA[1]), ARENA[2], SAND_TONE - 3),
-                                ((PIER["x"], -76.0), 8.0, SAND_TONE - 10)):
+                                ((PIER["x"] - 7.0, PIER["yard_z"]), 8.0, SAND_TONE - 10)):
         px, pz = w2p(cx, cz)
         disc = Image.new("L", img.size, 0)
         ImageDraw.Draw(disc).ellipse([px - rr * scale, pz - rr * scale,
@@ -374,6 +477,16 @@ def paint_map(seats, art_src, dry):
         wpx = max(3, int(round(wide * scale)))
         for pts in jittered.values():
             draw.line([w2p(x, z) for x, z in pts], fill=int(tone_v), width=wpx, joint="curve")
+    # and the crossings: the deck is drawn over the water, rail to rail
+    for b in BRIDGES:
+        bx, bz = b["at"]
+        px, pz = w2p(bx, bz)
+        half_px = int(round((b["span"] * 0.5 + 1.1) * scale))
+        deck_px = max(3, int(round((2.8 if "Stone" in b["model"] else 2.0) * scale)))
+        draw.rectangle([px - half_px, pz - deck_px // 2, px + half_px, pz + deck_px // 2],
+                       fill=int(ROAD_TONE + 14))
+        draw.rectangle([px - half_px, pz - deck_px // 2, px + half_px, pz + deck_px // 2],
+                       outline=int(ROAD_TONE - 22), width=max(2, int(scale)))
     print("map: filled %d px of the old painting, wood %d px, roads %d and %d px wide"
           % (int(erase.sum()), int((shade > 0.5).sum()),
              max(3, int(round(2.6 * scale))), max(3, int(round(1.5 * scale)))))
@@ -394,8 +507,10 @@ def patch_plan(seats, plan, dry):
     plan["enemies"] = [list(e) for e in ENEMIES]
     plan["forest"] = list(FOREST)
     plan["sand"] = list(SAND)
-    plan["station"] = {"deck": [STATION[0], STATION[1]], "gate": [STATION[0] + 3.6, STATION[1] + 1.0]}
-    plan["pier"] = dict(PIER, gate=[PIER["x"], PIER["z0"]])
+    plan["station"] = {"deck": [STATION[0], STATION[1]], "gate": [STATION[0] + 5.5, STATION[1]]}
+    plan["pier"] = dict(PIER, gate=[PIER["z0"], PIER["yard_z"]], harbour=dict(HARBOUR))
+    plan["cuts"] = [dict(c) for c in CUTS]
+    plan["bridges"] = [dict(b) for c_i, b in enumerate(BRIDGES)]
     plan["roads"] = {k: [[round(x, 2), round(z, 2)] for x, z in v] for k, v in ROADS.items()}
     plan["forest_belt"] = list(BELT)
     props = {k: [list(v) for v in vs] for k, vs in plan["props"].items()}

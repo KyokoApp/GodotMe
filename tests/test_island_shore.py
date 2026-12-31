@@ -26,6 +26,7 @@ PLAN_PATH = os.path.join(ROOT, "game", "game", "world", "island.json")
 SEA_LEVEL = -0.5
 CELL = 1.5  # the terrain grid, in metres
 SEABED = -2.2  # the floor the sea never digs past
+CANAL_BED = -1.3  # Diorama.CANAL_BED: the floor of the two cuts
 SHORE_REACH = 24.0  # metres of sea floor meshed past the waterline
 
 # ContentSmoke.gd's shore walk, in metres from the outline.
@@ -89,6 +90,49 @@ def grid(plan, cell=CELL, reach=SHORE_REACH):
     return corner, cells, cell
 
 
+def island_ground(plan, point):
+    """Diorama.bare_ground_at now: the shore's slope, the harbour's yard, the two
+    cuts dug into it and the abutments built back up under the bridge decks."""
+    base = bare_ground(plan, point)
+    yw = (_smooth(177.0, 178.5, point[0]) * (1.0 - _smooth(187.5, 189.0, point[0]))
+          * _smooth(-5.0, -3.5, point[1]) * (1.0 - _smooth(12.5, 14.0, point[1])))
+    if yw > 0.0:
+        base = base + (0.10 - base) * yw
+    base = canalise(plan, point, base)
+    return max(base, crossing(plan, point))
+
+
+def channel_at(cut, point):
+    dx = cut["half_w"] - abs(point[0] - cut["x"])
+    dz = min(point[1] - cut["z0"], cut["z1"] - point[1])
+    return min(dx, dz)
+
+
+def channel_distance(plan, point):
+    return max([channel_at(c, point) for c in plan["cuts"]] or [-1000.0])
+
+
+def canalise(plan, point, base):
+    """The cuts are water: the ground is dug down to the bed inside them."""
+    chan = channel_distance(plan, point)
+    t = _smooth(-0.6, 2.0, chan)
+    return base + (CANAL_BED - base) * t
+
+
+def crossing(plan, point):
+    """How high the ground is built up under each bridge's ends."""
+    top = -1000.0
+    for b in plan["bridges"]:
+        hw = 1.7 if b["carry"] == "road" else 1.3
+        corridor = 1.0 - _smooth(hw, hw + 0.7, abs(point[1] - b["at"][1]))
+        if corridor <= 0.0:
+            continue
+        ax = abs(point[0] - b["at"][0])
+        reach = b["span"] * 0.5 + 0.4
+        top = max(top, b["abut"] * _smooth(reach + 4.5, reach, ax) * corridor)
+    return top
+
+
 def mesh_height(plan, point, cell=CELL, reach=SHORE_REACH):
     """The height she stands on: the mesh's own triangle, corner cut and all."""
     (x0, z0), (cols, rows), step = grid(plan, cell, reach)
@@ -98,10 +142,10 @@ def mesh_height(plan, point, cell=CELL, reach=SHORE_REACH):
         return None  # off the mesh: nothing there to hit
     fx = (point[0] - (x0 + i * step)) / step
     fz = (point[1] - (z0 + j * step)) / step
-    h00 = bare_ground(plan, (x0 + i * step, z0 + j * step))
-    h10 = bare_ground(plan, (x0 + (i + 1) * step, z0 + j * step))
-    h11 = bare_ground(plan, (x0 + (i + 1) * step, z0 + (j + 1) * step))
-    h01 = bare_ground(plan, (x0 + i * step, z0 + (j + 1) * step))
+    h00 = island_ground(plan, (x0 + i * step, z0 + j * step))
+    h10 = island_ground(plan, (x0 + (i + 1) * step, z0 + j * step))
+    h11 = island_ground(plan, (x0 + (i + 1) * step, z0 + (j + 1) * step))
+    h01 = island_ground(plan, (x0 + i * step, z0 + (j + 1) * step))
     # land_mesh runs each quad's diagonal from (i, j) to (i + 1, j + 1), so the
     # surface is two triangles: flat within one, and only the corner between them.
     if fx >= fz:
@@ -222,11 +266,21 @@ class IslandShoreTest(unittest.TestCase):
 
     def test_new_ring_stays_empty(self):
         # Nothing the plan plants goes out in the grown meadow: props, rocks and
-        # trees all keep inside the shore the island already had.
+        # trees all keep inside the shore the island already had - except the wood
+        # the denah asked for, which is allowed to stand where the new ground is,
+        # because the owner wants a forest that can be walked through on the right
+        # of the canal. Nowhere may anything stand in the water or in a cut.
+        bx0, bx1, bz0, bz1 = self.plan["forest_belt"]
         spots = [point[:2] for point in self.plan["solids"]]
         spots += [point[:2] for group in self.plan["props"].values() for point in group]
         for point in spots:
-            self.assertLess(self.old_shore_distance(point), 0.0, "planted in the grown ring: %s" % (point,))
+            in_wood = bx0 < point[0] < bx1 and bz0 < point[1] < bz1
+            self.assertTrue(self.old_shore_distance(point) < 0.0 or in_wood,
+                            "planted in the grown ring, outside the wood: %s" % (point,))
+            self.assertLess(shore_distance(self.plan, point), -6.0,
+                            "planted where she swims: %s" % (point,))
+            self.assertLess(channel_distance(self.plan, point), 0.0,
+                            "planted in a cut of water: %s" % (point,))
 
     def test_the_denah_places_stay_on_firm_ground(self):
         # The denah moved the arena and its monster posts out into the new ground,
@@ -238,7 +292,9 @@ class IslandShoreTest(unittest.TestCase):
             self.assertLess(shore_distance(self.plan, point[:2]), -20.0, "in the wet: %s" % (point,))
         # Two places are the water's edge by definition: the beach the road runs
         # out to, and the boat's berth, which is meant to float.
-        for name, limit in (("sand", 2.0), ("berth", 999.0), ("gate", -15.0)):
+        # The station's gate moved with it to the island's right edge, so it is
+        # seven metres off the water rather than fifteen: still dry, still inland.
+        for name, limit in (("sand", 2.0), ("berth", 999.0), ("gate", -6.0)):
             # The beach the road runs out to, the boat's berth (meant to float in
             # the sea) and the station's gate, which stands on its own beach.
             if name == "berth":
@@ -252,7 +308,7 @@ class IslandShoreTest(unittest.TestCase):
         # The pier itself runs past the waterline on purpose, so only its yard
         # is checked here; and the arena floor, which the owner drew out into the
         # grown meadow, stays well clear of it at its centre.
-        self.assertLess(shore_distance(self.plan, [self.plan["pier"]["x"], self.plan["pier"]["yard_z"]]), -6.0)
+        self.assertLess(shore_distance(self.plan, self.plan["pier"]["gate"]), -6.0)
         self.assertLess(shore_distance(self.plan, self.plan["arena"][:2]), -10.0)
 
     def test_one_mesh_is_all_the_island_needs(self):
@@ -314,10 +370,10 @@ class IslandShoreTest(unittest.TestCase):
         with open(os.path.join(ROOT, "game/game/world/Diorama.gd")) as handle:
             dia = handle.read()
         # the rect is written as an offset from the centre, so the signs flip
-        self.assertEqual(len(re.findall(r"Vector2\(%.1f, %.1f\)" % (cx, cz), dia)), 1,
+        self.assertEqual(len(re.findall(r"Vector2\(%.2f, %.2f\)" % (cx, cz), dia)), 1,
                          "Diorama's grass exclusion is not on plan.cafe")
-        self.assertTrue("absf(pos.x %s %.1f)" % ("+" if cx < 0 else "-", abs(cx)) in dia
-                        and "absf(pos.z %s %.1f)" % ("-" if cz > 0 else "+", abs(cz)) in dia,
+        self.assertTrue("absf(pos.x %s %.2f)" % ("+" if cx < 0 else "-", abs(cx)) in dia
+                        and "absf(pos.z %s %.2f)" % ("-" if cz > 0 else "+", abs(cz)) in dia,
                         "is_in_shop is not on plan.cafe")
 
 
@@ -335,6 +391,197 @@ class IslandShoreTest(unittest.TestCase):
         grows = (zones[..., 0] < 102) & (zones[..., 1] < 115) & (zones[..., 3] > 140)
         self.assertGreater(float(grows.mean()), 0.55, "almost nothing is grass-eligible any more")
         self.assertLess(float((zones[..., 3] < 8).mean()), 0.06, "barely any alpha: a channel wrapped past 255")
+
+
+    # ------------------------------------------------------ the split island --
+    def _channel(self, point):
+        """Diorama.channel_distance: metres inside a cut of water."""
+        best = -1000.0
+        for cut in self.plan["cuts"]:
+            dx = cut["half_w"] - abs(point[0] - cut["x"])
+            dz = min(point[1] - cut["z0"], cut["z1"] - point[1])
+            best = max(best, min(dx, dz))
+        return best
+
+    def _crossing(self, point):
+        """Diorama._crossing_height: the abutment built up under each bridge."""
+        top = -1000.0
+        for b in self.plan["bridges"]:
+            hw = 1.7 if b["carry"] == "road" else 1.3
+            corridor = 1.0 - _smooth(hw, hw + 0.7, abs(point[1] - b["at"][1]))
+            if corridor <= 0.0:
+                continue
+            ax = abs(point[0] - b["at"][0])
+            reach = b["span"] * 0.5 + 0.4
+            top = max(top, b["abut"] * _smooth(reach + 2.8, reach, ax) * corridor)
+        return top
+
+    def ground(self, point):
+        """The height the terrain is meshed from, cuts and bridge abutments in."""
+        return max(bare_ground(self.plan, point),
+                   CANAL_BED * _smooth(-0.6, 2.0, self._channel(point))
+                   + (0.0 if self._channel(point) <= -0.6 else 0.0),
+                   self._crossing(point))
+
+    def test_the_canal_splits_the_island_and_meets_the_sea(self):
+        cut = [c for c in self.plan["cuts"] if c["name"] == "belahan"][0]
+        bridge = [b for b in self.plan["bridges"] if b["cut"] == "belahan"][0]
+        # one unscaled stone bridge spans it: the cut is the span, not wider
+        self.assertAlmostEqual(2.0 * cut["half_w"], bridge["span"], delta=0.2)
+        self.assertEqual(bridge["model"], "kitmodels/sm_bridge_stone.glb")
+        # it runs right through the island, water meeting water at both ends
+        self.assertGreater(shore_distance(self.plan, (cut["x"], cut["z0"])), 0.0)
+        self.assertGreater(shore_distance(self.plan, (cut["x"], cut["z1"])), 0.0)
+        for z in (-60.0, -20.0, 40.0, 70.0):  # away from the bridge's abutments
+            at = (cut["x"], z)
+            self.assertGreater(self._channel(at), 2.0, "no water at %s" % (at,))
+            self.assertLess(mesh_height(self.plan, at), SEA_LEVEL, "not dug at %s" % (at,))
+            bank = (cut["x"] + cut["half_w"] + 3.0, z)
+            self.assertGreater(mesh_height(self.plan, bank), -0.25, "no bank at %s" % (bank,))
+        # where the road crosses, the ground is built up to the deck instead
+        for sign in (-1.0, 1.0):
+            abut = (cut["x"] + sign * (bridge["span"] * 0.5 + 2.0), 7.0)
+            self.assertGreater(self.ground(abut), -0.15, "no approach at %s" % (abut,))
+
+    def test_the_walk_up_to_each_bridge_is_a_ramp_not_a_wall(self):
+        for bridge in self.plan["bridges"]:
+            z = bridge["at"][1]
+            # the mesh she actually walks on: no cell-to-cell rise she cannot step
+            worst = 0.0
+            for i in range(9):
+                a = mesh_height(self.plan, (bridge["at"][0] - 9.0 + i * CELL, z))
+                b = mesh_height(self.plan, (bridge["at"][0] - 9.0 + (i + 1) * CELL, z))
+                worst = max(worst, abs(b - a))
+            self.assertLess(worst, 0.25, "%s: the mesh steps %.2f m" % (bridge["cut"], worst))
+            # the deck's end sits within one stride of the ground under it
+            for sign in (-1.0, 1.0):
+                end = bridge["at"][0] + sign * (bridge["span"] * 0.5 + 0.4)
+                self.assertLess(abs(mesh_height(self.plan, (end, z)) - bridge["abut"]), 0.30,
+                                "%s: the deck ends float over a hole" % bridge["cut"])
+
+    def test_the_forest_inlet_is_water_inside_the_island(self):
+        cut = [c for c in self.plan["cuts"] if c["name"] == "celah_hutan"][0]
+        bridge = [b for b in self.plan["bridges"] if b["cut"] == "celah_hutan"][0]
+        self.assertEqual(bridge["model"], "kitmodels/sm_bridge_wood.glb")
+        self.assertLessEqual(2.0 * cut["half_w"], bridge["span"] + 0.2)
+        # both ends stay well inland: the wood is split, never cut off
+        for end in (cut["z0"], cut["z1"]):
+            self.assertLess(shore_distance(self.plan, (cut["x"], end)), -8.0,
+                            "the inlet reaches the sea: an island inside the island")
+        for z in (-60.0, -52.0, -34.0, -29.0):  # the whole inlet, but the crossing
+            self.assertLess(mesh_height(self.plan, (cut["x"], z)), SEA_LEVEL,
+                            "the inlet is not dug at z %.0f" % z)
+        # and the wood stands on both sides of it
+        props = self.plan["props"]
+        trees = [v for group in ("CommonTree_1", "CommonTree_2", "CommonTree_5")
+                 for v in props.get(group, [])]
+        west = len([t for t in trees if cut["x"] - 26.0 < t[0] < cut["x"] - 4.0])
+        east = len([t for t in trees if cut["x"] + 4.0 < t[0] < cut["x"] + 26.0])
+        self.assertGreater(west, 4, "no wood west of the inlet")
+        self.assertGreater(east, 4, "no wood east of the inlet")
+
+    def test_house_and_cafe_are_two_buildings_with_one_wall(self):
+        hx, hz, hscale = (float(v) for v in self.plan["house"])
+        half = 3.02 * hscale  # Diorama._in_house_footprint
+        cx, cz = (float(v) for v in self.plan["cafe"])
+        cx_half, cz_half = 7.22, 5.22  # ShopHouse walls 10,44 x 14,44, turned -90 deg
+        self.assertAlmostEqual(hx - half, cx - cx_half, delta=0.06,
+                              msg="the two front walls are not in one line")
+        self.assertAlmostEqual(hz + half, cz - cz_half, delta=0.06,
+                               msg="the two buildings do not touch")
+        self.assertGreater(cx + cx_half, hx + half, "the cafe is not the wider building")
+        with open(os.path.join(ROOT, "game/game/world/ShopHouse.gd")) as handle:
+            shop = handle.read()
+        self.assertIn("rotation.y = -PI * 0.5", shop, "the cafe does not face the same way")
+
+    def test_everything_stands_on_the_right_of_the_canal(self):
+        cut_x = self.plan["cuts"][0]["x"]
+        deck = self.plan["station"]["deck"]
+        home = self.plan["home"]
+        # the pier's deck juts out over the sea on purpose, so what counts as the
+        # furthest right *place* is where its yard meets the land
+        east = {"station": deck[0], "arena": self.plan["arena"][0],
+                "cafe": self.plan["cafe"][0], "forest": self.plan["forest"][0],
+                "pier": self.plan["pier"]["gate"][0]}
+        self.assertEqual(max(east, key=lambda k: east[k]), "station",
+                         "the station is not the furthest right: %s" % east)
+        self.assertLess(home[0], cut_x, "the join field is not on the left half")
+        for spot in self.plan["enemies"] + [self.plan["sand"], self.plan["house"],
+                                            self.plan["cafe"], self.plan["forest"], deck]:
+            self.assertGreater(spot[0], cut_x, "%s is stranded on the left half" % (spot,))
+        # the left half is deliberately empty: nothing planted west of the cut
+        for group, entries in self.plan["props"].items():
+            for entry in entries:
+                self.assertGreater(entry[0], cut_x - 1.0, "a %s stands in the meadow" % group)
+        # and the arena only slid east: it is still low on the island, right side
+        self.assertAlmostEqual(self.plan["arena"][1], 39.0, delta=1.0,
+                              msg="the arena was moved north instead of east")
+        self.assertGreater(self.plan["arena"][0], 79.0, "the arena never moved right")
+
+    def test_every_road_leads_somewhere_and_crosses_water_only_once(self):
+        # a place with a radius is reached as soon as she stands in it
+        radii = {"arena": float(self.plan["arena"][2]), "hutan": 14.0, "dermaga": 12.0,
+                 "stasiun": 8.0}
+        targets = {
+            "padang join": self.plan["home"],
+            "pintu rumah": [self.plan["house"][0] - 3.0 * self.plan["house"][2] - 1.35,
+                            self.plan["house"][1]],
+            "pintu kafe": [self.plan["cafe"][0] - 7.22, self.plan["cafe"][1]],
+            "stasiun": self.plan["station"]["gate"],
+            "dermaga": self.plan["pier"]["gate"],
+            "arena": self.plan["arena"][:2],
+            "hutan": self.plan["forest"],
+        }
+        for name, points in self.plan["roads"].items():
+            others = [q for other, pts in self.plan["roads"].items() if other != name
+                      for q in pts]
+            for end in (points[0], points[-1]):
+                near = min(targets, key=lambda k: math.hypot(end[0] - targets[k][0],
+                                                            end[1] - targets[k][1]))
+                walk = math.hypot(end[0] - targets[near][0], end[1] - targets[near][1])
+                walk = max(0.0, walk - radii.get(near, 0.0))
+                # a lane may also begin where another road passes: that is a
+                # junction, and from it she can still reach a destination
+                turn = min([math.hypot(end[0] - q[0], end[1] - q[1]) for q in others]
+                           or [1e9])
+                self.assertLess(min(walk, turn), 9.0,
+                                "%s ends in open ground, %d m from anywhere" % (name, walk))
+            # where a road meets a cut it must be at a bridge
+            for cut in self.plan["cuts"]:
+                for i in range(len(points) - 1):
+                    for t in range(41):
+                        x = points[i][0] + (points[i + 1][0] - points[i][0]) * t / 40.0
+                        z = points[i][1] + (points[i + 1][1] - points[i][1]) * t / 40.0
+                        if self._channel_at(cut, (x, z)) > 0.5:
+                            over = [b for b in self.plan["bridges"] if b["cut"] == cut["name"]
+                                    and abs(z - b["at"][1]) < 3.0
+                                    and abs(x - b["at"][0]) < b["span"] * 0.5 + 1.0]
+                            self.assertTrue(over, "%s wades the %s at (%.0f, %.0f)"
+                                            % (name, cut["name"], x, z))
+
+    def _channel_at(self, cut, point):
+        dx = cut["half_w"] - abs(point[0] - cut["x"])
+        dz = min(point[1] - cut["z0"], cut["z1"] - point[1])
+        return min(dx, dz)
+
+    def test_the_harbour_was_moved_as_one_rigid_body(self):
+        # ShopShip keeps every number it was built with and turns as a whole, so
+        # the ferry's new home is that same rigid transform, not a new harbour.
+        with open(os.path.join(ROOT, "game/game/world/ShopShip.gd")) as handle:
+            ship = handle.read()
+        self.assertIn("const HARBOUR_TURN := -90.0", ship)
+        self.assertIn("const HARBOUR_AT := Vector2(188.0, 4.0)", ship)
+        harbour = self.plan["pier"]["harbour"]
+        self.assertEqual([harbour["turn"], harbour["at"]], [-90.0, [188.0, 4.0]])
+        # the east beach is where the water is: gate inland, berth just off it
+        self.assertLess(shore_distance(self.plan, self.plan["pier"]["gate"]), 0.0)
+        self.assertGreater(shore_distance(self.plan, self.plan["pier"]["berth"]), 0.0)
+        # and the west beach, now the join field, holds nothing at all
+        cut_x = self.plan["cuts"][0]["x"]
+        self.assertGreater(min(p[0] for p in self.plan["solids"]), cut_x,
+                           "something solid is still planted west of the canal")
+        self.assertGreater(min(p[0] for p in self.plan["solids"]), -200.0,
+                           "the old harbour's yard is still standing in the meadow")
 
 
 if __name__ == "__main__":

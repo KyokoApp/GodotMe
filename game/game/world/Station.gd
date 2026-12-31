@@ -4,10 +4,12 @@ extends Node3D
 ## in metres of the first island, where it stands on the north beach; every number
 ## here counts in those. On the far island the same station is turned as a whole.
 ##
-## The denah moved this one to the north-east beach, so it stands as a whole at
-## SHIFT and every number below keeps counting in the model's own frame.
+## The denah moved it again, to the far right of the island: it stands as one
+## rigid body at SHIFT and every number below keeps counting in the model's own
+## frame, so the deck now lies at x 178,4..189,6 and z -26,9..-21,1: the furthest
+## east anything standing on the island is, seven metres from the waterline.
 
-const SHIFT := Vector2(45.0, -27.0) # Metres the platform moved: north-east beach.
+const SHIFT := Vector2(150.0, 11.5) # Metres the platform moved: the east end.
 const DECK := Rect2(34.4, -38.35, 11.2, 4.82) # x and z of the platform.
 const DECK_Y := 0.62
 const GATE_X := 43.6

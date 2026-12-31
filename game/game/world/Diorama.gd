@@ -15,6 +15,7 @@ const HouseInterior = preload("res://game/world/HouseInterior.gd")
 const GROUND_MASK := WORLD_DIR + "station/ground.png" # The plan's zones, with the path to the station.
 const PlayerController = preload("res://game/characters/Player.gd")
 const SEA_LEVEL := -0.5
+const CANAL_BED := -1.3 # Ground height inside a cut: open water, not a puddle.
 const CELL := 1.5 # Terrain grid.
 const SPAWN_OFFSET := Vector3(0.0, 0.05, 2.4) # Just south of the diamond.
 # Layer 4 is solid for the player only: trees never pull the camera in.
@@ -86,7 +87,9 @@ var _clock := 0.0
 var inside_house := false
 var house_interior: Node3D
 var _island_at := Vector2.ZERO
-var _house_pos := Vector2(-57.6, 25.4)
+var _cuts: Array = [] # The canal that splits the island and the forest inlet.
+var _bridges: Array = [] # The owner's two bridge meshes, laid over those cuts.
+var _house_pos := Vector2(20.0, 15.0)
 var _house_scale := 1.35
 var _door_pivot: Node3D
 var _door_angle := 0.0
@@ -101,6 +104,8 @@ func _ready() -> void:
 	# ground closes over it.
 	if _plan.has("lake"):
 		_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
+	_cuts = _plan.cuts if _plan.has("cuts") else []
+	_bridges = _plan.bridges if _plan.has("bridges") else []
 	_house_pos = Vector2(float(_plan.house[0]), float(_plan.house[1]))
 	_house_scale = float(_plan.house[2])
 	home = place("home") + SPAWN_OFFSET
@@ -108,6 +113,7 @@ func _ready() -> void:
 	add_child(far)
 	_build_environment()
 	var sand := _build_terrain()
+	_build_bridges()
 	_build_house()
 	shop_house = load(WORLD_DIR + "ShopHouse.gd").new() as Node3D
 	add_child(shop_house)
@@ -195,6 +201,33 @@ func lake_distance(point: Vector2) -> float:
 	var k := l.length()
 	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
 
+## Metres inside a cut of water: positive in it, negative on land. The island is
+## split in two by the canal at x -105, and the forest is split again by the
+## inlet at x 108; both are in the plan (island.json: cuts) so the paper map, the
+## ground and the grass all agree on where the water is.
+func channel_distance(point: Vector2) -> float:
+	var best := -1000.0
+	for c in _cuts:
+		var dx := float(c.half_w) - absf(point.x - float(c.x))
+		var dz := minf(point.y - float(c.z0), float(c.z1) - point.y)
+		best = maxf(best, minf(dx, dz))
+	return best
+
+## The abutment of a bridge: how high the ground is built up under its ends, so
+## she walks up a ramp onto the deck instead of into a wall. Nothing is scaled or
+## substituted here: the meshes are the two from the owner's package.
+func _crossing_height(point: Vector2) -> float:
+	var top := -1000.0
+	for b in _bridges:
+		var hw := 1.7 if String(b.carry) == "road" else 1.3
+		var corridor := 1.0 - smoothstep(hw, hw + 0.7, absf(point.y - float(b.at[1])))
+		if corridor <= 0.0:
+			continue
+		var ax := absf(point.x - float(b.at[0]))
+		var reach := float(b.span) * 0.5 + 0.4
+		top = maxf(top, float(b.abut) * smoothstep(reach + 4.5, reach, ax) * corridor)
+	return top
+
 func ground_at(point: Vector2) -> float:
 	if _in_house_footprint(point):
 		return 0.01
@@ -220,10 +253,17 @@ func bare_ground_at(point: Vector2) -> float:
 	# deck from z -73 inland to z -63) is flat at deck height (0.10, the
 	# apron top), so the deck tiles lie on real ground she walks on: no
 	# buried deck, no hidden step at its edge.
-	var yw := smoothstep(-239.0, -237.5, point.x) * (1.0 - smoothstep(-221.5, -220.0, point.x))
-	yw *= smoothstep(-74.0, -72.5, point.y) * (1.0 - smoothstep(-63.5, -62.0, point.y))
+	# The harbour (ShopShip, turned -90 degrees and slid to the east beach) is a
+	# yard of deck tiles, so the ground under it is flat at the apron's top.
+	var yw := smoothstep(177.0, 178.5, point.x) * (1.0 - smoothstep(187.5, 189.0, point.x))
+	yw *= smoothstep(-5.0, -3.5, point.y) * (1.0 - smoothstep(12.5, 14.0, point.y))
 	if yw > 0.0:
 		base = lerpf(base, 0.10, yw)
+	# The two cuts are dug into the ground itself: sand banks, then open water.
+	var chan := channel_distance(point)
+	base = lerpf(base, CANAL_BED, smoothstep(-0.6, 2.0, chan))
+	# and the bridge abutments are built back up over them.
+	base = maxf(base, _crossing_height(point))
 	return base
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
@@ -243,8 +283,21 @@ func keep_inside(point: Vector2) -> Vector2:
 	# The fishing pier (ShopShip: centreline x -230, deck z -85..-73)
 	# juts past the shore clamp; its corridor stays walkable to the
 	# pier end instead of stopping her ankle-deep at the waterline.
-	if point.x > -232.2 and point.x < -227.8 and point.y > -85.6 and point.y < -72.4:
-		return point
+	if point.x > 187.4 and point.x < 200.6 and point.y > 1.8 and point.y < 6.2:
+		return point # the pier's own corridor, east beach now
+	if channel_distance(point) > 0.3:
+		for c in _cuts:
+			var dx := point.x - float(c.x)
+			if absf(dx) > float(c.half_w) or point.y < float(c.z0) or point.y > float(c.z1):
+				continue
+			var across := false
+			for b in _bridges:
+				if String(b.cut) == String(c.name):
+					var hw := 1.9 if String(b.carry) == "road" else 1.5
+					across = absf(dx) < float(b.span) * 0.5 + 1.2 and absf(point.y - float(b.at[1])) < hw
+			if not across:
+				point = Vector2(float(c.x) + (1.0 if dx >= 0.0 else -1.0) * float(c.half_w), point.y)
+				break
 	var core := _beach_half - Vector2.ONE * _beach_corner
 	var rel := point - _island_at
 	var nearest := rel.clamp(-core, core)
@@ -422,6 +475,50 @@ func _share_ground(material: ShaderMaterial) -> void:
 
 # ----------------------------------------------------------------- models ----
 # The packs hold raw GLBs without import files.
+## The two bridges from the owner's package, placed as they are: the stone one
+## spans the canal that splits the island, the wooden one is the footbridge over
+## the forest inlet. Same mesh, same size, same material - only where they stand
+## and how they turn comes from the plan.
+func _build_bridges() -> void:
+	var root := Node3D.new()
+	root.name = "Bridges"
+	add_child(root)
+	for b in _bridges:
+		var model := _load_model(String(b.model))
+		if model == null:
+			continue
+		var at := Vector2(float(b.at[0]), float(b.at[1]))
+		var sink := -0.15 if String(b.model).ends_with("wood.glb") else 0.0
+		model.position = Vector3(at.x, _crossing_ground(at) + sink, at.y)
+		model.rotation.y = deg_to_rad(float(b.turn))
+		model.name = "Bridge_" + String(b.cut)
+		root.add_child(model)
+		# the deck she walks on: the mesh's own surface, so the arch's rise and the
+		# railings are exactly what the model is, with nothing added to it
+		var carrier: MeshInstance3D = null
+		for mesh_name in ["SM_Bridge_Stone", "SM_Bridge_Wood"]:
+			var found := model.find_child(mesh_name, true, false) as MeshInstance3D
+			if found != null and found.mesh != null:
+				carrier = found
+		if carrier == null:
+			for child in model.find_children("*", "MeshInstance3D", true):
+				if (child as MeshInstance3D).mesh != null:
+					carrier = child as MeshInstance3D
+					break
+		if carrier == null:
+			continue
+		var body := StaticBody3D.new()
+		body.name = "BridgeSolid"
+		body.collision_layer = SOLID_LAYER
+		var shape := CollisionShape3D.new()
+		shape.shape = carrier.mesh.create_trimesh_shape()
+		body.add_child(shape)
+		carrier.add_child(body)
+
+## The height of the crossing pad a bridge stands on.
+func _crossing_ground(at: Vector2) -> float:
+	return maxf(_crossing_height(at), bare_ground_at(at))
+
 func _load_model(file: String) -> Node3D:
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
@@ -936,7 +1033,7 @@ func is_in_house(pos: Vector3) -> bool:
 ## Inside Kafe Lavender's walls (for the rain gate; the cafe stands square
 ## to the lanes, so its interior is an axis-aligned rect in world space).
 func is_in_shop(pos: Vector3) -> bool:
-	return absf(pos.x + 50.0) < 7.0 and absf(pos.z - 38.0) < 5.1
+	return absf(pos.x - 23.14) < 7.0 and absf(pos.z - 24.30) < 5.0
 
 func ensure_house_interior() -> void:
 	if house_interior == null or not is_instance_valid(house_interior):
@@ -1065,7 +1162,7 @@ func _build_grass() -> void:
 	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-50.0, 38.0), Vector2(8.4, 6.4), Vector2(-230.0, -68.0), Vector2(9.0, 6.0))
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(23.14, 24.30), Vector2(10.6, 6.4), Vector2(183.0, 4.5), Vector2(9.0, 10.0))
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:

@@ -148,6 +148,44 @@ func _run() -> void:
 		if now.distance_to(world.keep_inside(now)) > 0.1 or world.shore_distance(now) > 0.8 or world.lake_distance(now) < -0.8:
 			_fail("Player escaped the shoreline at %s" % now)
 			return
+	# The island is split in two for real: every cut in the plan is dug into the
+	# ground (open water the ray can fall into), its banks stand dry again a metre
+	# or two out, the water is held back where she steps off the bridge, and the
+	# owner's two bridge meshes - used as they came, unscaled - are in the scene.
+	var bridge_root = world.get_node_or_null("Bridges")
+	if bridge_root == null or bridge_root.get_child_count() < 2 \
+			or world.find_child("BridgeSolid", true, false) == null:
+		_fail("The bridge package is not placed over the cuts")
+		return
+	var layout: Dictionary = world.get("_plan")
+	for cut in layout.cuts:
+		var cross := -44.0 if String(cut.name) == "celah_hutan" else 7.0
+		var mid := Vector2(float(cut.x), cross)
+		if world.channel_distance(mid) < 1.0 or world.ground_at(mid) > -0.9:
+			_fail("The cut at %s was never dug into the ground" % mid)
+			return
+		var bed := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+			Vector3(mid.x, 8, mid.y), Vector3(mid.x, -5, mid.y), 1))
+		if bed.is_empty() or bed.position.y > -0.4:
+			_fail("No water hole to fall into at %s" % mid)
+			return
+		var bank := Vector2(mid.x + float(cut.half_w) + 2.4, cross)
+		if world.ground_at(bank) < -0.6 or world.channel_distance(bank) > 0.0:
+			_fail("The bank of the cut at %s is still open water" % bank)
+			return
+		var off_bridge := Vector2(mid.x, cross + 9.0)
+		if world.keep_inside(off_bridge).distance_to(off_bridge) > 0.1:
+			_fail("She can walk into the canal beside the bridge at %s" % off_bridge)
+			return
+		var on_bridge := Vector2(mid.x, cross)
+		if world.keep_inside(on_bridge).distance_to(on_bridge) > 0.1:
+			_fail("The bridge deck over %s is sealed off" % String(cut.name))
+			return
+		var deck := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+			Vector3(mid.x, 6.0, cross), Vector3(mid.x, -3.0, cross), 8))
+		if deck.is_empty() or deck.position.y < 0.15:
+			_fail("There is no bridge deck to walk over %s" % String(cut.name))
+			return
 	player.global_position = original_position
 	player.velocity = Vector3.ZERO
 	for i in range(12):

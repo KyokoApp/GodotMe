@@ -1,7 +1,8 @@
 extends RefCounted
-## The shortened coastal loop on the first island: north-west from the first
-## platform, climbing over the sea past the cave, then back along the north
-## sea to the first platform. `s` is metres along it from the first stop;
+## The coastal loop on the first island: it leaves the platform at the far right
+## of the island, runs out over the east sea, climbs the north sea past the cave,
+## and comes back along the north to the same platform - so the train never has to
+## cross the canal that splits the island. `s` is metres along it from the first stop;
 ## the middle of the first wagon stands at the first platform (s = 0), and a
 ## round trip returns there. The far island stays in the world, but rail
 ## access to it is closed for now.
@@ -11,17 +12,22 @@ const STEP := 0.5
 const FAR_ACCESS_OPEN := false # Temporary: restore the long route when reopened.
 const FAR_STOP_POS := Vector2(156.4, -430.0) # Kept for the future two-island route.
 const POINTS: Array[Vector3] = [
-	Vector3(88.60, -0.32, -66.45),
-	Vector3(20.00, -0.32, -66.45),
-	Vector3(-40.00, -0.55, -60.00),
-	Vector3(-90.00, -0.65, -50.00),
-	Vector3(-150.00, -0.72, -68.00),
-	Vector3(-185.00, 0.80, -140.00),
-	Vector3(-170.00, 3.20, -260.00),
-	Vector3(-80.00, 2.60, -235.00),
-	Vector3(20.00, 0.40, -190.00),
-	Vector3(104.00, -0.70, -80.00),
-	Vector3(96.00, -0.45, -71.00),
+	Vector3(187.60, 0.10, -28.00),
+	Vector3(199.00, -0.02, -32.00),
+	Vector3(214.00, -0.45, -46.00),
+	Vector3(224.00, -0.55, -74.00),
+	Vector3(206.00, -0.70, -104.00),
+	Vector3(150.00, 0.30, -128.00),
+	Vector3(70.00, 1.60, -146.00),
+	Vector3(-20.00, 2.60, -150.00),
+	Vector3(-70.00, 1.40, -120.00),
+	Vector3(10.00, -0.30, -108.00),
+	Vector3(90.00, -0.50, -112.00),
+	Vector3(160.00, -0.60, -112.00),
+	Vector3(210.00, -0.50, -92.00),
+	Vector3(206.00, -0.40, -56.00),
+	Vector3(201.00, -0.05, -38.00),
+	Vector3(190.00, 0.10, -31.00),
 ]
 
 var length := 0.0

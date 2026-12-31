@@ -16,7 +16,15 @@ extends Node3D
 ## (x -123..-108, z 4.5..27.5) stays open grass.
 
 const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
-const PIER_X := -230.0 # Centreline of yard and pier (due north to the sea).
+# The harbour is one rigid body and it moved: the west beach is the join field
+# now, so the yard, the pier, the huts and the ferry are the same build turned
+# -90 degrees about the old pier's land end and slid out to the east beach, where
+# the deck runs due east over the waterline. Nothing here is a new asset: the
+# turn and the slide come from the plan (island.json: pier.harbour).
+const HARBOUR_TURN := -90.0
+const HARBOUR_PIVOT := Vector2(-230.0, -73.0) # the old pier's land end
+const HARBOUR_AT := Vector2(188.0, 4.0)       # where that end stands now
+const PIER_X := -230.0 # Centreline of yard and pier (harbour space: due north to the sea).
 const APRON_TOP := 0.10 # Walking height of the yard deck.
 const PIER_Z0 := -73.0 # Apron seaward edge: the ramp starts here.
 const PIER_Z1 := -85.0 # Sea end of the pier, past the waterline.
@@ -42,7 +50,17 @@ var _off := FAR_OFF # Distance from the berth along -Z (seaward, north).
 var _bobbers: Array = [] # [{node, y, phase, amp, roll}] riding the swell.
 
 
+## Harbour space to world: turn, then slide the pivot to its new place.
+func _hb(at: Vector2) -> Vector2:
+	return Vector2(-at.y, at.x) + (HARBOUR_AT - Vector2(-HARBOUR_PIVOT.y, HARBOUR_PIVOT.x))
+
+
 func build(world: Node3D) -> void:
+	# Everything below is laid out in harbour space, so one rigid transform moves
+	# the whole harbour: the pier that ran due north now runs due east.
+	rotation.y = deg_to_rad(HARBOUR_TURN)
+	var slide := HARBOUR_AT - Vector2(-HARBOUR_PIVOT.y, HARBOUR_PIVOT.x)
+	position = Vector3(slide.x, 0.0, slide.y) # x 115, z 234
 	_world = world
 	name = "ShopShip"
 	_build_yard()
@@ -84,8 +102,9 @@ func _box(parent: Node, size: Vector3, pos: Vector3, mat: Material, box_name: St
 	return mi
 
 
+## The ground under a harbour-space point, asked in world space.
 func _ground(at: Vector2) -> float:
-	return float(_world.call("ground_at", at))
+	return float(_world.call("ground_at", _hb(at)))
 
 
 func _deck_y(z: float) -> float:
@@ -600,7 +619,8 @@ func boat_node() -> Node3D:
 
 
 func berth() -> Vector3:
-	return Vector3(BERTH2.x, BOAT_Y, BERTH2.y)
+	var b := _hb(BERTH2) # harbour space to world: she ties up off the east beach
+	return Vector3(b.x, BOAT_Y, b.y)
 
 
 func debug_docked() -> void:

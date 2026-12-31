@@ -8,7 +8,7 @@ const SIGHT := 26.0 # Metres from her to the ring.
 const EDGE := 64
 const SEA := Color8(52, 40, 33)
 # The path to the station, drawn over the picture.
-const STATION_PATH: Array[Vector2] = [Vector2(85, -8.6), Vector2(85.6, -14.2), Vector2(85.2, -20.6), Vector2(84.8, -27.6), Vector2(86, -38), Vector2(88, -50.2), Vector2(88.6, -58.6)]
+const STATION_PATH: Array[Vector2] = [Vector2(13.0, 17.0), Vector2(60.0, -6.0), Vector2(110.0, -14.0), Vector2(150.0, -18.0), Vector2(160.0, -20.0), Vector2(188.0, -23.0), Vector2(195.5, -25.0)]
 const STYLE := preload("res://game/characters/HudStyle.gd")
 
 var player: Node3D
@@ -103,7 +103,7 @@ func _here() -> Vector2:
 		var w := player.get_parent()
 		if w != null and w.get("_house_pos") is Vector2:
 			return w.get("_house_pos")
-		return Vector2(-57.6, 25.4)
+		return Vector2(20.0, 15.0)
 	return Vector2(player.global_position.x, player.global_position.z)
 
 func world_to_map(point: Vector2) -> Vector2:
