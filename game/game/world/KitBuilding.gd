@@ -226,12 +226,13 @@ func _door() -> void:
 		add_child(pivot)
 		# daun pintinya pintu kit juga, engsel di tepi kiri seperti Kafe Lavender:
 		# titik asal modelnya sudah di engsel, jadi ia cukup digeser 0,04 m
-		var leaf := _piece("kitmodels/shop_door_2_flat.glb", at, rot)
+		# dimuat langsung ke engsel: add_child tidak memindahkan node yang sudah
+		# punya induk, jadi _piece (yang menempel ke bangunan) tidak dipakai di sini
+		var leaf: Node3D = world.call("_load_model", "kitmodels/shop_door_2_flat.glb")
 		if leaf != null:
 			leaf.name = "FrontDoorLeaf"
-			pivot.add_child(leaf) # add_child memindahkan daun pintu ke engselnya
 			leaf.position = Vector3(0.04, 0.0, 0.0)
-			leaf.rotation.y = 0.0
+			pivot.add_child(leaf)
 		var body := StaticBody3D.new()
 		body.name = "FrontDoorCollision"
 		body.collision_layer = 1

@@ -154,20 +154,20 @@ func _logic(scene: Node) -> void:
 	var lanes: Array = _world._plan.roads.red
 	_teleport(Vector2(float(lanes[0][0]), float(lanes[0][1])))
 	var ticks := 0
-	var reached := 0
 	for i in range(1, lanes.size()):
 		var goal := Vector2(float(lanes[i][0]), float(lanes[i][1]))
-		while _flat(_player).distance_to(goal) > 2.4 and ticks < 9000:
+		while _flat(_player).distance_to(goal) > 2.4 and ticks < 6000:
 			ticks += 1
 			_player._yaw = 0.0
 			_player.set_move_input((goal - _flat(_player)).normalized())
 			await _step()
-		if _flat(_player).distance_to(goal) <= 2.4:
-			reached += 1
-	_player.set_move_input(Vector2.ZERO)
-	_check(reached == lanes.size() - 1,
-		"the red road walks end to end: %d of %d, %.0f s on foot"
-		% [reached, lanes.size() - 1, ticks / 60.0])
+		_player.set_move_input(Vector2.ZERO)
+		var short := _flat(_player).distance_to(goal)
+		_check(short <= 2.4, "the red road is walkable as far as (%.0f, %.0f)%s"
+			% [goal.x, goal.y, "" if short <= 2.4 else " - %.0f m short" % short])
+		if short > 2.4:
+			break
+	await _step(6)
 	# and her own front door: a step off the street, through the swinging leaf, to the bed
 	var plot: Dictionary = {}
 	for b in _world._plan.buildings:
@@ -189,35 +189,41 @@ func _logic(scene: Node) -> void:
 			outward = Vector2(1.0, 0.0)
 		"-x":
 			outward = Vector2(-1.0, 0.0)
-	_player.set_move_input(-outward)
-	await _step(90)
-	_player.set_move_input(Vector2.ZERO)
-	await _step(10)
+	await _walk(-outward, 90)
 	_check(_world.is_in_house(_player.global_position),
 		"her front door takes her in from the street")
 	_teleport(Vector2(float(plot.at[0]) + outward.x * (float(plot.w) * 0.5 + 4.0),
 			float(plot.at[1]) + outward.y * (float(plot.d) * 0.5 + 4.0)))
-	_player.set_move_input(-outward)
-	await _step(150)
-	_player.set_move_input(Vector2.ZERO)
+	await _walk(-outward, 150)
 	_check(_flat(_player).distance_to(Vector2(float(plot.at[0]), float(plot.at[1])))
 		> float(plot.w) * 0.5, "the walls of her house hold her outside the plot")
 	# the cafe's door too: the street, the step, the terrace
 	_teleport(Vector2(_world._plan.cafe[0], _world._plan.cafe[1] + 12.0))
 	await _step(20)
-	_player.set_move_input(Vector2(0, -1))
-	await _step(220)
-	_player.set_move_input(Vector2.ZERO)
+	await _walk(Vector2(0, -1), 220)
 	_check(_world.is_in_shop(_player.global_position), "the kafe opens on the street")
 
-	# Teleport by the small map.
+	# Teleport by the map, as it is used on the phone: the round map opens the big
+	# one, and on that paper her own medallion carries her back to the diamond.
 	var map: Control = scene.find_child("MiniMap", true, false)
 	await _tap(map.get_global_rect().get_center())
-	_check(_flat(_player).distance_to(home) < 0.3, "a tap on the map brings her home")
+	_check(_player.full_map_open, "a tap on the small map opens the big one")
 	_check(_player.stick_touch == -1 and _player.look_touch == -1, "and moves neither stick nor camera")
-	_teleport(Vector2(40, -20))
-	await _tap(Vector2(300, 600))
-	_check(_flat(_player).distance_to(home) > 40.0, "a tap elsewhere does not")
+	var paper: Control = _player.get_full_map() as Control
+	_check(paper != null, "and the big map is there to be tapped")
+	if paper != null:
+		var spot: Vector2 = paper.call("_world_to_map", home)
+		await _tap(spot)
+		_check(_flat(_player).distance_to(home) < 0.3,
+			"a tap on her medallion brings her home (off %.1f m)"
+			% _flat(_player).distance_to(home))
+		_player.open_full_map()
+		await _step(10)
+		_teleport(Vector2(40, -20))
+		await _step(10)
+		var sea: Vector2 = paper.call("_world_to_map", Vector2(-40.0, 130.0))
+		await _tap(sea)
+		_check(_flat(_player).distance_to(home) > 40.0, "a tap on empty paper does not")
 	# Revival.
 	_player._damage_invulnerability = 0.0
 	_player.receive_enemy_damage(99999.0)
@@ -257,6 +263,10 @@ func _logic(scene: Node) -> void:
 	await _step(260)
 	_check(artifact.remaining == 2, "its enemies appear")
 	await _tap(map.get_global_rect().get_center())
+	if not _player.full_map_open:
+		await _step(10)
+	if paper != null:
+		await _tap(paper.call("_world_to_map", home))
 	_check(artifact.state == "idle" and artifact.remaining == 0, "leaving by the map ends that fight")
 
 func _pictures(scene: Node) -> void:
