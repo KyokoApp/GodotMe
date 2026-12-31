@@ -123,7 +123,10 @@ func _run() -> void:
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var beach: Vector2 = world.get("_beach_half")
 	var middle: Vector2 = world.get("_island_at")
-	for spot in [[Vector2(-30, 22), true], [Vector2(20, -2), true], [Vector2(0, 38), true],
+	# (-40, 22) sits in the join field west of the second cut: the old (-30, 22)
+	# fell inside the parit once it was dug at x -28, and a wet spot cannot
+	# stand in for dry meadow.
+	for spot in [[Vector2(-40, 22), true], [Vector2(20, -2), true], [Vector2(0, 38), true],
 			[middle + Vector2(beach.x - 12.0, 0.0), true],
 			[middle + Vector2(-(beach.x - 12.0), 0.0), true],
 			[middle + Vector2(0.0, beach.y - 10.0), true],
