@@ -267,5 +267,53 @@ class IslandShoreTest(unittest.TestCase):
         self.assertGreater(abs(coarse - bare_ground(self.plan, point)), 0.15)
 
 
+    def test_the_front_door_can_be_walked_up_to(self):
+        # CI caught this once: a relocated building's terrace fence landed right
+        # on Zhao's doorstep, so she could open her front door but never walk
+        # through it. Every building footprint is measured from its own script
+        # (centre, turn, local extents) and the approach corridor has to be free.
+        import math
+        import re
+        with open(os.path.join(ROOT, "game/game/world/ShopHouse.gd")) as handle:
+            src = handle.read()
+        cx, cz = (float(v) for v in re.search(
+            r"const CENTER := Vector2\(([-\d.]+), ([-\d.]+)\)", src).groups())
+        turn = re.search(r"rotation\.y = ([^\n#]+)", src).group(1).strip()
+        theta = eval(turn.replace("PI", repr(math.pi)), {"math": math})
+        # walls 10.44 x 14.44 plus the terrace rails, which run to local z 11.18
+        local = [(-5.22, -7.22), (5.22, -7.22), (-5.22, 11.18), (5.22, 11.18)]
+        world = [((x * math.cos(theta) + z * math.sin(theta)) + cx,
+                  (-x * math.sin(theta) + z * math.cos(theta)) + cz) for x, z in local]
+        xs, zs = [p[0] for p in world], [p[1] for p in world]
+        hx, hz, hscale = (float(v) for v in self.plan["house"])
+        x_door = hx - 3.0 * hscale - 1.35
+        # she is walked in from 1.6 m west of the door and back out again, so the
+        # corridor is that line with her capsule and a little room to spare
+        lane = (x_door - 2.4 - 0.5, x_door + 0.5, hz - 0.9, hz + 0.9)
+        self.assertFalse(xs[0] < lane[1] and xs[1] > lane[0] and zs[0] < lane[3] and zs[1] > lane[2],
+                         "Kafe Lavender at (%.1f, %.1f) stands in the front door's lane %s" % (cx, cz, lane))
+
+
+    def test_the_shop_literals_follow_the_plan(self):
+        # Diorama and ShopHouse repeat the cafe's rect as literals (grass
+        # exclusion, rain gate). island.json is the plan of record, so a drift
+        # between them is a bug - catch it here instead of in the smoke test.
+        import re
+        cx, cz = (float(v) for v in self.plan["cafe"])
+        with open(os.path.join(ROOT, "game/game/world/ShopHouse.gd")) as handle:
+            shop = handle.read()
+        centre = [float(v) for v in re.search(
+            r"const CENTER := Vector2\(([-\d.]+), ([-\d.]+)\)", shop).groups()]
+        self.assertEqual(centre, [cx, cz], "ShopHouse.CENTER drifted from plan.cafe")
+        with open(os.path.join(ROOT, "game/game/world/Diorama.gd")) as handle:
+            dia = handle.read()
+        # the rect is written as an offset from the centre, so the signs flip
+        self.assertEqual(len(re.findall(r"Vector2\(%.1f, %.1f\)" % (cx, cz), dia)), 1,
+                         "Diorama's grass exclusion is not on plan.cafe")
+        self.assertTrue("absf(pos.x %s %.1f)" % ("+" if cx < 0 else "-", abs(cx)) in dia
+                        and "absf(pos.z %s %.1f)" % ("-" if cz > 0 else "+", abs(cz)) in dia,
+                        "is_in_shop is not on plan.cafe")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -66,7 +66,7 @@ const DESTINATIONS: Array[Dictionary] = [
 		"id": "shop",
 		"name": "Kafe Lavender",
 		"note": "Kafe di samping rumah; makanan dan minuman",
-		"pos": Vector2(-49.5, 32.0),
+		"pos": Vector2(-36.5, 38.0),
 		"icon": "house",
 		"island": "Pulau Awal",
 		"lbl_side": "br",

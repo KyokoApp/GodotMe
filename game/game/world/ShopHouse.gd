@@ -9,7 +9,7 @@ class_name ShopHouse
 
 const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
 const VOICE_SCRIPT := preload("res://game/world/LavenderVoice.gd")
-const CENTER := Vector2(-57.6, 36.2)
+const CENTER := Vector2(-50.0, 38.0)
 const WALL_H := 3.12
 const PANEL_SCRIPT := "res://game/world/LavenderShop.gd"
 
@@ -53,7 +53,9 @@ func build(world: Node3D) -> void:
 	_world = world
 	var ground_y: float = world.call("ground_at", CENTER)
 	global_position = Vector3(CENTER.x, ground_y + 0.02, CENTER.y)
-	rotation.y = PI # The door faces north, up the steps to the house; the walls share a line.
+	rotation.y = PI * 0.5 # North-east of the house with its door and terrace
+	# facing east, up the brown lane: the doorstep corridor west of the house
+	# stays free, so she can always walk in and out of her own front door.
 	name = "ShopHouse"
 	_body = StaticBody3D.new()
 	_body.name = "ShopCollision"

@@ -933,10 +933,10 @@ func is_in_house(pos: Vector3) -> bool:
 	var half := 2.98 * _house_scale
 	return absf(d.x) < half and absf(d.z) < half
 
-## Inside Kafe Lavender's walls (for the rain gate; the cafe is turned to
-## face the house, so its interior is an axis-aligned rect in world space).
+## Inside Kafe Lavender's walls (for the rain gate; the cafe stands square
+## to the lanes, so its interior is an axis-aligned rect in world space).
 func is_in_shop(pos: Vector3) -> bool:
-	return absf(pos.x + 57.6) < 4.6 and absf(pos.z - 36.2) < 6.6
+	return absf(pos.x + 50.0) < 7.0 and absf(pos.z - 38.0) < 5.1
 
 func ensure_house_interior() -> void:
 	if house_interior == null or not is_instance_valid(house_interior):
@@ -1065,7 +1065,7 @@ func _build_grass() -> void:
 	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-57.6, 36.2), Vector2(6.2, 7.8), Vector2(-230.0, -68.0), Vector2(9.0, 6.0))
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-50.0, 38.0), Vector2(8.4, 6.4), Vector2(-230.0, -68.0), Vector2(9.0, 6.0))
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:
