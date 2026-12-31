@@ -1,0 +1,238 @@
+"""The grown island's shore, checked in the plan rather than in the engine.
+
+Mirrors the maths of ``game/game/world/Diorama.gd`` - the rounded-rect outline,
+the beach's slope, the seabed's clamp and the terrain grid - so that the shore
+spots the launcher walks (``launcher/tests/ContentSmoke.gd``) can be proven dry
+or wet, and covered by the mesh at all, without waiting for a release run to
+find out the hard way. It also pins the promise the island was grown on: four
+times the area, the old coastline filled in, nothing planted in the new ring.
+"""
+
+import json
+import math
+import os
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLAN_PATH = os.path.join(ROOT, "game", "game", "world", "island.json")
+
+# Diorama.gd
+SEA_LEVEL = -0.5
+CELL = 1.5  # the terrain grid, in metres
+SEABED = -2.2  # the floor the sea never digs past
+SHORE_REACH = 24.0  # metres of sea floor meshed past the waterline
+
+# ContentSmoke.gd's shore walk, in metres from the outline.
+DRY_INSET = 12.0
+WET_OUTSET = 16.0
+
+
+def load_plan():
+    with open(PLAN_PATH) as handle:
+        return json.load(handle)
+
+
+def shore_distance(plan, point, half=None, corner=None):
+    """Signed metres from the island's outline: negative inland."""
+    centre = plan["at"]
+    half = half or plan["beach"]["half"]
+    corner = plan["beach"]["corner"] if corner is None else corner
+    qx = abs(point[0] - centre[0]) - half[0] + corner
+    qy = abs(point[1] - centre[1]) - half[1] + corner
+    outside = math.hypot(max(qx, 0.0), max(qy, 0.0))
+    return outside + min(max(qx, qy), 0.0) - corner
+
+
+def lake_distance(plan, point):
+    lake = plan["lake"]
+    rx, rz = lake[2], lake[3]
+    lx = (point[0] - lake[0]) / rx
+    lz = (point[1] - lake[1]) / rz
+    k = math.hypot(lx, lz)
+    if k <= 0.001:
+        return -min(rx, rz)
+    return (k - 1.0) * k / math.hypot(lx / rx, lz / rz)
+
+
+def _smooth(edge_a, edge_b, value):
+    t = min(max((value - edge_a) / (edge_b - edge_a), 0.0), 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def bare_ground(plan, point):
+    """The height the terrain is meshed from, before the station's yard."""
+    sea = shore_distance(plan, point)
+    lake = lake_distance(plan, point)
+    width = plan["beach"]["width"]
+    beach = max(0.0, 1.0 + sea / width) ** 1.5
+    bank = max(0.0, 1.0 - lake / 1.7) ** 1.5
+    return max(SEABED, SEA_LEVEL * (beach + bank))
+
+
+def grid(plan, cell=CELL, reach=SHORE_REACH):
+    """The terrain grid as ``land_mesh`` lays it: (corner, cells, step)."""
+    half = plan["beach"]["half"]
+    centre = plan["at"]
+    cells = (
+        math.ceil(2.0 * (half[0] + reach) / cell),
+        math.ceil(2.0 * (half[1] + reach) / cell),
+    )
+    corner = (centre[0] - cells[0] * cell * 0.5, centre[1] - cells[1] * cell * 0.5)
+    return corner, cells, cell
+
+
+def mesh_height(plan, point, cell=CELL, reach=SHORE_REACH):
+    """The height she stands on: the mesh's own triangle, corner cut and all."""
+    (x0, z0), (cols, rows), step = grid(plan, cell, reach)
+    i = min(max(int(math.floor((point[0] - x0) / step)), 0), cols - 1)
+    j = min(max(int(math.floor((point[1] - z0) / step)), 0), rows - 1)
+    if not (x0 <= point[0] <= x0 + cols * step and z0 <= point[1] <= z0 + rows * step):
+        return None  # off the mesh: nothing there to hit
+    fx = (point[0] - (x0 + i * step)) / step
+    fz = (point[1] - (z0 + j * step)) / step
+    h00 = bare_ground(plan, (x0 + i * step, z0 + j * step))
+    h10 = bare_ground(plan, (x0 + (i + 1) * step, z0 + j * step))
+    h11 = bare_ground(plan, (x0 + (i + 1) * step, z0 + (j + 1) * step))
+    h01 = bare_ground(plan, (x0 + i * step, z0 + (j + 1) * step))
+    # land_mesh runs each quad's diagonal from (i, j) to (i + 1, j + 1), so the
+    # surface is two triangles: flat within one, and only the corner between them.
+    if fx >= fz:
+        return h00 + (h10 - h00) * fx + (h11 - h10) * fz
+    return h00 + (h11 - h00) * fx + (h01 - h11) * (fz - fx)
+
+
+def seabed_knee(plan):
+    """How far out the beach's slope reaches the seabed's clamp, in metres."""
+    width = plan["beach"]["width"]
+    return width * ((2.0 * -SEABED) ** (2.0 / 3.0) - 1.0)
+
+
+class IslandShoreTest(unittest.TestCase):
+    def setUp(self):
+        self.plan = load_plan()
+        self.centre = self.plan["at"]
+        self.half = self.plan["beach"]["half"]
+        self.meadow = self.plan["meadow"]
+
+    def test_grown_to_four_times_the_area(self):
+        # Two times every way: the outline is the old island, doubled.
+        self.assertAlmostEqual(self.half[0], 2.0 * self.meadow[0], places=6)
+        self.assertAlmostEqual(self.half[1], 2.0 * self.meadow[1], places=6)
+        self.assertAlmostEqual(
+            self.half[0] * self.half[1], 4.0 * self.meadow[0] * self.meadow[1], places=6
+        )
+
+    def test_old_coast_is_inland_now(self):
+        # The beach the island used to end at became meadow, so the old outline
+        # has to sit well inside the new one - far from any water. The narrow gap
+        # is north and south, where the island grew by forty metres: the old
+        # beach there is meadow, and the new one is forty past it.
+        for point in [
+            (self.centre[0] + self.meadow[0], self.centre[1]),
+            (self.centre[0] - self.meadow[0], self.centre[1]),
+            (self.centre[0], self.centre[1] + self.meadow[1]),
+            (self.centre[0], self.centre[1] - self.meadow[1]),
+            (self.centre[0] + self.meadow[0] - 30.0, self.centre[1] + self.meadow[1] - 12.0),
+            (self.centre[0] - self.meadow[0] + 30.0, self.centre[1] - self.meadow[1] + 12.0),
+        ]:
+            self.assertLess(shore_distance(self.plan, point), -40.0, "old coast still at the water")
+
+    def test_painted_texture_reaches_the_new_shore(self):
+        # The world rectangle is the ground picture's frame: the waterline and its
+        # wet slope have to lie inside it, or the shore runs off the painting.
+        width = self.plan["beach"]["width"]
+        for axis in (0, 1):
+            painted = self.plan["world"][axis]
+            self.assertGreaterEqual(painted, 2.0 * self.half[axis] + 2.0 * (width + 4.0))
+
+    def test_shore_spots_are_dry_and_wet_as_claimed(self):
+        inset = DRY_INSET
+        outset = WET_OUTSET
+        dry = [
+            (self.centre[0] + self.half[0] - inset, self.centre[1]),
+            (self.centre[0] - self.half[0] + inset, self.centre[1]),
+            (self.centre[0], self.centre[1] + self.half[1] - inset),
+            (self.centre[0], self.centre[1] - self.half[1] + inset),
+        ]
+        wet = [
+            (self.centre[0] + self.half[0] + outset, self.centre[1]),
+            (self.centre[0] - self.half[0] - outset, self.centre[1]),
+            (self.centre[0], self.centre[1] + self.half[1] + outset),
+            (self.centre[0], self.centre[1] - self.half[1] - outset),
+        ]
+        for point in dry:
+            self.assertLess(shore_distance(self.plan, point), -self.plan["beach"]["width"])
+            self.assertAlmostEqual(bare_ground(self.plan, point), 0.0, places=6)
+        for point in wet:
+            self.assertLess(bare_ground(self.plan, point), SEA_LEVEL - 1.0)
+
+    def test_shore_spots_are_not_on_a_cut_corner(self):
+        # The probe compares the physics mesh with the height function and forgives
+        # eight centimetres. Where the slope meets the seabed's clamp the mesh has
+        # to cut that corner, so the spots are kept clear of the knee on both sides.
+        knee = seabed_knee(self.plan)
+        self.assertLess(knee, SHORE_REACH - 4.0, "mesh has to run past the seabed's floor")
+        self.assertGreater(WET_OUTSET, knee + 4.0, "wet spot sits on the slope, not the floor")
+        for point in [
+            (self.centre[0] + self.half[0] + WET_OUTSET, self.centre[1]),
+            (self.centre[0], self.centre[1] - self.half[1] - WET_OUTSET),
+        ]:
+            self.assertIsNotNone(mesh_height(self.plan, point))
+            self.assertLess(abs(mesh_height(self.plan, point) - bare_ground(self.plan, point)), 0.02)
+
+    def test_mesh_covers_every_spot_the_shore_walk_uses(self):
+        for spot in [
+            (self.centre[0] + self.half[0] - DRY_INSET, self.centre[1]),
+            (self.centre[0] - self.half[0] + DRY_INSET, self.centre[1]),
+            (self.centre[0], self.centre[1] + self.half[1] - DRY_INSET),
+            (self.centre[0], self.centre[1] - self.half[1] - WET_OUTSET),
+            (self.centre[0] + self.half[0] + WET_OUTSET, self.centre[1]),
+            tuple(self.plan["lake"][:2]),  # world coordinates, like the rest
+        ]:
+            self.assertIsNotNone(mesh_height(self.plan, spot), "off the mesh: %s" % (spot,))
+            self.assertLess(
+                abs(mesh_height(self.plan, spot) - bare_ground(self.plan, spot)),
+                0.08,
+                "mesh and height function disagree by too much at %s" % (spot,),
+            )
+
+    def test_seabed_floor_hides_where_the_mesh_stops(self):
+        # The mesh ends; the sea does not. Where it stops the floor has to be
+        # buried, so no edge of it can ever show through the water.
+        reach = self.half[0] + SHORE_REACH - 0.5
+        point = (self.centre[0] + reach, self.centre[1])
+        self.assertIsNotNone(mesh_height(self.plan, point))
+        self.assertLess(mesh_height(self.plan, point), SEA_LEVEL - 1.0)
+
+    def test_new_ring_stays_empty(self):
+        # Nothing the plan plants goes out in the grown meadow: the props, rocks,
+        # enemies, the arena and the house all keep to the old island.
+        spots = [point[:2] for point in self.plan["solids"]]
+        spots += [point[:2] for group in self.plan["props"].values() for point in group]
+        spots += [list(enemy[:2]) for enemy in self.plan["enemies"]]
+        spots += [self.plan["home"], self.plan["house"][:2], self.plan["arena"][:2]]
+        for point in spots:
+            # The nearest is a rock on the old island's north beach: forty metres
+            # of empty grass still between it and the new water.
+            self.assertLess(shore_distance(self.plan, point), -40.0)
+
+    def test_one_mesh_is_all_the_island_needs(self):
+        # A single grid over the whole outline: no second band to line up with it,
+        # and it stays a fraction of what a finer grid anywhere would cost.
+        _corner, (cols, rows), step = grid(self.plan)
+        self.assertEqual(cols, math.ceil(2.0 * (self.half[0] + SHORE_REACH) / step))
+        self.assertLess(cols * rows, 52000)
+
+    def test_coarse_grid_is_not_enough_for_the_slope(self):
+        # Why the shore keeps the old metre and a half: mesh the whole island on
+        # an eleven metre grid instead and the waterline is cut a fifth of a metre
+        # out of true - a step she would see, and stumble on.
+        point = (self.centre[0] + self.half[0], self.centre[1])  # the waterline
+        fine = mesh_height(self.plan, point)
+        coarse = mesh_height(self.plan, point, cell=11.0)
+        self.assertLess(abs(fine - bare_ground(self.plan, point)), 0.02)
+        self.assertGreater(abs(coarse - bare_ground(self.plan, point)), 0.15)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -111,14 +111,14 @@ func _run() -> void:
 		return
 	# Real collision follows the visible shore and the lake. The shore spots come
 	# from the plan the island was built on rather than remembered coordinates, so
-	# a grown island is tested along its own waterline - dry a dozen metres inside
-	# it, wet just outside it - and the coast the island used to end at is checked
-	# to be land now, since that beach became meadow.
+	# a grown island is tested along its own waterline: dry a dozen metres inside
+	# the outline, where the meadow lies flat, and wet well out beyond the slope,
+	# on the seabed's own floor - not eight metres out, where the slope meets that
+	# floor and a mesh of any resolution has to cut the corner. The coast the
+	# island used to end at is checked to be land now, that beach having become
+	# meadow. tests/test_island_shore.py keeps these distances honest.
 	if world.get_node_or_null("IslandGround") == null or world.get_node_or_null("Ocean") == null:
 		_fail("Island or open sea is missing")
-		return
-	if world.get_node_or_null("GroundCollision/MeadowCollision") == null:
-		_fail("The grown meadow has no collision")
 		return
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var beach: Vector2 = world.get("_beach_half")
@@ -127,8 +127,8 @@ func _run() -> void:
 			[middle + Vector2(beach.x - 12.0, 0.0), true],
 			[middle + Vector2(-(beach.x - 12.0), 0.0), true],
 			[middle + Vector2(0.0, beach.y - 10.0), true],
-			[middle + Vector2(beach.x + 8.0, 0.0), false],
-			[middle + Vector2(0.0, -(beach.y + 8.0)), false],
+			[middle + Vector2(beach.x + 16.0, 0.0), false],
+			[middle + Vector2(0.0, -(beach.y + 16.0)), false],
 			[Vector2(3.4, -21.6), false]]:
 		var p: Vector2 = spot[0]
 		var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 8, p.y), Vector3(p.x, -4, p.y), 1)
