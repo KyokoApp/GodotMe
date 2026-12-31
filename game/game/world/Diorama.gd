@@ -166,6 +166,12 @@ func _physics_process(delta: float) -> void:
 			near = to_player.length() < 3.4
 		_door_angle = move_toward(_door_angle, 1.85 if near else 0.0, delta * 3.0)
 		_door_pivot.rotation.y = _door_base - _door_angle
+		# the leaf's own collision swings with it; once the door is open past
+		# halfway that box stands in the doorway from the inside and she cannot
+		# get out, so it is lifted while the door is open
+		var door_body := _door_pivot.find_child("FrontDoorCollision", true, false) as StaticBody3D
+		if door_body != null:
+			door_body.collision_layer = 0 if _door_angle > 0.9 else 1
 
 ## Centre of a zone of the plan: home, house, lake, forest, sand or arena.
 func place(zone: String) -> Vector3:
