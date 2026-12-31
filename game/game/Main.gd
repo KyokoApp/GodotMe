@@ -478,6 +478,11 @@ func _maybe_capture_or_quit() -> void:
 				coast_camera.look_at(player.global_position + Vector3(18.0, 0.0, 0.0), Vector3.UP)
 				coast_camera.current = true
 				await get_tree().create_timer(0.4).timeout
+			elif "--capture-map" in OS.get_cmdline_user_args() and _diorama != null:
+				# The panel she judges the island by: the medallion map, open.
+				await get_tree().create_timer(1.6).timeout
+				_diorama.get("player").open_full_map()
+				await get_tree().create_timer(0.9).timeout
 			elif "--capture-artifact" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")

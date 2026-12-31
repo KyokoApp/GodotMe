@@ -187,6 +187,11 @@ jobs:
             "$GITHUB_WORKSPACE/.tools/godot" --path game --resolution 1280x720 \
             -- --capture="$GITHUB_WORKSPACE/docs/screenshots" --capture-name=08_diorama \
             2>&1 | tee -a /tmp/capture.log | tail -20
+          # ...and the map panel, which is how the owner reads the island's size
+          xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
+            "$GITHUB_WORKSPACE/.tools/godot" --path game --resolution 1280x720 \
+            -- --capture-map --capture="$GITHUB_WORKSPACE/docs/screenshots" \
+            --capture-name=07_peta_dunia 2>&1 | tee -a /tmp/capture.log | tail -12
           ls -la docs/screenshots
 
       - name: Publish capture log to the PR
