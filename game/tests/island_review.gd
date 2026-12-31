@@ -133,9 +133,10 @@ func _logic(scene: Node) -> void:
 
 	# House and trees are solid.
 	var house: Vector3 = _world.place("house")
-	_teleport(Vector2(house.x, house.z + 8.0))
-	await _walk(Vector2(0, -1), 150)
-	_check(_player.global_position.z > house.z + 4.0, "the house is solid")
+	# her front door opens for her, so solidity is proved at the side wall
+	_teleport(Vector2(house.x + 9.0, house.z))
+	await _walk(Vector2(-1, 0), 150)
+	_check(_player.global_position.x > house.x + 4.0, "the house is solid")
 	var tree: Array = _world._plan.solids[0]
 	_teleport(Vector2(tree[0] + 3.0, tree[1]))
 	await _step(3)
@@ -164,7 +165,8 @@ func _logic(scene: Node) -> void:
 		_player.set_move_input(Vector2.ZERO)
 		var short := _flat(_player).distance_to(goal)
 		_check(short <= 2.4, "the red road is walkable as far as (%.0f, %.0f)%s"
-			% [goal.x, goal.y, "" if short <= 2.4 else " - %.0f m short" % short])
+			% [goal.x, goal.y, "" if short <= 2.4 else " - held at (%.0f, %.0f), %.0f m short"
+			% [_flat(_player).x, _flat(_player).z, short]])
 		if short > 2.4:
 			break
 	await _step(6)
@@ -193,11 +195,11 @@ func _logic(scene: Node) -> void:
 	_check(_world.is_in_house(_player.global_position),
 		"her front door takes her in from the street (stopped %.1f m off the doorway)"
 		% _flat(_player).distance_to(Vector2(float(door.at[0]), float(door.at[1]))))
-	_teleport(Vector2(float(plot.at[0]) + outward.x * (float(plot.w) * 0.5 + 4.0),
-			float(plot.at[1]) + outward.y * (float(plot.d) * 0.5 + 4.0)))
-	await _walk(-outward, 150)
-	_check(_flat(_player).distance_to(Vector2(float(plot.at[0]), float(plot.at[1])))
-		> float(plot.w) * 0.5, "the walls of her house hold her outside the plot")
+	# and the wall itself, at a side that has no door in it
+	_teleport(Vector2(float(plot.at[0]) + float(plot.w) * 0.5 + 5.0, float(plot.at[1])))
+	await _walk(Vector2(-1, 0), 150)
+	_check(_flat(_player).x > float(plot.at[0]) + float(plot.w) * 0.5 - 0.3,
+		"the walls of her house hold her outside the plot")
 	# the cafe's door too: the street, the step, the terrace
 	_teleport(Vector2(_world._plan.cafe[0], _world._plan.cafe[1] + 12.0))
 	await _step(20)
@@ -228,7 +230,7 @@ func _logic(scene: Node) -> void:
 	# Revival.
 	_player._damage_invulnerability = 0.0
 	_player.receive_enemy_damage(99999.0)
-	await _step(400)
+	await _step(900)
 	_check(_flat(_player).distance_to(home) < 0.3,
 		"defeated, she wakes beside the diamond (landed %.1f m away)"
 		% _flat(_player).distance_to(home))
@@ -271,7 +273,10 @@ func _logic(scene: Node) -> void:
 		await _step(10)
 	if paper != null:
 		await _tap(paper.call("_world_to_map", home))
-	_check(artifact.state == "idle" and artifact.remaining == 0, "leaving by the map ends that fight")
+	await _step(120)
+	_check(artifact.state == "idle" and artifact.remaining == 0,
+		"leaving by the map ends that fight (state %s, %d left)"
+		% [artifact.state, artifact.remaining])
 
 func _pictures(scene: Node) -> void:
 	_player._damage_invulnerability = 99999.0

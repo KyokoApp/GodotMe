@@ -251,22 +251,25 @@ func _build_furniture() -> void:
 
 
 func _build_terrace() -> void:
+	# Terasnya satu jalur papan saja: tembok depan kafe di z 15,8 dan tepi
+	# jalan merah di z 18, jadi tidak ada papan, pagar, laras atau peti yang berdiri
+	# di atas aspal. Yang dulu itu: pagar teras pada z 19,9 dan peti apel pada 19,2 -
+	# tinggi 0,84 m dan 1,1 m - dan di sanalah dia berhenti dua belas meter dari
+	# alun-alun waktu jalan kaki menyusuri jalan merah.
 	for ix in 5:
-		for iz in 2:
-			_piece("kitmodels/shop_floor_woodlight.glb", Vector3(-4.0 + ix * 2.0, 0.03, 8.2 + iz * 2.0))
-	# Fence rails with the gate gap on the aisle line.
+		_piece("kitmodels/shop_floor_woodlight.glb", Vector3(-4.0 + ix * 2.0, 0.03, 7.4))
+	# Pagar teras di tepi teras, celahnya di garis jalan masuk.
 	for x in [-3.62, -1.55, 1.55, 3.62]:
-		_piece("kitmodels/shop_fence.glb", Vector3(x, 0.02, 11.1))
-		_box(Vector3(2.06, 0.84, 0.16), Vector3(x, 0.44, 11.1), "TerraceFenceS")
+		_piece("kitmodels/shop_fence.glb", Vector3(x, 0.02, 8.2))
+		_box(Vector3(2.06, 0.84, 0.16), Vector3(x, 0.44, 8.2), "TerraceFenceS")
 	for sx in [-5.0, 5.0]:
-		for z in [8.2, 10.2]:
-			_piece("kitmodels/shop_fence.glb", Vector3(sx, 0.02, z), PI * 0.5)
-			_box(Vector3(0.16, 0.84, 2.06), Vector3(sx, 0.44, z), "TerraceFenceSide")
+		_piece("kitmodels/shop_fence.glb", Vector3(sx, 0.02, 7.4), PI * 0.5)
+		_box(Vector3(0.16, 0.84, 2.06), Vector3(sx, 0.44, 7.4), "TerraceFenceSide")
 	# The fence gap stays open: no gate leaf to swing across the path.
-	# Terrace props: apples, a barrel, crates and a bench for waiting guests.
-	_furn_cyl("barrel_apples", Vector3(-3.7, 0.04, 9.3), 0.36, 0.9)
-	_furn_cyl("barrel", Vector3(4.3, 0.04, 9.6), 0.36, 0.9)
-	_piece("shophouse/farmcrate_apple.glb", Vector3(-2.7, 0.04, 10.4), 0.4)
+	# Barang tunggu tamu: semuanya di atas papan teras, bukan di jalan.
+	_furn_cyl("barrel_apples", Vector3(-3.7, 0.04, 7.2), 0.36, 0.9)
+	_furn_cyl("barrel", Vector3(4.3, 0.04, 7.4), 0.36, 0.9)
+	_piece("shophouse/farmcrate_apple.glb", Vector3(-2.7, 0.04, 7.4), 0.4)
 	_piece("shophouse/bench.glb", Vector3(-4.45, 0.04, 7.4), PI * 0.5)
 	_box(Vector3(0.53, 0.55, 2.78), Vector3(-4.45, 0.32, 7.4), "TerraceBench")
 

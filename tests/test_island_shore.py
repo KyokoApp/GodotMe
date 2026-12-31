@@ -909,26 +909,58 @@ class VillageKitTest(unittest.TestCase):
                     self.assertEqual(bad, [], "%s indents %s"
                                      % (os.path.relpath(path, ROOT), bad[:3]))
 
-    def test_the_shops_own_collision_keeps_off_the_road(self):
-        # ShopHouse places its furniture in metres of its own plan, so a box that
-        # reaches the street is invisible until she walks into it - which is how
-        # the terrace bench ended up standing in the red road and stopping her
-        # twelve metres short of the square.
+    def test_the_shops_terrace_furniture_keeps_off_the_road(self):
+        # ShopHouse places its furniture in metres of its own plan, so a prop that
+        # reaches the street is invisible until someone walks into it. It was the
+        # terrace fence at z 19,9 and an apple crate at 19,2 that stopped her twelve
+        # metres short of the square - both standing on the red road's own metalling.
+        # A piece blocks a way when it overlaps that way's painted strip plus the
+        # room a walker needs, so each piece is measured against the road it faces.
+        mpp = float(self.plan["metres_per_pixel"])
         with open(os.path.join(ROOT, "game/game/world/ShopHouse.gd")) as handle:
             shop = handle.read()
-        centre = (self.plan["cafe"][0], self.plan["cafe"][1])
-        boxes = re.findall(
-            r"_box\(Vector3\(([-\d., ]+)\), Vector3\(([-\d., ]+)\)(?:, \"(\w+)\")?", shop)
-        self.assertGreater(len(boxes), 4, "the shop's collision boxes are not readable")
-        for size, at, name in boxes:
+        start = shop.index("func _build_terrace")
+        body = shop[start:shop.index("\nfunc ", start + 10)]
+        centre = (float(self.plan["cafe"][0]), float(self.plan["cafe"][1]))
+        pieces = []  # each: world x, world z, half width, half depth
+        for size, at in re.findall(
+                r'_box\(Vector3\(([^)]+)\), Vector3\(([^)]+)\)', body):
             sx, _, sz = (float(v) for v in size.split(","))
-            x, _, z = (float(v) for v in at.split(","))
-            wx, wz = centre[0] + x, centre[1] + z
-            reach = max(sx, sz) * 0.5
-            near = min(seg_dist(wx, wz, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1])
-                       for pts in self.plan["roads"].values() for i in range(len(pts) - 1))
-            self.assertGreater(near - reach, 1.2,
-                               "%s stands %.1f m into the street" % (name or "?", 1.2 - (near - reach)))
+            x, y, z = (float(v.strip()) if re.fullmatch(r" ?[-\d.]+", v.strip()) else 5.0
+                       for v in at.split(","))
+            if y <= 1.0:
+                pieces.append((centre[0] + x, centre[1] + z, sx * 0.5, sz * 0.5))
+        for at, radius in re.findall(
+                r'_furn_cyl\("[^"]+", Vector3\(([^)]+)\), ([\d.]+)', body):
+            x, y, z = (float(v.strip()) if re.fullmatch(r" ?[-\d.]+", v.strip()) else 5.0
+                       for v in at.split(","))
+            if y <= 1.0:
+                r = float(radius)
+                pieces.append((centre[0] + x, centre[1] + z, r, r))
+        for at in re.findall(r'_piece\("[^"]+", Vector3\(([^)]+)\)', body):
+            x, y, z = (float(v.strip()) if re.fullmatch(r" ?[-\d.]+", v.strip()) else 5.0
+                       for v in at.split(","))
+            if y <= 1.0:
+                pieces.append((centre[0] + x, centre[1] + z, 0.6, 0.6))
+        self.assertGreater(len(pieces), 8, "the terrace's pieces are not readable")
+        for wx, wz, hx, hz in pieces:
+            for name, pts in self.plan["roads"].items():
+                # the painted width of the way: 20 px for a road, 11 px for a path
+                half = (10.0 if name in ("red", "orange", "blue", "brown") else 5.5) * mpp
+                for i in range(len(pts) - 1):
+                    ax, az = float(pts[i][0]), float(pts[i][1])
+                    bx, bz = float(pts[i + 1][0]), float(pts[i + 1][1])
+                    dx, dz = bx - ax, bz - az
+                    length = math.hypot(dx, dz)
+                    if length <= 0.001:
+                        continue
+                    nx, nz = -dz / length, dx / length
+                    # how far the piece reaches sideways from its own centre
+                    reach = abs(hx * nx) + abs(hz * nz)
+                    near = seg_dist(wx, wz, ax, az, bx, bz)
+                    self.assertGreater(near, half + reach + 0.3,
+                                       "a shop piece at (%.1f, %.1f) stands in the %s road"
+                                       % (wx, wz, name))
 
 
 if __name__ == "__main__":
