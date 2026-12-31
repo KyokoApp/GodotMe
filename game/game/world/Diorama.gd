@@ -71,6 +71,10 @@ var _plan: Dictionary = {}
 var _beach_half := Vector2.ONE
 var _beach_corner := 1.0
 var _beach_width := 1.0
+## The island's own half before it was grown to four times its area: everything
+## the plan planted - grass, trees, rocks, paths - stays inside it, and so does
+## the fine terrain grid that the old island has always been meshed on.
+var _meadow_half := Vector2.ONE
 var _lake := Vector4.ZERO # Centre x, centre z, radius x, radius z.
 var _nature: Node
 var _materials: Dictionary = {}
@@ -92,6 +96,7 @@ func _ready() -> void:
 	_island_at = Vector2(float(_plan.at[0]), float(_plan.at[1])) if _plan.has("at") else Vector2.ZERO
 	_beach_corner = _plan.beach.corner
 	_beach_width = _plan.beach.width
+	_meadow_half = Vector2(float(_plan.meadow[0]), float(_plan.meadow[1])) if _plan.has("meadow") else _beach_half
 	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
 	_house_pos = Vector2(float(_plan.house[0]), float(_plan.house[1]))
 	_house_scale = float(_plan.house[2])
@@ -322,8 +327,15 @@ func _to_sun() -> Vector3:
 	return Basis.from_euler(SUN_ANGLE * PI / 180.0).z
 
 func _build_terrain() -> ShaderMaterial:
-	# Reaches past the shoreline until the bottom is hidden under the water.
-	var island := land_mesh(_island_at, _beach_half + Vector2.ONE * 45.0, CELL)
+	# The old island keeps the grid it has always been meshed on, so nothing about
+	# its look or its collision moves; the meadow that grew around it is meshed
+	# around that, reaching past the new shoreline until the bottom is hidden
+	# under the water.
+	var inner_reach := _meadow_half + Vector2.ONE * 45.0
+	var cells := Vector2i((inner_reach * 2.0 / CELL).ceil())
+	var inner_corner := _island_at - Vector2(cells) * CELL * 0.5
+	var hole := Rect2(inner_corner, Vector2(cells) * CELL)
+	var island := land_mesh(_island_at, inner_reach, CELL)
 	var ground := MeshInstance3D.new()
 	ground.name = "IslandGround"
 	ground.mesh = island
@@ -341,11 +353,24 @@ func _build_terrain() -> ShaderMaterial:
 	ground_mat.render_priority = 2
 	ground.material_override = ground_mat
 	add_child(ground)
+	# ...and the empty grassland round it, on the same material, so the same
+	# painted sand, path and shade rules carry on to the new shore.
+	var meadow := meadow_mesh(_island_at, _beach_half + Vector2.ONE * 55.0, hole)
+	var spread_mesh := MeshInstance3D.new()
+	spread_mesh.name = "MeadowGround"
+	spread_mesh.mesh = meadow
+	spread_mesh.material_override = ground_mat
+	spread_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(spread_mesh)
 	var body := StaticBody3D.new()
 	body.name = "GroundCollision"
 	var collision := CollisionShape3D.new()
 	collision.shape = island.create_trimesh_shape()
 	body.add_child(collision)
+	var spread := CollisionShape3D.new()
+	spread.name = "MeadowCollision"
+	spread.shape = meadow.create_trimesh_shape()
+	body.add_child(spread)
 	add_child(body)
 
 	# One plane is the sea and, through the hollow in the ground, the lake.
@@ -388,6 +413,11 @@ func land_mesh(middle: Vector2, reach: Vector2, cell: float) -> ArrayMesh:
 				var i := z * (cells.x + 1) + x
 				var below := i + cells.x + 1
 				indices.append_array([i, i + 1, below + 1, i, below + 1, below])
+	return _mesh_from(vertices, normals, indices)
+
+
+## The mesh of one surface, the same for every island.
+func _mesh_from(vertices: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -396,6 +426,67 @@ func land_mesh(middle: Vector2, reach: Vector2, cell: float) -> ArrayMesh:
 	var island := ArrayMesh.new()
 	island.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return island
+
+
+# ------------------------------------------------------- the grown meadow --
+
+const MEADOW_CELL := 11.0 # Metres between the lines across the empty meadow.
+const SHORE_CELL := 3.0 # Metres between the lines as the shoreline runs by.
+const SHORE_BAND := 46.0 # How far inland that care reaches: the beach's slope
+# and the corner's curve both live in here, and nothing else does.
+
+## Grid lines for the grown meadow, one axis at a time: `step` metres apart over
+## the flat ground, `SHORE_CELL` apart inside `SHORE_BAND` metres of either
+## shoreline line, and always along `keep_lo` / `keep_hi` - the edges of the fine
+## grid the old island is meshed on - so the two meshes meet on the same
+## vertices instead of leaving a crack along the join.
+func _meadow_lines(middle: float, reach: float, step: float, keep_lo: float, keep_hi: float, coast: float) -> PackedFloat64Array:
+	var lines := {keep_lo: true, keep_hi: true}
+	var from := middle - reach
+	var to := middle + reach
+	var v := from
+	while v <= to + 0.001:
+		lines[v] = true
+		v += step
+	for way in [1.0, -1.0]:
+		var anchor := middle + coast * way
+		var i := int(floor((anchor - SHORE_BAND) / SHORE_CELL))
+		while float(i) * SHORE_CELL <= anchor + SHORE_BAND:
+			var p := float(i) * SHORE_CELL
+			if p >= from and p <= to:
+				lines[p] = true
+			i += 1
+	var out := PackedFloat64Array()
+	for line in lines:
+		if line >= from - 0.001 and line <= to + 0.001:
+			out.append(line)
+	out.sort()
+	return out
+
+
+## The meadow that grew around the old island, as one mesh with the old island's
+## own rectangle left empty - that part is already meshed metre by metre. The
+## ground still comes from `bare_ground_at`, so the new shore, its beach and the
+## drop into the sea are the same maths that has always made the coast.
+func meadow_mesh(middle: Vector2, reach: Vector2, hole: Rect2) -> ArrayMesh:
+	var xs := _meadow_lines(middle.x, reach.x, MEADOW_CELL, hole.position.x, hole.end.x, _beach_half.x)
+	var zs := _meadow_lines(middle.y, reach.y, MEADOW_CELL, hole.position.y, hole.end.y, _beach_half.y)
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for z in zs.size() - 1:
+		for x in xs.size() - 1:
+			# Whole cells only: a cell is either the old island's, or mine.
+			if xs[x] >= hole.position.x and xs[x + 1] <= hole.end.x and zs[z] >= hole.position.y and zs[z + 1] <= hole.end.y:
+				continue
+			var base := vertices.size()
+			for corner in 4:
+				var at := Vector2(xs[x + (corner & 1)], zs[z + (corner >> 1)])
+				vertices.append(Vector3(at.x, bare_ground_at(at), at.y))
+				var slope := Vector2(bare_ground_at(at + Vector2(1.0, 0)) - bare_ground_at(at - Vector2(1.0, 0)), bare_ground_at(at + Vector2(0, 1.0)) - bare_ground_at(at - Vector2(0, 1.0)))
+				normals.append(Vector3(-slope.x * 0.5, 1.0, -slope.y * 0.5).normalized())
+			indices.append_array([base, base + 1, base + 3, base, base + 3, base + 2])
+	return _mesh_from(vertices, normals, indices)
 
 func _share_ground(material: ShaderMaterial) -> void:
 	if _mask == null:
