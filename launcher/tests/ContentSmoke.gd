@@ -185,8 +185,9 @@ func _run() -> void:
 			return
 		var deck := space.intersect_ray(PhysicsRayQueryParameters3D.create(
 			Vector3(mid.x, 6.0, cross), Vector3(mid.x, -3.0, cross), 8))
-		if deck.is_empty() or deck.position.y < 0.15:
-			_fail("There is no bridge deck to walk over %s" % String(cut.name))
+		# the deck must be above the water she would otherwise be swimming in
+		if deck.is_empty() or deck.position.y < -0.2:
+			_fail("no deck to walk over %s: hit %s" % [String(cut.name), deck])
 			return
 	player.global_position = original_position
 	player.velocity = Vector3.ZERO

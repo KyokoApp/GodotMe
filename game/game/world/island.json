@@ -2389,9 +2389,11 @@
    "span": 7.14,
    "deck": 2.11,
    "seat": -0.7,
-   "abut": 0.18,
+   "deck_end": 0.8,
+   "abut": 0.1,
    "carry": "road",
-   "cut": "belahan"
+   "cut": "belahan",
+   "walk": 0.1
   },
   {
    "model": "kitmodels/sm_bridge_wood.glb",
@@ -2403,9 +2405,11 @@
    "span": 4.4,
    "deck": 0.72,
    "seat": -0.5,
-   "abut": 0.2,
+   "deck_end": 0.72,
+   "abut": 0.22,
    "carry": "path",
-   "cut": "celah_hutan"
+   "cut": "celah_hutan",
+   "walk": 0.22
   }
  ],
  "roads": {

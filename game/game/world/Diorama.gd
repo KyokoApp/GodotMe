@@ -517,6 +517,15 @@ func _build_bridges() -> void:
 		var shape := CollisionShape3D.new()
 		shape.shape = carrier.mesh.create_trimesh_shape()
 		body.add_child(shape)
+		# the deck's own walking surface, as a slab the thickness of its planking:
+		# the trimesh gives the arch and the railings, this makes sure the floor
+		# she steps onto is there even where a mesh surface has no triangles
+		var floor_slab := CollisionShape3D.new()
+		var slab := BoxShape3D.new()
+		slab.size = Vector3(float(b.span), 0.12, 2.6 if String(b.carry) == "road" else 2.0)
+		floor_slab.position = Vector3(0.0, float(b.deck_end) - 0.06, 0.0)
+		floor_slab.shape = slab
+		body.add_child(floor_slab)
 		carrier.add_child(body)
 
 func _load_model(file: String) -> Node3D:

@@ -83,10 +83,10 @@ BRIDGES = [
     # abut: tinggi tanah yang dibangun di bawah tiap kepala jembatan, sampai ke
     # ujung lantai tersebut, dinaikkan 8 m pelan-pelan (<= 0,08 m per sel 1,5 m).
     {"model": "kitmodels/sm_bridge_stone.glb", "at": [-105.0, 7.0], "turn": 0.0,
-     "span": 7.14, "deck": 2.11, "seat": -0.70, "abut": 0.18,
+     "span": 7.14, "deck": 2.11, "seat": -0.70, "deck_end": 0.80, "abut": 0.10,
      "carry": "road", "cut": "belahan"},
     {"model": "kitmodels/sm_bridge_wood.glb", "at": [108.0, -44.0], "turn": 0.0,
-     "span": 4.40, "deck": 0.72, "seat": -0.50, "abut": 0.20,
+     "span": 4.40, "deck": 0.72, "seat": -0.50, "deck_end": 0.72, "abut": 0.22,
      "carry": "path", "cut": "celah_hutan"},
 ]
 # The harbour moves as one rigid body, so no piece of it is invented: every point
@@ -519,7 +519,8 @@ def patch_plan(seats, plan, dry):
     plan["station"] = {"deck": [STATION[0], STATION[1]], "gate": [STATION[0] + 5.5, STATION[1]]}
     plan["pier"] = dict(PIER, gate=[PIER["z0"], PIER["yard_z"]], harbour=dict(HARBOUR))
     plan["cuts"] = [dict(c) for c in CUTS]
-    plan["bridges"] = [dict(b) for c_i, b in enumerate(BRIDGES)]
+    plan["bridges"] = [dict(b, walk=round(float(b["seat"]) + float(b["deck_end"]), 3))
+                       for b in BRIDGES]
     plan["roads"] = {k: [[round(x, 2), round(z, 2)] for x, z in v] for k, v in ROADS.items()}
     plan["forest_belt"] = list(BELT)
     props = {k: [list(v) for v in vs] for k, vs in plan["props"].items()}
