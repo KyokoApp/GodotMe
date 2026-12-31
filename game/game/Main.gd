@@ -550,7 +550,7 @@ func _maybe_capture_or_quit() -> void:
 					# rim's roofs and the tower cresting the edge. Every one of those
 					# angles was solved against the island profile, so the whole drop
 					# - sea, face, lip, roofs - lands inside the frame.
-					"cliff": [Vector3(6.0, 5.2, 136.0), Vector3(2.0, 0.2, 104.0), 68.0],
+					"cliff": [Vector3(6.0, 8.5, 170.0), Vector3(2.0, 3.0, 104.0), 70.0],
 					# A low overview of the district and the tower, not a satellite
 					# shot: from up here the whole island would be fog.
 					"aerial": [Vector3(0.0, 34.0, 22.0), Vector3(0.0, 2.2, -14.0), 70.0],
