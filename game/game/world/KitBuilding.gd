@@ -35,6 +35,7 @@ func build(at: Vector3, what: Dictionary, node_world: Node3D) -> void:
 	name = "KitBuilding_" + String(what.get("name", "anon"))
 	for course in storeys:
 		_ring(course)
+	_posts_and_floor()
 	_roof()
 	_door()
 	if bool(what.get("porch", false)):
@@ -43,8 +44,6 @@ func build(at: Vector3, what: Dictionary, node_world: Node3D) -> void:
 		_awning()
 	if bool(what.get("balcony", false)):
 		_balcony()
-	if bool(what.get("jetty", false)):
-		_jetty()
 	if bool(what.get("chimney", false)):
 		_chimney()
 	for i in int(what.get("crates", 0)):
@@ -70,16 +69,19 @@ func _piece(path: String, pos: Vector3, rot_y := 0.0) -> Node3D:
 
 func _side_rot(side: String) -> float:
 	# convention ShopHouse: depan apa adanya, belakang setengah putaran, samping
-	# seperempat ke arah dalam, supaya modulo tetap bertemu modul
+	# seperempat ke arah LUAR, supaya muka modul (+z lokal, 0,09 m di depan
+	# titik asal) menghadap keluar dan badannya jatuh ke dalam tapak. Modul
+	# kit single-sided: arah hadap yang terbalik membuat dinding samping
+	# timur tak terlihat dari luar sama sekali (0.5.138, penilaian HP).
 	match side:
 		"+z":
 			return 0.0
 		"-z":
 			return PI
 		"+x":
-			return -PI * 0.5
-		_:
 			return PI * 0.5
+		_:
+			return -PI * 0.5
 
 
 func _front() -> String:
@@ -153,6 +155,12 @@ func _has_door_module() -> bool:
 
 # -------------------------------------------------------------------- shell --
 func _ring(course: int) -> void:
+	# Every slot gets its module: no slot is ever left empty, so no wall can
+	# be missing. Window slots keep the straight module and take a framed,
+	# glazed unit on the face instead of the kit window module's open hole
+	# (0.5.138: windows were holes to the sky). Wood and stone have no door
+	# module in the kit, so their doorway slot stays open here and _door()
+	# dresses it with a same-family surround, frame and leaf.
 	var base := float(course) * WALL_H
 	var door_side := _front()
 	for side in ["+z", "-z", "+x", "-x"]:
@@ -160,20 +168,30 @@ func _ring(course: int) -> void:
 		var n := _count(side)
 		var mid := _mid(side)
 		for i in n:
-			var path := _wall_mesh()
-			if side == door_side and course == 0 and i == mid:
-				if not _has_door_module():
-					continue # keluarganya tak punya: lubang dibiarkan, kusennya tetap ada
-				path = _trim("door_flat") # tembok kit yang memang dipotong pintunya
-			elif i == 0 or i == n - 1:
-				pass # modul tepi: biarpun polos, ia yang menutup sambungan ke pojok
-			elif i == mid and side == door_side:
-				path = _trim("window_wide_flat") # susun di atas pintu jadi jendela
-			elif n > 2 and course == 0:
-				path = _trim("window_wide_flat")
-			elif n > 2 and storeys > 1 and i % 2 == 1:
-				path = _trim("window_wide_flat")
-			_piece(path, _at(side, _slot(side, i), base), rot)
+			var is_door := side == door_side and course == 0 and i == mid
+			if is_door and _has_door_module():
+				_piece(_trim("door_flat"), _at(side, _slot(side, i), base), rot)
+			elif is_door:
+				pass # keluarganya tak punya modul pintu: surround di _door()
+			else:
+				_piece(_wall_mesh(), _at(side, _slot(side, i), base), rot)
+				if _wants_window(course, side, i, n, mid):
+					_window_unit(_at(side, _slot(side, i), base), rot)
+
+
+func _wants_window(course: int, side: String, i: int, n: int, mid: int) -> bool:
+	if i == 0 or i == n - 1:
+		return false # modul tepi tetap polos di bawah tiang sudut
+	if course == 0:
+		return n > 2
+	if side == _front() and i == mid:
+		return true # susun di atas pintu depan jadi jendela
+	return storeys > 1 and i % 2 == 1
+
+
+func _posts_and_floor() -> void:
+	# corner posts once per level and the floor tiles once: building these
+	# inside _ring duplicated them once per course (same place, z-fighting)
 	for sx in [-span_x * 0.5, span_x * 0.5]:
 		for sz in [-span_z * 0.5, span_z * 0.5]:
 			for lvl in storeys:
@@ -192,6 +210,85 @@ func _ring(course: int) -> void:
 				tile.name = "HouseWoodTile"
 
 
+# ------------------------------------------------------------ carpentry bits --
+func _timber_mat() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.30, 0.22, 0.16)
+	mat.roughness = 0.9
+	return mat
+
+
+func _family_mat() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	match String(spec.get("wall", "plaster")):
+		"wood":
+			mat.albedo_color = Color(0.45, 0.34, 0.26)
+		"stone":
+			mat.albedo_color = Color(0.52, 0.50, 0.47)
+		"brick":
+			mat.albedo_color = Color(0.60, 0.44, 0.35)
+		_:
+			mat.albedo_color = Color(0.85, 0.79, 0.71)
+	mat.roughness = 0.95
+	return mat
+
+
+func _box(parent: Node, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+## A framed, glazed window mounted on the wall face (module local +z 0.09):
+## dark reveal, glass, timber frame and muntins, sill. Never a hole: the
+## straight wall module stays solid behind it on every family.
+func _window_unit(at: Vector3, rot: float) -> void:
+	var unit := Node3D.new()
+	unit.name = "WindowUnit"
+	unit.position = at
+	unit.rotation.y = rot
+	add_child(unit)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.09, 0.11, 0.14)
+	dark.roughness = 0.35
+	dark.metallic = 0.25
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.albedo_color = Color(0.55, 0.72, 0.85, 0.35)
+	glass_mat.roughness = 0.08
+	glass_mat.metallic = 0.1
+	var timber := _timber_mat()
+	_box(unit, Vector3(1.36, 1.46, 0.05), Vector3(0, 1.73, 0.115), dark)
+	_box(unit, Vector3(1.22, 1.32, 0.02), Vector3(0, 1.73, 0.145), glass_mat)
+	for sx in [-0.68, 0.68]:
+		_box(unit, Vector3(0.12, 1.58, 0.07), Vector3(sx, 1.73, 0.16), timber)
+	for sy in [0.94, 2.52]:
+		_box(unit, Vector3(1.48, 0.12, 0.07), Vector3(0, sy, 0.16), timber)
+	_box(unit, Vector3(0.055, 1.32, 0.03), Vector3(0, 1.73, 0.16), timber)
+	_box(unit, Vector3(1.22, 0.055, 0.03), Vector3(0, 1.73, 0.16), timber)
+	_box(unit, Vector3(1.56, 0.09, 0.20), Vector3(0, 0.885, 0.17), timber)
+
+
+## Doorway surround for the wood and stone families, which ship no door
+## module: two piers and a lintel of the same family fill the 2 m slot
+## around a 1.24 m opening, the kit frame and leaf sit in it.
+func _door_surround(at: Vector3, rot: float) -> void:
+	var hold := Node3D.new()
+	hold.name = "DoorSurround"
+	hold.position = at
+	hold.rotation.y = rot
+	add_child(hold)
+	var mat := _family_mat()
+	for sx in [-0.845, 0.845]:
+		_box(hold, Vector3(0.45, WALL_H, 0.51), Vector3(sx, WALL_H * 0.5, -0.11), mat)
+	_box(hold, Vector3(2.14, WALL_H - 2.14, 0.51), Vector3(0, (WALL_H + 2.14) * 0.5, -0.11), mat)
+
+
 func _corner_rot(sx: float, sz: float) -> float:
 	if sx > 0.0:
 		return PI * 0.5 if sz > 0.0 else PI
@@ -201,18 +298,45 @@ func _corner_rot(sx: float, sz: float) -> float:
 func _roof() -> void:
 	var y := float(storeys) * WALL_H
 	var roof := String(spec.get("roof", "roundtiles_8x8"))
-	_piece("kitmodels/shop_roof_%s.glb" % roof, Vector3(0.0, y, 0.0))
+	var rot90 := bool(spec.get("roof_rot", false))
+	_piece("kitmodels/shop_roof_%s.glb" % roof, Vector3(0.0, y, 0.0), PI * 0.5 if rot90 else 0.0)
 	if roof.contains("tower"):
-		return # menara: atapnya sudah tutup sendiri, tidak ada jurai
+		# menara: the lantern stage is an open timber frame (its box spans
+		# y +2.88..4.86 measured from the GLB); a dark core behind the posts
+		# keeps the sky out of it instead of a see-through turret
+		_box(self, Vector3(1.66, 1.95, 1.66), Vector3(0.0, y + 3.85, 0.0), _timber_mat())
+		return
 	var gable := "brick8"
-	if span_x <= 6.7:
+	var half_w := 4.26
+	var rise := 5.31
+	if rot90 or span_x <= 6.7:
+		# gudang's roof is turned: its gable ends span the 6 m depth (brick6)
 		gable = "brick6"
-	elif span_x <= 4.4:
-		gable = "brick4"
-	for side in ["+z", "-z"]:
-		var z := span_z * 0.5 - 0.45
-		_piece("kitmodels/shop_roof_front_%s.glb" % gable,
-			   Vector3(0.0, y - 0.06, z if side == "+z" else -z), _side_rot(side))
+		half_w = 3.35
+		rise = 4.38
+	var strip_mat := _family_mat()
+	var slope := sqrt(half_w * half_w + rise * rise)
+	var ang := atan2(rise, half_w)
+	for end in [1.0, -1.0]:
+		var hold := Node3D.new()
+		hold.name = "GableEnd"
+		if rot90:
+			hold.position = Vector3(end * (span_x * 0.5 - 0.45), y - 0.05, 0.0)
+			hold.rotation.y = PI * 0.5 if end > 0.0 else -PI * 0.5
+		else:
+			hold.position = Vector3(0.0, y - 0.05, end * (span_z * 0.5 - 0.45))
+			hold.rotation.y = 0.0 if end > 0.0 else PI
+		add_child(hold)
+		var piece: Node3D = world.call("_load_model", "kitmodels/shop_roof_front_%s.glb" % gable)
+		if piece != null:
+			hold.add_child(piece)
+		# Kafe Lavender seals hers the same way: short strips along the last
+		# stretch of each gable slope, flush with the gable wall, so the
+		# daylight stripe between gable edge and roof underside is shut
+		for sgn in [1.0, -1.0]:
+			var strip := _box(hold, Vector3(slope * 0.30, 0.36, 0.30),
+				Vector3(sgn * half_w * 0.85, rise * 0.15, 0.0), strip_mat)
+			strip.rotation.z = -sgn * ang
 
 
 # --------------------------------------------------------------------- door --
@@ -224,9 +348,13 @@ func _door() -> void:
 	door_out = Vector3(0.0, 0.0, door_normal(side))
 	door_rot = rot
 	_piece("kitmodels/shop_doorframe_flat_wooddark.glb", at, rot)
+	if not _has_door_module():
+		_door_surround(at, rot)
 	# tiap pintu depan punya jalan naik: dua paving kit di ambangnya, tinggi
-	# lantainya sama dengan lantai dalam, jadi tidak ada bordes yang menggantung
-	for i in [0, 1]:
+	# lantainya sama dengan lantai dalam, jadi tidak ada bordes yang menggantung;
+	# rumah berserambi memakai lantai serambinya sendiri untuk paving pertama
+	var from := 0 if bool(spec.get("porch", false)) else 1
+	for i in range(from, 2):
 		_piece("kitmodels/shop_floor_brick.glb",
 			   at + door_out * (0.95 + 1.9 * float(i)) + Vector3(0.0, -0.02, 0.0), rot)
 	if bool(spec.get("player", false)):
@@ -257,50 +385,70 @@ func _door() -> void:
 		shape.position = Vector3(0.58, 1.06, 0.0)
 		body.add_child(shape)
 		pivot.add_child(body)
+	else:
+		# every other plot gets the same kit leaf, shut: an open doorway into
+		# a hollow shell is the exposure the owner saw in 0.5.138
+		var shut: Node3D = world.call("_load_model", "kitmodels/shop_door_2_flat.glb")
+		if shut != null:
+			shut.name = "DoorLeaf"
+			shut.position = at + Vector3(-0.56, 0.0, 0.0).rotated(Vector3.UP, rot)
+			shut.rotation.y = rot
+			add_child(shut)
 
 
 # ----------------------------------------------------------------- dressing --
 func _porch() -> void:
-	# serambi kayu tiga papan di depan pintu, dengan dua tiang penyangga
+	# serambi kayu tiga papan di depan pintu, atap papan di atas dua tiang
+	# sudut kit yang berakar di tanah (ujung atas 2,58 m tepat di papan atap).
+	# Tiang lama memakai shop_prop_support yang geometrinya mulai 1,21 m di
+	# atas titik asalnya: digeser +1,62 ia melayang 2,8 m di udara (0.5.138).
 	var side := _front()
 	var rot := _side_rot(side)
+	var t := _slot(side, _mid(side))
 	for i in [-1, 0, 1]:
 		_piece("kitmodels/shop_floor_wooddark.glb",
-			   _at(side, _slot(side, _mid(side)) + float(i) * MOD, -0.02) + door_out * 1.05, rot)
+			   _at(side, t + float(i) * MOD, -0.02) + door_out * 1.05, rot)
+		_piece("kitmodels/shop_overhang_roof_plaster.glb",
+			   _at(side, t + float(i) * MOD, 2.72) + door_out * 1.05, rot)
 	for sgn in [-1.0, 1.0]:
-		_piece("kitmodels/shop_prop_support.glb",
-			   _at(side, _slot(side, _mid(side)) + sgn * 2.0, 0.0) + door_out * 1.95
-			   + Vector3(0.0, 1.62, 0.0), rot)
+		_piece("kitmodels/shop_corner_exterior_wood.glb",
+			   _at(side, t + sgn * 2.6, -0.42) + door_out * 1.95, rot)
 
 
 func _awning() -> void:
-	# kios: atap datar di atas tiang, persis menghadap jalan
+	# kios: atap datar di atas tiang sudut kit yang berakar di tanah, ujungnya
+	# tepat di bawah papan atap (2,46 m), persis menghadap jalan
 	var side := _front()
 	var rot := _side_rot(side)
 	var t := _slot(side, _mid(side))
 	for i in [-2, 0, 2]:
 		_piece("kitmodels/shop_overhang_roof_plaster.glb",
 			   _at(side, t + float(i), WALL_H - 0.34) + door_out * 1.00, rot)
-		_piece("kitmodels/shop_prop_support.glb",
-			   _at(side, t + float(i), 0.0) + door_out * 1.86 + Vector3(0.0, 1.66, 0.0), rot)
+	for i in [-2, 2]:
+		_piece("kitmodels/shop_corner_exterior_wood.glb",
+			   _at(side, t + float(i), -0.54) + door_out * 1.86, rot)
 
 
 func _balcony() -> void:
+	# dua potong balkon 2 m rapat berdampingan (offset lama +-1,2 menyisakan
+	# celah 0,4 m di tengah), dijaga empat brace kayu dari dinding ke tepi luar
 	var side := _front()
 	var rot := _side_rot(side)
 	var t := _slot(side, _mid(side))
-	for off in [-1.2, 1.2]:
-		_piece("kitmodels/shop_balcony_simple_straight.glb",
-			   _at(side, t + off, WALL_H - 0.14), rot)
-
-
-func _jetty() -> void:
-	# tingkat atas maju di atas jalan: modulo tembok yang memang dibuat menjorok
-	var side := _front()
-	var rot := _side_rot(side)
-	for i in _count(side):
-		_piece("kitmodels/shop_overhang_plaster_long.glb",
-			   _at(side, _slot(side, i), WALL_H) + door_out * 0.30, rot)
+	var hold := Node3D.new()
+	hold.name = "Balcony"
+	hold.position = _at(side, t, WALL_H - 0.14)
+	hold.rotation.y = rot
+	add_child(hold)
+	for off in [-1.0, 1.0]:
+		var piece: Node3D = world.call("_load_model", "kitmodels/shop_balcony_simple_straight.glb")
+		if piece != null:
+			piece.position = Vector3(off, 0.0, 0.0)
+			hold.add_child(piece)
+	var timber := _timber_mat()
+	for bx in [-1.8, -0.6, 0.6, 1.8]:
+		var brace := _box(hold, Vector3(0.09, 1.35, 0.09), Vector3(bx, -0.48, 0.50), timber)
+		brace.rotation.x = 0.77
 
 
 func _chimney() -> void:
@@ -352,7 +500,7 @@ func _collide() -> void:
 		for side in ["+z", "-z", "+x", "-x"]:
 			var along := _along(side) + DEEP
 			var out := _out(side)
-			if side == door_side and course == 0:
+			if side == door_side and course == 0 and bool(spec.get("player", false)):
 				# dua tembok di kiri-kanan pintu, ambangnya tetap terbuka - dan
 				# lubangnya di tengah modul tempat kusen kit berdiri (_door_t)
 				var dt := _door_t(side)

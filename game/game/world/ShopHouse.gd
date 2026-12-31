@@ -139,13 +139,13 @@ func _build_shell() -> void:
 	var side := ["straight", "window_wide_flat", "straight", "window_wide_flat", "straight", "window_wide_flat", "straight"]
 	for i in 7:
 		var z := -6.0 + i * 2.0
-		_wall(side[i], Vector3(-5, 0, z), PI * 0.5)
-		_wall(side[i], Vector3(5, 0, z), -PI * 0.5)
+		_wall(side[i], Vector3(-5, 0, z), -PI * 0.5)
+		_wall(side[i], Vector3(5, 0, z), PI * 0.5)
 	# Corner posts outside, door frame at the entrance.
 	for sx in [-5.0, 5.0]:
 		for sz in [-7.0, 7.0]:
 			_piece("kitmodels/shop_corner_exterior_wood.glb", Vector3(sx, 0.06, sz))
-	_piece("kitmodels/shop_doorframe_flat_wooddark.glb", Vector3(0, 0, 7), PI)
+	_piece("kitmodels/shop_doorframe_flat_wooddark.glb", Vector3(0, 0, 7))
 	# The one-piece round-tile roof over the 10 x 14 walls, closed at
 	# both ends by the kit's brick gable fronts. Measured from the GLB
 	# profiles, the fronts sit 0.65 m below the roof origin and their

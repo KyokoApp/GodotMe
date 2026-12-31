@@ -309,6 +309,31 @@ func _pictures(scene: Node) -> void:
 		# budget is wall-clock, and a heavy view costs a second per frame
 		await _step(24)
 		await _shot(label)
+	# Every village plot from its front, its back and one flank: no wall,
+	# window, gable or roof may hide behind the camera side (0.5.138 HP
+	# assessment: side walls invisible, window holes, open gables).
+	for plot in _world._plan.buildings:
+		var who: String = String(plot.get("name", "bangunan"))
+		var centre := Vector2(float(plot.at[0]), float(plot.at[1]))
+		var dir := Vector2(0.0, 1.0)
+		match String(plot.get("door", "+z")):
+			"-z":
+				dir = Vector2(0.0, -1.0)
+			"+x":
+				dir = Vector2(1.0, 0.0)
+			"-x":
+				dir = Vector2(-1.0, 0.0)
+		var reach := float(plot.get("d", 8)) * 0.5 if absf(dir.y) > 0.5 else float(plot.get("w", 8)) * 0.5
+		var spots := [
+			["depan", centre + dir * (reach + 5.5)],
+			["belakang", centre - dir * (reach + 5.5)],
+			["samping", centre + Vector2(float(plot.get("w", 8)) * 0.5 + 4.5, float(plot.get("d", 8)) * 0.5 + 4.5)],
+		]
+		for spot in spots:
+			var at: Vector2 = spot[1]
+			_teleport(at, atan2(at.x - centre.x, at.y - centre.y))
+			await _step(12)
+			await _shot("b_%s_%s" % [who, spot[0]])
 	# The combat effects in daylight, on grass and on the arena's floor.
 	var foe: Node3D = _world.get_node("ComplexCorrupted")
 	for spot in [["11_combo_rumput", Vector2(20, -2)], ["12_combo_arena", Vector2(48, 24)]]:
