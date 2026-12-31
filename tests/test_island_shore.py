@@ -574,6 +574,34 @@ class IslandShoreTest(unittest.TestCase):
         dz = min(point[1] - cut["z0"], cut["z1"] - point[1])
         return min(dx, dz)
 
+    def test_the_railway_reaches_the_platform_the_way_the_coach_expects(self):
+        # Station.gd puts its platform 1,15 m south of the track and the coach's
+        # door turns on the line's own direction, so the first leg of the loop has
+        # to run due west past that platform and the tangent at s = 0 has to be
+        # westward too, or she can no longer walk into the coach.
+        import re
+        with open(os.path.join(ROOT, "game/game/world/RailLine.gd")) as handle:
+            rail = handle.read()
+        pts = [(float(a), float(c)) for a, _, c in re.findall(
+            r"Vector3\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", rail)]
+        self.assertGreaterEqual(len(pts), 8, "the loop lost its shape")
+        p0, p1, plast = pts[0], pts[1], pts[-1]
+        self.assertAlmostEqual(p0[1], p1[1], delta=0.01, msg="the platform leg is not straight")
+        self.assertAlmostEqual(p0[1], plast[1], delta=0.01,
+                              msg="the approach to the platform is not straight")
+        tangent = (p1[0] - plast[0], p1[1] - plast[1])
+        self.assertLess(abs(tangent[1]) / abs(tangent[0]), 0.02, "the train does not run west")
+        # and the stop belongs to the station: the platform lies 4 m north of the
+        # station's own datum, so the leg has to pass just south of it, on land
+        deck = self.plan["station"]["deck"]
+        self.assertLess(abs(p0[0] - deck[0]), 12.0, "the stop drifted off the station")
+        self.assertLess(p0[1] - deck[1], 0.0, "the track runs north of the platform")
+        self.assertGreater(p0[1] - deck[1], -10.0, "the track is too far south of the platform")
+        self.assertGreater(shore_distance(self.plan, p0), -40.0, "the stop is out at sea")
+        for point in pts[3:-1]:
+            self.assertTrue(shore_distance(self.plan, point) > 4.0 or self._channel(point) > 0.0,
+                            "the line runs across the island at %s" % (point,))
+
     def test_the_harbour_was_moved_as_one_rigid_body(self):
         # ShopShip keeps every number it was built with and turns as a whole, so
         # the ferry's new home is that same rigid transform, not a new harbour.

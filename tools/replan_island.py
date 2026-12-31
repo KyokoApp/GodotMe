@@ -118,6 +118,12 @@ OLD_HALF = (122.8, 40.8)             # the shore the island had before it was gr
 OLD_CORNER = 21.0                     # its corner went with the growth, x0.5
 SEAT_GAP = 5.6
 
+# the railway's own corridor (RailLine.gd: POINTS, x and z only): the wood is
+# allowed to be walked through, but never to be grown across the tracks
+RAIL = [(193.6, -28.0), (174.0, -28.0), (168.0, -60.0), (186.0, -96.0), (140.0, -132.0),
+        (60.0, -150.0), (-30.0, -158.0), (-110.0, -130.0), (-140.0, -96.0), (-60.0, -100.0),
+        (30.0, -104.0), (110.0, -104.0), (176.0, -84.0), (206.0, -56.0), (212.0, -28.0)]
+
 ROADS = {
     # merah: jalan kedatangan - padang join, seberangi jembatan batu, ke pintu rumah
     "red": [(-150.0, 7.0), (-125.0, 7.0), (-105.0, 7.0), (-80.0, 7.0), (-40.0, 10.0),
@@ -273,6 +279,10 @@ def keep_out(x, z):
     if on_road(x, z, 6.0):
         return True
     if x < CUTS[0]["x"]:       # the left half is the join field: open grass only
+        return True
+    rail = min(dist_seg(x, z, RAIL[i][0], RAIL[i][1], RAIL[(i + 1) % len(RAIL)][0],
+                        RAIL[(i + 1) % len(RAIL)][1]) for i in range(len(RAIL)))
+    if rail < 6.0:             # never grow a tree across the tracks
         return True
     for c in CUTS:             # no tree roots in a channel
         if abs(x - c["x"]) < c["half_w"] + 4.0 and c["z0"] < z < c["z1"]:

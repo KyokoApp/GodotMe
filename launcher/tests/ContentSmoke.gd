@@ -313,7 +313,8 @@ func _run() -> void:
 			break
 	player.set_move_input(Vector2.ZERO)
 	if not walked_in:
-		_fail("Walking through the coach door failed (pos=%s coach=%s)" % [player.global_position, coach_node.global_position])
+		_fail("Walking through the coach door failed (pos=%s coach=%s platform=%s door=%s)" % [
+			player.global_position, coach_node.global_position, platform_at, door_target])
 		return
 	var walk_labels: Array = []
 	for offer in train.call("offers"):
