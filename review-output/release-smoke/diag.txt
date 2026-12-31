@@ -1,6 +1,6 @@
 --- builder
 [FIXTURES] world_100.pck  dasar, tidak berubah
-[FIXTURES] code_100.pck  1,3 MB  9ad994186acc
+[FIXTURES] code_100.pck  1,3 MB  e758664072e8
 [FIXTURES] aset berubah (character_art): game/characters/pets/dragon.glb, game/characters/zhao/DustBunnyZhao.glb, game/characters/zhao/CREDITS.txt, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Flare_01_Add.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Scorch_01.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Zap_Lightning_01.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Zap_Lightning_01_BG.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Zap_Lightning_01_LUT.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Zap_Lightning_01_LUT_Add.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Zap_Lightning_01_LUT_Add_Vertical.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Zap_Lightning_02_LUT.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Zap_Lightning_02_LUT_Add.tres, Vefects/Zap VFX/VFX/Zap/Materials/M_VFX_Zap_Lightning_02_LUT_Add_Vertical.tres, Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Flare_01.png, Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Scorch_Mark_01.png, Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_LUT_01.png, Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_LUT_02.png, Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_LUT_03.png, Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_Lightning_01_BG_H_Opti.png, Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_Lightning_01_H_Opti.png, Vefects/Zap VFX/VFX/Zap/Textures/T_VFX_Zap_Lightning_01_Opti.png, Vefects/Zap VFX/LICENSE.txt
 [FIXTURES] patch_character_art_100.pck  12,5 MB  2b2e97091cce
 [FIXTURES] aset berubah (animations): game/characters/zhao/animations/Run_Start.res, game/characters/zhao/animations/Run_Loop.res, game/characters/zhao/animations/Run_End.res, game/characters/zhao/animations/TurnBack.res, game/characters/zhao/animations/Walk_Start.res, game/characters/zhao/animations/Walk_End.res, game/characters/zhao/animations/MainCity_Idle_Loop.res, game/characters/zhao/animations/MainCity_Stand_Idle01_Loop.res, game/characters/zhao/animations/MainCity_Run_Start.res, game/characters/zhao/animations/MainCity_Run_Loop.res, game/characters/zhao/animations/MainCity_Sprint_Loop.res, game/characters/zhao/animations/MainCity_Run_End_L.res, game/characters/zhao/animations/MainCity_Run_End_R.res, game/characters/zhao/animations/MainCity_Run_TurnBack.res, game/characters/zhao/animations/MainCity_RunToWalk.res, game/characters/zhao/animations/MainCity_Walk_Start.res, game/characters/zhao/animations/MainCity_Walk_Loop.res, game/characters/zhao/animations/MainCity_Walk_End_L.res, game/characters/zhao/animations/MainCity_Walk_End_R.res, game/characters/zhao/animations/MainCity_TurnAround_L.res, game/characters/zhao/animations/MainCity_TurnAround_R.res
@@ -31,29 +31,29 @@
 [FIXTURES] patch_sounds_100.pck  7,7 MB  cfd18699b000
 [FIXTURES] aset berubah (monster_sounds): game/audio/monsters/CREDITS.txt, game/audio/monsters/complex-corrupted/sfx_Attack_01_A_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_A_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v3.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v4.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_02_A_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_02_A_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_02_B_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_02_B_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_04_H_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_04_H_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_04_R_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_04_R_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_05_L_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_05_L_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_05_R_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_05_R_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_06_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_06_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_08_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_08_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_Turn_01_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_Turn_01_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_Turn_02_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_Turn_02_v2.ogg, game/audio/monsters/complex-corrupted/sfx_ChangePhase.ogg, game/audio/monsters/complex-corrupted/sfx_ChangePhase_Attack.ogg, game/audio/monsters/complex-corrupted/sfx_ChangePhase_L.ogg, game/audio/monsters/complex-corrupted/suara_Born_01_Weak.ogg, game/audio/monsters/complex-corrupted/suara_ChangePhase.ogg, game/audio/monsters/complex-corrupted/suara_Common_v1.ogg, game/audio/monsters/complex-corrupted/suara_Common_v2.ogg, game/audio/monsters/complex-corrupted/suara_Common_v3.ogg, game/audio/monsters/complex-corrupted/suara_Common_v4.ogg, game/audio/monsters/complex-corrupted/suara_Common_v5.ogg, game/audio/monsters/dullahan/sfx_Attack_01_01.ogg, game/audio/monsters/dullahan/sfx_Attack_01_02.ogg, game/audio/monsters/dullahan/sfx_Attack_01_03.ogg, game/audio/monsters/dullahan/sfx_Attack_02_1.ogg, game/audio/monsters/dullahan/sfx_Attack_02_2.ogg, game/audio/monsters/dullahan/sfx_Attack_03.ogg, game/audio/monsters/dullahan/sfx_Attack_04_01_1.ogg, game/audio/monsters/dullahan/sfx_Attack_04_01_2.ogg, game/audio/monsters/dullahan/sfx_Attack_04_02_1.ogg, game/audio/monsters/dullahan/sfx_Attack_04_02_2.ogg, game/audio/monsters/dullahan/sfx_Attack_04_02_3.ogg, game/audio/monsters/dullahan/sfx_Attack_04_03.ogg, game/audio/monsters/dullahan/sfx_Attack_05_1.ogg, game/audio/monsters/dullahan/sfx_Attack_05_2.ogg, game/audio/monsters/dullahan/sfx_Attack_05_3.ogg, game/audio/monsters/dullahan/sfx_Attack_06_01.ogg, game/audio/monsters/dullahan/sfx_Attack_06_02_1.ogg, game/audio/monsters/dullahan/sfx_Attack_06_02_2.ogg, game/audio/monsters/dullahan/sfx_Death_Back_B.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_End_v1.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_End_v2.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_End_v3.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_End_v4.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_v1.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_v2.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_v3.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_v4.ogg, game/audio/monsters/dullahan/sfx_Skill_01.ogg, game/audio/monsters/dullahan/sfx_Skill_01_Counter_1.ogg, game/audio/monsters/dullahan/sfx_Skill_01_Counter_2.ogg, game/audio/monsters/dullahan/sfx_Skill_01_Revenge_1.ogg, game/audio/monsters/dullahan/sfx_Skill_01_Revenge_2.ogg, game/audio/monsters/dullahan/suara_Attack_01_03_Explode_Start_v1.ogg, game/audio/monsters/dullahan/suara_Attack_01_03_Explode_Start_v2.ogg, game/audio/monsters/dullahan/suara_Die_v1.ogg, game/audio/monsters/dullahan/suara_Die_v2.ogg
 [FIXTURES] patch_monster_sounds_100.pck  1,3 MB  3259c18c7044
-total 190880
--rw-r--r-- 1 runner runner     75872 Dec 31 22:16 audio_100.pck
--rw-r--r-- 1 runner runner 106255736 Dec 31 22:16 characters_100.pck
--rw-r--r-- 1 runner runner   1366096 Dec 31 22:16 code_100.pck
--rw-r--r-- 1 runner runner     45248 Dec 31 22:16 core_100.pck
--rw-r--r-- 1 runner runner   1782260 Dec 31 22:16 enemies_100.pck
--rw-r--r-- 1 runner runner   8609656 Dec 31 22:16 patch_animations_100.pck
--rw-r--r-- 1 runner runner  13057536 Dec 31 22:16 patch_character_art_100.pck
--rw-r--r-- 1 runner runner   3016144 Dec 31 22:16 patch_counter_100.pck
--rw-r--r-- 1 runner runner   2585332 Dec 31 22:16 patch_dullahan_100.pck
--rw-r--r-- 1 runner runner   4875120 Dec 31 22:16 patch_enemy_art_100.pck
--rw-r--r-- 1 runner runner   1067428 Dec 31 22:16 patch_hud_art_100.pck
--rw-r--r-- 1 runner runner   7368956 Dec 31 22:16 patch_kitmodels_100.pck
--rw-r--r-- 1 runner runner   1326332 Dec 31 22:16 patch_monster_sounds_100.pck
--rw-r--r-- 1 runner runner   4678828 Dec 31 22:16 patch_railway_100.pck
--rw-r--r-- 1 runner runner   8039580 Dec 31 22:16 patch_sounds_100.pck
--rw-r--r-- 1 runner runner   2242068 Dec 31 22:16 patch_station_100.pck
--rw-r--r-- 1 runner runner   5710136 Dec 31 22:16 patch_ui_art_100.pck
--rw-r--r-- 1 runner runner   4514200 Dec 31 22:16 patch_ultimate_100.pck
--rw-r--r-- 1 runner runner    654408 Dec 31 22:16 patch_water_monster_100.pck
--rw-r--r-- 1 runner runner  11047348 Dec 31 22:16 patch_world_art_100.pck
--rw-r--r-- 1 runner runner     26540 Dec 31 22:16 ui_100.pck
--rw-r--r-- 1 runner runner   7058120 Dec 31 22:16 world_100.pck
+total 190876
+-rw-r--r-- 1 runner runner     75872 Dec 31 22:19 audio_100.pck
+-rw-r--r-- 1 runner runner 106255736 Dec 31 22:19 characters_100.pck
+-rw-r--r-- 1 runner runner   1366480 Dec 31 22:19 code_100.pck
+-rw-r--r-- 1 runner runner     45248 Dec 31 22:19 core_100.pck
+-rw-r--r-- 1 runner runner   1782260 Dec 31 22:19 enemies_100.pck
+-rw-r--r-- 1 runner runner   8609656 Dec 31 22:19 patch_animations_100.pck
+-rw-r--r-- 1 runner runner  13057536 Dec 31 22:19 patch_character_art_100.pck
+-rw-r--r-- 1 runner runner   3016144 Dec 31 22:19 patch_counter_100.pck
+-rw-r--r-- 1 runner runner   2585332 Dec 31 22:19 patch_dullahan_100.pck
+-rw-r--r-- 1 runner runner   4875120 Dec 31 22:19 patch_enemy_art_100.pck
+-rw-r--r-- 1 runner runner   1067428 Dec 31 22:19 patch_hud_art_100.pck
+-rw-r--r-- 1 runner runner   7368956 Dec 31 22:19 patch_kitmodels_100.pck
+-rw-r--r-- 1 runner runner   1326332 Dec 31 22:19 patch_monster_sounds_100.pck
+-rw-r--r-- 1 runner runner   4678828 Dec 31 22:19 patch_railway_100.pck
+-rw-r--r-- 1 runner runner   8039580 Dec 31 22:19 patch_sounds_100.pck
+-rw-r--r-- 1 runner runner   2242068 Dec 31 22:19 patch_station_100.pck
+-rw-r--r-- 1 runner runner   5710136 Dec 31 22:19 patch_ui_art_100.pck
+-rw-r--r-- 1 runner runner   4514200 Dec 31 22:19 patch_ultimate_100.pck
+-rw-r--r-- 1 runner runner    654408 Dec 31 22:19 patch_water_monster_100.pck
+-rw-r--r-- 1 runner runner  11047348 Dec 31 22:19 patch_world_art_100.pck
+-rw-r--r-- 1 runner runner     26540 Dec 31 22:19 ui_100.pck
+-rw-r--r-- 1 runner runner   7058120 Dec 31 22:19 world_100.pck
 --- smoke
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
