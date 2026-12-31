@@ -45,6 +45,9 @@ jobs:
             exit 1
           fi
       - name: Lobby island boots from the packs
+        # The packs exist even when the island check above is red, and the lobby
+        # log is the one thing this run must never lose.
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.inputs.log_issue }}
@@ -66,6 +69,7 @@ jobs:
           grep -q LOBBY_SMOKE_OK /tmp/lobby.log || exit 1
 
       - name: Shoot the lobby and read its pixels
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.inputs.log_issue }}
