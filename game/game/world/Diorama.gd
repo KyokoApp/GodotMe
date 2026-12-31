@@ -319,8 +319,13 @@ func keep_inside(point: Vector2) -> Vector2:
 		var rel := point - _house_pos
 		# The doorway corridor stays open, as wide as the plan's own door:
 		# clamping the front band would seal her inside, door or no door.
-		if rel.dot(_house_dir) > 1.2 and absf(rel.cross(_house_dir)) < 0.80:
-			return _house_pos + rel.clamp(-half, half)
+		# The corridor is centred on the door itself, not the house axis:
+		# the kit door stands a metre off centre in this plot, and the
+		# old branch clamped exactly like the normal path, so the belt
+		# held her at the front wall band (z 13,4) whichever way she came.
+		var door_rel := _door_pos - _house_pos
+		if rel.dot(_house_dir) > 1.2 and absf(rel.cross(_house_dir) - door_rel.cross(_house_dir)) < 0.80:
+			return point
 		return _house_pos + rel.clamp(-half, half)
 	match island_index_at(point):
 		1:
