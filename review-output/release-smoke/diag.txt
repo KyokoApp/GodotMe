@@ -32,33 +32,33 @@
 [FIXTURES] aset berubah (monster_sounds): game/audio/monsters/CREDITS.txt, game/audio/monsters/complex-corrupted/sfx_Attack_01_A_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_A_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v3.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_01_B_v4.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_02_A_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_02_A_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_02_B_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_02_B_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_04_H_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_04_H_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_04_R_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_04_R_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_05_L_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_05_L_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_05_R_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_05_R_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_06_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_06_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_08_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_08_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_Turn_01_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_Turn_01_v2.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_Turn_02_v1.ogg, game/audio/monsters/complex-corrupted/sfx_Attack_Turn_02_v2.ogg, game/audio/monsters/complex-corrupted/sfx_ChangePhase.ogg, game/audio/monsters/complex-corrupted/sfx_ChangePhase_Attack.ogg, game/audio/monsters/complex-corrupted/sfx_ChangePhase_L.ogg, game/audio/monsters/complex-corrupted/suara_Born_01_Weak.ogg, game/audio/monsters/complex-corrupted/suara_ChangePhase.ogg, game/audio/monsters/complex-corrupted/suara_Common_v1.ogg, game/audio/monsters/complex-corrupted/suara_Common_v2.ogg, game/audio/monsters/complex-corrupted/suara_Common_v3.ogg, game/audio/monsters/complex-corrupted/suara_Common_v4.ogg, game/audio/monsters/complex-corrupted/suara_Common_v5.ogg, game/audio/monsters/dullahan/sfx_Attack_01_01.ogg, game/audio/monsters/dullahan/sfx_Attack_01_02.ogg, game/audio/monsters/dullahan/sfx_Attack_01_03.ogg, game/audio/monsters/dullahan/sfx_Attack_02_1.ogg, game/audio/monsters/dullahan/sfx_Attack_02_2.ogg, game/audio/monsters/dullahan/sfx_Attack_03.ogg, game/audio/monsters/dullahan/sfx_Attack_04_01_1.ogg, game/audio/monsters/dullahan/sfx_Attack_04_01_2.ogg, game/audio/monsters/dullahan/sfx_Attack_04_02_1.ogg, game/audio/monsters/dullahan/sfx_Attack_04_02_2.ogg, game/audio/monsters/dullahan/sfx_Attack_04_02_3.ogg, game/audio/monsters/dullahan/sfx_Attack_04_03.ogg, game/audio/monsters/dullahan/sfx_Attack_05_1.ogg, game/audio/monsters/dullahan/sfx_Attack_05_2.ogg, game/audio/monsters/dullahan/sfx_Attack_05_3.ogg, game/audio/monsters/dullahan/sfx_Attack_06_01.ogg, game/audio/monsters/dullahan/sfx_Attack_06_02_1.ogg, game/audio/monsters/dullahan/sfx_Attack_06_02_2.ogg, game/audio/monsters/dullahan/sfx_Death_Back_B.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_End_v1.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_End_v2.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_End_v3.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_End_v4.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_v1.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_v2.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_v3.ogg, game/audio/monsters/dullahan/sfx_Hurt_L_v4.ogg, game/audio/monsters/dullahan/sfx_Skill_01.ogg, game/audio/monsters/dullahan/sfx_Skill_01_Counter_1.ogg, game/audio/monsters/dullahan/sfx_Skill_01_Counter_2.ogg, game/audio/monsters/dullahan/sfx_Skill_01_Revenge_1.ogg, game/audio/monsters/dullahan/sfx_Skill_01_Revenge_2.ogg, game/audio/monsters/dullahan/suara_Attack_01_03_Explode_Start_v1.ogg, game/audio/monsters/dullahan/suara_Attack_01_03_Explode_Start_v2.ogg, game/audio/monsters/dullahan/suara_Die_v1.ogg, game/audio/monsters/dullahan/suara_Die_v2.ogg
 [FIXTURES] patch_monster_sounds_100.pck  1,3 MB  3259c18c7044
 total 190900
--rw-r--r-- 1 runner runner     75872 Dec 31 16:09 audio_100.pck
--rw-r--r-- 1 runner runner 106255736 Dec 31 16:09 characters_100.pck
--rw-r--r-- 1 runner runner   1361804 Dec 31 16:09 code_100.pck
--rw-r--r-- 1 runner runner     45248 Dec 31 16:09 core_100.pck
--rw-r--r-- 1 runner runner   1782260 Dec 31 16:09 enemies_100.pck
--rw-r--r-- 1 runner runner   8609656 Dec 31 16:09 patch_animations_100.pck
--rw-r--r-- 1 runner runner  13057536 Dec 31 16:09 patch_character_art_100.pck
--rw-r--r-- 1 runner runner   3016144 Dec 31 16:09 patch_counter_100.pck
--rw-r--r-- 1 runner runner   2585332 Dec 31 16:09 patch_dullahan_100.pck
--rw-r--r-- 1 runner runner   4875120 Dec 31 16:09 patch_enemy_art_100.pck
--rw-r--r-- 1 runner runner   1101604 Dec 31 16:09 patch_hud_art_100.pck
--rw-r--r-- 1 runner runner   7368956 Dec 31 16:09 patch_kitmodels_100.pck
--rw-r--r-- 1 runner runner   1326332 Dec 31 16:09 patch_monster_sounds_100.pck
--rw-r--r-- 1 runner runner   4678828 Dec 31 16:09 patch_railway_100.pck
--rw-r--r-- 1 runner runner   8039580 Dec 31 16:09 patch_sounds_100.pck
--rw-r--r-- 1 runner runner   2243764 Dec 31 16:09 patch_station_100.pck
--rw-r--r-- 1 runner runner   5710136 Dec 31 16:09 patch_ui_art_100.pck
--rw-r--r-- 1 runner runner   4514200 Dec 31 16:09 patch_ultimate_100.pck
--rw-r--r-- 1 runner runner    654408 Dec 31 16:09 patch_water_monster_100.pck
--rw-r--r-- 1 runner runner  11046036 Dec 31 16:09 patch_world_art_100.pck
--rw-r--r-- 1 runner runner     26540 Dec 31 16:09 ui_100.pck
--rw-r--r-- 1 runner runner   7058120 Dec 31 16:09 world_100.pck
+-rw-r--r-- 1 runner runner     75872 Dec 31 16:11 audio_100.pck
+-rw-r--r-- 1 runner runner 106255736 Dec 31 16:11 characters_100.pck
+-rw-r--r-- 1 runner runner   1361804 Dec 31 16:11 code_100.pck
+-rw-r--r-- 1 runner runner     45248 Dec 31 16:11 core_100.pck
+-rw-r--r-- 1 runner runner   1782260 Dec 31 16:11 enemies_100.pck
+-rw-r--r-- 1 runner runner   8609656 Dec 31 16:11 patch_animations_100.pck
+-rw-r--r-- 1 runner runner  13057536 Dec 31 16:11 patch_character_art_100.pck
+-rw-r--r-- 1 runner runner   3016144 Dec 31 16:11 patch_counter_100.pck
+-rw-r--r-- 1 runner runner   2585332 Dec 31 16:11 patch_dullahan_100.pck
+-rw-r--r-- 1 runner runner   4875120 Dec 31 16:11 patch_enemy_art_100.pck
+-rw-r--r-- 1 runner runner   1101604 Dec 31 16:11 patch_hud_art_100.pck
+-rw-r--r-- 1 runner runner   7368956 Dec 31 16:11 patch_kitmodels_100.pck
+-rw-r--r-- 1 runner runner   1326332 Dec 31 16:11 patch_monster_sounds_100.pck
+-rw-r--r-- 1 runner runner   4678828 Dec 31 16:11 patch_railway_100.pck
+-rw-r--r-- 1 runner runner   8039580 Dec 31 16:11 patch_sounds_100.pck
+-rw-r--r-- 1 runner runner   2243764 Dec 31 16:11 patch_station_100.pck
+-rw-r--r-- 1 runner runner   5710136 Dec 31 16:11 patch_ui_art_100.pck
+-rw-r--r-- 1 runner runner   4514200 Dec 31 16:11 patch_ultimate_100.pck
+-rw-r--r-- 1 runner runner    654408 Dec 31 16:11 patch_water_monster_100.pck
+-rw-r--r-- 1 runner runner  11046036 Dec 31 16:11 patch_world_art_100.pck
+-rw-r--r-- 1 runner runner     26540 Dec 31 16:11 ui_100.pck
+-rw-r--r-- 1 runner runner   7058120 Dec 31 16:11 world_100.pck
 --- smoke
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 [GAME] boot_ok ditulis untuk versi 0.1.0
-CONTENT_SMOKE_FAILED: She can walk into the canal beside the bridge at (-105.0, 16.0)
+CONTENT_SMOKE_FAILED: There is no bridge deck to walk over celah_hutan
 SMOKE_EXIT=1
 --- delta
 tail: cannot open '/tmp/delta.log' for reading: No such file or directory
