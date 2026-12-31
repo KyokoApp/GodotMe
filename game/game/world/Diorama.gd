@@ -21,6 +21,11 @@ const SPAWN_OFFSET := Vector3(0.0, 0.05, 2.4) # Just south of the diamond.
 const SOLID_LAYER := 8
 const ARENA_GUARD := Vector3(0.0, 0.0, -8.6) # Dullahan's post, out of sight range of the artifact.
 const PROP_CELL := 36.0 # Plants are batched per block, so blocks behind her cost nothing.
+const MEADOW_CELL := 11.0 # Metres between the lines across the empty meadow.
+const SHORE_CELL := 3.0 # Metres between the lines as the shoreline runs by.
+const SHORE_BAND := 46.0 # How far inland that care reaches: the beach's slope
+# and the corner's curve both live in here, and nothing else does.
+
 # Each of these stands alone, so the renderer draws the near ones first: most
 # leaves behind them are then never shaded, and those off screen never sent.
 const ALONE := ["CommonTree_1", "CommonTree_2", "CommonTree_5", "Bush_Common", "Pine_1", "Pine_2"]
@@ -430,11 +435,6 @@ func _mesh_from(vertices: PackedVector3Array, normals: PackedVector3Array, indic
 
 # ------------------------------------------------------- the grown meadow --
 
-const MEADOW_CELL := 11.0 # Metres between the lines across the empty meadow.
-const SHORE_CELL := 3.0 # Metres between the lines as the shoreline runs by.
-const SHORE_BAND := 46.0 # How far inland that care reaches: the beach's slope
-# and the corner's curve both live in here, and nothing else does.
-
 ## Grid lines for the grown meadow, one axis at a time: `step` metres apart over
 ## the flat ground, `SHORE_CELL` apart inside `SHORE_BAND` metres of either
 ## shoreline line, and always along `keep_lo` / `keep_hi` - the edges of the fine
@@ -449,7 +449,9 @@ func _meadow_lines(middle: float, reach: float, step: float, keep_lo: float, kee
 		lines[v] = true
 		v += step
 	for way in [1.0, -1.0]:
-		var anchor := middle + coast * way
+		# Typed: an untyped array literal gives a Variant, and Godot refuses to
+		# infer a type from one.
+		var anchor: float = middle + coast * float(way)
 		var i := int(floor((anchor - SHORE_BAND) / SHORE_CELL))
 		while float(i) * SHORE_CELL <= anchor + SHORE_BAND:
 			var p := float(i) * SHORE_CELL
