@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.138
-      VERSION: 0.5.138
+      TAG: demo-v0.5.139
+      VERSION: 0.5.139
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -204,17 +204,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.135 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.138 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.135, downloaded above).
+          # Measured against the previous release (0.5.138, downloaded above).
           # Only the changed code and art patches are sent, and the byte
           # figures below (and in UPDATE_SIZE.txt) are what the real launcher
-          # actually downloaded on the way from 0.5.135.
+          # actually downloaded on the way from 0.5.138.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=75000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -226,12 +226,12 @@ jobs:
           # The launcher's own measured delta, shipped as a release asset so the
           # update size is readable without the (unavailable) run log.
           with open('/tmp/release/UPDATE_SIZE.txt', 'w', encoding='utf-8') as f:
-              f.write('basis=demo-v0.5.135\n')
+              f.write('basis=demo-v0.5.138\n')
               f.write('packs=%d\n' % len(packs))
               f.write('pack_names=%s\n' % ' '.join(r['path'].rsplit('/', 1)[-1] for r in packs))
               f.write('pack_bytes=%d\n' % sum(r['bytes'] for r in packs))
               f.write('total_bytes=%d\n' % sum(r['bytes'] for r in got))
-              f.write('catatan=byte yang benar-benar diunduh launcher saat naik dari 0.5.135\n')
+              f.write('catatan=byte yang benar-benar diunduh launcher saat naik dari 0.5.138\n')
           print('::notice::UPDATE_SIZE pack_bytes=%d total_bytes=%d' % (sum(r['bytes'] for r in packs), sum(r['bytes'] for r in got)))
           for log in ('/tmp/delta.log', '/tmp/fresh.log'):
               for line in open(log):
@@ -272,7 +272,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.138" --notes "Pulau sekarang punya desa. Sembilan tapak ada di rencana (island.json: buildings, doors) dan semuanya disusun dari potongan kit yang SUDAH ada di repo (game/game/world/kitmodels) oleh KitBuilding.gd: tidak ada model baru, tidak ada yang di-scale, modul tembok dipakai sesuai profilnya sendiri yang terukur langsung dari GLB-nya (2,00 m lebar, 3,12 m tinggi). Tapaknya: rumah Zhao 8x8 dua tingkat di (26,10) dengan pintu hadap +z ke jalan desa; Kafe Lavender 14,44x10,44 di (37,22 ; 8,78) menempel di tembok timur rumah itu dan tembok depan keduanya jatuh pada garis yang sama, dua bangunan tetap dua bangunan; rumah-kecil 6x6 (49,10); kios 8x6 ber-awning (62,11); pandai-besi 8x8 dua tingkat (78,10) dengan cerobong dan peti; gudang 10x6 (95,10) dengan gerobak; rumah-besar 8x8 dua tingkat (56,30) hadap -z; menara tiga tingkat (68,31); rumah-tangga 8x6 (80,31). Semua pintu hadap jalan desa di z 20, bukan pantai, dan tiap pintu diukur <= 8,5 m dari jalan raya - jangan asal pasang. Parit KEDUA digali di x -28 (lebar 4,40 m = SM_Bridge_Wood dipakai apa adanya, tidak di-scale, tidak diganti) sehingga segala yang di kiri -28 adalah padang join yang kosong; tiga potong air, tiga jembatan, ketiganya duduk di atas garis jalan, bukan di sampingnya. Rel: lintasan yang lama lari ke z -158, enam puluh meter di luar mesh - itulah rel di dalam ombak. Sekarang lintasannya lingkar pantai 1,379 km yang diukur 14 m dari garis air pada setiap segmen, jadi seluruh badannya berdiri di atas tanah yang benar-benar ada di mesh; dua kali penyeberangan pantai mendapat badan jalannya sendiri (island.json: rail_berm; puncak rel -0,32 m di pelataran sampai +1,60 m di cincin laut) yang dibangun Diorama di bawah bantalnya, dan di air yang dalam Railway menegakkan trestle seperti biasa. Rantai tingginya dijaga terukur: ambang lantai gerbong tetap +0,095 m di atas pelataran stasiun, dan itu diuji. Peta hud, PETA DUNIA, MiniMap, topeng zones, ground.png serta tools/draw_plan.py digambar ulang dari rencana yang sama, bukan dari ingatan; 38 tes Python (30 di antaranya di tests/test_island_shore.py) menjaga air, jembatan, tapak, pintu, dan kesamaan rencana dengan RelLine yang benar-benar dipasang. Skin Zhao, kereta, feri, UI, simpan, dan Pulau Jauh tidak disentuh. Pembaruan diferensial dari 0.5.137 - byte terukur ada di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.139" --notes "Perbaikan bangunan desa dari penilaian HP atas 0.5.138. Semua rumah kini tertutup rapat dari semua sisi: dinding samping lurus hadap keluar, jendela berkusen berkaca berambang di semua keluarga dinding termasuk batu (unit jendela kini ditanam dalam melewati muka batu yang duduk lebih dalam dari plester), pintu kayu dan batu memakai surround sefamili dengan kusen kit dan daun tertutup, atap gudang diputar cocok dengan tapak 10x6 dan gable menutup rapat, lonceng menara diberi inti gelap, serambi kios dan balkon bertiang berakar benar. Rumah Zhao dan Kafe Lavender tetap bisa keluar masuk lewat daun yang berayun. Pembaruan diferensial dari 0.5.138, byte terukur di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

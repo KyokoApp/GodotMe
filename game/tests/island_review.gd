@@ -324,15 +324,20 @@ func _pictures(scene: Node) -> void:
 			"-x":
 				dir = Vector2(-1.0, 0.0)
 		var reach := float(plot.get("d", 8)) * 0.5 if absf(dir.y) > 0.5 else float(plot.get("w", 8)) * 0.5
+		var extra := 9.5 if who == "menara" else 5.5
+		var perp := Vector2(-dir.y, dir.x) * 1.3
 		var spots := [
-			["depan", centre + dir * (reach + 5.5)],
-			["belakang", centre - dir * (reach + 5.5)],
+			["depan", centre + dir * (reach + extra) + perp],
+			["belakang", centre - dir * (reach + extra) + perp],
 			["samping", centre + Vector2(float(plot.get("w", 8)) * 0.5 + 4.5, float(plot.get("d", 8)) * 0.5 + 4.5)],
 		]
 		for spot in spots:
 			var at: Vector2 = spot[1]
 			_teleport(at, atan2(at.x - centre.x, at.y - centre.y))
-			await _step(12)
+			_player._pitch = -0.52 if who == "menara" else -0.20
+			_player._update_camera()
+			_player._pivot.global_position = _player._camera_anchor()
+			await _step(5)
 			await _shot("b_%s_%s" % [who, spot[0]])
 	# The combat effects in daylight, on grass and on the arena's floor.
 	var foe: Node3D = _world.get_node("ComplexCorrupted")

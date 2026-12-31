@@ -263,15 +263,18 @@ func _window_unit(at: Vector3, rot: float) -> void:
 	glass_mat.roughness = 0.08
 	glass_mat.metallic = 0.1
 	var timber := _timber_mat()
-	_box(unit, Vector3(1.36, 1.46, 0.05), Vector3(0, 1.73, 0.115), dark)
-	_box(unit, Vector3(1.22, 1.32, 0.02), Vector3(0, 1.73, 0.145), glass_mat)
+	# the reveal is planted deep through the wall (z -0.17..0.17): the stone
+	# module face sits at local 0.0, not +0.09 like plaster and wood, and a
+	# shallow unit sank behind it - only the muntin showed (0.5.138 HP pass)
+	_box(unit, Vector3(1.36, 1.46, 0.34), Vector3(0, 1.73, 0.0), dark)
+	_box(unit, Vector3(1.22, 1.32, 0.02), Vector3(0, 1.73, 0.19), glass_mat)
 	for sx in [-0.68, 0.68]:
-		_box(unit, Vector3(0.12, 1.58, 0.07), Vector3(sx, 1.73, 0.16), timber)
+		_box(unit, Vector3(0.12, 1.58, 0.07), Vector3(sx, 1.73, 0.21), timber)
 	for sy in [0.94, 2.52]:
-		_box(unit, Vector3(1.48, 0.12, 0.07), Vector3(0, sy, 0.16), timber)
-	_box(unit, Vector3(0.055, 1.32, 0.03), Vector3(0, 1.73, 0.16), timber)
-	_box(unit, Vector3(1.22, 0.055, 0.03), Vector3(0, 1.73, 0.16), timber)
-	_box(unit, Vector3(1.56, 0.09, 0.20), Vector3(0, 0.885, 0.17), timber)
+		_box(unit, Vector3(1.48, 0.12, 0.07), Vector3(0, sy, 0.21), timber)
+	_box(unit, Vector3(0.055, 1.32, 0.03), Vector3(0, 1.73, 0.21), timber)
+	_box(unit, Vector3(1.22, 0.055, 0.03), Vector3(0, 1.73, 0.21), timber)
+	_box(unit, Vector3(1.56, 0.09, 0.22), Vector3(0, 0.885, 0.20), timber)
 
 
 ## Doorway surround for the wood and stone families, which ship no door
@@ -285,8 +288,8 @@ func _door_surround(at: Vector3, rot: float) -> void:
 	add_child(hold)
 	var mat := _family_mat()
 	for sx in [-0.845, 0.845]:
-		_box(hold, Vector3(0.45, WALL_H, 0.51), Vector3(sx, WALL_H * 0.5, -0.11), mat)
-	_box(hold, Vector3(2.14, WALL_H - 2.14, 0.51), Vector3(0, (WALL_H + 2.14) * 0.5, -0.11), mat)
+		_box(hold, Vector3(0.45, WALL_H, 0.71), Vector3(sx, WALL_H * 0.5, -0.16), mat)
+	_box(hold, Vector3(2.14, WALL_H - 2.14, 0.71), Vector3(0, (WALL_H + 2.14) * 0.5, -0.16), mat)
 
 
 func _corner_rot(sx: float, sz: float) -> float:
@@ -347,7 +350,8 @@ func _door() -> void:
 	door_local = Vector3(at.x, 0.0, at.z)
 	door_out = Vector3(0.0, 0.0, door_normal(side))
 	door_rot = rot
-	_piece("kitmodels/shop_doorframe_flat_wooddark.glb", at, rot)
+	var out_vec := Vector3(0.0, 0.0, 1.0).rotated(Vector3.UP, rot)
+	_piece("kitmodels/shop_doorframe_flat_wooddark.glb", at + out_vec * 0.08, rot)
 	if not _has_door_module():
 		_door_surround(at, rot)
 	# tiap pintu depan punya jalan naik: dua paving kit di ambangnya, tinggi
@@ -391,7 +395,7 @@ func _door() -> void:
 		var shut: Node3D = world.call("_load_model", "kitmodels/shop_door_2_flat.glb")
 		if shut != null:
 			shut.name = "DoorLeaf"
-			shut.position = at + Vector3(-0.56, 0.0, 0.0).rotated(Vector3.UP, rot)
+			shut.position = at + Vector3(-0.56, 0.0, 0.08).rotated(Vector3.UP, rot)
 			shut.rotation.y = rot
 			add_child(shut)
 
