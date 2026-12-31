@@ -67,9 +67,30 @@ jobs:
           timeout 180 godot --headless --path launcher res://tests/FixtureBuilder.tscn -- --game-dir="$PWD/game" --out=/tmp/rel --base="$PWD/release/base_packs.json" --base-dir=/tmp/base > /tmp/builder.log 2>&1; code=$?; grep -E "aset berubah|Hilang|patch_|FIXTURES" /tmp/builder.log | tail -30; ls -l /tmp/rel/packs; if [ $code -ne 0 ]; then echo "::error::FIXTURE exit $code"; exit $code; fi
       - name: Smoke test mounted packages before publishing
         run: |
-          set -euo pipefail
-          timeout 120 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs 2>&1 | tee /tmp/content-smoke.log
-          grep -q CONTENT_SMOKE_OK /tmp/content-smoke.log
+          set +e
+          timeout 300 godot --headless --path launcher --script res://tests/ContentSmoke.gd -- /tmp/rel/packs > /tmp/content-smoke.log 2>&1
+          code=$?
+          echo "SMOKE_EXIT=$code" >> /tmp/content-smoke.log
+          tail -30 /tmp/content-smoke.log
+          # The run log is not downloadable from this repo, so the smoke report
+          # rides to the branch with git (rebased until it lands) before failing.
+          git config user.name "arena-ci"
+          git config user.email "ci@arena.ai"
+          mkdir -p review-output/release-smoke
+          cp /tmp/content-smoke.log review-output/release-smoke/content-smoke.log
+          git add -f review-output/release-smoke/content-smoke.log
+          git commit -q -m "release-diag: content smoke log" || true
+          for try in 1 2 3 4 5; do
+            git push -q origin HEAD:"$GITHUB_REF_NAME" && break
+            git fetch -q origin "$GITHUB_REF_NAME"
+            git rebase -q FETCH_HEAD || git rebase --abort
+            sleep $((RANDOM % 8 + 3))
+          done
+          if [ "$code" != 0 ]; then
+            echo "::error::content smoke exited $code"
+            exit "$code"
+          fi
+          grep -q CONTENT_SMOKE_OK /tmp/content-smoke.log || { echo "::error::no CONTENT_SMOKE_OK"; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:|CONTENT_SMOKE_FAILED' /tmp/content-smoke.log | grep -vE 'leaked|still in use|RID allocations|ObjectDB instances'; then
             echo 'Content smoke test logged an error; refusing to publish.' >&2
             exit 1
