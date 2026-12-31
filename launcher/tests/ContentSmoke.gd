@@ -162,7 +162,12 @@ func _run() -> void:
 		return
 	var layout: Dictionary = world.get("_plan")
 	for cut in layout.cuts:
-		var cross := -44.0 if String(cut.name) == "celah_hutan" else 7.0
+		# the crossing is where the plan puts the bridge over this cut, not a
+		# remembered z: the parit bridge sits at z 10, the belahan at z 7
+		var cross := 7.0
+		for bridge in layout.bridges:
+			if String(bridge.cut) == String(cut.name):
+				cross = float(bridge.at[1])
 		var mid := Vector2(float(cut.x), cross)
 		if world.channel_distance(mid) < 1.0 or world.ground_at(mid) > -0.9:
 			_fail("The cut at %s was never dug into the ground" % mid)
