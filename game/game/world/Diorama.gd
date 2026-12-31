@@ -459,7 +459,7 @@ func _meadow_lines(middle: float, reach: float, step: float, keep_lo: float, kee
 	var out := PackedFloat64Array()
 	for line in lines:
 		if line >= from - 0.001 and line <= to + 0.001:
-			out.append(line)
+			out.append(float(line))
 	out.sort()
 	return out
 

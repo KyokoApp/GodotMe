@@ -108,7 +108,7 @@ var _font: Font = null
 var _island_tex: Texture2D = null
 var _far_tex: Texture2D = null
 
-var _island_rect := Rect2(-172.8, -52.8, 259.2, 105.6)
+var _island_rect := Rect2(-302.4, -105.6, 518.4, 211.2) # Overwritten from island.json when it loads.
 var _far_rect := Rect2(145.0, -494.0, 210.0, 136.0)
 
 var _world_bounds := Rect2(-96.0, -262.0, 268.0, 324.0)

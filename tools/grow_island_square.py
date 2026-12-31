@@ -31,7 +31,9 @@ Writes:
 import json
 import os
 
-from PIL import Image, ImageDraw, ImageFilter
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from scipy import ndimage
 
 WORLD = os.path.join("game", "game", "world")
 JSON_PATH = os.path.join(WORLD, "island.json")
@@ -43,6 +45,69 @@ MEADOW_TONE = (90, 90, 90)  # the picture's own grey for meadow
 SAND_TONE = (165, 165, 165)  # and for sand
 SEA_TONE = (44, 44, 44)  # and for sea
 SUPERSAMPLE = 4  # painted four times larger and reduced, as build_island.py does
+GRASS_REL = (-50.0, -5.0)  # a plain stretch of the island's own ground in the picture
+SAND_REL = (111.0, -13.0)  # and its east dunes, for the new beach ring
+TILE = (150, 90)  # pixels of each, about 20 x 12 m of ground
+FADE = 20.0  # metres over which the old coast sinks into the new grass
+
+
+def shrink(image, size):
+    """Halve a picture band by band. Pillow resamples RGBA with the alpha
+    premultiplied, so every channel lying under an empty alpha - the trampled
+    earth round the enemies - collapses to nothing: the baked shade there fell
+    from 255 to 17, which the shader paints as a dark bruise on the ground."""
+    return Image.merge(image.mode, [band.resize(size, Image.LANCZOS)
+                                    for band in image.split()])
+
+
+def crop_at(image, rel, ppm, wh):
+    """A window of a picture, given in metres from the island's centre."""
+    cx = image.size[0] * 0.5 + rel[0] * ppm
+    cy = image.size[1] * 0.5 + rel[1] * ppm
+    return (int(cx - wh[0] / 2), int(cy - wh[1] / 2), int(cx + wh[0] / 2), int(cy + wh[1] / 2))
+
+
+def mirror_detail(image, box, size, base):
+    """Repeat the *grain* of a patch of the picture across a canvas, flipping every
+    other copy so the joins never show, over a flat tone of the caller's choosing.
+    The patch's own blotches come off first: taken raw, its soft dark patches
+    repeat as a grid of smudges and the new land looks papered, not grown."""
+    patch = np.asarray(image.crop(box)).astype(np.uint8)
+    low = np.asarray(Image.fromarray(patch).filter(ImageFilter.BoxBlur(11))).astype(np.int16)
+    grain = patch.astype(np.int16) - low
+    h, w = grain.shape[:2]
+    out = np.zeros((size[1], size[0], 3), dtype=np.int16)
+    for y in range(0, size[1], h):
+        for x in range(0, size[0], w):
+            piece = grain[:, ::-1] if (x // w) % 2 else grain
+            piece = piece[::-1] if (y // h) % 2 else piece
+            dy, dx = min(h, size[1] - y), min(w, size[0] - x)
+            out[y:y + dy, x:x + dx] = piece[:dy, :dx]
+    flat = np.asarray(Image.new("RGB", size, base)).astype(np.int16)
+    return Image.fromarray(np.clip(flat + out, 0, 255).astype(np.uint8))
+
+
+def sdf(px_, pz_, hx, hz, corner):
+    """Signed metres to a rounded rectangle's outline, negative inside: the same
+    maths the game's shore runs, so a wash follows the waterline it replaces."""
+    ax = np.abs(px_) - hx + corner
+    az = np.abs(pz_) - hz + corner
+    return (np.sqrt(np.maximum(ax, 0.0) ** 2 + np.maximum(az, 0.0) ** 2)
+            + np.minimum(np.maximum(ax, az), 0.0) - corner)
+
+
+def leak_sea(dark, shore):
+    """Sea the render painted past its own waterline: the land stands high, so the
+    far shore's water reaches inside the outline. A dark patch is washed only where
+    it starts at that outline - an enclosed pool, the lake or the hollow by the
+    wind park, is the island's own art and stays exactly as drawn."""
+    if not dark.any():
+        return np.zeros_like(dark)
+    blobs = ndimage.label(dark)[0]
+    at_the_shore = dark & (shore >= -8.0) & (shore <= 1.0)
+    if not at_the_shore.any():
+        return np.zeros_like(dark)
+    return np.isin(blobs, np.unique(blobs[at_the_shore])) & (shore <= 1.0)
 
 
 def paint_land(size, centre, span, meadow_half, meadow_corner, lake):
@@ -104,6 +169,9 @@ def main():
     plan["world"] = [round(v, 2) for v in new_world]
     # The old island's own half: where its grass, trees and rocks stay.
     plan["meadow"] = [round(v, 2) for v in half]
+    # `sand` names a beach to stand on, not scenery: the old beach is inland
+    # grass now, so the anchor moves to the new shore's sand band, 3 m inside it.
+    plan["sand"] = [round(at[0] + new_half[0] - 3.0, 1), 6.0]
     with open(JSON_PATH, "w", encoding="utf-8") as handle:
         json.dump(plan, handle, separators=(",", ":"))
 
@@ -113,7 +181,7 @@ def main():
     # land is painted from scratch.
     global span
     span = new_world
-    small = mask.resize((mask.size[0] // 2, mask.size[1] // 2), Image.LANCZOS)
+    small = shrink(mask, (mask.size[0] // 2, mask.size[1] // 2))
     canvas = Image.new("RGBA", mask.size, (0, 0, 255, 255))  # plain land: no sand,
     # no path, no baked shade, no trampled earth - and that is also what lies
     # beyond the canvas, because the shader clamps its sampling there.
@@ -125,60 +193,69 @@ def main():
     Image.merge("RGBA", channels).save(MASK_PATH, optimize=True)
 
     # ------------------------------------------------------------ map picture
-    # Twice the canvas at the same pixels per metre: the old island is pasted
-    # back 1:1, so nothing about it is resampled.
+    # Twice the canvas at the same pixels per metre, so the old island goes back
+    # at its own place and its own scale and nothing about it is resampled. The
+    # land that grew around it is covered with the picture's own surfaces - the
+    # grain of its ground and of its east dunes, mirrored into tiles over a flat
+    # tone - so the new land is felt and sand rather than a grey sheet.
     size = (int(picture.size[0] * LAND), int(picture.size[1] * LAND))
-    grown = Image.new("RGB", size, SEA_TONE)
-    draw = ImageDraw.Draw(grown)
-
-    def box(hx, hz):
-        cx, cy = size[0] * 0.5, size[1] * 0.5
-        return (cx - hx * old_px_per_m, cy - hz * old_px_per_m,
-                cx + hx * old_px_per_m, cy + hz * old_px_per_m)
-
-    # The new land: sand out to the new shore, meadow within a beach's width.
-    grown.paste(SEA_TONE, (0, 0, size[0], size[1]))
-    draw.rounded_rectangle(box(new_half[0], new_half[1]), new_corner * old_px_per_m,
-                           fill=SAND_TONE)
-    draw.rounded_rectangle(box(new_meadow[0], new_meadow[1]),
-                           new_meadow_corner * old_px_per_m, fill=MEADOW_TONE)
-    # The old island's picture goes back inside its own meadow - a hand's width
-    # in from its old coast, so none of the sea it used to paint can show as a
-    # dark patch inland - plus the station's own yard, which sits on that coast.
-    # The sand of the old shore and the old sand spit wash back to meadow: that
-    # coastline is grass now. The arena's clay floor keeps its tone.
-    import numpy as np
-
     ppm = old_px_per_m
+    offset = ((size[0] - picture.size[0]) // 2, (size[1] - picture.size[1]) // 2)
+    meadow_tile = mirror_detail(picture, crop_at(picture, GRASS_REL, ppm, TILE), size,
+                                MEADOW_TONE)
+    sand_tile = mirror_detail(picture, crop_at(picture, SAND_REL, ppm, TILE), size,
+                              SAND_TONE)
+    grown = Image.new("RGB", size, SEA_TONE)
+
+    def canvas_box(hx, hz):
+        return (size[0] * 0.5 - hx * ppm, size[1] * 0.5 - hz * ppm,
+                size[0] * 0.5 + hx * ppm, size[1] * 0.5 + hz * ppm)
+
+    meadow = Image.new("L", size, 0)
+    ImageDraw.Draw(meadow).rounded_rectangle(canvas_box(new_meadow[0], new_meadow[1]),
+                                             new_meadow_corner * ppm, fill=255)
+    beach_ring = Image.new("L", size, 0)
+    ImageDraw.Draw(beach_ring).rounded_rectangle(canvas_box(new_half[0], new_half[1]),
+                                                 new_corner * ppm, fill=255)
+    grown.paste(meadow_tile, (0, 0), meadow)
+    grown.paste(sand_tile, (0, 0), ImageChops.subtract(beach_ring, meadow))
+
+    # ...and the old island over that, its beach taken away: that coastline is
+    # grass now, so nothing may mark where it used to run.
     grey = np.asarray(picture.convert("L")).astype(np.int16)
-    arena = [float(v) for v in plan["arena"]]
     ys, xs = np.mgrid[0:picture.size[1], 0:picture.size[0]]
-    ax = picture.size[0] * 0.5 + (arena[0] - at[0]) * ppm
-    ay = picture.size[1] * 0.5 + (arena[1] - at[1]) * ppm
-    in_arena = (xs - ax) ** 2 + (ys - ay) ** 2 < (15.0 * ppm) ** 2
-    px = np.asarray(picture).astype(np.uint8)
-    sandy = (grey >= 148) & (grey <= 186) & ~in_arena
-    px[sandy] = MEADOW_TONE
-    old = Image.fromarray(px)
-
-    meadow_half = [half[0] - width, half[1] - width]
-    land_only = Image.new("L", picture.size, 0)
-    edge = ImageDraw.Draw(land_only)
-
-    def world_rect(x0, z0, x1, z1, radius=0.0):
-        return (picture.size[0] * 0.5 + (x0 - at[0]) * ppm,
-                picture.size[1] * 0.5 + (z0 - at[1]) * ppm,
-                picture.size[0] * 0.5 + (x1 - at[0]) * ppm,
-                picture.size[1] * 0.5 + (z1 - at[1]) * ppm, radius * ppm)
-
-    edge.rounded_rectangle(world_rect(-meadow_half[0], -meadow_half[1],
-                                      meadow_half[0], meadow_half[1])[:4],
-                           (corner - width) * ppm, fill=255)
-    # (The beach station's own yard is left out on purpose: in the old picture
-    # that corner was sea, and its dark tone would sit as a patch inland.)
-    paste = land_only.filter(ImageFilter.GaussianBlur(3.0))
-    grown.paste(old, ((size[0] - picture.size[0]) // 2, (size[1] - picture.size[1]) // 2),
-                paste)
+    rx = (xs - picture.size[0] * 0.5) / ppm
+    rz = (ys - picture.size[1] * 0.5) / ppm
+    shore = sdf(rx, rz, half[0], half[1], corner)
+    arena = [float(v) for v in plan["arena"]]
+    in_arena = ((rx - (arena[0] - at[0])) ** 2
+                + (rz - (arena[1] - at[1])) ** 2 < 15.0 ** 2)
+    # What the plan itself calls a beach: the mask's red channel is the game's own
+    # sand, so the picture loses exactly the ground that stops being a beach - the
+    # ring and the dunes - while the shop's smooth yard, the felt grass, the paths,
+    # the lake and the arena keep the tones they have today. Only where the
+    # picture really painted pale ground, and whatever the mask forgot within 20 m
+    # of the old waterline.
+    mask_r = np.asarray(mask.split()[0])
+    mu = np.clip(((rx / world[0] + 0.5) * (mask_r.shape[1] - 1)).astype(int),
+                 0, mask_r.shape[1] - 1)
+    mv = np.clip(((rz / world[1] + 0.5) * (mask_r.shape[0] - 1)).astype(int),
+                 0, mask_r.shape[0] - 1)
+    washed = (((mask_r[mv, mu] >= 100) & (grey >= 110))
+              | ((grey >= 150) & (shore >= -20.0) & (shore <= 0.0))) & ~in_arena
+    washed |= leak_sea(grey <= 62, shore)
+    old_land = Image.composite(
+        picture,
+        meadow_tile.crop((offset[0], offset[1],
+                          offset[0] + picture.size[0], offset[1] + picture.size[1])),
+        Image.fromarray(np.where(washed, 0, 255).astype(np.uint8)))
+    # Faded out over the last twenty metres to the old waterline rather than cut
+    # at it: the beach is gone, so the island's edge has to sink into the new
+    # grass, and a hard line there would leave the outline of a coast that no
+    # longer exists.
+    ramp = np.clip(-shore / FADE, 0.0, 1.0)
+    edge = Image.fromarray((ramp * 255.0).astype(np.uint8))
+    grown.paste(old_land, offset, edge.filter(ImageFilter.GaussianBlur(2.0)))
     grown.save(MAP_PATH, quality=90, method=6)
 
     print("island half %.1f x %.1f m (was %.1f x %.1f), corner %.1f m, world %.1f x %.1f m"

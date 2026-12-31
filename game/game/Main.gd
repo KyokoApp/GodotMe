@@ -469,7 +469,8 @@ func _maybe_capture_or_quit() -> void:
 			elif "--capture-coast" in OS.get_cmdline_user_args() and _diorama != null:
 				await get_tree().create_timer(1.4).timeout
 				var player = _diorama.get("player")
-				player.global_position = _diorama.call("place", "sand") + Vector3(8.0, 0.05, 0.0)
+				# Standing on the sand, looking out over the water and the pier.
+				player.global_position = _diorama.call("place", "sand") + Vector3(0.0, 0.05, 0.0)
 				player.velocity = Vector3.ZERO
 				var coast_camera := Camera3D.new()
 				coast_camera.fov = 55.0
