@@ -173,8 +173,10 @@ func _run() -> void:
 		if world.ground_at(bank) < -0.6 or world.channel_distance(bank) > 0.0:
 			_fail("The bank of the cut at %s is still open water" % bank)
 			return
+		# nine metres along the water from the deck she must be shoved back onto
+		# the bank; only the deck itself lets her stand over the cut
 		var off_bridge := Vector2(mid.x, cross + 9.0)
-		if world.keep_inside(off_bridge).distance_to(off_bridge) > 0.1:
+		if world.keep_inside(off_bridge).distance_to(off_bridge) < 0.1:
 			_fail("She can walk into the canal beside the bridge at %s" % off_bridge)
 			return
 		var on_bridge := Vector2(mid.x, cross)
