@@ -503,7 +503,10 @@ func _run() -> void:
 	for i in range(10):
 		await physics_frame
 	for leg in range(2):
-		var target: Vector3 = inside_pt if leg == 0 else door_out3 + Vector3(-2.2, 0.1, 0.0)
+		# leg 1 walks back out to the spot directly in front of the door, so the
+		# straight line goes through the doorway itself; the old target sat
+		# 2,2 m west of the door and the line clipped the wall beside it
+		var target: Vector3 = inside_pt if leg == 0 else door_out3
 		var reached := false
 		for i in range(420):
 			var to_target: Vector3 = target - player.global_position
@@ -514,7 +517,7 @@ func _run() -> void:
 			if leg == 0 and player.inside_house:
 				reached = true
 				break
-			if leg == 1 and not player.inside_house and player.global_position.x < door_out3.x - 1.0:
+			if leg == 1 and not player.inside_house:
 				reached = true
 				break
 		player.set_move_input(Vector2.ZERO)
