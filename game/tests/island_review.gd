@@ -227,6 +227,11 @@ func _logic(scene: Node) -> void:
 		var sea: Vector2 = paper.call("_world_to_map", Vector2(-40.0, 130.0))
 		await _tap(sea)
 		_check(_flat(_player).distance_to(home) > 40.0, "a tap on empty paper does not")
+	# and shut it again: while the paper is open she does not tick, so every probe
+	# after this one would be measured on a frozen world
+	_player.close_full_map()
+	await _step(10)
+	_check(not _player.full_map_open, "the map closes again for the walk")
 	# Revival.
 	_player._damage_invulnerability = 0.0
 	_player.receive_enemy_damage(99999.0)
@@ -268,8 +273,8 @@ func _logic(scene: Node) -> void:
 	_check(artifact.can_start() and artifact.start_fight(), "the arena fight starts at its artifact")
 	await _step(260)
 	_check(artifact.remaining == 2, "its enemies appear")
-	await _tap(map.get_global_rect().get_center())
 	if not _player.full_map_open:
+		_player.open_full_map()
 		await _step(10)
 	if paper != null:
 		await _tap(paper.call("_world_to_map", home))
