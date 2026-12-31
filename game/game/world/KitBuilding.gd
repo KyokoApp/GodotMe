@@ -168,7 +168,7 @@ func _ring(course: int) -> void:
 		var n := _count(side)
 		var mid := _mid(side)
 		for i in n:
-			var is_door := side == door_side and course == 0 and i == mid
+			var is_door: bool = side == door_side and course == 0 and i == mid
 			if is_door and _has_door_module():
 				_piece(_trim("door_flat"), _at(side, _slot(side, i), base), rot)
 			elif is_door:
