@@ -11,7 +11,12 @@ times the area, the old coastline filled in, nothing planted in the new ring.
 import json
 import math
 import os
-import numpy as np
+try:  # the mask check below needs them; the runner may not carry them
+    import numpy as np
+    from PIL import Image
+    HAVE_PIL = True
+except ImportError:
+    HAVE_PIL = False
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -316,13 +321,13 @@ class IslandShoreTest(unittest.TestCase):
                         "is_in_shop is not on plan.cafe")
 
 
+    @unittest.skipUnless(HAVE_PIL, "pillow/numpy are not installed here")
     def test_the_zones_mask_still_grows_grass(self):
         # Painting the mask quantised its channels, and 255 rounded up to 256,
         # which wraps to zero in uint8: the shade and trampled channels vanished,
         # Grass._grows (r < 0.4, g < 0.45, a > 0.55) found nothing, and the whole
         # meadow went bare. The smoke test only notices near the house, so check
         # the file itself: land keeps its alpha and the lawn keeps its share.
-        from PIL import Image
         with Image.open(os.path.join(ROOT, "game", "game", "world", "station", "ground.png")) as handle:
             zones = np.asarray(handle.convert("RGBA"), float)
         self.assertGreater(float(zones[..., 3].mean()), 200.0, "the zones mask lost its alpha")

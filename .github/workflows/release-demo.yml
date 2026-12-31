@@ -49,6 +49,7 @@ jobs:
       - name: Check game data and build real packages
         run: |
           set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check pillow numpy || true
           python3 -m unittest discover -s tests -v
           load() {
             for try in 1 2; do
