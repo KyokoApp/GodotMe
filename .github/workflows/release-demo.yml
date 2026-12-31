@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.135
-      VERSION: 0.5.135
+      TAG: demo-v0.5.136
+      VERSION: 0.5.136
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -155,13 +155,17 @@ jobs:
           manifest['version'] = os.environ['VERSION']
           manifest['min_launcher_version'] = 1
           manifest['changelog'] = [
-              'Pulau utama diperbesar 4x luas: dua kali lebih panjang dan dua kali lebih lebar, rata ke segala arah, sehingga bentuknya tetap satu oval-persegi yang sama dan hanya jadi lebih besar - setengah pulau 122,8 x 40,8 m menjadi 245,6 x 81,6 m - seluruhnya 245,6 x 81,6 m menjadi 491,2 x 163,2 m - dengan sudut yang melunak dari radius 16,8 m ke 42 m supaya pulau seluas ini tetap terbaca sebagai satu daratan.',
-              'Tanah tambahannya padang rumput kosong dan datar, seperti yang diminta: tidak ada pohon, batu, atau properti baru - hanya rumput, jalur lama yang tetap di tempatnya, dan pantai 4,8 m di sepanjang garis pantai yang baru.',
-              'Pantai lama menjadi darat: cincin pasir lama dan laut yang ikut tergambar di peta dicuci menjadi rumput, jadi dermaga, Stasiun Pantai, dan halaman Toko Lavender kini berdiri di tanah kering. Semua itu dipindah ke tepi air pada tahap berikutnya - rilis ini hanya membesarkan pulaunya.',
-              'Pulau lama tidak digeser sedikit pun: rumah, teras, danau, arena, hutan barat, jalur, titik musuh, dan 89 solid tetap pada meternya sendiri. Seluruh tanah pulau - bagian lama dan padang yang baru - kini satu mesh pada grid 1,5 m yang sama seperti hari ini, bukan dua mesh yang disambung, jadi tidak ada kamp maupun celah di antaranya dan tabrakannya mengikuti permukaan yang terlihat persis. Garis pantai yang baru diukur di tests/test_island_shore.py (kering di dalam, basah di luar, dan jumlah segitiganya) supaya koordinat yang usang ketahuan sebelum engine sempat memakainya.',
-              'Peta ikut membesar: gambar pulau 3888 x 1584 px (7,5 px per meter, sama seperti sebelumnya) dan topeng tanah 1296 x 528 px yang kini menutupi dunia 518,4 x 211,2 m, yaitu 0,40 m per px - sebelumnya 0,20 m - sehingga tepi jalur dan bayangan matang di pulau lama sedikit lebih lembut. Rumput di tanah baru memakai butir gambar pulau itu sendiri, bukan abu rata, agar gayanya tidak berubah.',
-              'Yang berubah hanya isi pulau: skin Zhao, kereta, senjata, tidur di kasur, feri, UI, sistem simpan, Pulau Jauh, dan gerbang-gerbang peta tidak disentuh; medallion masih membuka PETA DUNIA seperti biasa dan ketujuh tujuan tetap ada di tempatnya.',
-              'Pembaruan diferensial dari 0.5.134: hanya pack yang benar-benar berubah yang dikirim; byte yang terukur saat naik dari 0.5.134 ada di lampiran UPDATE_SIZE.txt.',
+              'Lokasi pulau utama dirapikan ikut denah bergaris pemilik. Pulau tidak dibesarkan maupun digeser lagi - bentuk dan garis pantainya persis 0.5.135 - yang berubah hanya letak isinya.',
+              'Danau ditimbun: kunci lake hilang dari rencana, tanah dan topengnya menutup jadi padang, dan tujuan "Tepi Danau" dihapus sehingga PETA DUNIA sekarang punya enam titik - Rumah, Teras Rumah, Stasiun Pantai, Hutan Utara, Arena, Kafe Lavender.',
+              'Titik pulang pindah ke padang barat (x -150, z 7) mengikuti area kelabu di denah; belah ketupat teleport dan jalannya ikut digambar di sana, dan jaringan coklat dari rumah menyambungnya.',
+              'Stasiun naik ke pantai timur laut: pelataran di (85, -63,5), gerbang di (88,6, -62,5) - digeser utuh (+45, -27) jadi model, taman, pagar, batu, dan tanaman di sekitarnya ikut tanpa ada yang diganti asetnya. Rel dan kereta mengikuti; panjang loop terukur ~850 m dan tetap satu stasiun.',
+              'Dermaga pindah ke pantai barat laut (sumbu x -230): halaman di z -68, dermaga ke z -85 melewati garis air, kapal berlabuh di (-233,7, -88) dan datang dari utara; jalannya merah dari (−21, 2) ke barat laut mengikuti denah.',
+              'Toko Lavender jadi Kafe Lavender, dibangun kembali merapat di dinding selatan rumah pada (-57,6, 36,2) pintunya menghadap rumah - dinding keduanya bertemu satu garis (tepi selatan rumah z 29,42 vs dinding utara kafe z 28,98); modelnya sama, tidak ada aset baru.',
+              'Arena dan posting monster turun ke lingkaran hijau (79, 39) r 33 dengan hologram di tengahnya - tombol FIGHT tetap muncul dari jarak yang sama; tiga titik musuh di (70,30), (92,34), (84,52).',
+              'Hutan dan batu jadi sabuk di utara (x -78..70, z -48..-13) dengan clearing di (-30,-30) untuk tujuan Hutan Utara; 80 pohon/batu ditempatkan, 108 props lama dibersihkan dari jalan, arena, kafe, dan dermaga yang baru. Sabuk itu tidak masuk ke ring hasil pembesaran - ring itu tetap padang kosong rata, dan tests/test_island_shore.py menjaga aturan tersebut (19 tes).',
+              'Jalan oranye (pusat ke pantai timur, 224 m sampai ujung pasir (199,0)), biru (ke stasiun baru), merah + cabangnya (ke dermaga baru), dan coklat (jaringan rumah-kafe) digambar ulang di topeng zones DAN di gambar peta; gambar petanya pakai butir gambar itu sendiri (pergeseran diagonal 40 x 30 m) jadi bunga dan kerikil padang tetap ada, dan rimbun hutan diaduk dari crown pohon, bukan blok gelap.',
+              'Yang berubah hanya isi pulau: skin Zhao, kereta, senjata, tidur di kasur, feri, UI, sistem simpan, Pulau Jauh, dan gerbang peta tidak disentuh. Pembaruan diferensial dari 0.5.135 hanya mengirim pack yang berubah; byte terukur ada di UPDATE_SIZE.txt. Silakan dinilai di HP.',
+          ]
           ]
           for package in manifest['packages']:
               source = os.path.join(src, package['url'])
@@ -201,17 +205,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.134 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.135 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
           trap 'kill $server; grep -hE "FAIL|DOWNLOADED|UPDATE_BYTES|RESULT|ERROR" /tmp/delta.log /tmp/fresh.log 2>/dev/null | cut -c1-400 | sed "s/^/::notice::/"' EXIT
           for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8765/_health > /dev/null && break; sleep 0.25; done
           run() { timeout 600 godot --headless --path launcher res://tests/TestRunner.tscn -- --scenario=release_delta --budget=560 --manifest=http://127.0.0.1:8765/new/version.json "$@"; }
-          # Measured against the previous release (0.5.134, downloaded above).
+          # Measured against the previous release (0.5.135, downloaded above).
           # Only the changed code and art patches are sent, and the byte
           # figures below (and in UPDATE_SIZE.txt) are what the real launcher
-          # actually downloaded on the way from 0.5.134.
+          # actually downloaded on the way from 0.5.135.
           run --data-root=user://t_delta --old-manifest=http://127.0.0.1:8765/old/version.json --max-bytes=75000000 | tee /tmp/delta.log
           curl -sf http://127.0.0.1:8765/_requests > /tmp/requests.json
           run --data-root=user://t_fresh | tee /tmp/fresh.log
@@ -223,12 +227,12 @@ jobs:
           # The launcher's own measured delta, shipped as a release asset so the
           # update size is readable without the (unavailable) run log.
           with open('/tmp/release/UPDATE_SIZE.txt', 'w', encoding='utf-8') as f:
-              f.write('basis=demo-v0.5.134\n')
+              f.write('basis=demo-v0.5.135\n')
               f.write('packs=%d\n' % len(packs))
               f.write('pack_names=%s\n' % ' '.join(r['path'].rsplit('/', 1)[-1] for r in packs))
               f.write('pack_bytes=%d\n' % sum(r['bytes'] for r in packs))
               f.write('total_bytes=%d\n' % sum(r['bytes'] for r in got))
-              f.write('catatan=byte yang benar-benar diunduh launcher saat naik dari 0.5.134\n')
+              f.write('catatan=byte yang benar-benar diunduh launcher saat naik dari 0.5.135\n')
           print('::notice::UPDATE_SIZE pack_bytes=%d total_bytes=%d' % (sum(r['bytes'] for r in packs), sum(r['bytes'] for r in got)))
           for log in ('/tmp/delta.log', '/tmp/fresh.log'):
               for line in open(log):
@@ -269,7 +273,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.135" --notes "Pulau utama diperbesar 4x luas - dua kali lebih panjang dan dua kali lebih lebar, rata ke segala arah, jadi bentuknya masih satu oval-persegi yang sama, hanya lebih luas (setengah pulau 122,8 x 40,8 m menjadi 245,6 x 81,6 m, seluruhnya 245,6 x 81,6 m menjadi 491,2 x 163,2 m; sudut melunak dari radius 16,8 m ke 42 m supaya pulau seluas ini tetap terbaca sebagai satu daratan). Tanah tambahannya padang rumput kosong dan datar seperti yang diminta: tidak ada pohon, batu, atau properti baru - hanya rumput, jalur lama, dan pantai 4,8 m di sepanjang garis pantai baru. Pantai lama menjadi darat, sehingga dermaga, Stasiun Pantai, dan halaman Toko Lavender kini berdiri di tanah kering; semuanya dipindah ke tepi air pada tahap berikutnya - rilis ini hanya membesarkan pulaunya. Pulau lama tidak digeser sedikit pun: rumah, teras, danau, arena, hutan barat, jalur, titik musuh, dan 89 solid tetap pada meternya sendiri; seluruh tanah - bagian lama dan padang anyar - satu mesh pada grid 1,5 m yang sama, bukan dua mesh yang disambung, jadi tidak ada kamp maupun celah dan tabrakannya mengikuti permukaan yang terlihat; garis pantai baru diukur di tests/test_island_shore.py. Peta ikut membesar: gambar pulau 3888 x 1584 px (7,5 px per meter, sama seperti sebelumnya) dan topeng tanah 1296 x 528 px yang kini menutupi dunia 518,4 x 211,2 m (0,40 m per px, sebelumnya 0,20 m), sehingga tepi jalur dan bayangan matang di pulau lama sedikit lebih lembut; rumput tanah baru memakai butir gambar pulau itu sendiri, bukan abu rata, agar gayanya tidak berubah. CI kini juga memotret panel PETA DUNIA (docs/screenshots/07_peta_dunia) supaya ukuran baru bisa dinilai lewat layar yang sama. Yang berubah hanya isi pulau: skin Zhao, kereta, senjata, kasur, feri, UI, sistem simpan, Pulau Jauh, dan gerbang peta tidak disentuh. Pembaruan diferensial dari 0.5.134 hanya mengirim pack yang berubah; byte terukur ada di UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." >> /tmp/publish.log 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.136" --notes "Lokasi map utama dirapikan ikut denah bergaris - pulau itu sendiri tidak berubah bentuk, hanya letak isinya yang dipindah (setengah pulau tetap 245,6 x 81,6 m). Danau ditimbun jadi padang dan tujuan Tepi Danau dihapus, jadi PETA DUNIA berisi enam titik: Rumah, Teras Rumah, Stasiun Pantai, Hutan Utara, Arena, Kafe Lavender. Titik pulang dan belah ketupat telepor pindah ke padang barat (x -150, z 7). Stasiun digeser utuh (+45, -27) ke pantai timur laut - pelataran (85, -63,5), gerbang (88,6, -62,5) - bersama taman, pagar, dan tanamannya, dan rel serta kereta mengikutinya (loop ~850 m, tetap satu stasiun). Dermaga dan kapal pindah ke pantai barat laut pada sumbu x -230: halaman z -68, dermaga sampai z -85 melewati garis air, labuh di (-233,7, -88), kapal datang dari utara. Toko Lavender jadi Kafe Lavender dan dibangun kembali merapat di dinding selatan rumah (-57,6, 36,2) pintunya menghadap rumah - dinding keduanya bertemu satu garis, modelnya tetap yang lama. Arena dan tiga posting monster turun ke lingkaran hijau (79, 39) r 33 dengan hologram di tengahnya, jadi tombol FIGHT tetap muncul dari jarak yang sama. Hutan dan batu jadi sabuk di utara (x -78..70, z -48..-13) dengan clearing di (-30,-30); 80 pohon/batu ditempatkan dan 108 props lama dibersihkan dari jalan, arena, kafe, dan dermaga baru - sabuknya berhenti di pantai lama sehingga ring hasil pembesaran tetap padang kosong datar, dan aturan itu sekarang dijaga tests/test_island_shore.py (19 tes, termasuk ring anyar tetap kosong). Jalan oranye, biru, merah, dan coklat digambar ulang di topeng zones (1296 x 528, 0,40 m/px) dan di gambar peta (3888 x 1584) memakai butir gambar itu sendiri, jadi bunga dan kerikil padang tidak ikut terhapus; rimbun hutan diaduk dari crown pohon, bukan blok gelap. Tanah tetap satu mesh pada grid 1,5 m dan seluruh angka koordinat diukur, bukan ditebak. Skin Zhao, kereta, senjata, kasur, feri, UI, sistem simpan, Pulau Jauh, dan gerbang peta tidak disentuh. Pembaruan diferensial dari 0.5.135 hanya mengirim pack yang berubah - byte terukur ada di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()

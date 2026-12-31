@@ -83,7 +83,11 @@ static func sand_at(p: Vector2, bare: float) -> float:
 func build(world: Node3D, ground: Material, like: Node3D = null) -> void:
 	_world = world
 	name = "Station"
-	position = Vector3(SHIFT.x, 0.0, SHIFT.y) # The denah moved the site.
+	# The denah moved this station to the north-east beach. The far island hands
+	# over its own transform, so only a platform still standing at the origin is
+	# the main island's and only that one moves.
+	if transform.origin == Vector3.ZERO:
+		position = Vector3(SHIFT.x, 0.0, SHIFT.y)
 	_build_sand(ground)
 	if like != null and like._model != null:
 		_copy_model(like)
