@@ -316,6 +316,10 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
    at: _disconnect (core/object/object.cpp:1640)
 --- game/game/world/KitBuilding.gd
 
+SCRIPT ERROR: Parse Error: Cannot infer the type of "is_door" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://game/world/KitBuilding.gd:171)
+ERROR: Failed to load script "res://game/world/KitBuilding.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- game/game/world/FullMap.gd
@@ -332,6 +336,12 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
    at: _disconnect (core/object/object.cpp:1640)
 --- game/game/world/Diorama.gd
 
+SCRIPT ERROR: Parse Error: Cannot infer the type of "is_door" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://game/world/KitBuilding.gd:171)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://game/world/Diorama.gd:0)
+ERROR: Failed to load script "res://game/world/Diorama.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- game/game/world/HologramArtifact.gd
@@ -546,4 +556,4 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
-PARSE_ALL_OK
+PARSE_ALL_FAIL
