@@ -391,6 +391,10 @@ func _module_mesh(path: String) -> ArrayMesh:
 		push_error("Modul lobby tidak ada: " + path)
 		_modules[path] = null
 		return null
+	# The kit stores its parts as child nodes with their own offsets, and a
+	# transform only becomes global once the node stands in the tree: without
+	# this every part of a module collapses onto the origin.
+	add_child(node, true)
 	var root_inverse := node.global_transform.affine_inverse()
 	var merged := ArrayMesh.new()
 	for part in node.find_children("*", "MeshInstance3D", true, false):

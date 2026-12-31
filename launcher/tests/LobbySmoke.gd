@@ -222,7 +222,7 @@ func _run() -> void:
 	if _colour_delta(lobby["sun_color"], far["sun_color"]) > 0.06:
 		_fail("The lobby's sun is not the island's sun")
 		return
-	var tilt := lobby["sun_rot"] - far["sun_rot"]
+	var tilt: Vector3 = lobby["sun_rot"] - far["sun_rot"]
 	if absf(float(tilt.x)) > 4.0 or absf(float(tilt.y)) > 4.0:
 		_fail("The lobby's sun stands at a different angle from the island's")
 		return
