@@ -244,6 +244,7 @@ const PACK_FILES := {
 			"game/world/models/fishing_boat.glb", "game/world/models/rowboat.glb",
 			"game/world/models/LICENSE-cartoon-3d-harbour.txt",
 			"game/world/kitmodels/shop_fence.glb",
+			"game/world/kitmodels/sm_bridge_stone.glb", "game/world/kitmodels/sm_bridge_wood.glb",
 			"game/world/kitmodels/shop_wood_wall.glb",
 			"game/world/kitmodels/shop_gate.glb",
 			"game/world/kitmodels/shop_stone_wall.glb",
