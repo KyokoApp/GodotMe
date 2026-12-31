@@ -215,27 +215,27 @@ func _door() -> void:
 		# pintu rumah: engsel di kusen kiri, DIPUTAR World.gd lewat _door_pivot
 		# seperti daun pintu lama - yang berubah cuma hadapnya
 		var pivot := Node3D.new()
-	pivot.name = "FrontDoorPivot"
-	pivot.position = at + Vector3(-0.58, 0.0, 0.0).rotated(Vector3.UP, rot)
-	pivot.rotation.y = rot
-	add_child(pivot)
-	# daun pintinya pintu kit juga, engsel di tepi kiri seperti Kafe Lavender:
-	# titik asal modelnya sudah di engsel, jadi ia cukup digeser 0,04 m
-	var leaf := _piece("kitmodels/shop_door_2_flat.glb", at, rot)
-	if leaf != null:
-		leaf.name = "FrontDoorLeaf"
-		pivot.add_child(leaf) # add_child memindahkan daun pintu ke engselnya
-		leaf.position = Vector3(0.04, 0.0, 0.0)
-		leaf.rotation.y = 0.0
-	var body := StaticBody3D.new()
-	body.name = "FrontDoorCollision"
-	body.collision_layer = 1
-	body.collision_mask = 0
-	var shape := CollisionShape3D.new()
-	var sbox := BoxShape3D.new()
-	sbox.size = Vector3(1.12, 2.10, 0.14)
-	shape.shape = sbox
-	shape.position = Vector3(0.58, 1.06, 0.0)
+		pivot.name = "FrontDoorPivot"
+		pivot.position = at + Vector3(-0.58, 0.0, 0.0).rotated(Vector3.UP, rot)
+		pivot.rotation.y = rot
+		add_child(pivot)
+		# daun pintinya pintu kit juga, engsel di tepi kiri seperti Kafe Lavender:
+		# titik asal modelnya sudah di engsel, jadi ia cukup digeser 0,04 m
+		var leaf := _piece("kitmodels/shop_door_2_flat.glb", at, rot)
+		if leaf != null:
+			leaf.name = "FrontDoorLeaf"
+			pivot.add_child(leaf) # add_child memindahkan daun pintu ke engselnya
+			leaf.position = Vector3(0.04, 0.0, 0.0)
+			leaf.rotation.y = 0.0
+		var body := StaticBody3D.new()
+		body.name = "FrontDoorCollision"
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var shape := CollisionShape3D.new()
+		var sbox := BoxShape3D.new()
+		sbox.size = Vector3(1.12, 2.10, 0.14)
+		shape.shape = sbox
+		shape.position = Vector3(0.58, 1.06, 0.0)
 		body.add_child(shape)
 		pivot.add_child(body)
 

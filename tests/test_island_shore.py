@@ -51,6 +51,85 @@ def shore_distance(plan, point, half=None, corner=None):
     return outside + min(max(qx, qy), 0.0) - corner
 
 
+def statement(code):
+    """The part of a line the engine reads: its trailing comment, if any, is gone."""
+    quote = ""
+    for index, char in enumerate(code):
+        if quote:
+            if char == quote:
+                quote = ""
+        elif char in ('"', "'"):
+            quote = char
+        elif char == "#":
+            return code[:index].rstrip()
+    return code
+
+
+def indent_problems(text):
+    """Where a .gd file stops indenting the way GDScript reads blocks.
+
+    Godot calls this a parse error, and a script that cannot be parsed cannot be
+    preloaded at all, which takes every script that depends on it down with it.
+    The rule is the familiar one: a statement begins at a level already in play,
+    and the line after a colon goes deeper than the line that opened the block.
+    A statement written over several lines - inside brackets, or after a backslash
+    - keeps the level of the line it began on.
+    """
+    problems = []
+    stack = [0]
+    opens_block = False
+    depth = 0
+    header = 0
+    previous = 0
+    carried = False
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = raw.rstrip()
+        stripped = line.lstrip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(stripped)
+        code = statement(stripped)
+        if carried or depth > 0:
+            # the tail of a statement written on more than one line: no level of its own
+            if carried:
+                carried = code.endswith("\\")
+                if carried:
+                    continue
+            else:
+                tail = statement(raw)
+                depth += tail.count("(") - tail.count(")")
+                depth += tail.count("[") - tail.count("]")
+                depth += tail.count("{") - tail.count("}")
+                if depth > 0:
+                    continue
+            indent = header
+        if line.startswith(" "):
+            problems.append((number, "indented with spaces"))
+        if opens_block:
+            if indent <= previous:
+                problems.append((number, "opens a block at %d, this line is at %d"
+                                 % (previous, indent)))
+            stack = [level for level in stack if level <= previous] + [indent]
+            opens_block = False
+        else:
+            while len(stack) > 1 and stack[-1] > indent:
+                stack.pop()
+            if indent != stack[-1]:
+                problems.append((number, "indent %d belongs to no open block" % indent))
+        previous = indent
+        if code.endswith(":"):
+            opens_block = True
+            header = indent
+            continue
+        if code.endswith("\\"):
+            carried = True
+            header = indent
+            continue
+        depth = (code.count("(") - code.count(")") + code.count("[") - code.count("]")
+                 + code.count("{") - code.count("}"))
+        header = indent
+    return problems
+
 def seg_dist(px, pz, ax, az, bx, bz):
     """Metres from (px, pz) to the segment a-b: how far a spot stands from a way."""
     abx, abz = bx - ax, bz - az
@@ -813,6 +892,22 @@ class VillageKitTest(unittest.TestCase):
         self.assertNotIn("\n = [", rail, "a list is hanging off nothing")
         self.assertEqual(len(re.findall(r"const POINTS", rail)), 1,
                          "the line of rails is declared more than once")
+
+    def test_the_scripts_indent_the_way_the_engine_reads_them(self):
+        # A wrong level is not cosmetic: GDScript cannot parse it, and a script
+        # that cannot be parsed takes every script that preloads it with it. This
+        # is how the village failed twice - a splice that kept one tab too few.
+        for folder in ("game/game", "game/tests", "launcher"):
+            root = os.path.join(ROOT, folder)
+            for base, _, files in os.walk(root):
+                for name in sorted(files):
+                    if not name.endswith(".gd"):
+                        continue
+                    path = os.path.join(base, name)
+                    with open(path, encoding="utf-8", errors="ignore") as handle:
+                        bad = indent_problems(handle.read())
+                    self.assertEqual(bad, [], "%s indents %s"
+                                     % (os.path.relpath(path, ROOT), bad[:3]))
 
 
 if __name__ == "__main__":
