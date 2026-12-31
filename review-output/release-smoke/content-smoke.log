@@ -1,5 +1,7 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 [GAME] boot_ok ditulis untuk versi 0.1.0
-CONTENT_SMOKE_FAILED: There is no bridge deck to walk over celah_hutan
+CONTENT_SMOKE_FAILED: Walking through the coach door failed (pos=(187.8282, 0.00015, -28.99222) coach=(189.5844, 0.535, -29.1879))
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
 SMOKE_EXIT=1
