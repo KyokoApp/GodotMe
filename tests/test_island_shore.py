@@ -44,6 +44,8 @@ def shore_distance(plan, point, half=None, corner=None):
 
 
 def lake_distance(plan, point):
+    if "lake" not in plan:
+        return 10000.0  # filled in to meadow; Diorama's guard, the same number
     lake = plan["lake"]
     rx, rz = lake[2], lake[3]
     lx = (point[0] - lake[0]) / rx
@@ -187,7 +189,8 @@ class IslandShoreTest(unittest.TestCase):
             (self.centre[0], self.centre[1] + self.half[1] - DRY_INSET),
             (self.centre[0], self.centre[1] - self.half[1] - WET_OUTSET),
             (self.centre[0] + self.half[0] + WET_OUTSET, self.centre[1]),
-            tuple(self.plan["lake"][:2]),  # world coordinates, like the rest
+            (3.4, -21.6),  # the filled lake bed: dry ground, and it must be meshed
+            tuple(self.plan["sand"]),  # the east beach, where the road runs out
         ]:
             self.assertIsNotNone(mesh_height(self.plan, spot), "off the mesh: %s" % (spot,))
             self.assertLess(
@@ -204,17 +207,47 @@ class IslandShoreTest(unittest.TestCase):
         self.assertIsNotNone(mesh_height(self.plan, point))
         self.assertLess(mesh_height(self.plan, point), SEA_LEVEL - 1.0)
 
+    def old_shore_distance(self, point):
+        # The outline the island had before it was grown (half and corner both
+        # doubled with it): the ring outside is the owner's empty flat grass, so
+        # nothing may be planted there.
+        half = [self.half[0] * 0.5, self.half[1] * 0.5]
+        return shore_distance(self.plan, point, half=half, corner=self.plan["beach"]["corner"] * 0.5)
+
     def test_new_ring_stays_empty(self):
-        # Nothing the plan plants goes out in the grown meadow: the props, rocks,
-        # enemies, the arena and the house all keep to the old island.
+        # Nothing the plan plants goes out in the grown meadow: props, rocks and
+        # trees all keep inside the shore the island already had.
         spots = [point[:2] for point in self.plan["solids"]]
         spots += [point[:2] for group in self.plan["props"].values() for point in group]
-        spots += [list(enemy[:2]) for enemy in self.plan["enemies"]]
-        spots += [self.plan["home"], self.plan["house"][:2], self.plan["arena"][:2]]
         for point in spots:
-            # The nearest is a rock on the old island's north beach: forty metres
-            # of empty grass still between it and the new water.
-            self.assertLess(shore_distance(self.plan, point), -40.0)
+            self.assertLess(self.old_shore_distance(point), 0.0, "planted in the grown ring: %s" % (point,))
+
+    def test_the_denah_places_stay_on_firm_ground(self):
+        # The denah moved the arena and its monster posts out into the new ground,
+        # so they may cross the old shore - but nothing may stand near the water.
+        spots = [self.plan["home"], self.plan["house"][:2], list(self.plan["cafe"]),
+                 list(self.plan["forest"]), list(self.plan["arena"])]
+        spots += [list(enemy[:2]) for enemy in self.plan["enemies"]]
+        for point in spots:
+            self.assertLess(shore_distance(self.plan, point[:2]), -20.0, "in the wet: %s" % (point,))
+        # Two places are the water's edge by definition: the beach the road runs
+        # out to, and the boat's berth, which is meant to float.
+        for name, limit in (("sand", 2.0), ("berth", 999.0), ("gate", -15.0)):
+            # The beach the road runs out to, the boat's berth (meant to float in
+            # the sea) and the station's gate, which stands on its own beach.
+            if name == "berth":
+                point = list(self.plan["pier"]["berth"])
+            elif name == "gate":
+                point = list(self.plan["station"]["gate"])
+            else:
+                point = list(self.plan[name])
+            self.assertLess(shore_distance(self.plan, point), limit, "%s is not where it should be" % name)
+
+        # The pier itself runs past the waterline on purpose, so only its yard
+        # is checked here; and the arena floor, which the owner drew out into the
+        # grown meadow, stays well clear of it at its centre.
+        self.assertLess(shore_distance(self.plan, [self.plan["pier"]["x"], self.plan["pier"]["yard_z"]]), -6.0)
+        self.assertLess(shore_distance(self.plan, self.plan["arena"][:2]), -10.0)
 
     def test_one_mesh_is_all_the_island_needs(self):
         # A single grid over the whole outline: no second band to line up with it,

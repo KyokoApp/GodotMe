@@ -8,7 +8,7 @@ const SIGHT := 26.0 # Metres from her to the ring.
 const EDGE := 64
 const SEA := Color8(52, 40, 33)
 # The path to the station, drawn over the picture.
-const STATION_PATH: Array[Vector2] = [Vector2(40, -8.6), Vector2(40.6, -12.2), Vector2(40.2, -16.6), Vector2(39.8, -20.6), Vector2(41, -25), Vector2(43, -28.2), Vector2(43.6, -31.6)]
+const STATION_PATH: Array[Vector2] = [Vector2(85, -8.6), Vector2(85.6, -14.2), Vector2(85.2, -20.6), Vector2(84.8, -27.6), Vector2(86, -38), Vector2(88, -50.2), Vector2(88.6, -58.6)]
 const STYLE := preload("res://game/characters/HudStyle.gd")
 
 var player: Node3D

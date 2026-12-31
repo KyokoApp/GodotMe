@@ -11,17 +11,17 @@ const STEP := 0.5
 const FAR_ACCESS_OPEN := false # Temporary: restore the long route when reopened.
 const FAR_STOP_POS := Vector2(156.4, -430.0) # Kept for the future two-island route.
 const POINTS: Array[Vector3] = [
-	Vector3(43.60, -0.32, -39.45),
-	Vector3(-30.00, -0.32, -39.45),
-	Vector3(-90.00, -0.65, -42.00),
+	Vector3(88.60, -0.32, -66.45),
+	Vector3(20.00, -0.32, -66.45),
+	Vector3(-40.00, -0.55, -60.00),
+	Vector3(-90.00, -0.65, -50.00),
 	Vector3(-150.00, -0.72, -68.00),
 	Vector3(-185.00, 0.80, -140.00),
 	Vector3(-170.00, 3.20, -260.00),
 	Vector3(-80.00, 2.60, -235.00),
 	Vector3(20.00, 0.40, -190.00),
 	Vector3(104.00, -0.70, -80.00),
-	Vector3(82.00, -0.62, -44.00),
-	Vector3(64.00, -0.32, -39.45),
+	Vector3(96.00, -0.45, -71.00),
 ]
 
 var length := 0.0

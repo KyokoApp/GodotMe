@@ -1,6 +1,6 @@
 class_name Diorama
 extends Node3D
-## The island from the owner's map plan: forest, lake, sand, a winding path, the
+## The island from the owner's map plan: forest, meadow, sand, a winding path, the
 ## house with its teleport point, an enemy area and a fight arena, with the sea
 ## around it. Positions come from island.json, made by tools/build_island.py.
 
@@ -66,7 +66,7 @@ const PATH_FLOWERS: Array[Vector2] = [
 var player: CharacterBody3D
 var home := Vector3.ZERO # Where she starts, returns and revives.
 var station: Node3D
-var shop_house: Node3D # Toko Lavender; loaded by path (packs have no class cache).
+var shop_house: Node3D # Kafe Lavender; loaded by path (packs have no class cache).
 var shop_ship: Node3D # The ferry boat and pier by the shop beach.
 var far: FarIsland
 var railway: Node3D
@@ -76,7 +76,7 @@ var _plan: Dictionary = {}
 var _beach_half := Vector2.ONE
 var _beach_corner := 1.0
 var _beach_width := 1.0
-var _lake := Vector4.ZERO # Centre x, centre z, radius x, radius z.
+var _lake := Vector4.ZERO # Centre x, centre z, radius x, radius z; zero when filled in.
 var _nature: Node
 var _materials: Dictionary = {}
 var _detailed: Dictionary = {} # Finished meshes by model name.
@@ -97,7 +97,10 @@ func _ready() -> void:
 	_island_at = Vector2(float(_plan.at[0]), float(_plan.at[1])) if _plan.has("at") else Vector2.ZERO
 	_beach_corner = _plan.beach.corner
 	_beach_width = _plan.beach.width
-	_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
+	# The lake was filled in to meadow: without the key it stays empty, and the
+	# ground closes over it.
+	if _plan.has("lake"):
+		_lake = Vector4(_plan.lake[0], _plan.lake[1], _plan.lake[2], _plan.lake[3])
 	_house_pos = Vector2(float(_plan.house[0]), float(_plan.house[1]))
 	_house_scale = float(_plan.house[2])
 	home = place("home") + SPAWN_OFFSET
@@ -183,9 +186,11 @@ func shore_distance(point: Vector2) -> float:
 			return far.shore_distance(point)
 	return _main_shore(point)
 
-# Metres outside the lake; negative in it.
+# Metres outside the lake; negative in it. Past a filled-in lake it is always dry.
 func lake_distance(point: Vector2) -> float:
 	var radii := Vector2(_lake.z, _lake.w)
+	if radii.x <= 0.0 or radii.y <= 0.0:
+		return 10000.0
 	var l := (point - Vector2(_lake.x, _lake.y)) / radii
 	var k := l.length()
 	return (k - 1.0) * k / (l / radii).length() if k > 0.001 else -minf(radii.x, radii.y)
@@ -197,7 +202,8 @@ func ground_at(point: Vector2) -> float:
 		1:
 			return far.ground_at(point)
 	var bare := bare_ground_at(point)
-	return StationPlace.height_at(point, bare) if StationPlace.covers(point) else bare
+	return (StationPlace.height_at(point, bare, StationPlace.SHIFT)
+		if StationPlace.covers(point, StationPlace.SHIFT) else bare)
 
 ## The same without the station's rise of sand and its platform.
 func bare_ground_at(point: Vector2) -> float:
@@ -210,19 +216,12 @@ func bare_ground_at(point: Vector2) -> float:
 	var beach := pow(maxf(0.0, 1.0 + sea / _beach_width), 1.5)
 	var bank := pow(maxf(0.0, 1.0 - lake / 1.7), 1.5)
 	var base := maxf(-2.2, SEA_LEVEL * (beach + bank))
-	# The field behind Toko Lavender (west of the shop) stays dead flat
-	# for the crops to come, blended in over a couple of metres so no
-	# step ever shows; the lane along its south edge leads to the pier.
-	var fw := smoothstep(-123.0, -120.5, point.x) * (1.0 - smoothstep(-110.0, -108.0, point.x))
-	fw *= smoothstep(4.5, 7.0, point.y) * (1.0 - smoothstep(25.0, 27.5, point.y))
-	if fw > 0.0:
-		base = lerpf(base, 0.0, fw)
-	# The harbour yard south of the field is flat at deck height too
-	# (0.10, the ShopShip apron top), so the deck tiles lie on real
-	# ground she walks on: no buried deck, no hidden step at its edge.
-	# The field above stays untouched.
-	var yw := smoothstep(-127.0, -125.5, point.x) * (1.0 - smoothstep(-110.5, -109.0, point.x))
-	yw *= smoothstep(27.0, 28.5, point.y) * (1.0 - smoothstep(37.5, 39.0, point.y))
+	# The harbour yard at the new jetty (ShopShip: centreline x -230,
+	# deck from z -73 inland to z -63) is flat at deck height (0.10, the
+	# apron top), so the deck tiles lie on real ground she walks on: no
+	# buried deck, no hidden step at its edge.
+	var yw := smoothstep(-239.0, -237.5, point.x) * (1.0 - smoothstep(-221.5, -220.0, point.x))
+	yw *= smoothstep(-74.0, -72.5, point.y) * (1.0 - smoothstep(-63.5, -62.0, point.y))
 	if yw > 0.0:
 		base = lerpf(base, 0.10, yw)
 	return base
@@ -241,15 +240,17 @@ func keep_inside(point: Vector2) -> Vector2:
 	match island_index_at(point):
 		1:
 			return far.keep_inside(point)
-	# The fishing pier (ShopShip: centreline x -118, deck z 38..47)
+	# The fishing pier (ShopShip: centreline x -230, deck z -85..-73)
 	# juts past the shore clamp; its corridor stays walkable to the
 	# pier end instead of stopping her ankle-deep at the waterline.
-	if point.x > -120.2 and point.x < -115.8 and point.y > 37.5 and point.y < 47.6:
+	if point.x > -232.2 and point.x < -227.8 and point.y > -85.6 and point.y < -72.4:
 		return point
 	var core := _beach_half - Vector2.ONE * _beach_corner
 	var rel := point - _island_at
 	var nearest := rel.clamp(-core, core)
 	point = _island_at + nearest + (rel - nearest).limit_length(_beach_corner + 0.7)
+	if _lake.z <= 0.0 or _lake.w <= 0.0:
+		return point # No lake to keep her out of.
 	var middle := Vector2(_lake.x, _lake.y)
 	var radii := Vector2(_lake.z, _lake.w) - Vector2.ONE * 0.6
 	var l := (point - middle) / radii
@@ -372,7 +373,8 @@ func _build_terrain() -> ShaderMaterial:
 	water_mat.set_shader_parameter("to_sun", _to_sun())
 	water_mat.set_shader_parameter("beach_half", _beach_half)
 	water_mat.set_shader_parameter("beach_corner", _beach_corner)
-	water_mat.set_shader_parameter("lake", _lake)
+	# No pond any more: a tiny one far off the map keeps the shader whole.
+	water_mat.set_shader_parameter("lake", _lake if _lake.z > 0.0 else Vector4(-4000.0, 0.0, 8.0, 8.0))
 	water_mat.render_priority = 3
 	sea.material_override = water_mat
 	add_child(sea)
@@ -707,7 +709,7 @@ func _build_house() -> void:
 	house.position = place("house")
 	var scale_up: float = _plan.house[2]
 	house.scale = Vector3.ONE * scale_up
-	# The door faces west, toward Toko Lavender across the yard path.
+	# The door faces west, toward the lane that runs down to the respawn ground.
 	house.rotation.y = -PI * 0.5
 	# The house's own wood, kept only if the cut-out leaf ever fails to appear.
 	var wood_mat: BaseMaterial3D = null
@@ -931,10 +933,10 @@ func is_in_house(pos: Vector3) -> bool:
 	var half := 2.98 * _house_scale
 	return absf(d.x) < half and absf(d.z) < half
 
-## Inside Toko Lavender's walls (for the rain gate; the shop is rotated,
-## so its interior is an axis-aligned rect in world space).
+## Inside Kafe Lavender's walls (for the rain gate; the cafe is turned to
+## face the house, so its interior is an axis-aligned rect in world space).
 func is_in_shop(pos: Vector3) -> bool:
-	return absf(pos.x + 102.0) < 6.6 and absf(pos.z - 16.0) < 4.6
+	return absf(pos.x + 57.6) < 4.6 and absf(pos.z - 36.2) < 6.6
 
 func ensure_house_interior() -> void:
 	if house_interior == null or not is_instance_valid(house_interior):
@@ -974,7 +976,7 @@ func _build_nature() -> void:
 		var blocks := {}
 		for prop in _plan.props[model]:
 			var at := Vector2(prop[0], prop[1])
-			if StationPlace.in_the_way(at):
+			if StationPlace.in_the_way(at, StationPlace.SHIFT):
 				continue
 			if _in_house_footprint(at, 0.6):
 				continue
@@ -995,7 +997,7 @@ func _build_nature() -> void:
 	body.collision_mask = 0
 	for solid in _plan.solids:
 		var solid_at := Vector2(solid[0], solid[1])
-		if StationPlace.in_the_way(solid_at):
+		if StationPlace.in_the_way(solid_at, StationPlace.SHIFT):
 			continue
 		if _in_house_footprint(solid_at, 0.6):
 			continue
@@ -1063,7 +1065,7 @@ func _build_grass() -> void:
 	grass.position = Vector3(_island_at.x, 0.0, _island_at.y)
 	grass.set_script(load(WORLD_DIR + "Grass.gd"))
 	add_child(grass)
-	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-99.4, 16.0), Vector2(9.8, 5.6), Vector2(-118.0, 37.5), Vector2(8.4, 9.7))
+	grass.call("build", blades, WorldArtwork.tex(GROUND_MASK).get_image(), Vector2(_plan.world[0], _plan.world[1]), _beach_half, _house_pos, 3.02 * _house_scale + 0.19, Callable(), Callable(self, "ground_at"), Vector2(-57.6, 36.2), Vector2(6.2, 7.8), Vector2(-230.0, -68.0), Vector2(9.0, 6.0))
 
 # ---------------------------------------------------- teleport and fights ----
 func _build_home_point() -> void:

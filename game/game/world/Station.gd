@@ -3,7 +3,11 @@ extends Node3D
 ## gate and plants at its feet. Shapes come from station.glb (tools/build_station.py),
 ## in metres of the first island, where it stands on the north beach; every number
 ## here counts in those. On the far island the same station is turned as a whole.
+##
+## The denah moved this one to the north-east beach, so it stands as a whole at
+## SHIFT and every number below keeps counting in the model's own frame.
 
+const SHIFT := Vector2(45.0, -27.0) # Metres the platform moved: north-east beach.
 const DECK := Rect2(34.4, -38.35, 11.2, 4.82) # x and z of the platform.
 const DECK_Y := 0.62
 const GATE_X := 43.6
@@ -45,19 +49,22 @@ var _house: MeshInstance3D
 var _faded: ShaderMaterial # Its paint while the camera looks through it.
 var _gone := 0.0
 
-static func covers(p: Vector2) -> bool:
-	return PATCH.has_point(p)
+static func covers(p: Vector2, shift := Vector2.ZERO) -> bool:
+	return PATCH.has_point(p - shift)
 
 ## Whether one of the plan's own things would stand in the station or on its line.
-static func in_the_way(p: Vector2) -> bool:
-	return p.x > 8.0 and p.x < 72.0 and p.y < -37.0
+static func in_the_way(p: Vector2, shift := Vector2.ZERO) -> bool:
+	var q := p - shift
+	return q.x > 8.0 and q.x < 72.0 and q.y < -37.0
 
 ## Height of the sand here, or of the deck. `bare` is the beach without it.
-static func height_at(p: Vector2, bare: float) -> float:
-	return DECK_Y if DECK.has_point(p) else sand_at(p, bare)
+static func height_at(p: Vector2, bare: float, shift := Vector2.ZERO) -> float:
+	var q := p - shift
+	return DECK_Y if DECK.has_point(q) else sand_at(q, bare)
 
 # The sand leans against the walls: high on the land side, only to the foot of
 # the stone wall at the front.
+## Takes the platform's own frame; the world entry points subtract SHIFT first.
 static func sand_at(p: Vector2, bare: float) -> float:
 	if not PATCH.has_point(p):
 		return bare
@@ -76,6 +83,7 @@ static func sand_at(p: Vector2, bare: float) -> float:
 func build(world: Node3D, ground: Material, like: Node3D = null) -> void:
 	_world = world
 	name = "Station"
+	position = Vector3(SHIFT.x, 0.0, SHIFT.y) # The denah moved the site.
 	_build_sand(ground)
 	if like != null and like._model != null:
 		_copy_model(like)

@@ -1,6 +1,6 @@
 extends Node3D
 class_name ShopHouse
-## Toko Lavender: the food-and-drink shophouse on the west meadow, built
+## Kafe Lavender: the food-and-drink shophouse beside the house, built
 ## piece by piece from the Medieval Village kit (world/kitmodels, the same
 ## pieces the placement shop sells) and furnished from the Fantasy Props
 ## kit (world/shophouse/*.glb). Lavender the chibi NPC keeps the bar: she
@@ -9,7 +9,7 @@ class_name ShopHouse
 
 const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
 const VOICE_SCRIPT := preload("res://game/world/LavenderVoice.gd")
-const CENTER := Vector2(-102.0, 16.0)
+const CENTER := Vector2(-57.6, 36.2)
 const WALL_H := 3.12
 const PANEL_SCRIPT := "res://game/world/LavenderShop.gd"
 
@@ -53,7 +53,7 @@ func build(world: Node3D) -> void:
 	_world = world
 	var ground_y: float = world.call("ground_at", CENTER)
 	global_position = Vector3(CENTER.x, ground_y + 0.02, CENTER.y)
-	rotation.y = PI * 0.5 # The door faces east, toward the house across the yard path.
+	rotation.y = PI # The door faces north, up the steps to the house; the walls share a line.
 	name = "ShopHouse"
 	_body = StaticBody3D.new()
 	_body.name = "ShopCollision"

@@ -129,7 +129,7 @@ func _run() -> void:
 			[middle + Vector2(0.0, beach.y - 10.0), true],
 			[middle + Vector2(beach.x + 16.0, 0.0), false],
 			[middle + Vector2(0.0, -(beach.y + 16.0)), false],
-			[Vector2(3.4, -21.6), false]]:
+			[Vector2(3.4, -21.6), true]]: # The filled lake is dry ground now.
 		var p: Vector2 = spot[0]
 		var query := PhysicsRayQueryParameters3D.create(Vector3(p.x, 8, p.y), Vector3(p.x, -4, p.y), 1)
 		var hit: Dictionary = space.intersect_ray(query)
