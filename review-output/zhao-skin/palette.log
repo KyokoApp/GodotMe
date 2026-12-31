@@ -3,6 +3,6 @@ zhao_portrait_front white=74.6%  skin=42.9%  pink=2.0%  yellow=1.1%  orange=0.1%
 WROTE /tmp/out/compare_same_pose.jpg (1691, 812)
 WROTE /tmp/out/compare_ingame.jpg (2074, 812)
 zhao_night_front white=74.6%  skin=41.7%  pink=2.0%  yellow=1.0%  orange=0.1%  purple=2.4%  green=0.0%  black=0.1%
-zhao_ingame_day_front white=26.7%  skin=46.9%  pink=0.4%  yellow=0.0%  orange=0.0%  purple=0.2%  green=0.1%  black=2.2%
-zhao_ingame_night_front white=4.4%  skin=5.2%  pink=0.2%  yellow=0.0%  orange=0.0%  purple=0.6%  green=0.3%  black=28.3%
+zhao_ingame_day_front white=26.7%  skin=47.0%  pink=0.4%  yellow=0.0%  orange=0.0%  purple=0.2%  green=0.1%  black=2.3%
+zhao_ingame_night_front white=4.4%  skin=5.2%  pink=0.2%  yellow=0.0%  orange=0.0%  purple=0.7%  green=0.3%  black=28.6%
 WROTE /tmp/out/compare_views.jpg (3126, 632)
