@@ -154,11 +154,92 @@ func _run() -> void:
 			return
 	player.global_position = original
 	player.velocity = Vector3.ZERO
+	# The look has to be the island's look, and that is a number, not an opinion:
+	# boot the map plan's island in the same run and compare what the two worlds
+	# hand the renderer. Every value is read into a plain variable first, because
+	# the lobby's nodes are freed before the island is built.
+	var lobby_env: Environment = null
+	var lobby_sun: DirectionalLight3D = null
+	for node in game.find_children("DayEnvironment", "WorldEnvironment", true, false):
+		lobby_env = (node as WorldEnvironment).environment
+	for node in game.find_children("Sunlight", "DirectionalLight3D", true, false):
+		lobby_sun = node as DirectionalLight3D
+	if lobby_env == null or lobby_sun == null:
+		_fail("The lobby has no DayEnvironment or Sunlight of its own")
+		return
+	var lobby := {
+		"white": lobby_env.tonemap_white,
+		"saturation": lobby_env.adjustment_saturation,
+		"fog": lobby_env.fog_density,
+		"fog_color": lobby_env.fog_light_color,
+		"ambient": lobby_env.ambient_light_color,
+		"sun_color": lobby_sun.light_color,
+		"sun_energy": lobby_sun.light_energy,
+		"sun_rot": lobby_sun.rotation_degrees,
+	}
+	var world_name := String(world.name)
+	var far := {
+		"white": 0.0, "saturation": 0.0, "fog": 0.0,
+		"fog_color": Color.BLACK, "ambient": Color.BLACK,
+		"sun_color": Color.BLACK, "sun_energy": 0.0, "sun_rot": Vector3.ZERO,
+	}
+	game.free()
+	await process_frame
+	var island_game := scene.instantiate()
+	island_game.set("force_world", "diorama")
+	root.add_child(island_game)
+	for i in range(60):
+		await physics_frame
+	var far_env: Environment = null
+	var far_sun: DirectionalLight3D = null
+	for node in island_game.find_children("DayEnvironment", "WorldEnvironment", true, false):
+		far_env = (node as WorldEnvironment).environment
+	for node in island_game.find_children("Sunlight", "DirectionalLight3D", true, false):
+		far_sun = node as DirectionalLight3D
+	if far_env == null or far_sun == null:
+		_fail("The island's own light could not be read for the comparison")
+		return
+	far["white"] = far_env.tonemap_white
+	far["saturation"] = far_env.adjustment_saturation
+	far["fog"] = far_env.fog_density
+	far["fog_color"] = far_env.fog_light_color
+	far["ambient"] = far_env.ambient_light_color
+	far["sun_color"] = far_sun.light_color
+	far["sun_energy"] = far_sun.light_energy
+	far["sun_rot"] = far_sun.rotation_degrees
+	if lobby["white"] != far["white"] or lobby["saturation"] != far["saturation"]:
+		_fail("The lobby grades its colour differently from the island")
+		return
+	if absf(float(lobby["fog"]) - float(far["fog"])) > 0.0002:
+		_fail("The lobby hazes the air differently from the island")
+		return
+	if _colour_delta(lobby["fog_color"], far["fog_color"]) > 0.02:
+		_fail("The lobby's horizon colour is not the island's")
+		return
+	if _colour_delta(lobby["ambient"], far["ambient"]) > 0.06:
+		_fail("The lobby shades differently from the island")
+		return
+	if _colour_delta(lobby["sun_color"], far["sun_color"]) > 0.06:
+		_fail("The lobby's sun is not the island's sun")
+		return
+	var tilt := lobby["sun_rot"] - far["sun_rot"]
+	if absf(float(tilt.x)) > 4.0 or absf(float(tilt.y)) > 4.0:
+		_fail("The lobby's sun stands at a different angle from the island's")
+		return
+	print("[LOBBY-LIGHT] fog %.4f white %.1f sat %.2f ambient %s sun %s tilt %s" % [
+		float(lobby["fog"]), float(lobby["white"]), float(lobby["saturation"]),
+		lobby["ambient"], lobby["sun_color"], tilt,
+	])
 	print("LOBBY_SMOKE_OK pieces=%d modules=%d plots=%d fruit=%d tall=%d market=%d" % [
 		plan.pieces.size(), modules.size(), plan.plots.size(), fruit, tall, stalls,
 	])
-	print("[LOBBY] boot island: %s, home %s, walk limit %.1f m" % [world.name, home, limit])
+	print("[LOBBY] boot island: %s, home %s, walk limit %.1f m" % [world_name, home, limit])
 	quit(0)
+
+
+## Channel distance between two colours: Godot has no maths on Color itself.
+func _colour_delta(a: Color, b: Color) -> float:
+	return Vector3(absf(a.r - b.r), absf(a.g - b.g), absf(a.b - b.b)).length()
 
 
 func _fail(message: String) -> void:

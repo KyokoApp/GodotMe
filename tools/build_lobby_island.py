@@ -596,6 +596,9 @@ def build_mask():
 
     # G: the streets and the market square, so no blade grows over the paving.
     lanes = np.zeros_like(rad)
+    # The tower's square is paved brick from its foot to the kerb: without this
+    # the lawn would come up between the floor tiles she boots on.
+    lanes = np.maximum(lanes, 1.0 - smoothstep(PLAZA_R - 2.0, PLAZA_R + 1.2, rad))
     for radius, half_w in RINGS:
         lanes = np.maximum(lanes, 1.0 - smoothstep(half_w, half_w + 1.3, np.abs(rad - radius)))
     ang = np.arctan2(wz, wx)
@@ -605,6 +608,14 @@ def build_mask():
         lanes = np.maximum(lanes, band)
     market = ((np.abs(wx - MARKET[0]) < MARKET[2] + 0.8) & (np.abs(wz - MARKET[1]) < MARKET[3] + 0.8))
     lanes = np.maximum(lanes, market * 0.92)
+    # Trodden ground under every wall, so no blade stands inside a room and the
+    # houses sit on the island instead of floating in the meadow.
+    for px, pz, hw, hd, _h, _yaw in plots:
+        if math.hypot(px, pz) < 2.0:
+            continue  # the tower already stands in the paved square
+        reach = max(hw, hd) * 1.25
+        lanes = np.maximum(lanes, 0.78 * (1.0 - smoothstep(reach * 0.55, reach,
+                                                           np.hypot(wx - px, wz - pz))))
     lanes[rad > 100.0] = 0.0
     path = (lanes * 255).astype(np.uint8)
 

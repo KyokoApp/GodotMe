@@ -118,8 +118,33 @@ digest-nya identik → tidak di-download ulang. Release **0.5.133** diferensial 
 8. CI screenshot + analisis pixel (bukti visually, karena pemilik cuma lihat teks/APK).
 9. Rilis diferensial 0.5.133 + `UPDATE_SIZE.txt` → **berhenti, tunggu verdict dari HP.**
 
-## 6. Yang masih menunggu keputusan pemilik
+## 6. Status bangunan (2026-12-31)
 
-1. Menara: murni titik respawn, atau tetap ada UI "tujuan: belum dibuka" (semua grey)?
-2. Import MegaKit: subset yang dipakai saja (±10–18 MB) atau seluruh kit ke repo (±60–90 MB)?
-3. NPC di lobby: penjual Lavender pindah ke pasar sekarang, atau lobby kosong NPC dulu?
+Semua butir di atas sudah ada di repo dan sudah pernah dijalankan:
+
+| Bagian | File | Hasil terukur |
+| --- | --- | --- |
+| Pulau | `tools/build_lobby_island.py` | 2717 potongan, 69 modul, 21 plot, 20 rumah, 85 padat, 181 props; `lobby.json` 240 KB, `ground.png` 750×750 |
+| Runtime | `game/game/world/LobbyIsland.gd` + `.tscn` | MultiMesh per modul, tabrakan plot+batang, lampu menara, titik respawn di kaki menara, Lavender satu-satunya NPC |
+| Boot | `game/game/Main.gd` | `LOBBY` didahulukan; `--world=diorama` tetap membuka pulau lama untuk review/test |
+| Pack | `launcher/tests/FixtureBuilder.gd` | `LobbyIsland.*`, `lobby/*`, `fruitmodels/*` masuk pack `world` → update hanya mengirim `patch_world_*` |
+| Bukti | `launcher/tests/LobbySmoke.gd`, `tools/lobby_pixels.py`, `.github/workflows/ci.yml`, `.github/workflows/world-check.yml` | 5 view lobby ditembak CI (`docs/screenshots/09_lobby_*.png`) dan diukur pixelnya |
+
+Ukuran muatan baru ±660 KB (plan + mask + 18 GLB buah); modul kit sudah dikirim
+sejak rilis `kitmodels` sehingga tidak ikut ter-download lagi.
+
+## 7. Yang masih menunggu keputusan pemilik
+
+Keputusan pemilik yang sudah diterima (tidak ditanya lagi):
+
+1. Menara: **landmark + titik respawn** saja (boot, mati, tidur). Panel teleport
+   dan jalan keluar dari pulau dibuat setelah lobby disetujui.
+2. Aset: **pakai aset milik sendiri apa adanya** — `world/kitmodels` (Medieval
+   Village) + `world/fruitmodels` (pack buah) + `world/shophouse`; tidak ada
+   aset buatan sendiri sebagai pengganti. Update besar tidak masalah.
+3. NPC: **hanya Lavender**, berdiri di pasar.
+4. Pulau kedua: **dihapus dari permainan** — tidak ada rel, stasiun, feri, atau
+   akses ke pulau lain selama di lobby (peta lama tetap utuh di repo).
+5. Pulau utama: dibiarkan; hanya tidak bisa dicapai dari lobby.
+
+Yang masih menunggu: **verdict dari HP** setelah rilis diferensial 0.5.133.

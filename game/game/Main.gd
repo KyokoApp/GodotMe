@@ -532,8 +532,11 @@ func _maybe_capture_or_quit() -> void:
 					"plaza": [Vector3(0.0, 9.0, 26.0), Vector3(0.0, 4.2, 1.0), 52.0],
 					"market": [Vector3(28.0, 8.0, 24.0), Vector3(46.0, 3.4, 44.0), 55.0],
 					"district": [Vector3(-34.0, 13.0, -30.0), Vector3(6.0, 4.0, 6.0), 55.0],
-					"cliff": [Vector3(0.0, 12.0, -58.0), Vector3(0.0, 8.0, 96.0), 55.0],
-					"aerial": [Vector3(0.0, 150.0, 44.0), Vector3(0.0, 2.2, 0.0), 46.0],
+					# Over the lip and down: the tebing dropping into the sea.
+					"cliff": [Vector3(0.0, 13.0, 88.0), Vector3(0.0, -0.4, 132.0), 60.0],
+					# Low enough that the fog leaves the island readable, high enough
+					# to see the whole disc and the water ring around it.
+					"aerial": [Vector3(0.0, 62.0, 30.0), Vector3(0.0, 2.2, -6.0), 62.0],
 				}
 				var spec: Array = spots.get(view, spots["plaza"])
 				var lobby_player = _diorama.get("player")

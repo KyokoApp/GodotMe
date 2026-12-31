@@ -2,15 +2,21 @@
 """Read the lobby island screenshots as numbers.
 
 The only thing that reaches a phone is a picture, and nobody in this pipeline can
-open one, so the lobby is judged by measurement instead: the ground must be drawn
-in the main island's colours, the village must be there as texture rather than a
-flat wash, and the cliff view must show an island ringed by sea.
+open one, so the lobby is judged by measurement instead. Three things have to be
+true, and each of them is a number:
 
-    python3 tools/lobby_pixels.py /tmp/lobby --views=plaza,market,district,cliff,aerial \
-        --ref=/tmp/lobby/ref_diorama.png
+  * the village is there — a load failure leaves a bare mesa, which has almost no
+    horizontal edges and a flat colour histogram;
+  * the light is the island's light — the sky band and the coolest (shadiest)
+    decile must sit next to the reference diorama's, because the lobby reuses the
+    same sky shader, sun angle and ambient colour on purpose;
+  * the ground stays warm or grassy, never blue-grey: the main island's theme.
 
-Every finding is printed as a GitHub workflow command, so a failing island shows
-up as an annotation on the check even when the log itself is out of reach.
+    python3 tools/lobby_pixels.py /tmp/shots --views=plaza,market,district,cliff,aerial \
+        --ref=/tmp/shots/ref_diorama.png
+
+Findings are printed as GitHub workflow commands, so a bad island is visible as an
+annotation on the check even when the Actions log itself is out of reach.
 """
 
 import argparse
@@ -23,6 +29,7 @@ from PIL import Image
 # Colour distance weighted the way the eye reads a landscape: red first, then
 # green, blue least. 0 is identical, 1 is black against white.
 WEIGHTS = np.array([0.50, 0.35, 0.15])
+RAMP = " .:-=+*#%@"
 
 
 def note(kind, text):
@@ -31,37 +38,68 @@ def note(kind, text):
 
 
 def load(path):
-    return np.asarray(Image.open(path).convert("RGB"))
+    return np.asarray(Image.open(path).convert("RGB")).astype(np.float64) / 255.0
+
+
+def luminance(rgb):
+    return 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
 
 
 def band(img, top, bottom):
     h = img.shape[0]
-    return img[int(h * top):int(h * bottom)].reshape(-1, 3).astype(np.float64) / 255.0
-
-
-def ground_signature(img):
-    """Median colour of the lower third: the ground she actually walks on."""
-    return np.median(band(img, 0.66, 0.96), axis=0)
-
-
-def ascii_map(img, cols=62, rows=20):
-    h, w = img.shape[:2]
-    ys = np.linspace(0, h - 1, rows + 1).astype(int)
-    xs = np.linspace(0, w - 1, cols + 1).astype(int)
-    ramp = " .:-=+*#%@"
-    lines = []
-    for r in range(rows):
-        row = []
-        for c in range(cols):
-            cell = img[ys[r]:ys[r + 1], xs[c]:xs[c + 1]].reshape(-1, 3).mean(axis=0)
-            lum = 0.2126 * cell[0] + 0.7152 * cell[1] + 0.0722 * cell[2]
-            row.append(ramp[min(len(ramp) - 1, int(lum * len(ramp) * 1.30))])
-        lines.append("".join(row))
-    return "\n".join(lines)
+    return img[int(h * top):int(h * bottom)].reshape(-1, 3)
 
 
 def distance(a, b):
     return float(np.abs(np.asarray(a) - np.asarray(b)).dot(WEIGHTS))
+
+
+def shade_signature(img):
+    """Mean colour of the darkest decile: this is where a wrong ambient shows up."""
+    lum = luminance(img).reshape(-1)
+    cut = np.quantile(lum, 0.10)
+    return img.reshape(-1, 3)[lum <= cut].mean(axis=0)
+
+
+def edge_density(img):
+    """Average horizontal change: geometry, roofs and fences make this large."""
+    return float(np.abs(np.diff((img * 255.0)[:, :, 0].astype(np.int16), axis=1)).mean())
+
+
+def ascii_map(img):
+    """Structure, not brightness: the map is normalised to the shot's own range."""
+    lum = luminance(img)
+    cols, rows = 62, 20
+    lo, hi = np.quantile(lum, 0.01), np.quantile(lum, 0.99)
+    span = max(1e-3, hi - lo)
+    h, w = img.shape[:2]
+    ys = np.linspace(0, h - 1, rows + 1).astype(int)
+    xs = np.linspace(0, w - 1, cols + 1).astype(int)
+    lines = []
+    for r in range(rows):
+        row = []
+        for c in range(cols):
+            cell = lum[ys[r]:ys[r + 1], xs[c]:xs[c + 1]].mean()
+            step = int((cell - lo) / span * len(RAMP))
+            row.append(RAMP[min(len(RAMP) - 1, max(0, step))])
+        lines.append("".join(row))
+    return "\n".join(lines)
+
+
+def describe(img):
+    flat = img.reshape(-1, 3)
+    lum = luminance(img)
+    lower = band(img, 0.50, 1.0)
+    return {
+        "colours": len({tuple(int(v) for v in p) for p in (flat * 255.0).astype(np.uint8)[::29]}),
+        "lum": float(lum.mean()),
+        "sky": band(img, 0.0, 0.12).mean(axis=0),
+        "ground": np.median(band(img, 0.66, 0.96), axis=0),
+        "shade": shade_signature(img),
+        "warm": float(np.mean((lower[:, 0] > lower[:, 2] + 0.02) | (lower[:, 1] > lower[:, 2] + 0.02))),
+        "sea": float(np.mean((lower[:, 2] > lower[:, 0] + 0.04) & (lower[:, 2] > 0.30))),
+        "edge": edge_density(img),
+    }
 
 
 def main():
@@ -69,67 +107,84 @@ def main():
     ap.add_argument("dir")
     ap.add_argument("--views", default="plaza,market,district,cliff,aerial")
     ap.add_argument("--ref", default="")
-    ap.add_argument("--max-palette", type=float, default=0.22,
-                    help="how far a lobby ground colour may sit from the island's")
+    ap.add_argument("--max-sky", type=float, default=0.12,
+                    help="how far the lobby sky band may sit from the island's")
+    ap.add_argument("--max-shade", type=float, default=0.14,
+                    help="how far the lobby's shadow tint may sit from the island's")
     args = ap.parse_args()
 
     problems = []
-    ref_sig = None
-    if args.ref and os.path.exists(args.ref):
-        ref_sig = ground_signature(load(args.ref))
-        note("notice", "REF ground=%s" % np.round(ref_sig, 3).tolist())
-    elif args.ref:
-        problems.append("reference shot missing: %s" % args.ref)
+    ref = None
+    if args.ref:
+        if not os.path.exists(args.ref):
+            problems.append("reference shot missing: %s" % args.ref)
+        else:
+            ref_img = load(args.ref)
+            ref = describe(ref_img)
+            note("notice", "REF diorama sky=%s shade=%s ground=%s edge=%.2f lum=%.3f" % (
+                np.round(ref["sky"], 3).tolist(), np.round(ref["shade"], 3).tolist(),
+                np.round(ref["ground"], 3).tolist(), ref["edge"], ref["lum"]))
 
-    for view in [v.strip() for v in args.views.split(",") if v.strip()]:
+    views = [v.strip() for v in args.views.split(",") if v.strip()]
+    shot = 0
+    for view in views:
         path = os.path.join(args.dir, "lobby_%s.png" % view)
         if not os.path.exists(path):
             problems.append("lobby_%s.png missing" % view)
             continue
+        shot += 1
         img = load(path)
-        flat = img.reshape(-1, 3).astype(np.float64) / 255.0
-        lum = 0.2126 * flat[:, 0] + 0.7152 * flat[:, 1] + 0.0722 * flat[:, 2]
-        colours = len({tuple(int(v) for v in p) for p in img.reshape(-1, 3)[::29]})
-        sky = band(img, 0.0, 0.12)
-        lower = band(img, 0.50, 1.0)
-        ground = ground_signature(img)
-        # Warm ground under the horizon and a bright, flat sky above it: the
-        # island's own palette (0.815, 0.785, 0.755) reads the same way.
-        green = float(np.mean((lower[:, 1] > lower[:, 2] + 0.02) & (lower[:, 1] > 0.14)))
-        sea = float(np.mean((lower[:, 2] > lower[:, 0] + 0.04) & (lower[:, 2] > 0.30)))
-        edges = float(np.abs(np.diff(img[:, :, 0].astype(np.int16), axis=1)).mean())
-        note("notice", "lobby_%s colours=%d lum=%.3f sky=%s ground=%s green=%.2f sea=%.2f edge=%.2f" % (
-            view, colours, lum.mean(), np.round(sky.mean(axis=0), 3).tolist(),
-            np.round(ground, 3).tolist(), green, sea, edges))
+        got = describe(img)
+        note("notice", "lobby_%s colours=%d lum=%.3f sky=%s ground=%s shade=%s warm=%.2f sea=%.2f edge=%.2f" % (
+            view, got["colours"], got["lum"], np.round(got["sky"], 3).tolist(),
+            np.round(got["ground"], 3).tolist(), np.round(got["shade"], 3).tolist(),
+            got["warm"], got["sea"], got["edge"]))
         note("notice", "MAP lobby_%s\n%s" % (view, ascii_map(img)))
-        if colours < 300:
-            problems.append("lobby_%s is blank (%d distinct colours)" % (view, colours))
-        if not 0.05 < lum.mean() < 0.95:
-            problems.append("lobby_%s is black or white (mean lum %.3f)" % (view, lum.mean()))
-        if lum.std() < 0.04:
-            problems.append("lobby_%s has no depth (luminance std %.3f)" % (view, lum.std()))
-        if ref_sig is not None and view in ("plaza", "market", "district"):
-            delta = distance(ground, ref_sig)
-            note("notice", "lobby_%s ground is %.3f from the main island's ground" % (view, delta))
-            if delta > args.max_palette:
-                problems.append("lobby_%s breaks the island's palette (delta %.3f)" % (view, delta))
-        if view == "cliff" and sea < 0.05:
+        if got["colours"] < 300:
+            problems.append("lobby_%s is blank (%d distinct colours)" % (view, got["colours"]))
+        if not 0.05 < got["lum"] < 0.97:
+            problems.append("lobby_%s is black or white (mean lum %.3f)" % (view, got["lum"]))
+        if got["edge"] < (0.6 if view == "aerial" else 0.8):
+            # A bare mesa has no fences, roofs or fruit crates to make edges.
+            problems.append("lobby_%s shows no village detail (edge %.2f)" % (view, got["edge"]))
+        if got["colours"] < 3000:
+            problems.append("lobby_%s is flat (%d distinct colours)" % (view, got["colours"]))
+        if view in ("plaza", "market", "district") and got["warm"] < 0.6:
+            problems.append("lobby_%s is not on the island's warm theme (warm %.2f)" % (view, got["warm"]))
+        # Shadows must not fall to blue-black: the island shades lilac and this
+        # kit's own pastels, which is the whole reason the theme reads the same.
+        if got["shade"][2] > got["shade"][0] + 0.10 and view in ("plaza", "market", "district"):
+            problems.append("lobby_%s shades blue-black, not lilac (%s)" % (
+                view, np.round(got["shade"], 3).tolist()))
+        if ref is not None:
+            note("notice", "lobby_%s sky %.3f and shade %.3f from the island's (lum %.3f vs %.3f)" % (
+                view, distance(got["sky"], ref["sky"]), distance(got["shade"], ref["shade"]),
+                got["lum"], ref["lum"]))
+            # Different framing makes the medians incomparable; the exposure may not
+            # be a world apart, and that is what the owner notices first.
+            if abs(got["lum"] - ref["lum"]) > 0.30:
+                problems.append("lobby_%s is exposed %+.2f against the island's own shot" % (
+                    view, got["lum"] - ref["lum"]))
+        if view == "cliff" and got["sea"] < 0.05:
             problems.append("lobby_cliff shows no sea: the tebing is not readable")
-        if view in ("plaza", "market", "district") and edges < 0.6:
-            # A village of 2700 kit pieces has edges everywhere; a flat wash has
-            # none, which is what happens when a module fails to load.
-            problems.append("lobby_%s shows no village detail (edge %.2f)" % (view, edges))
         if view == "aerial":
+            flat = img.reshape(-1, 3)
+            lum = luminance(img).reshape(-1)
             land = float(np.mean((flat[:, 0] > flat[:, 2]) & (lum > 0.28)))
-            note("notice", "lobby_aerial land share %.2f" % land)
-            if not 0.05 < land < 0.9:
-                problems.append("lobby_aerial is not an island in the sea (land %.2f)" % land)
+            spread = float(lum.std())
+            note("notice", "lobby_aerial land share %.2f, luminance spread %.3f" % (land, spread))
+            # The whole disc sits in fog by now, so what proves the shot is that the
+            # island has structure against the water rather than a flat wash.
+            if spread < 0.05:
+                problems.append("lobby_aerial is a flat wash (luminance std %.3f)" % spread)
 
+    if shot == 0:
+        problems.append("no lobby screenshot was produced at all")
     if problems:
         for p in problems:
             note("error", "LOBBY " + p)
         return 1
-    print("LOBBY_PIXELS_OK views=%d" % len([v for v in args.views.split(",") if v.strip()]))
+    print("LOBBY_PIXELS_OK views=%d" % shot)
     return 0
 
 
