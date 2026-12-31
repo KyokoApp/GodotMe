@@ -1,12 +1,22 @@
 name: World package check
 on:
   workflow_dispatch:
+    inputs:
+      log_issue:
+        description: "issue number the logs are posted to"
+        required: false
+        default: "16"
+      lobby_views:
+        description: "comma separated lobby views to shoot"
+        required: false
+        default: "plaza,market"
 permissions:
   contents: read
+  issues: write
 jobs:
   check-world:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot
@@ -34,6 +44,65 @@ jobs:
             python3 -c 'p=open("/tmp/world-check.log", errors="replace").read(); print("::error::LOGTAIL " + p[-3500:].replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D"))'
             exit 1
           fi
+      - name: Lobby island boots from the packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.inputs.log_issue }}
+          VIEWS: ${{ github.event.inputs.lobby_views }}
+        run: |
+          set +e
+          {
+            echo "## LobbySmoke"
+            timeout 260 godot --headless --path launcher --script res://tests/LobbySmoke.gd -- /tmp/rel/packs 2>&1
+            echo "exit=$?"
+            echo
+            echo "## lobby world boot (headless, no render)"
+            timeout 200 godot --headless --path game --quit-after 90 -- --world=lobby 2>&1 | tail -60
+            echo "exit=$?"
+          } > /tmp/lobby.log 2>&1
+          grep -q LOBBY_SMOKE_OK /tmp/lobby.log && echo "LOBBY SMOKE PASSED" || echo "LOBBY SMOKE FAILED"
+          tail -c 58000 /tmp/lobby.log > /tmp/lobby.md
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file /tmp/lobby.md || true
+          grep -q LOBBY_SMOKE_OK /tmp/lobby.log || exit 1
+
+      - name: Shoot the lobby and read its pixels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.inputs.log_issue }}
+          VIEWS: ${{ github.event.inputs.lobby_views }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+          python3 -m pip install --quiet Pillow numpy || python3 -m pip install --quiet --break-system-packages Pillow numpy
+          mkdir -p /tmp/lobby
+          set +e
+          for view in $(echo "${VIEWS:-plaza}" | tr ',' ' '); do
+            timeout 500 xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
+              godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
+              --fixed-fps 60 --resolution 1280x720 \
+              -- --world=lobby --capture=/tmp/lobby --capture-name="lobby_$view" \
+              --capture-lobby --capture-lobby-view="$view" > "/tmp/lobby-$view.log" 2>&1
+            echo "view $view exit $?"
+          done
+          timeout 500 xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 \
+            godot --path game --rendering-method gl_compatibility --audio-driver Dummy \
+            --fixed-fps 60 --resolution 1280x720 \
+            -- --world=diorama --capture=/tmp/lobby --capture-name=ref_diorama > /tmp/lobby-ref.log 2>&1
+          echo "ref exit $?"
+          set -e
+          {
+            echo "## lobby pixels"
+            python3 tools/lobby_pixels.py /tmp/lobby --views="$VIEWS" --ref=/tmp/lobby/ref_diorama.png 2>&1
+            echo "pixels exit=$?"
+            echo
+            echo "## render logs"
+            for f in /tmp/lobby-*.log; do echo "--- $f"; tail -12 "$f"; done
+          } > /tmp/pixels.md
+          tail -c 58000 /tmp/pixels.md > /tmp/pixels.cut.md
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file /tmp/pixels.cut.md || true
+          grep -q "pixels exit=0" /tmp/pixels.md || exit 1
+
       - name: Capture throw and HUD for review
         if: always()
         run: |
