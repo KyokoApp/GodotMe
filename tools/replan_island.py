@@ -260,7 +260,9 @@ def paint_mask(seats, mask_src, dry):
 
     # levels the shader cannot tell apart, so the picture stays a small file
     def quant(v, step):
-        return np.round(np.clip(v, 0, 255) / step) * step
+        # round up a 255 and you get 256, which wraps to 0 in uint8: the whole
+        # shade/trampled channel would vanish and no grass would be planted.
+        return np.clip(np.round(np.clip(v, 0, 255) / step) * step, 0.0, 255.0)
     out = np.stack([np.clip(r, 0, 255), quant(g, 4), quant(b, 4), quant(al, 8)], -1).astype(np.uint8)
     img = Image.fromarray(out, "RGBA")
     print("mask: lake filled %d px, paths %d px, trampled %d px, shaded %d px"

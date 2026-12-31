@@ -11,6 +11,7 @@ times the area, the old coastline filled in, nothing planted in the new ring.
 import json
 import math
 import os
+import numpy as np
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -313,6 +314,22 @@ class IslandShoreTest(unittest.TestCase):
         self.assertTrue("absf(pos.x %s %.1f)" % ("+" if cx < 0 else "-", abs(cx)) in dia
                         and "absf(pos.z %s %.1f)" % ("-" if cz > 0 else "+", abs(cz)) in dia,
                         "is_in_shop is not on plan.cafe")
+
+
+    def test_the_zones_mask_still_grows_grass(self):
+        # Painting the mask quantised its channels, and 255 rounded up to 256,
+        # which wraps to zero in uint8: the shade and trampled channels vanished,
+        # Grass._grows (r < 0.4, g < 0.45, a > 0.55) found nothing, and the whole
+        # meadow went bare. The smoke test only notices near the house, so check
+        # the file itself: land keeps its alpha and the lawn keeps its share.
+        from PIL import Image
+        with Image.open(os.path.join(ROOT, "game", "game", "world", "station", "ground.png")) as handle:
+            zones = np.asarray(handle.convert("RGBA"), float)
+        self.assertGreater(float(zones[..., 3].mean()), 200.0, "the zones mask lost its alpha")
+        self.assertGreater(float(zones[..., 2].mean()), 200.0, "the zones mask lost its shade")
+        grows = (zones[..., 0] < 102) & (zones[..., 1] < 115) & (zones[..., 3] > 140)
+        self.assertGreater(float(grows.mean()), 0.55, "almost nothing is grass-eligible any more")
+        self.assertLess(float((zones[..., 3] < 8).mean()), 0.06, "barely any alpha: a channel wrapped past 255")
 
 
 if __name__ == "__main__":

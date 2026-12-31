@@ -1,18 +1,19 @@
 extends Node3D
-## The little harbour on the north-west coast: Fish Shop, yard, pier and
-## the ferry, laid out on the island's grid right against the shop's
-## south-west corner. Everything is axis-aligned - the yard apron,
-## the pier running due south over the beach, the buildings in one
-## neat row along the yard's back edge, bollards and lamps in even
+## The little harbour on the west coast: Fish Shop, yard, pier and
+## the ferry, laid out on the island's grid on its own apron of flat
+## ground. Everything is axis-aligned - the yard apron, the pier
+## running due north over the beach into deep water, the buildings in
+## one neat row along the yard's back edge, bollards and lamps in even
 ## rows - built from the assets already in this project: the Harbour
 ## pack's fishing boat and rowboat (models/), the Medieval kit fish
 ## shop and shophouse props (bench, barrels, crates). The pier is one
 ## gentle ramp with a single sloped collision slab, so Zhao walks it
 ## dry-shod with no jump anywhere. Twice a day by the game clock the
-## fishing boat sails in from the south, ties up alongside the pier
-## end in deep water, waits, and leaves again. The flat field behind
-## the shop (x -123..-108, z 4.5..27.5) is untouched: the whole
-## harbour sits south of it.
+## fishing boat sails in from the north, ties up alongside the pier
+## end in deep water, waits, and leaves again. Kafe Lavender is no
+## longer next door - it stands by the house at (-50, 38) - so the
+## harbour keeps the west shore to itself, and the meadow east of it
+## (x -123..-108, z 4.5..27.5) stays open grass.
 
 const WEATHER_SCRIPT := preload("res://game/world/Weather.gd")
 const PIER_X := -230.0 # Centreline of yard and pier (due north to the sea).
