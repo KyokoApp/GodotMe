@@ -1,13 +1,9 @@
---- launcher/tests/FixtureBuilder.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3539992755>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
 --- launcher/tests/TestRunner.gd
 
           at: GDScript::reload (res://tests/TestRunner.gd:31)
 ERROR: Failed to load script "res://tests/TestRunner.gd" with error "Compilation failed".
    at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3539992755>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- launcher/tests/ContentSmoke.gd
 
@@ -17,11 +13,15 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- launcher/addons/effekseer/plugin.gd
+--- launcher/tests/FixtureBuilder.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- launcher/addons/effekseer/src/EffekseerResourceImportPlugin.gd
+--- launcher/addons/effekseer/src/EffekseerEmitter3DGizmoPlugin.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- launcher/addons/effekseer/src/EffekseerEffectInspectorPlugin.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -29,7 +29,7 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- launcher/addons/effekseer/src/EffekseerEffectInspectorPlugin.gd
+--- launcher/addons/effekseer/src/EffekseerResourceImportPlugin.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -41,16 +41,19 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- launcher/addons/effekseer/src/EffekseerEmitter3DGizmoPlugin.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
 --- launcher/addons/effekseer/src/EffekseerEditorMenu.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- launcher/scripts/Util.gd
+--- launcher/addons/effekseer/plugin.gd
 
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- launcher/ui/UiTheme.gd
+
+          at: GDScript::reload (res://ui/UiTheme.gd:151)
+ERROR: Failed to load script "res://ui/UiTheme.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- launcher/scripts/Guard.gd
@@ -58,10 +61,6 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
           at: GDScript::reload (res://scripts/Guard.gd:28)
 ERROR: Failed to load script "res://scripts/Guard.gd" with error "Compilation failed".
    at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- launcher/scripts/Hasher.gd
-
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
 --- launcher/scripts/PackLoader.gd
@@ -75,21 +74,17 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- launcher/scripts/Manifest.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- launcher/scripts/Launcher.gd
-
-          at: GDScript::reload (res://scripts/Launcher.gd:69)
-ERROR: Failed to load script "res://scripts/Launcher.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
 --- launcher/scripts/Store.gd
 
           at: GDScript::reload (res://scripts/Store.gd:22)
 ERROR: Failed to load script "res://scripts/Store.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- launcher/scripts/Log.gd
+
+          at: GDScript::reload (res://scripts/Log.gd:15)
+ERROR: Failed to load script "res://scripts/Log.gd" with error "Compilation failed".
    at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -100,265 +95,34 @@ ERROR: Failed to load script "res://scripts/UpdateManager.gd" with error "Compil
    at: load (modules/gdscript/gdscript_resource_format.cpp:46)
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
+--- launcher/scripts/Hasher.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- launcher/scripts/Util.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- launcher/scripts/Launcher.gd
+
+          at: GDScript::reload (res://scripts/Launcher.gd:69)
+ERROR: Failed to load script "res://scripts/Launcher.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- launcher/scripts/Manifest.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
 --- launcher/scripts/Config.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- launcher/scripts/Log.gd
-
-          at: GDScript::reload (res://scripts/Log.gd:15)
-ERROR: Failed to load script "res://scripts/Log.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- launcher/ui/UiTheme.gd
-
-          at: GDScript::reload (res://ui/UiTheme.gd:151)
-ERROR: Failed to load script "res://ui/UiTheme.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/GameSettings.gd
+--- game/tests/perf_profile.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3539992755>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/ZhaoVisual.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/FireTrail.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/Wardrobe.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/SettingsPanel.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/TouchOverlay.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/FireEffects.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/SwordTrail.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/CubePet.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/ShopUI.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/FirePlume.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/SwordVfx.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/Fireball.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/GroundMarks.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/ZhaoSounds.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/ItemArt.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/EffekseerSkill.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/Player.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/FarmingUI.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/ZhaoBoneMap.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/DragonPet.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/HudLayer.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/BowBoneMap.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/BackpackUI.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/BinbunProjectile.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/characters/HudStyle.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/audio/Ambience.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/audio/Music.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/Progression.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/PlacementMode.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/DioramaCamera.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/Train.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/LavenderVoice.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/Railway.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/MiniMap.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/HologramArtifact.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/HouseInterior.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/LavenderShop.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/FullMap.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/Farming.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/WorldArt.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/Weather.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/Diorama.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/LobbyIsland.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/FarIsland.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/Grass.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/RailLine.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/ShopShip.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/Station.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/world/ShopHouse.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/Main.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/SaveGame.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/enemies/MonsterSounds.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/enemies/WaterMonster.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/enemies/WaterVfx.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/enemies/Dullahan.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/enemies/Monster.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/enemies/MonsterVfx.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/enemies/ComplexCorrupted.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/game/enemies/ThreatFlash.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/clip_sheet.gd
+--- game/tests/attack_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -366,99 +130,7 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/tests/stage.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/portrait_capture.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/zhao_combat_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/weather_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/zhao_motion_probe.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/music_check.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/counter_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
 --- game/tests/locomotion_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/zhao_skin_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/polish_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/station_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/retarget_maid.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/maid_removal_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/zhao_original_pose_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/visual_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/zhao_weapon_diag.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/perf_profile.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/hud_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/enemy_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/zhao_weapon_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/camera_probe.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/island_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/rail_review.gd
-
-ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
-   at: _disconnect (core/object/object.cpp:1640)
---- game/tests/shore_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -466,15 +138,23 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/tests/attack_review.gd
+--- game/tests/maid_removal_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/tests/decode_bc7.gd
+--- game/tests/enemy_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/tests/water_review.gd
+--- game/tests/music_check.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/clip_sheet.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/counter_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -486,15 +166,35 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/tests/convert_zhao_animations.gd
+--- game/tests/zhao_motion_probe.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/tests/zhao_leg_diag.gd
+--- game/tests/decode_bc7.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/tests/damage_review.gd
+--- game/tests/camera_probe.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/polish_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/water_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/zhao_original_pose_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/zhao_weapon_diag.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/visual_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -502,27 +202,315 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/shore_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/island_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/weather_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/zhao_leg_diag.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/hud_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
 --- game/tests/hit_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/addons/nimblux_fx/nodes_3d/nimblux_rain_3d.gd
+--- game/tests/zhao_skin_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/addons/nimblux_fx/core/nimblux_meshes.gd
+--- game/tests/damage_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/addons/nimblux_fx/core/nimblux_effect_3d.gd
+--- game/tests/rail_review.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/addons/effekseer/plugin.gd
+--- game/tests/portrait_capture.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/addons/effekseer/src/EffekseerResourceImportPlugin.gd
+--- game/tests/station_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/stage.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/retarget_maid.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/zhao_weapon_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/convert_zhao_animations.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/tests/zhao_combat_review.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/audio/Ambience.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/audio/Music.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/GameSettings.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/SaveGame.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/Railway.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/ShopHouse.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/Grass.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/LavenderShop.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/Diorama.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/HouseInterior.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/DioramaCamera.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/FullMap.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/LobbyIsland.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/HologramArtifact.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/MiniMap.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/Weather.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/WorldArt.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/FarIsland.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/ShopShip.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/PlacementMode.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/Station.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/LavenderVoice.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/Progression.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/Farming.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/RailLine.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/world/Train.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/Main.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/SwordVfx.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/BinbunProjectile.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/ItemArt.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/CubePet.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/FirePlume.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/ZhaoSounds.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/ZhaoBoneMap.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/FireTrail.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/HudLayer.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/Wardrobe.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/TouchOverlay.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/DragonPet.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/Fireball.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/SettingsPanel.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/BowBoneMap.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/EffekseerSkill.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/ZhaoVisual.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/FireEffects.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/HudStyle.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/Player.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/ShopUI.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/GroundMarks.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/FarmingUI.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/SwordTrail.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/characters/BackpackUI.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/enemies/MonsterSounds.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/enemies/WaterVfx.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/enemies/WaterMonster.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/enemies/ComplexCorrupted.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/enemies/MonsterVfx.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/enemies/ThreatFlash.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/enemies/Dullahan.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/game/enemies/Monster.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/addons/effekseer/src/EffekseerEmitter3DGizmoPlugin.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/addons/effekseer/src/EffekseerEffectInspectorPlugin.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -530,7 +518,7 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/addons/effekseer/src/EffekseerEffectInspectorPlugin.gd
+--- game/addons/effekseer/src/EffekseerResourceImportPlugin.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
@@ -542,11 +530,23 @@ ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#359
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/addons/effekseer/src/EffekseerEmitter3DGizmoPlugin.gd
+--- game/addons/effekseer/src/EffekseerEditorMenu.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
---- game/addons/effekseer/src/EffekseerEditorMenu.gd
+--- game/addons/effekseer/plugin.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/addons/nimblux_fx/core/nimblux_effect_3d.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/addons/nimblux_fx/core/nimblux_meshes.gd
+
+ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
+   at: _disconnect (core/object/object.cpp:1640)
+--- game/addons/nimblux_fx/nodes_3d/nimblux_rain_3d.gd
 
 ERROR: Attempt to disconnect a nonexistent connection from '<RenderingServer#3590324403>'. Signal: 'frame_pre_draw', callable: 'EffekseerSystem::_update_pre_draw'.
    at: _disconnect (core/object/object.cpp:1640)
