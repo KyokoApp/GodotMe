@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.140
-      VERSION: 0.5.140
+      TAG: demo-v0.5.141
+      VERSION: 0.5.141
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -204,7 +204,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.139 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.140 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -226,7 +226,7 @@ jobs:
           # The launcher's own measured delta, shipped as a release asset so the
           # update size is readable without the (unavailable) run log.
           with open('/tmp/release/UPDATE_SIZE.txt', 'w', encoding='utf-8') as f:
-              f.write('basis=demo-v0.5.139\n')
+              f.write('basis=demo-v0.5.140\n')
               f.write('packs=%d\n' % len(packs))
               f.write('pack_names=%s\n' % ' '.join(r['path'].rsplit('/', 1)[-1] for r in packs))
               f.write('pack_bytes=%d\n' % sum(r['bytes'] for r in packs))
@@ -272,7 +272,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.140" --notes "Penilaian HP atas 0.5.139: rumput, bunga, dan semak tumbuh di lantai kayu stasiun, rel terlihat masuk ke kayu peron, dan Zhao menyala seperti lampu di layar malam. Stasiun kini bersih: clearing baru di shader rumput menutup seluruh pelataran station (peron terbuat di atas masker padang, sehingga akar rumput sampai ke papan), tanaman taman stasiun disaring keluar pelataran dan koridor rel, dan semua props denah yang dekat stasiun kini mengecualikan pelataran serta jalur rel. Rel lurus stasiun digeser ke utara 1,6 m agar ballast berhenti sebelum tepi peron dan kereta berhenti sejajar pintu peron, tetap naik-turun normal lewat celah tepi peron; remnant bed rel model lama di kayu dibuang per segitiga. Pagar dan tiang stasiun tetap di luar rel dan peron. Zhao: lampu pengisi kamera diturunkan dari 1,15 ke 0,32, lantai emission badan dari 0,20 ke 0,06; warna kulit dan kain asli tidak berubah sama sekali, hanya cahayanya yang diturunkan agar bentuk dan warnanya terbaca tanpa menyala, siang maupun malam. Pembaruan diferensial dari 0.5.139, byte terukur di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.141" --notes "Empat perbaikan dari penilaian HP atas 0.5.140. (1) Kapal dan kaki tidak lagi tenggelam: basin dermaga kini dikeruk sedalam 1,8 m di bawah permukaan air sehingga lambung feri duduk di air dengan draft yang benar (sebelumnya lunas kapal berada di atas dasar berth yang dangkal), perahu dayung ditambatkan di dalam basin, dan ubin lantai semua rumah serta kafe diturunkan ke puncak 0,00 yang sejajar tanah halaman sehingga sol kaki pemain tidak lagi terbenam. (2) Kapal feri yang datang kini lewat di bawah jembatan rel tanpa menabraknya: kaki timur rel stasiun dinaikkan melengkung (sampai 5,2 m di atas jalur feri) dan benteng serta ring foam jembatan di jalur air itu dikosongkan, sehingga tiang kapal lewat dengan celah aman di bawah dek rel. (3) Setiap rumah kini punya pagar halaman sendiri yang mengelilingi penuh petaknya, dengan celah gerbang tepat di depan pintu; rumah yang dempetan tetap mempertahankan pagar dan halaman masing-masing (jarak pagar ke tepi petak dibagi dua untuk tetangga terdekat, pagar ikut bertabrakan dengan pemain). (4) Semua props dirapikan agar tidak menembus rumah atau benda lain: peti kayu digeser lebih dekat dinding dan menyamping menjauhi jalur pintu, gerobak gudang diputar sejajar dinding dan masuk ke dalam halaman, kontainer pelabuhan dipindah keluar garis pagar, peti apel kedua ditumpuk di atas yang pertama, dan pelampung jalur dipindah ke sisi kanal yang bebas. Pembaruan diferensial dari 0.5.140, byte terukur di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
