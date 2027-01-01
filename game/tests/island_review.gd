@@ -334,7 +334,9 @@ func _pictures(scene: Node) -> void:
 		for spot in spots:
 			var at: Vector2 = spot[1]
 			_teleport(at, atan2(at.x - centre.x, at.y - centre.y))
-			_player._pitch = -0.52 if who == "menara" else -0.20
+			# pitch positif menurunkan kamera dan mendongak: atap ikut
+			# terpotret, bukan lantai (tanda lama terbalik, menara terpotong)
+			_player._pitch = 0.24 if who == "menara" else 0.16
 			_player._update_camera()
 			_player._pivot.global_position = _player._camera_anchor()
 			await _step(5)

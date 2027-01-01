@@ -94,9 +94,12 @@ func _along(side: String) -> float:
 
 ## Titik sumbu dinding sisi ini: permukaan luarnya jatuh tepat pada garis denah,
 ## jadi tidak ada tembok yang menggantung di luar tapaknya sendiri.
+## Tanda sisi adalah huruf pertama ("+z"/"-x"): ends_with("+") tidak pernah
+## benar untuk string itu, dan selama itu sisi +z semua bangunan menumpuk
+## di sisi -z - dinding selatan hilang, serambi pindah ke utara (0.5.138).
 func _out(side: String) -> float:
 	var inset := (span_z if side in ["+z", "-z"] else span_x) * 0.5 - FACE
-	return inset if side.ends_with("+") else -inset
+	return inset if side.begins_with("+") else -inset
 
 
 func _at(side: String, t: float, y: float, lift := 0.0) -> Vector3:
@@ -107,7 +110,7 @@ func _at(side: String, t: float, y: float, lift := 0.0) -> Vector3:
 
 ## Vektor keluar (menjauhi bangunan) untuk sisi ini, dalam koordinat bangunan.
 func door_normal(side: String) -> float:
-	return 1.0 if side.ends_with("+") else -1.0
+	return 1.0 if side.begins_with("+") else -1.0
 
 
 func _wall_mesh() -> String:
