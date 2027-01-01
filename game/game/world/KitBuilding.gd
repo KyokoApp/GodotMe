@@ -298,16 +298,47 @@ func _corner_rot(sx: float, sz: float) -> float:
 	return 0.0 if sz > 0.0 else -PI * 0.5
 
 
+## Inti lonceng menara: frustum persegi mengikuti tiang GLB yang menyempit
+## dari sudut (±1,19 ; ±1,08) di y+2,90 ke (±0,31) di y+4,70, terukur dari
+## simpulnya. Kotak inti lama selebar 1,66 m menyisakan celah langit di
+## sudut bawah lonceng dan ditembus tiang yang menyempit di bagian atas.
+func _lantern_core(base_y: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.16, 0.20, 0.25)
+	mat.roughness = 0.28
+	mat.metallic = 0.2
+	var y0 := base_y + 2.90
+	var y1 := base_y + 4.72
+	var b := Vector2(1.10, 1.00)
+	var t := Vector2(0.40, 0.36)
+	var bb := [Vector3(-b.x, y0, -b.y), Vector3(b.x, y0, -b.y), Vector3(b.x, y0, b.y), Vector3(-b.x, y0, b.y)]
+	var tt := [Vector3(-t.x, y1, -t.y), Vector3(t.x, y1, -t.y), Vector3(t.x, y1, t.y), Vector3(-t.x, y1, t.y)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := [[3, 2], [0, 3], [2, 1], [1, 0]]
+	for f in faces:
+		var p0: Vector3 = bb[f[0]]
+		var p1: Vector3 = bb[f[1]]
+		var p2: Vector3 = tt[f[1]]
+		var p3: Vector3 = tt[f[0]]
+		for v in [p0, p1, p2, p0, p2, p3]:
+			st.add_vertex(v)
+	for v in [tt[0], tt[2], tt[1], tt[0], tt[3], tt[2], bb[0], bb[1], bb[2], bb[0], bb[2], bb[3]]:
+		st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "LanternCore"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	add_child(mi)
+
 func _roof() -> void:
 	var y := float(storeys) * WALL_H
 	var roof := String(spec.get("roof", "roundtiles_8x8"))
 	var rot90 := bool(spec.get("roof_rot", false))
 	_piece("kitmodels/shop_roof_%s.glb" % roof, Vector3(0.0, y, 0.0), PI * 0.5 if rot90 else 0.0)
 	if roof.contains("tower"):
-		# menara: the lantern stage is an open timber frame (its box spans
-		# y +2.88..4.86 measured from the GLB); a dark core behind the posts
-		# keeps the sky out of it instead of a see-through turret
-		_box(self, Vector3(1.66, 1.95, 1.66), Vector3(0.0, y + 3.85, 0.0), _timber_mat())
+		_lantern_core(y)
 		return
 	var gable := "brick8"
 	var half_w := 4.26
@@ -444,20 +475,28 @@ func _balcony() -> void:
 	hold.position = _at(side, t, WALL_H - 0.14)
 	hold.rotation.y = rot
 	add_child(hold)
+	var timber := _timber_mat()
 	for off in [-1.0, 1.0]:
 		var piece: Node3D = world.call("_load_model", "kitmodels/shop_balcony_simple_straight.glb")
 		if piece != null:
 			piece.position = Vector3(off, 0.0, 0.0)
 			hold.add_child(piece)
-	var timber := _timber_mat()
+		# potongan kit-nya hanya bidang pagar 1 m dari dinding: lantai
+		# balkonnya papan sendiri yang tertanam ke muka dinding
+		_box(hold, Vector3(2.0, 0.10, 1.24), Vector3(off, -0.06, 0.52), timber)
 	for bx in [-1.8, -0.6, 0.6, 1.8]:
 		var brace := _box(hold, Vector3(0.09, 1.35, 0.09), Vector3(bx, -0.48, 0.50), timber)
 		brace.rotation.x = 0.77
 
 
 func _chimney() -> void:
+	# cerobong kit 3,18 m (terukur) berdiri di punggung atap: kakinya
+	# ditanam 1,9 m di bawah puncak terukur atapnya, jadi ia muncul dari
+	# kedua lereng dan puncaknya melewati bubungan. Penempatan lama di
+	# dekat eave menembus lereng miring sebagai serpihan melayang.
+	var rise_top := 6.0 if String(spec.get("roof", "")).contains("8x") else 4.89
 	_piece("kitmodels/shop_prop_chimney.glb",
-		   Vector3(span_x * 0.5 - 1.4, float(storeys) * WALL_H - 0.24, -0.9))
+		   Vector3(0.0, float(storeys) * WALL_H + rise_top - 1.9, -0.9))
 
 
 func _crate(i: int) -> void:
