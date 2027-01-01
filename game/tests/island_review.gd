@@ -393,28 +393,28 @@ func _pictures(scene: Node) -> void:
 	# Inside her own house: through the front door into the living room and
 	# kitchen, the bedroom behind its partition, and the upstairs landing
 	# with the stair void (0.5.142: denah dari aturan arsitektur).
-	_teleport(Vector2(25.0, 17.0), atan2(1.0, -7.0))
-	_player._pitch = 0.08
-	_player._spring.spring_length = 3.2
+	# yaw convention (the b_* shots): to face target T from P the yaw is
+	# atan2(P.x - T.x, P.y - T.y) - the first attempt faced away from the
+	# house and photographed blank walls (0.5.142 review pass).
+	_teleport(Vector2(25.0, 13.0), atan2(25.0 - 26.9, 13.0 - 11.9))
+	_player._pitch = -0.12
+	_player._spring.spring_length = 1.8
 	_player._update_camera()
 	_player._pivot.global_position = _player._camera_anchor()
 	await _step(8)
 	await _shot("rumah_dalam_pintu")
-	_teleport(Vector2(28.85, 8.2), atan2(-1.3, -0.55))
-	_player._pitch = 0.10
+	_teleport(Vector2(28.4, 8.6), atan2(28.4 - 27.2, 8.6 - 7.0))
+	_player._pitch = -0.10
 	_player._spring.spring_length = 1.3
 	_player._update_camera()
 	_player._pivot.global_position = _player._camera_anchor()
 	await _step(8)
-	_player._spring.spring_length = 1.3
-	_player._update_camera()
-	_player._pivot.global_position = _player._camera_anchor()
 	await _shot("rumah_dalam_kamar")
-	_teleport(Vector2(24.3, 7.0), atan2(2.6, 4.9))
+	_teleport(Vector2(23.6, 8.6), atan2(23.6 - 23.3, 8.6 - 10.5))
 	_player.global_position.y = 3.17
-	_player._pitch = 0.06
+	_player._pitch = -0.25
 	await _step(10)
-	_player._spring.spring_length = 1.4
+	_player._spring.spring_length = 1.6
 	_player._update_camera()
 	_player._pivot.global_position = _player._camera_anchor()
 	await _shot("rumah_tangga_atas")
