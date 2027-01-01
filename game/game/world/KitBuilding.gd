@@ -583,13 +583,18 @@ func _plan_stairs() -> void:
 		var rise := float(st.get("rise", 0.173))
 		var going := float(st.get("going", 0.257))
 		var dir := Vector2(0.0, -1.0).rotated(deg_to_rad(rot_deg))
-		var along_z: bool = absf(dir.y) > 0.5
-		for i in risers:
-			var top := float(i + 1) * rise
-			var cx := float(origin[0]) + dir.x * going * (float(i) + 0.5)
-			var cz := float(origin[1]) + dir.y * going * (float(i) + 0.5)
-			var size := Vector3(width, top, going) if along_z else Vector3(going, top, width)
-			_plan_solids.append([size, Vector3(cx, base + top * 0.5, cz)])
+		var run := float(risers) * going
+		var rise_total := float(risers) * rise
+		var yaw := deg_to_rad(rot_deg)
+		var ang := atan2(rise_total, run)
+		var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, ang)
+		var slope_len := sqrt(run * run + rise_total * rise_total)
+		var mid := Vector3(float(origin[0]), base, float(origin[1])) \
+			+ Vector3(dir.x, 0.0, dir.y) * (run * 0.5) + Vector3(0.0, rise_total * 0.5, 0.0)
+		var down_slope: Vector3 = basis * Vector3(0.0, 0.0, 1.0)
+		var nrm: Vector3 = basis * Vector3.UP
+		var centre := mid + down_slope * (going * 0.5) - nrm * 0.13
+		_plan_solids.append([Vector3(width, 0.30, slope_len + going), centre, basis])
 		_floor_slab(lv + 1, st.get("rect", []), mat)
 
 
@@ -830,7 +835,10 @@ func _collide() -> void:
 			_add(body, Vector3(0.16, 1.0, flen), Vector3(fmid.x, 0.5, fmid.y))
 	# Denah: partisi dalam, anak tangga, dan pelat lantai tingkat dari plan.
 	for entry in _plan_solids:
-		_add(body, entry[0], entry[1])
+		if entry.size() > 2:
+			_add(body, entry[0], entry[1], entry[2])
+		else:
+			_add(body, entry[0], entry[1])
 	# Pelat lantainya rata dengan muka tanah tapak (0,00 m): ubin papan kit di
 	# atasnya yang terlihat (atasnya kini juga 0,00), jadi kaki tidak
 	# tenggelam ke papan dan tidak ada bibir di ambang pintu. Papan lantai
@@ -838,11 +846,14 @@ func _collide() -> void:
 	_add(body, Vector3(span_x, 0.20, span_z), Vector3(0.0, -0.10, 0.0))
 
 
-func _add(body: StaticBody3D, size: Vector3, pos: Vector3) -> void:
+func _add(body: StaticBody3D, size: Vector3, pos: Vector3, basis = null) -> void:
 	var shape := CollisionShape3D.new()
 	shape.name = "KitWall"
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
-	shape.position = pos
+	if basis != null:
+		shape.transform = Transform3D(basis, pos)
+	else:
+		shape.position = pos
 	body.add_child(shape)
