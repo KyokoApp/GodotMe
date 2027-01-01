@@ -515,7 +515,7 @@ func _toon_material(original: BaseMaterial3D, outlined: bool) -> BaseMaterial3D:
 	material.metallic = 0.0
 	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	material.emission_enabled = true
-	material.emission = Color(0.20, 0.195, 0.21)
+	material.emission = Color(0.06, 0.058, 0.062)
 	material.emission_texture = original.albedo_texture
 	# Player._brighten_character would replace this textured floor with a dimmer
 	# grey-veiled lift and crush Zhao at night, so the material opts out.

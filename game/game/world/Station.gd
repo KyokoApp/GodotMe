@@ -57,7 +57,11 @@ static func covers(p: Vector2, shift := Vector2.ZERO) -> bool:
 ## Whether one of the plan's own things would stand in the station or on its line.
 static func in_the_way(p: Vector2, shift := Vector2.ZERO) -> bool:
 	var q := p - shift
-	return q.x > 8.0 and q.x < 72.0 and q.y < -37.0
+	# The yard itself (deck, house, fence) and the track corridor past it:
+	# nothing rooted here may stand on the wood or foul the line.
+	if PATCH.grow(1.5).has_point(q):
+		return true
+	return q.x > 15.0 and q.x < 75.0 and q.y > -43.0 and q.y < -37.5
 
 ## Height of the sand here, or of the deck. `bare` is the beach without it.
 static func height_at(p: Vector2, bare: float, shift := Vector2.ZERO) -> float:
@@ -207,7 +211,13 @@ func _without_buffer_stop(source: Mesh) -> ArrayMesh:
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var kept := PackedInt32Array()
 	for i in range(0, indices.size(), 3):
-		if points[indices[i]].x < 48.8:
+		var tri := [points[indices[i]], points[indices[i + 1]], points[indices[i + 2]]]
+		var centre: Vector3 = (tri[0] + tri[1] + tri[2]) / 3.0
+		# Past the buffer stop (x 48.8) and north of the deck edge lie the old
+		# model's own track bed and buffer remnants; the loop's ballast now
+		# passes clear of the deck, so they go. (The old test read only the
+		# first vertex, so triangles straddling the cut survived whole.)
+		if centre.x < 48.8 and centre.z >= DECK.position.y:
 			kept.append_array([indices[i], indices[i + 1], indices[i + 2]])
 	arrays[Mesh.ARRAY_INDEX] = kept
 	var mesh := ArrayMesh.new()
@@ -241,6 +251,14 @@ func _build_plants() -> void:
 	var places := {}
 	for plant: Array in PLANTS:
 		var at := Vector2(plant[1], plant[2])
+		# Nothing grows on the wood any more (0.5.139 HP pass): vegetation
+		# keeps off the whole yard; stones keep off the deck and the line.
+		var kind := String(plant[0])
+		if kind in ["Bush_Common", "Flower_3_Group", "Flower_4_Single", "Grass_Common_Short"]:
+			if PATCH.grow(1.2).has_point(at):
+				continue
+		elif DECK.grow(0.8).has_point(at) or (at.x > 15.0 and at.x < 75.0 and at.y > -43.0 and at.y < -37.5):
+			continue
 		if not places.has(plant[0]):
 			places[plant[0]] = [] as Array[Transform3D]
 		var size: float = plant[3]

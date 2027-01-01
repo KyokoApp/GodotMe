@@ -29,12 +29,13 @@ var _height_range := Vector2.ZERO
 ## `mask` is ground.png: R sand, G path, A 1 - enemy ground. The clearing
 ## (centre + half-size) is applied per blade root in the shader: the patches
 ## around the house are still planted, only blades rooted under it are out.
-func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2, clear_at := Vector2(99999.0, 99999.0), clear_half := 0.0, lift_at := Callable(), height_at := Callable(), shop_at := Vector2(99999.0, 99999.0), shop_half := Vector2(-1.0, -1.0), dock_at := Vector2(99999.0, 99999.0), dock_half := Vector2(-1.0, -1.0)) -> void:
+func build(material: ShaderMaterial, mask: Image, world: Vector2, half: Vector2, clear_at := Vector2(99999.0, 99999.0), clear_half := 0.0, lift_at := Callable(), height_at := Callable(), shop_at := Vector2(99999.0, 99999.0), shop_half := Vector2(-1.0, -1.0), dock_at := Vector2(99999.0, 99999.0), dock_half := Vector2(-1.0, -1.0), station_at := Vector2(99999.0, 99999.0), station_half := Vector2(-1.0, -1.0)) -> void:
 	material.set_shader_parameter("reach", REACH)
 	material.set_shader_parameter("thinning", THINNING)
 	material.set_shader_parameter("house_clear", Vector4(clear_at.x, clear_at.y, clear_half, clear_half))
 	material.set_shader_parameter("shop_clear", Vector4(shop_at.x, shop_at.y, shop_half.x, shop_half.y))
 	material.set_shader_parameter("dock_clear", Vector4(dock_at.x, dock_at.y, dock_half.x, dock_half.y))
+	material.set_shader_parameter("station_clear", Vector4(station_at.x, station_at.y, station_half.x, station_half.y))
 	_reach = half
 	_make_meshes(material)
 	if height_at.is_valid():

@@ -11,6 +11,7 @@ uniform vec2 home = vec2(0.0); // The teleport disc stays clear.
 uniform vec4 house_clear = vec4(0.0, 0.0, -1.0, -1.0); // House centre x,z + half-size; a negative half disables.
 uniform vec4 shop_clear = vec4(0.0, 0.0, -1.0, -1.0); // Shop centre x,z + half-size; a negative half disables.
 uniform vec4 dock_clear = vec4(0.0, 0.0, -1.0, -1.0); // Harbour deck centre x,z + half-size; a negative half disables.
+uniform vec4 station_clear = vec4(0.0, 0.0, -1.0, -1.0); // Station yard centre x,z + half-size; a negative half disables.
 uniform float reach = 26.0; // No blade beyond this many metres.
 uniform float thinning = 1.6; // How fast they get sparser on the way there.
 uniform float blade_height = 0.40;
@@ -50,6 +51,10 @@ void vertex() {
 	grow *= 1.0 - in_shop;
 	float in_dock = (1.0 - step(dock_clear.z, abs(root.x - dock_clear.x))) * (1.0 - step(dock_clear.w, abs(root.y - dock_clear.y)));
 	grow *= 1.0 - in_dock;
+	// No blade roots in the station yard: the wooden deck stands over the
+	// meadow mask there, and the height texture would plant them on the planks.
+	float in_station = (1.0 - step(station_clear.z, abs(root.x - station_clear.x))) * (1.0 - step(station_clear.w, abs(root.y - station_clear.y)));
+	grow *= 1.0 - in_station;
 	float broad = noise2(root * 0.06);
 	float medium = noise2(root * 0.35);
 	float gust = smoothstep(0.42, 0.80, noise2((root - wind * TIME * 3.6) * 0.11));

@@ -174,8 +174,8 @@ RAIL = [ # the coastal circuit the railway lays: x, z and the rail's own height.
     # actually has: two straight crossings over the east beach, then the deep water carried
     # on Railway's own trestles. The line this replaced wandered to z -158, sixty metres
     # past the meshed floor, which is why it read as rails lying in the open sea.
-    (193.6, -28.0, -0.32),
-    (174.0, -28.0, -0.32),
+    (193.6, -29.6, -0.32),
+    (174.0, -29.6, -0.32),
     (168.0, -42.0, 0.05),
     (177.0, -58.0, 0.8),
     (190.0, -74.0, 1.35),
@@ -220,11 +220,11 @@ RAIL = [ # the coastal circuit the railway lays: x, z and the rail's own height.
     (216.4, 20.0, 1.6),
     (216.4, 0.0, 1.35),
     (216.4, -16.0, 0.2),
-    (216.4, -28.0, -0.32),
+    (216.4, -29.6, -0.32),
 ]
 RAIL_BERM = [
     {"line": [[174.75, -54.0], [177.0, -58.0], [180.25, -62.0], [183.5, -66.0], [186.75, -70.0]], "top": 0.63, "half": 4.4},
-    {"line": [[216.4, -22.0], [216.4, -28.0], [211.84, -28.0], [207.28, -28.0]], "top": -0.56, "half": 4.4},
+    {"line": [[216.4, -22.0], [216.4, -29.6], [211.84, -29.6], [207.28, -29.6]], "top": -0.56, "half": 4.4},
 ]
 
 

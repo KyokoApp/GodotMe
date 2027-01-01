@@ -341,6 +341,16 @@ func _pictures(scene: Node) -> void:
 			_player._pivot.global_position = _player._camera_anchor()
 			await _step(5)
 			await _shot("b_%s_%s" % [who, spot[0]])
+	# The station yard from the platform, the track side and the east end:
+	# no blades on the wood, the ballast clear of the deck edge (0.5.139 HP).
+	for spot in [["stasiun_peron", Vector2(190.0, -14.5), 0.0], ["stasiun_rel", Vector2(190.0, -35.5), PI], ["stasiun_ujung", Vector2(203.0, -24.0), PI * 0.5]]:
+		var at: Vector2 = spot[1]
+		_teleport(at, spot[2])
+		_player._pitch = 0.10
+		_player._update_camera()
+		_player._pivot.global_position = _player._camera_anchor()
+		await _step(5)
+		await _shot(spot[0])
 	# The combat effects in daylight, on grass and on the arena's floor.
 	var foe: Node3D = _world.get_node("ComplexCorrupted")
 	for spot in [["11_combo_rumput", Vector2(20, -2)], ["12_combo_arena", Vector2(48, 24)]]:
@@ -387,3 +397,12 @@ func _pictures(scene: Node) -> void:
 	eye.look_at(Vector3(-14, 0, 0), Vector3.UP)
 	await _step(5)
 	await _shot("00_pulau")
+	# Zhao herself at night on the platform beside the lamps: she should sit
+	# in the dark with the rest, readable but not lit like a lamp (0.5.139 HP).
+	_world.weather.call("set_hour", 21.0)
+	_teleport(Vector2(187.0, -24.5), -PI * 0.5)
+	_player._pitch = 0.05
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(10)
+	await _shot("zhao_malam")

@@ -1,5 +1,6 @@
 extends RefCounted
 ## The coastal circuit of the first island. It leaves the platform at the far right
+## (the station leg runs at z -29,60, its ballast clear of the deck edge at -26,85),
 ## of the island, runs west along the forest's southern edge, turns south-west out in
 ## the join field and comes back east along the beach, so the line always returns to
 ## the same platform and the train never meets a canal at a level. Six spans are
@@ -17,8 +18,8 @@ const STEP := 0.5
 const FAR_ACCESS_OPEN := false # Temporary: restore the long route when reopened.
 const FAR_STOP_POS := Vector2(156.4, -430.0) # Kept for the future two-island route.
 const POINTS: Array[Vector3] = [
-	Vector3(193.60, -0.32, -28.00),
-	Vector3(174.00, -0.32, -28.00),
+	Vector3(193.60, -0.32, -29.60),
+	Vector3(174.00, -0.32, -29.60),
 	Vector3(168.00, 0.05, -42.00),
 	Vector3(177.00, 0.80, -58.00),
 	Vector3(190.00, 1.35, -74.00),
@@ -63,7 +64,7 @@ const POINTS: Array[Vector3] = [
 	Vector3(216.40, 1.60, 20.00),
 	Vector3(216.40, 1.35, 0.00),
 	Vector3(216.40, 0.20, -16.00),
-	Vector3(216.40, -0.32, -28.00),
+	Vector3(216.40, -0.32, -29.60),
 ]
 
 var length := 0.0

@@ -309,11 +309,13 @@ func _ready() -> void:
 	_spring.add_child(camera)
 	_camera = camera
 	# Soft fill that rides the camera so Zhao stays readable at
-	# dusk and night without lifting the whole world's lighting.
+	# dusk and night without lifting the whole world's lighting. Kept low
+	# (0.5.139 HP pass): at 1.15 she read as a lamp against the night and
+	# clipped white against the day sun.
 	var fill := SpotLight3D.new()
 	fill.name = "CharacterFill"
 	fill.light_color = Color(1.0, 0.98, 0.94)
-	fill.light_energy = 1.15
+	fill.light_energy = 0.32
 	fill.spot_range = 30.0
 	fill.spot_angle = 55.0
 	fill.spot_attenuation = 0.8
@@ -513,7 +515,7 @@ func _brighten_character(root: Node) -> void:
 				if mat != null:
 					if mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 						mat.emission_enabled = true
-						mat.emission_energy_multiplier = 0.18
+						mat.emission_energy_multiplier = 0.06
 						if mat.albedo_texture != null:
 							var lifted := _lifted_emission_image(mat.albedo_texture)
 							mat.emission_texture = lifted if lifted != null else mat.albedo_texture
@@ -528,9 +530,9 @@ func _brighten_character(root: Node) -> void:
 					var tint_v: Variant = sm.get_shader_parameter("albedo_tint")
 					if tint_v is Color:
 						var tint: Color = tint_v
-						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.12, tint.g * 1.12, tint.b * 1.12, tint.a))
+						sm.set_shader_parameter("albedo_tint", Color(tint.r * 1.03, tint.g * 1.03, tint.b * 1.03, tint.a))
 					if sm.shader != null and sm.shader.get_shader_uniform_list().has("emission_lift"):
-						sm.set_shader_parameter("emission_lift", 0.15)
+						sm.set_shader_parameter("emission_lift", 0.05)
 					raw.set_meta("character_brightened", true)
 
 
