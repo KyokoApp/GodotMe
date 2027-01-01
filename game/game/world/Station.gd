@@ -10,7 +10,11 @@ extends Node3D
 ## east anything standing on the island is, seven metres from the waterline.
 
 const SHIFT := Vector2(150.0, 11.5) # Metres the platform moved: the east end.
-const DECK := Rect2(34.4, -38.35, 11.2, 4.82) # x and z of the platform.
+# x and z of the platform. The track-side edge reaches to -39,75 (the old model
+# edge is FRONT): on the shifted line (z -29,60) the coach side stands 0,18 m
+# clear of it and the ties end before it, so the ballast neither meets the
+# wood nor strands the boarding gap (0.5.139 HP pass, ContentSmoke walk).
+const DECK := Rect2(34.4, -39.75, 11.2, 6.22)
 const DECK_Y := 0.62
 const GATE_X := 43.6
 const FRONT := -38.35
@@ -217,7 +221,7 @@ func _without_buffer_stop(source: Mesh) -> ArrayMesh:
 		# model's own track bed and buffer remnants; the loop's ballast now
 		# passes clear of the deck, so they go. (The old test read only the
 		# first vertex, so triangles straddling the cut survived whole.)
-		if centre.x < 48.8 and centre.z >= DECK.position.y:
+		if centre.x < 48.8 and centre.z >= FRONT:
 			kept.append_array([indices[i], indices[i + 1], indices[i + 2]])
 	arrays[Mesh.ARRAY_INDEX] = kept
 	var mesh := ArrayMesh.new()
