@@ -2,7 +2,7 @@ name: Parse check
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -32,5 +32,18 @@ jobs:
             echo "$out" | grep -E "Parse Error|SCRIPT ERROR" && fail=1 || true
           done
           echo "PARSE_FAIL=$fail" >> /tmp/out.txt
-          echo "::notice::$(cat /tmp/out.txt | tr '\n' '|' | head -c 3800)"
+          cat /tmp/out.txt
           exit $fail
+      - name: Hand output over
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/out
+          cp /tmp/out.txt /tmp/out/ 2>/dev/null || true
+          cp /tmp/import.log /tmp/out/ 2>/dev/null || true
+          tar -czf /tmp/review.tgz -C /tmp/out .
+          { printf '{"encoding":"base64","content":"'; base64 -w0 /tmp/review.tgz; printf '"}'; } > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json --jq .sha)
+          echo "::notice::REVIEW_BLOB $sha"
