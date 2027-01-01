@@ -211,8 +211,7 @@ func _ring(course: int) -> void:
 			# balkonnya punya pintu sendiri di lantai satu, di slot yang sama
 			# dengan pintu depan: tanpa itu balkon hanya bisa dicapai lewat
 			# jendela palsu di dinding padat (0.5.141 dan sebelumnya)
-			var is_balcony_door: bool = side == door_side and course == 1 and i == mid \
-				and bool(spec.get("balcony", false))
+			var is_balcony_door: bool = side == door_side and course == 1 and i == mid and bool(spec.get("balcony", false))
 			if (is_door or is_balcony_door) and _has_door_module():
 				_piece(_trim("door_flat"), _at(side, _slot(side, i), base), rot)
 			elif is_door or is_balcony_door:
@@ -511,13 +510,15 @@ func _plan_walls() -> void:
 			_build_partition(wall, openings, base, mat)
 
 
-func _partition_box(along_x: bool, a0: float, a1: float, t0: float, t1: float,
-		ybase: float, height: float, mat: Material) -> void:
+func _partition_box(along_x: bool, a0: float, a1: float, t0: float, t1: float, ybase: float, height: float, mat: Material) -> void:
 	if a1 - a0 < 0.02 or height <= 0.01:
 		return
 	var size := Vector3(a1 - a0, height, t1 - t0) if along_x else Vector3(t1 - t0, height, a1 - a0)
-	var pos := Vector3((a0 + a1) * 0.5, ybase + height * 0.5, (t0 + t1) * 0.5) if along_x \
-		else Vector3((t0 + t1) * 0.5, ybase + height * 0.5, (a0 + a1) * 0.5)
+	var pos: Vector3
+	if along_x:
+		pos = Vector3((a0 + a1) * 0.5, ybase + height * 0.5, (t0 + t1) * 0.5)
+	else:
+		pos = Vector3((t0 + t1) * 0.5, ybase + height * 0.5, (a0 + a1) * 0.5)
 	_box(self, size, pos, mat)
 	_plan_solids.append([size, pos])
 
@@ -541,15 +542,22 @@ func _build_partition(wall: Array, openings: Array, base: float, mat: Material) 
 			if float(orc[2]) <= x0 or float(orc[0]) >= x1:
 				continue
 			cuts.append([maxf(a0, float(orc[1])), minf(a1, float(orc[3]))])
-	cuts.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for i in cuts.size():
+		for j in range(i + 1, cuts.size()):
+			if float(cuts[j][0]) < float(cuts[i][0]):
+				var tmp: Array = cuts[i]
+				cuts[i] = cuts[j]
+				cuts[j] = tmp
+	var t0v := z0 if along_x else x0
+	var t1v := z1 if along_x else x1
 	var cur := a0
 	for c in cuts:
 		if float(c[0]) > cur:
-			_partition_box(along_x, cur, float(c[0]), z0 if along_x else x0, z1 if along_x else x1, base, WALL_H, mat)
-		_partition_box(along_x, float(c[0]), float(c[1]), z0 if along_x else x0, z1 if along_x else x1, base + 2.1, WALL_H - 2.1, mat)
+			_partition_box(along_x, cur, float(c[0]), t0v, t1v, base, WALL_H, mat)
+		_partition_box(along_x, float(c[0]), float(c[1]), t0v, t1v, base + 2.1, WALL_H - 2.1, mat)
 		cur = maxf(cur, float(c[1]))
 	if cur < a1:
-		_partition_box(along_x, cur, a1, z0 if along_x else x0, z1 if along_x else x1, base, WALL_H, mat)
+		_partition_box(along_x, cur, a1, t0v, t1v, base, WALL_H, mat)
 
 
 ## Tangga kit interior simple (jejak 4,62 m terukur dari GLB-nya, naik ke
@@ -770,9 +778,9 @@ func _collide() -> void:
 		for side in ["+z", "-z", "+x", "-x"]:
 			var along := _along(side) + DEEP
 			var out := _out(side)
-			var open_door: bool = side == door_side and ((course == 0 and bool(spec.get("player", false))) \
-				or (course == 1 and bool(spec.get("balcony", false))))
-			if open_door:
+			var ground_door: bool = side == door_side and course == 0 and bool(spec.get("player", false))
+			var balcony_gap: bool = side == door_side and course == 1 and bool(spec.get("balcony", false))
+			if ground_door or balcony_gap:
 				# dua tembok di kiri-kanan pintu, ambangnya tetap terbuka - dan
 				# lubangnya di tengah modul tempat kusen kit berdiri (_door_t)
 				var dt := _door_t(side)
