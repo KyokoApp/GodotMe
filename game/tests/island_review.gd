@@ -396,9 +396,9 @@ func _pictures(scene: Node) -> void:
 	# yaw convention (the b_* shots): to face target T from P the yaw is
 	# atan2(P.x - T.x, P.y - T.y) - the first attempt faced away from the
 	# house and photographed blank walls (0.5.142 review pass).
-	_teleport(Vector2(25.0, 13.0), atan2(25.0 - 26.9, 13.0 - 11.9))
-	_player._pitch = -0.12
-	_player._spring.spring_length = 1.8
+	_teleport(Vector2(25.6, 12.2), atan2(25.6 - 26.9, 12.2 - 11.9))
+	_player._pitch = -0.15
+	_player._spring.spring_length = 1.5
 	_player._update_camera()
 	_player._pivot.global_position = _player._camera_anchor()
 	await _step(8)
@@ -410,11 +410,11 @@ func _pictures(scene: Node) -> void:
 	_player._pivot.global_position = _player._camera_anchor()
 	await _step(8)
 	await _shot("rumah_dalam_kamar")
-	_teleport(Vector2(23.6, 8.6), atan2(23.6 - 23.3, 8.6 - 10.5))
-	_player.global_position.y = 3.17
-	_player._pitch = -0.25
+	_teleport(Vector2(23.5, 7.9), atan2(23.5 - 26.0, 7.9 - 12.0))
+	_player.global_position.y = 3.12
+	_player._pitch = -0.15
 	await _step(10)
-	_player._spring.spring_length = 1.6
+	_player._spring.spring_length = 1.5
 	_player._update_camera()
 	_player._pivot.global_position = _player._camera_anchor()
 	await _shot("rumah_tangga_atas")
