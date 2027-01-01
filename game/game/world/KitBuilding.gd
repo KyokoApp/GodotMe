@@ -180,7 +180,8 @@ func _read_plan() -> void:
 	for lv in levels.size():
 		for win in levels[lv].get("windows", []):
 			var lift := 0.56 if bool(win.get("service", false)) else 0.0
-			_win_lifts["%d|%s|%.2f" % [lv, String(win.get("side", "")), float(win.get("at", 0.0))] = lift
+			var key := "%d|%s|%.2f" % [lv, String(win.get("side", "")), float(win.get("at", 0.0))]
+			_win_lifts[key] = lift
 
 
 ## -1 = tanpa jendela; selain itu tinggi angkat unitnya (0 biasa, 0,56 servis
