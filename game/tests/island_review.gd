@@ -351,6 +351,16 @@ func _pictures(scene: Node) -> void:
 		_player._pivot.global_position = _player._camera_anchor()
 		await _step(5)
 		await _shot(spot[0])
+	# Zhao herself at night on the platform beside the lamps: she should sit
+	# in the dark with the rest, readable but not lit like a lamp (0.5.139 HP).
+	_world.weather.call("set_hour", 21.0)
+	_teleport(Vector2(187.0, -24.5), -PI * 0.5)
+	_player._pitch = 0.05
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(10)
+	await _shot("zhao_malam")
+	_world.weather.call("set_hour", 10.5) # back to morning for the rest
 	# The combat effects in daylight, on grass and on the arena's floor.
 	var foe: Node3D = _world.get_node("ComplexCorrupted")
 	for spot in [["11_combo_rumput", Vector2(20, -2)], ["12_combo_arena", Vector2(48, 24)]]:
@@ -369,14 +379,14 @@ func _pictures(scene: Node) -> void:
 	# the walk-in shots need a moving body, not a loaded world: the
 	# 420 frames here were seven minutes of software GL
 	_teleport(Vector2(10, -2))
-	await _step(70)
-	for part in [["13_lari", Vector2.RIGHT, 40], ["14_sprint", Vector2.RIGHT, 90], ["15_berhenti_a", Vector2.ZERO, 12], ["15_berhenti_b", Vector2.ZERO, 14],
-			["16_lari_lagi", Vector2.RIGHT, 60], ["17_balik_a", Vector2.LEFT, 8], ["17_balik_b", Vector2.LEFT, 14], ["17_balik_c", Vector2.LEFT, 24], ["18_jalan", Vector2(-0.3, 0), 100]]:
+	await _step(40)
+	for part in [["13_lari", Vector2.RIGHT, 40], ["14_sprint", Vector2.RIGHT, 60], ["15_berhenti_a", Vector2.ZERO, 12], ["15_berhenti_b", Vector2.ZERO, 14],
+			["16_lari_lagi", Vector2.RIGHT, 60], ["17_balik_a", Vector2.LEFT, 8], ["17_balik_b", Vector2.LEFT, 14], ["17_balik_c", Vector2.LEFT, 24], ["18_jalan", Vector2(-0.3, 0), 70]]:
 		_player.set_move_input(part[1])
 		await _step(part[2])
 		await _shot(part[0])
 	_player.set_move_input(Vector2.ZERO)
-	await _step(60)
+	await _step(40)
 	# From above, to compare with the plan.
 	scene.find_child("HUD", true, false).visible = false
 	for environment in _world.find_children("*", "WorldEnvironment", true, false):
@@ -397,12 +407,3 @@ func _pictures(scene: Node) -> void:
 	eye.look_at(Vector3(-14, 0, 0), Vector3.UP)
 	await _step(5)
 	await _shot("00_pulau")
-	# Zhao herself at night on the platform beside the lamps: she should sit
-	# in the dark with the rest, readable but not lit like a lamp (0.5.139 HP).
-	_world.weather.call("set_hour", 21.0)
-	_teleport(Vector2(187.0, -24.5), -PI * 0.5)
-	_player._pitch = 0.05
-	_player._update_camera()
-	_player._pivot.global_position = _player._camera_anchor()
-	await _step(10)
-	await _shot("zhao_malam")
