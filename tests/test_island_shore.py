@@ -8,6 +8,7 @@ find out the hard way. It also pins the promise the island was grown on: four
 times the area, the old coastline filled in, nothing planted in the new ring.
 """
 
+import importlib.util
 import json
 import math
 import os
@@ -835,6 +836,61 @@ class IslandShoreTest(unittest.TestCase):
                            "something solid is still planted west of the canal")
         self.assertGreater(min(p[0] for p in self.plan["solids"]), -200.0,
                            "the old harbour's yard is still standing in the meadow")
+
+
+class HousePlanTest(unittest.TestCase):
+    """Denah rumah-rumah: aturan arsitektur (keterjangkauan ruangan,
+    jendela per ruangan, tangga yang nyaman, perabot tidak menembus)
+    diperiksa di atas kertas sebelum Godot menyusun satu pun papan.
+    Aturannya diadaptasi dari skill agen terbuka
+    architectural-concept-design (Mhrnqaruni, MIT); denahnya ditulis
+    tools/house_plans.py dan dimakan KitBuilding.gd apa adanya."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_plan()
+        spec = importlib.util.spec_from_file_location(
+            "check_house_plans", os.path.join(ROOT, "tools", "check_house_plans.py"))
+        cls.checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.checker)
+        with open(os.path.join(ROOT, "game/game/world/KitBuilding.gd")) as handle:
+            cls.kit = handle.read()
+        with open(os.path.join(ROOT, "game/game/world/HouseInterior.gd")) as handle:
+            cls.interior = handle.read()
+
+    def test_every_house_plan_passes_the_architectural_rules(self):
+        findings = self.checker.check_island(self.plan)
+        self.assertEqual(findings.items, [],
+                         "house plan findings: %s" % findings.items)
+
+    def test_the_builder_speaks_plan(self):
+        for needle in ("_read_plan()", "_plan_walls()", "_plan_stairs()",
+                       "_plan_window(", "_balcony_door()",
+                       "shop_stair_interior_simple.glb"):
+            self.assertIn(needle, self.kit)
+
+    def test_the_bed_and_table_stand_where_the_plan_says(self):
+        rumah = {b["name"]: b for b in self.plan["buildings"]}["rumah"]
+        furn = {f["name"]: f["rect"] for f in rumah["plan"]["levels"][0]["furniture"]}
+
+        def vec(name):
+            m = re.search(r"%s := Vector3\(([-0-9.]+), ([-0-9.]+), ([-0-9.]+)\)" % name, self.interior)
+            self.assertIsNotNone(m, name)
+            return float(m.group(1)), float(m.group(3))
+
+        bx, bz = vec("BED_CENTER")
+        self.assertAlmostEqual(bx, (furn["bed"][0] + furn["bed"][2]) / 2)
+        self.assertAlmostEqual(bz, (furn["bed"][1] + furn["bed"][3]) / 2)
+        m = re.search(r"table\.position = Vector3\(([-0-9.]+), 0\.0, ([-0-9.]+)\)", self.interior)
+        self.assertIsNotNone(m)
+        self.assertAlmostEqual(float(m.group(1)), (furn["table"][0] + furn["table"][2]) / 2)
+        self.assertAlmostEqual(float(m.group(2)), (furn["table"][1] + furn["table"][3]) / 2)
+
+    def test_replan_regenerates_the_same_plans(self):
+        with open(os.path.join(ROOT, "tools/replan_island.py")) as handle:
+            replan = handle.read()
+        self.assertIn("from house_plans import house_plan", replan)
+        self.assertIn('"plan": house_plan(b)', replan)
 
 
 class VillageKitTest(unittest.TestCase):

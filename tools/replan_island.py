@@ -44,6 +44,9 @@ import os
 import random
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from house_plans import house_plan  # denah per rumah, sumber yang sama dengan island.json
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
@@ -688,7 +691,9 @@ def patch_plan(seats, plan, dry):
     plan["bridges"] = [dict(b, walk=round(float(b["seat"]) + float(b["deck_end"]), 3))
                        for b in BRIDGES]
     plan["roads"] = {k: [[round(x, 2), round(z, 2)] for x, z in v] for k, v in ROADS.items()}
-    plan["buildings"] = [dict(b, at=[float(b["at"][0]), float(b["at"][1])]) for b in BUILDINGS]
+    plan["buildings"] = [dict(b, at=[float(b["at"][0]), float(b["at"][1])],
+                              **({} if b.get("shop") else {"plan": house_plan(b)}))
+                       for b in BUILDINGS]
     # every door, in world space: the street, the tests and ContentSmoke all walk
     # from these, so a door that is not near a road cannot hide in the plan
     plan["doors"] = [dict(name=b["name"], at=door_of(b)) for b in BUILDINGS]

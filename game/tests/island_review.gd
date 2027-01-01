@@ -197,6 +197,13 @@ func _logic(scene: Node) -> void:
 	_check(_world.is_in_house(_player.global_position),
 		"her front door takes her in from the street (stopped %.1f m off the doorway)"
 		% _flat(_player).distance_to(Vector2(float(door.at[0]), float(door.at[1]))))
+	# the back stair inside her house climbs to the upper landing: from the
+	# foot of the west stair she walks north and rises a full storey
+	_teleport(Vector2(23.3, 12.0), 0.0)
+	_player.global_position.y = 0.25
+	await _walk(Vector2(0, -1), 150)
+	_check(_player.global_position.y > 2.4 and _world.is_in_house(_player.global_position),
+		"the back stair climbs to the upper floor (stopped %.1f m up)" % _player.global_position.y)
 	# and the wall itself, at a side that has no door in it
 	_teleport(Vector2(float(plot.at[0]) + float(plot.w) * 0.5 + 5.0, float(plot.at[1])))
 	await _walk(Vector2(-1, 0), 150)
@@ -383,6 +390,34 @@ func _pictures(scene: Node) -> void:
 	_player._pivot.global_position = _player._camera_anchor()
 	await _step(16)
 	await _shot("pelabuhan_jembatan")
+	# Inside her own house: through the front door into the living room and
+	# kitchen, the bedroom behind its partition, and the upstairs landing
+	# with the stair void (0.5.142: denah dari aturan arsitektur).
+	_teleport(Vector2(25.0, 17.0), atan2(1.0, -7.0))
+	_player._pitch = 0.08
+	_player._spring.spring_length = 3.2
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(8)
+	await _shot("rumah_dalam_pintu")
+	_teleport(Vector2(28.85, 8.2), atan2(-1.3, -0.55))
+	_player._pitch = 0.10
+	_player._spring.spring_length = 1.3
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(8)
+	_player._spring.spring_length = 1.3
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _shot("rumah_dalam_kamar")
+	_teleport(Vector2(24.3, 7.0), atan2(2.6, 4.9))
+	_player.global_position.y = 3.17
+	_player._pitch = 0.06
+	await _step(10)
+	_player._spring.spring_length = 1.4
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _shot("rumah_tangga_atas")
 	# The combat effects in daylight, on grass and on the arena's floor.
 	var foe: Node3D = _world.get_node("ComplexCorrupted")
 	for spot in [["11_combo_rumput", Vector2(20, -2)], ["12_combo_arena", Vector2(48, 24)]]:

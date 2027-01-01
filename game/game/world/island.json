@@ -2113,7 +2113,337 @@
    "balcony": true,
    "chimney": true,
    "player": true,
-   "paddock": true
+   "paddock": true,
+   "plan": {
+    "levels": [
+     {
+      "rooms": [
+       {
+        "name": "Ruang keluarga + dapur",
+        "use": "living",
+        "rect": [
+         -1.87,
+         0.2,
+         3.6,
+         3.6
+        ],
+        "label": [
+         -0.97,
+         1.9
+        ]
+       },
+       {
+        "name": "Kamar mandi + gudang kecil",
+        "use": "bath",
+        "rect": [
+         -3.6,
+         -3.6,
+         0.2,
+         0.2
+        ],
+        "label": [
+         -0.84,
+         -1.7
+        ],
+        "cutout": [
+         -3.55,
+         -2.42,
+         -1.87,
+         0.2
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         0.2,
+         -3.6,
+         3.6,
+         0.2
+        ],
+        "label": [
+         2.9,
+         -1.7
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -1.87,
+        0.14,
+        3.6,
+        0.26
+       ],
+       [
+        0.14,
+        -3.6,
+        0.26,
+        0.2
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.29,
+         0.12,
+         -0.39,
+         0.28
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         1.45,
+         0.12,
+         2.35,
+         0.28
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "-z",
+        "at": -1.0,
+        "service": true
+       },
+       {
+        "side": "-z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": -1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 1.0,
+        "service": false
+       }
+      ],
+      "furniture": [
+       {
+        "name": "bed",
+        "rect": [
+         0.83,
+         -3.48,
+         2.27,
+         -1.22
+        ]
+       },
+       {
+        "name": "nightstand",
+        "rect": [
+         2.3,
+         -3.46,
+         2.94,
+         -2.84
+        ]
+       },
+       {
+        "name": "bench",
+        "rect": [
+         0.38,
+         -0.56,
+         1.42,
+         -0.14
+        ]
+       },
+       {
+        "name": "table",
+        "rect": [
+         0.44,
+         1.19,
+         1.36,
+         2.61
+        ]
+       },
+       {
+        "name": "stool",
+        "rect": [
+         -0.13,
+         1.67,
+         0.33,
+         2.13
+        ]
+       },
+       {
+        "name": "kitchen_counter",
+        "rect": [
+         3.0,
+         0.95,
+         3.6,
+         2.85
+        ]
+       },
+       {
+        "name": "fridge",
+        "rect": [
+         2.93,
+         2.93,
+         3.57,
+         3.57
+        ]
+       }
+      ],
+      "points": {
+       "bed_stand": [
+        2.85,
+        -1.8
+       ]
+      }
+     },
+     {
+      "rooms": [
+       {
+        "name": "Landing + tangga",
+        "use": "hall",
+        "rect": [
+         -3.6,
+         -3.6,
+         0.2,
+         0.2
+        ],
+        "label": [
+         -2.71,
+         -3.01
+        ],
+        "cutout": [
+         -3.55,
+         -2.42,
+         -1.87,
+         0.2
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         0.2,
+         -3.6,
+         3.6,
+         0.2
+        ],
+        "label": [
+         2.9,
+         -1.7
+        ]
+       },
+       {
+        "name": "Ruang belajar + balkon",
+        "use": "study",
+        "rect": [
+         -1.87,
+         0.2,
+         3.6,
+         3.6
+        ],
+        "label": [
+         -0.97,
+         1.9
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -1.87,
+        0.14,
+        3.6,
+        0.26
+       ],
+       [
+        0.14,
+        -3.6,
+        0.26,
+        0.2
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.29,
+         0.12,
+         -0.39,
+         0.28
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         0.12,
+         -2.15,
+         0.28,
+         -1.25
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "-z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": -1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 1.0,
+        "service": false
+       }
+      ]
+     }
+    ],
+    "stairs": [
+     {
+      "level": 0,
+      "rect": [
+       -3.55,
+       -2.42,
+       -1.87,
+       2.2
+      ],
+      "width": 1.68,
+      "risers": 18,
+      "rise": 0.173,
+      "going": 0.257,
+      "comfort": 0.6,
+      "origin": [
+       -2.71,
+       2.2
+      ],
+      "rot": 0,
+      "foot": [
+       -1.42,
+       1.8
+      ],
+      "arrive": [
+       -2.71,
+       -2.77
+      ]
+     }
+    ],
+    "front_hinge": [
+     -1.58,
+     3.6
+    ],
+    "kind": "house"
+   }
   },
   {
    "name": "kafe",
@@ -2143,7 +2473,110 @@
    "door": "+z",
    "porch": true,
    "chimney": true,
-   "paddock": true
+   "paddock": true,
+   "plan": {
+    "levels": [
+     {
+      "rooms": [
+       {
+        "name": "Ruang keluarga + dapur",
+        "use": "living",
+        "rect": [
+         -2.6,
+         -0.1,
+         2.6,
+         2.6
+        ],
+        "label": [
+         -1.7,
+         1.25
+        ]
+       },
+       {
+        "name": "Kamar mandi + gudang kecil",
+        "use": "bath",
+        "rect": [
+         -2.6,
+         -2.6,
+         -0.6,
+         -0.1
+        ],
+        "label": [
+         -1.6,
+         -1.35
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         -0.6,
+         -2.6,
+         2.6,
+         -0.1
+        ],
+        "label": [
+         1.9,
+         -1.35
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -2.6,
+        -0.16,
+        2.6,
+        -0.04
+       ],
+       [
+        -0.66,
+        -2.6,
+        -0.54,
+        -0.1
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -2.05,
+         -0.18,
+         -1.15,
+         -0.02
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         0.55,
+         -0.18,
+         1.45,
+         -0.02
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "-z",
+        "at": 0.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 0.0,
+        "service": false
+       },
+       {
+        "side": "-x",
+        "at": 0.0,
+        "service": false
+       }
+      ]
+     }
+    ],
+    "stairs": [],
+    "kind": "house"
+   }
   },
   {
    "name": "kios",
@@ -2159,7 +2592,86 @@
    "door": "+z",
    "awning": true,
    "crates": 2,
-   "paddock": true
+   "paddock": true,
+   "plan": {
+    "levels": [
+     {
+      "rooms": [
+       {
+        "name": "Ruang jualan",
+        "use": "shop",
+        "rect": [
+         -3.6,
+         -0.4,
+         3.6,
+         2.6
+        ],
+        "label": [
+         0.0,
+         1.1
+        ]
+       },
+       {
+        "name": "Gudang",
+        "use": "storage",
+        "rect": [
+         -3.6,
+         -2.6,
+         3.6,
+         -0.4
+        ],
+        "label": [
+         0.0,
+         -1.5
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -3.6,
+        -0.46,
+        3.6,
+        -0.34
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         0.2,
+         -0.48,
+         1.8,
+         -0.32
+        ],
+        "width": 1.6
+       }
+      ],
+      "windows": [
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "-z",
+        "at": -1.0,
+        "service": true
+       },
+       {
+        "side": "+x",
+        "at": 0.0,
+        "service": false
+       },
+       {
+        "side": "-x",
+        "at": 0.0,
+        "service": false
+       }
+      ]
+     }
+    ],
+    "stairs": [],
+    "kind": "kiosk"
+   }
   },
   {
    "name": "pandai-besi",
@@ -2176,7 +2688,262 @@
    "jetty": true,
    "chimney": true,
    "crates": 1,
-   "paddock": true
+   "paddock": true,
+   "plan": {
+    "levels": [
+     {
+      "rooms": [
+       {
+        "name": "Ruang tempa + pajangan",
+        "use": "workshop",
+        "rect": [
+         -1.87,
+         0.2,
+         3.6,
+         3.6
+        ],
+        "label": [
+         -0.97,
+         1.9
+        ]
+       },
+       {
+        "name": "Gudang",
+        "use": "storage",
+        "rect": [
+         -3.6,
+         -3.6,
+         0.2,
+         0.2
+        ],
+        "label": [
+         -0.84,
+         -1.7
+        ],
+        "cutout": [
+         -3.55,
+         -2.42,
+         -1.87,
+         0.2
+        ]
+       },
+       {
+        "name": "Ruang bilas",
+        "use": "utility",
+        "rect": [
+         0.2,
+         -3.6,
+         3.6,
+         0.2
+        ],
+        "label": [
+         2.9,
+         -1.7
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -1.87,
+        0.14,
+        3.6,
+        0.26
+       ],
+       [
+        0.14,
+        -3.6,
+        0.26,
+        0.2
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.44,
+         0.12,
+         -0.24,
+         0.28
+        ],
+        "width": 1.2
+       },
+       {
+        "rect": [
+         1.3,
+         0.12,
+         2.5,
+         0.28
+        ],
+        "width": 1.2
+       }
+      ],
+      "windows": [
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "-z",
+        "at": -1.0,
+        "service": true
+       },
+       {
+        "side": "-z",
+        "at": 1.0,
+        "service": true
+       },
+       {
+        "side": "+x",
+        "at": 1.0,
+        "service": false
+       }
+      ]
+     },
+     {
+      "rooms": [
+       {
+        "name": "Landing + tangga",
+        "use": "hall",
+        "rect": [
+         -3.6,
+         -3.6,
+         0.2,
+         0.2
+        ],
+        "label": [
+         -2.71,
+         -3.01
+        ],
+        "cutout": [
+         -3.55,
+         -2.42,
+         -1.87,
+         0.2
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         0.2,
+         -3.6,
+         3.6,
+         0.2
+        ],
+        "label": [
+         2.9,
+         -1.7
+        ]
+       },
+       {
+        "name": "Ruang belajar",
+        "use": "study",
+        "rect": [
+         -1.87,
+         0.2,
+         3.6,
+         3.6
+        ],
+        "label": [
+         -0.97,
+         1.9
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -1.87,
+        0.14,
+        3.6,
+        0.26
+       ],
+       [
+        0.14,
+        -3.6,
+        0.26,
+        0.2
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.29,
+         0.12,
+         -0.39,
+         0.28
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         0.12,
+         -2.15,
+         0.28,
+         -1.25
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "+z",
+        "at": -1.0,
+        "service": false
+       },
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "-z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": -1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 1.0,
+        "service": false
+       }
+      ]
+     }
+    ],
+    "stairs": [
+     {
+      "level": 0,
+      "rect": [
+       -3.55,
+       -2.42,
+       -1.87,
+       2.2
+      ],
+      "width": 1.68,
+      "risers": 18,
+      "rise": 0.173,
+      "going": 0.257,
+      "comfort": 0.6,
+      "origin": [
+       -2.71,
+       2.2
+      ],
+      "rot": 0,
+      "foot": [
+       -1.42,
+       1.8
+      ],
+      "arrive": [
+       -2.71,
+       -2.77
+      ]
+     }
+    ],
+    "kind": "workshop"
+   }
   },
   {
    "name": "gudang",
@@ -2193,7 +2960,178 @@
    "door": "+z",
    "crates": 3,
    "wagon": true,
-   "paddock": true
+   "paddock": true,
+   "plan": {
+    "levels": [
+     {
+      "rooms": [
+       {
+        "name": "Ruang bongkar muat",
+        "use": "workshop",
+        "rect": [
+         -2.87,
+         -0.4,
+         4.6,
+         2.6
+        ],
+        "label": [
+         -1.97,
+         1.1
+        ]
+       },
+       {
+        "name": "Gudang",
+        "use": "storage",
+        "rect": [
+         -2.87,
+         -2.6,
+         4.6,
+         -0.4
+        ],
+        "label": [
+         0.86,
+         -1.5
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -2.87,
+        -0.46,
+        4.6,
+        -0.34
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         0.06,
+         -0.48,
+         1.66,
+         -0.32
+        ],
+        "width": 1.6
+       }
+      ],
+      "windows": [
+       {
+        "side": "+z",
+        "at": -2.0,
+        "service": false
+       },
+       {
+        "side": "+z",
+        "at": 2.0,
+        "service": false
+       },
+       {
+        "side": "-z",
+        "at": -2.0,
+        "service": true
+       },
+       {
+        "side": "+x",
+        "at": 0.0,
+        "service": false
+       }
+      ]
+     },
+     {
+      "rooms": [
+       {
+        "name": "Landing",
+        "use": "hall",
+        "rect": [
+         -4.6,
+         -2.6,
+         0.2,
+         -0.4
+        ],
+        "label": [
+         -1.33,
+         -1.5
+        ],
+        "cutout": [
+         -4.55,
+         -2.57,
+         -2.87,
+         -0.4
+        ]
+       },
+       {
+        "name": "Gudang atas",
+        "use": "storage",
+        "rect": [
+         0.2,
+         -2.6,
+         4.6,
+         2.6
+        ],
+        "label": [
+         2.4,
+         0.0
+        ]
+       }
+      ],
+      "walls": [
+       [
+        0.14,
+        -2.6,
+        0.26,
+        -0.4
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         0.12,
+         -2.1,
+         0.28,
+         -0.9
+        ],
+        "width": 1.2
+       }
+      ],
+      "windows": [
+       {
+        "side": "-z",
+        "at": 0.0,
+        "service": true
+       }
+      ]
+     }
+    ],
+    "stairs": [
+     {
+      "level": 0,
+      "rect": [
+       -4.55,
+       -2.57,
+       -2.87,
+       2.05
+      ],
+      "width": 1.68,
+      "risers": 18,
+      "rise": 0.173,
+      "going": 0.257,
+      "comfort": 0.6,
+      "origin": [
+       -3.71,
+       2.05
+      ],
+      "rot": 0,
+      "foot": [
+       -2.42,
+       1.65
+      ],
+      "arrive": [
+       -2.75,
+       -2.32
+      ]
+     }
+    ],
+    "kind": "warehouse"
+   }
   },
   {
    "name": "rumah-besar",
@@ -2209,7 +3147,262 @@
    "door": "-z",
    "balcony": true,
    "chimney": true,
-   "paddock": true
+   "paddock": true,
+   "plan": {
+    "levels": [
+     {
+      "rooms": [
+       {
+        "name": "Ruang keluarga + dapur",
+        "use": "living",
+        "rect": [
+         -1.87,
+         -3.6,
+         3.6,
+         -0.2
+        ],
+        "label": [
+         -0.97,
+         -1.9
+        ]
+       },
+       {
+        "name": "Kamar mandi + gudang kecil",
+        "use": "bath",
+        "rect": [
+         -3.6,
+         -0.2,
+         0.2,
+         3.6
+        ],
+        "label": [
+         -0.84,
+         1.7
+        ],
+        "cutout": [
+         -3.55,
+         -0.2,
+         -1.87,
+         2.42
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         0.2,
+         -0.2,
+         3.6,
+         3.6
+        ],
+        "label": [
+         2.9,
+         1.7
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -1.87,
+        -0.26,
+        3.6,
+        -0.14
+       ],
+       [
+        0.14,
+        -0.2,
+        0.26,
+        3.6
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.29,
+         -0.28,
+         -0.39,
+         -0.12
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         1.45,
+         -0.28,
+         2.35,
+         -0.12
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "-z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+z",
+        "at": -1.0,
+        "service": true
+       },
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": -1.0,
+        "service": false
+       }
+      ]
+     },
+     {
+      "rooms": [
+       {
+        "name": "Landing + tangga",
+        "use": "hall",
+        "rect": [
+         -3.6,
+         -0.2,
+         0.2,
+         3.6
+        ],
+        "label": [
+         -2.71,
+         3.01
+        ],
+        "cutout": [
+         -3.55,
+         -0.2,
+         -1.87,
+         2.42
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         0.2,
+         -0.2,
+         3.6,
+         3.6
+        ],
+        "label": [
+         2.9,
+         1.7
+        ]
+       },
+       {
+        "name": "Ruang belajar + balkon",
+        "use": "study",
+        "rect": [
+         -1.87,
+         -3.6,
+         3.6,
+         -0.2
+        ],
+        "label": [
+         -0.97,
+         -1.9
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -1.87,
+        -0.26,
+        3.6,
+        -0.14
+       ],
+       [
+        0.14,
+        -0.2,
+        0.26,
+        3.6
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.29,
+         -0.28,
+         -0.39,
+         -0.12
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         0.12,
+         1.25,
+         0.28,
+         2.15
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "-z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": -1.0,
+        "service": false
+       }
+      ]
+     }
+    ],
+    "stairs": [
+     {
+      "level": 0,
+      "rect": [
+       -3.55,
+       -2.2,
+       -1.87,
+       2.42
+      ],
+      "width": 1.68,
+      "risers": 18,
+      "rise": 0.173,
+      "going": 0.257,
+      "comfort": 0.6,
+      "origin": [
+       -2.71,
+       -2.2
+      ],
+      "rot": 180,
+      "foot": [
+       -1.42,
+       -1.8
+      ],
+      "arrive": [
+       -2.71,
+       2.77
+      ]
+     }
+    ],
+    "kind": "house"
+   }
   },
   {
    "name": "menara",
@@ -2224,7 +3417,333 @@
    "wall": "stone",
    "door": "-z",
    "balcony": true,
-   "paddock": true
+   "paddock": true,
+   "plan": {
+    "levels": [
+     {
+      "rooms": [
+       {
+        "name": "Ruang masuk",
+        "use": "hall",
+        "rect": [
+         -2.6,
+         -2.6,
+         2.6,
+         0.4
+        ],
+        "label": [
+         0.0,
+         -1.1
+        ]
+       },
+       {
+        "name": "Gudang bawah",
+        "use": "storage",
+        "rect": [
+         -2.6,
+         0.4,
+         2.6,
+         2.6
+        ],
+        "label": [
+         1.2,
+         1.5
+        ],
+        "cutout": [
+         -2.55,
+         0.4,
+         -0.87,
+         2.57
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -2.6,
+        0.34,
+        2.6,
+        0.46
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -0.4,
+         0.32,
+         0.8,
+         0.48
+        ],
+        "width": 1.2
+       }
+      ],
+      "windows": [
+       {
+        "side": "+z",
+        "at": 0.0,
+        "service": true
+       }
+      ]
+     },
+     {
+      "rooms": [
+       {
+        "name": "Landing",
+        "use": "hall",
+        "rect": [
+         -2.6,
+         0.4,
+         -0.6,
+         2.6
+        ],
+        "label": [
+         -0.73,
+         1.5
+        ],
+        "cutout": [
+         -2.55,
+         0.4,
+         -0.87,
+         2.57
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         -0.6,
+         0.4,
+         2.6,
+         2.6
+        ],
+        "label": [
+         1.9,
+         1.5
+        ]
+       },
+       {
+        "name": "Ruang duduk + balkon",
+        "use": "living",
+        "rect": [
+         -0.87,
+         -2.6,
+         2.6,
+         0.4
+        ],
+        "label": [
+         0.03,
+         -1.1
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -0.87,
+        0.34,
+        2.6,
+        0.46
+       ],
+       [
+        -0.66,
+        0.4,
+        -0.54,
+        2.6
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.19,
+         0.32,
+         -0.28,
+         0.48
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         -0.68,
+         1.05,
+         -0.52,
+         1.95
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "+z",
+        "at": 0.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 0.0,
+        "service": false
+       }
+      ]
+     },
+     {
+      "rooms": [
+       {
+        "name": "Landing",
+        "use": "hall",
+        "rect": [
+         -2.6,
+         0.4,
+         -0.6,
+         2.6
+        ],
+        "label": [
+         -0.73,
+         1.5
+        ],
+        "cutout": [
+         -2.55,
+         0.4,
+         -0.87,
+         2.57
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         -0.6,
+         0.4,
+         2.6,
+         2.6
+        ],
+        "label": [
+         1.9,
+         1.5
+        ]
+       },
+       {
+        "name": "Kamar atas",
+        "use": "bedroom",
+        "rect": [
+         -0.87,
+         -2.6,
+         2.6,
+         0.4
+        ],
+        "label": [
+         0.03,
+         -1.1
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -0.87,
+        0.34,
+        2.6,
+        0.46
+       ],
+       [
+        -0.66,
+        0.4,
+        -0.54,
+        2.6
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.19,
+         0.32,
+         -0.28,
+         0.48
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         -0.68,
+         1.05,
+         -0.52,
+         1.95
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "-z",
+        "at": 0.0,
+        "service": false
+       },
+       {
+        "side": "+z",
+        "at": 0.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 0.0,
+        "service": false
+       }
+      ]
+     }
+    ],
+    "stairs": [
+     {
+      "level": 0,
+      "rect": [
+       -2.55,
+       -2.05,
+       -0.87,
+       2.57
+      ],
+      "width": 1.68,
+      "risers": 18,
+      "rise": 0.173,
+      "going": 0.257,
+      "comfort": 0.6,
+      "origin": [
+       -1.71,
+       -2.05
+      ],
+      "rot": 180,
+      "foot": [
+       -0.42,
+       -1.65
+      ],
+      "arrive": [
+       -0.75,
+       2.32
+      ]
+     },
+     {
+      "level": 1,
+      "rect": [
+       -2.55,
+       -2.05,
+       -0.87,
+       2.57
+      ],
+      "width": 1.68,
+      "risers": 18,
+      "rise": 0.173,
+      "going": 0.257,
+      "comfort": 0.6,
+      "origin": [
+       -1.71,
+       -2.05
+      ],
+      "rot": 180,
+      "foot": [
+       -0.42,
+       -1.65
+      ],
+      "arrive": [
+       -0.75,
+       2.32
+      ]
+     }
+    ],
+    "kind": "tower"
+   }
   },
   {
    "name": "rumah-tangga",
@@ -2242,7 +3761,252 @@
    "balcony": true,
    "chimney": true,
    "crates": 1,
-   "paddock": true
+   "paddock": true,
+   "plan": {
+    "levels": [
+     {
+      "rooms": [
+       {
+        "name": "Ruang keluarga + dapur",
+        "use": "living",
+        "rect": [
+         -1.87,
+         -2.6,
+         3.6,
+         0.1
+        ],
+        "label": [
+         -0.97,
+         -1.25
+        ]
+       },
+       {
+        "name": "Kamar mandi + gudang kecil",
+        "use": "bath",
+        "rect": [
+         -3.6,
+         0.1,
+         0.2,
+         2.6
+        ],
+        "label": [
+         -0.84,
+         1.35
+        ],
+        "cutout": [
+         -3.55,
+         0.1,
+         -1.87,
+         2.57
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         0.2,
+         0.1,
+         3.6,
+         2.6
+        ],
+        "label": [
+         2.9,
+         1.35
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -1.87,
+        0.04,
+        3.6,
+        0.16
+       ],
+       [
+        0.14,
+        0.1,
+        0.26,
+        2.6
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.29,
+         0.02,
+         -0.39,
+         0.18
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         1.45,
+         0.02,
+         2.35,
+         0.18
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "-z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+z",
+        "at": -1.0,
+        "service": true
+       },
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 0.0,
+        "service": false
+       }
+      ]
+     },
+     {
+      "rooms": [
+       {
+        "name": "Landing + tangga",
+        "use": "hall",
+        "rect": [
+         -3.6,
+         0.1,
+         0.2,
+         2.6
+        ],
+        "label": [
+         -0.84,
+         1.35
+        ],
+        "cutout": [
+         -3.55,
+         0.1,
+         -1.87,
+         2.57
+        ]
+       },
+       {
+        "name": "Kamar tidur",
+        "use": "bedroom",
+        "rect": [
+         0.2,
+         0.1,
+         3.6,
+         2.6
+        ],
+        "label": [
+         2.9,
+         1.35
+        ]
+       },
+       {
+        "name": "Ruang belajar + balkon",
+        "use": "study",
+        "rect": [
+         -1.87,
+         -2.6,
+         3.6,
+         0.1
+        ],
+        "label": [
+         -0.97,
+         -1.25
+        ]
+       }
+      ],
+      "walls": [
+       [
+        -1.87,
+        0.04,
+        3.6,
+        0.16
+       ],
+       [
+        0.14,
+        0.1,
+        0.26,
+        2.6
+       ]
+      ],
+      "openings": [
+       {
+        "rect": [
+         -1.29,
+         0.02,
+         -0.39,
+         0.18
+        ],
+        "width": 0.9
+       },
+       {
+        "rect": [
+         0.12,
+         0.9,
+         0.28,
+         1.8
+        ],
+        "width": 0.9
+       }
+      ],
+      "windows": [
+       {
+        "side": "-z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+z",
+        "at": 1.0,
+        "service": false
+       },
+       {
+        "side": "+x",
+        "at": 0.0,
+        "service": false
+       }
+      ]
+     }
+    ],
+    "stairs": [
+     {
+      "level": 0,
+      "rect": [
+       -3.55,
+       -2.05,
+       -1.87,
+       2.57
+      ],
+      "width": 1.68,
+      "risers": 18,
+      "rise": 0.173,
+      "going": 0.257,
+      "comfort": 0.6,
+      "origin": [
+       -2.71,
+       -2.05
+      ],
+      "rot": 180,
+      "foot": [
+       -1.42,
+       -1.65
+      ],
+      "arrive": [
+       -1.75,
+       2.32
+      ]
+     }
+    ],
+    "kind": "house"
+   }
   }
  ],
  "doors": [

@@ -14,6 +14,7 @@ const MOD := 2.0	# tembok kit datang dalam modulo 2 m
 const FACE := 0.09	# permukaan luar tembok 0,09 m di depan titik asalnya
 const DEEP := 0.40	# tebal badan tembok itu sendiri
 const SOLID := 8
+const STAIR_W := 1.68	# lebar tangga interior kit, terukur dari GLB-nya
 
 var world: Node3D = null
 var spec: Dictionary = {}
@@ -24,6 +25,9 @@ var span_x := 8.0
 var span_z := 8.0
 var storeys := 1
 var _fence_runs: Array = [] # [Vector2, Vector2] yard fence segments, collided in _collide
+var _plan: Dictionary = {}        # denah dari island.json (tools/house_plans.py)
+var _plan_solids: Array = []      # [size, pos] partisi/tangga/pelat, ikut _collide
+var _win_lifts: Dictionary = {}   # "lantai|sisi|tengah slot" -> 0,0 jendela / 0,56 servis
 
 
 func build(at: Vector3, what: Dictionary, node_world: Node3D) -> void:
@@ -32,6 +36,7 @@ func build(at: Vector3, what: Dictionary, node_world: Node3D) -> void:
 	span_x = float(what.get("w", 8))
 	span_z = float(what.get("d", 8))
 	storeys = int(what.get("storeys", 1))
+	_read_plan()
 	global_position = at
 	name = "KitBuilding_" + String(what.get("name", "anon"))
 	for course in storeys:
@@ -39,6 +44,10 @@ func build(at: Vector3, what: Dictionary, node_world: Node3D) -> void:
 	_posts_and_floor()
 	_roof()
 	_door()
+	_plan_walls()
+	_plan_stairs()
+	if bool(what.get("balcony", false)):
+		_balcony_door()
 	if bool(what.get("porch", false)):
 		_porch()
 	if bool(what.get("awning", false)):
@@ -158,6 +167,32 @@ func _has_door_module() -> bool:
 	return String(spec.get("wall", "plaster")) in ["plaster", "brick"]
 
 # -------------------------------------------------------------------- shell --
+## Denah datang dari island.json apa adanya (tools/house_plans.py): ruangan,
+## dinding dalam, bukaan, jendela per ruangan, tangga. Builder tidak menggambar
+## denah sendiri - ia hanya menyusun potongan kit sesuai denah itu, sama seperti
+## ia menyusun dinding luar dari denah tapaknya.
+func _read_plan() -> void:
+	var raw: Variant = spec.get("plan", null)
+	_plan = raw if raw is Dictionary else {}
+	_plan_solids = []
+	_win_lifts = {}
+	var levels: Array = _plan.get("levels", []) if not _plan.is_empty() else []
+	for lv in levels.size():
+		for win in levels[lv].get("windows", []):
+			var lift := 0.56 if bool(win.get("service", false)) else 0.0
+			_win_lifts["%d|%s|%.2f" % [lv, String(win.get("side", "")), float(win.get("at", 0.0))] = lift
+
+
+## -1 = tanpa jendela; selain itu tinggi angkat unitnya (0 biasa, 0,56 servis
+## supaya ambangnya di 1,50 m seperti kamar mandi/gudang pada umumnya).
+func _plan_window(course: int, side: String, t: float) -> float:
+	return float(_win_lifts.get("%d|%s|%.2f" % [course, side, t], -1.0))
+
+
+func _partition_mat() -> Material:
+	return _family_mat()
+
+
 func _ring(course: int) -> void:
 	# Every slot gets its module: no slot is ever left empty, so no wall can
 	# be missing. Window slots keep the straight module and take a framed,
@@ -173,14 +208,22 @@ func _ring(course: int) -> void:
 		var mid := _mid(side)
 		for i in n:
 			var is_door: bool = side == door_side and course == 0 and i == mid
-			if is_door and _has_door_module():
+			# balkonnya punya pintu sendiri di lantai satu, di slot yang sama
+			# dengan pintu depan: tanpa itu balkon hanya bisa dicapai lewat
+			# jendela palsu di dinding padat (0.5.141 dan sebelumnya)
+			var is_balcony_door: bool = side == door_side and course == 1 and i == mid \
+				and bool(spec.get("balcony", false))
+			if (is_door or is_balcony_door) and _has_door_module():
 				_piece(_trim("door_flat"), _at(side, _slot(side, i), base), rot)
-			elif is_door:
-				pass # keluarganya tak punya modul pintu: surround di _door()
+			elif is_door or is_balcony_door:
+				pass # keluarganya tak punya modul pintu: surround menyusul
 			else:
 				_piece(_wall_mesh(), _at(side, _slot(side, i), base), rot)
-				if _wants_window(course, side, i, n, mid):
-					_window_unit(_at(side, _slot(side, i), base), rot)
+				var lift := _plan_window(course, side, _slot(side, i))
+				if lift < 0.0 and _plan.is_empty() and _wants_window(course, side, i, n, mid):
+					lift = 0.0 # denah lama tanpa plan: pola jendela lama
+				if lift >= 0.0:
+					_window_unit(_at(side, _slot(side, i), base), rot, lift)
 
 
 func _wants_window(course: int, side: String, i: int, n: int, mid: int) -> bool:
@@ -251,10 +294,10 @@ func _box(parent: Node, size: Vector3, pos: Vector3, mat: Material) -> MeshInsta
 ## A framed, glazed window mounted on the wall face (module local +z 0.09):
 ## dark reveal, glass, timber frame and muntins, sill. Never a hole: the
 ## straight wall module stays solid behind it on every family.
-func _window_unit(at: Vector3, rot: float) -> void:
+func _window_unit(at: Vector3, rot: float, lift := 0.0) -> void:
 	var unit := Node3D.new()
 	unit.name = "WindowUnit"
-	unit.position = at
+	unit.position = Vector3(at.x, at.y + lift, at.z)
 	unit.rotation.y = rot
 	add_child(unit)
 	var dark := StandardMaterial3D.new()
@@ -435,6 +478,138 @@ func _door() -> void:
 			add_child(shut)
 
 
+## Pintu balkon untuk keluarga tanpa modul pintu (menara batu): surround
+## dan daun tertutup di lantai satu. Keluarga plester/bata uneven sudah
+## dapat modul pintunya di _ring, sama seperti pintu depan.
+func _balcony_door() -> void:
+	if _has_door_module():
+		return
+	var side := _front()
+	var rot := _side_rot(side)
+	var at := _at(side, _slot(side, _mid(side)), WALL_H)
+	_door_surround(at, rot)
+	var shut: Node3D = world.call("_load_model", "kitmodels/shop_door_2_flat.glb")
+	if shut != null:
+		shut.name = "BalconyDoorLeaf"
+		shut.position = at + Vector3(-0.56, 0.0, 0.08).rotated(Vector3.UP, rot)
+		shut.rotation.y = rot
+		add_child(shut)
+
+
+## Dinding dalam dari denah: tiap persegi dinding dipotong oleh bukaan
+## pintunya, sisanya papan penuh setinggi lantai, di atas bukaan ada
+## kepala dinding 2,10 m ke atas. Segmennya ikut bertumbukan.
+func _plan_walls() -> void:
+	if _plan.is_empty():
+		return
+	var levels: Array = _plan.get("levels", [])
+	var mat := _partition_mat()
+	for course in mini(storeys, levels.size()):
+		var base := float(course) * WALL_H
+		var openings: Array = levels[course].get("openings", [])
+		for wall in levels[course].get("walls", []):
+			_build_partition(wall, openings, base, mat)
+
+
+func _partition_box(along_x: bool, a0: float, a1: float, t0: float, t1: float,
+		ybase: float, height: float, mat: Material) -> void:
+	if a1 - a0 < 0.02 or height <= 0.01:
+		return
+	var size := Vector3(a1 - a0, height, t1 - t0) if along_x else Vector3(t1 - t0, height, a1 - a0)
+	var pos := Vector3((a0 + a1) * 0.5, ybase + height * 0.5, (t0 + t1) * 0.5) if along_x \
+		else Vector3((t0 + t1) * 0.5, ybase + height * 0.5, (a0 + a1) * 0.5)
+	_box(self, size, pos, mat)
+	_plan_solids.append([size, pos])
+
+
+func _build_partition(wall: Array, openings: Array, base: float, mat: Material) -> void:
+	var x0 := float(wall[0])
+	var z0 := float(wall[1])
+	var x1 := float(wall[2])
+	var z1 := float(wall[3])
+	var along_x: bool = (x1 - x0) >= (z1 - z0)
+	var a0 := x0 if along_x else z0
+	var a1 := x1 if along_x else z1
+	var cuts: Array = []
+	for op in openings:
+		var orc: Array = op["rect"]
+		if along_x:
+			if float(orc[3]) <= z0 or float(orc[1]) >= z1:
+				continue
+			cuts.append([maxf(a0, float(orc[0])), minf(a1, float(orc[2]))])
+		else:
+			if float(orc[2]) <= x0 or float(orc[0]) >= x1:
+				continue
+			cuts.append([maxf(a0, float(orc[1])), minf(a1, float(orc[3]))])
+	cuts.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var cur := a0
+	for c in cuts:
+		if float(c[0]) > cur:
+			_partition_box(along_x, cur, float(c[0]), z0 if along_x else x0, z1 if along_x else x1, base, WALL_H, mat)
+		_partition_box(along_x, float(c[0]), float(c[1]), z0 if along_x else x0, z1 if along_x else x1, base + 2.1, WALL_H - 2.1, mat)
+		cur = maxf(cur, float(c[1]))
+	if cur < a1:
+		_partition_box(along_x, cur, a1, z0 if along_x else x0, z1 if along_x else x1, base, WALL_H, mat)
+
+
+## Tangga kit interior simple (jejak 4,62 m terukur dari GLB-nya, naik ke
+## -z lokal) dipasang sesuai denah, anak tangganya dapat tumbukan sendiri
+## supaya bisa dinaiki, dan lantai tingkat di atasnya adalah pelat dengan
+## lubang tangga yang sama persis dengan jejak tangganya.
+func _plan_stairs() -> void:
+	if _plan.is_empty():
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.42, 0.32, 0.23)
+	mat.roughness = 0.9
+	for st in _plan.get("stairs", []):
+		var lv := int(st.get("level", 0))
+		var base := float(lv) * WALL_H
+		var origin: Array = st.get("origin", [0.0, 0.0])
+		var rot_deg := float(st.get("rot", 0))
+		_piece("kitmodels/shop_stair_interior_simple.glb",
+			   Vector3(float(origin[0]), base, float(origin[1])), deg_to_rad(rot_deg))
+		var width := float(st.get("width", STAIR_W))
+		var risers := int(st.get("risers", 18))
+		var rise := float(st.get("rise", 0.173))
+		var going := float(st.get("going", 0.257))
+		var dir := Vector2(0.0, -1.0).rotated(deg_to_rad(rot_deg))
+		var along_z: bool = absf(dir.y) > 0.5
+		for i in risers:
+			var top := float(i + 1) * rise
+			var cx := float(origin[0]) + dir.x * going * (float(i) + 0.5)
+			var cz := float(origin[1]) + dir.y * going * (float(i) + 0.5)
+			var size := Vector3(width, top, going) if along_z else Vector3(going, top, width)
+			_plan_solids.append([size, Vector3(cx, base + top * 0.5, cz)])
+		_floor_slab(lv + 1, st.get("rect", []), mat)
+
+
+
+
+func _floor_slab(course: int, void_rect: Array, mat: Material) -> void:
+	if void_rect.size() < 4:
+		return
+	var ix := span_x * 0.5 - DEEP
+	var iz := span_z * 0.5 - DEEP
+	var vx0 := float(void_rect[0]) - 0.02
+	var vz0 := float(void_rect[1]) - 0.02
+	var vx1 := float(void_rect[2]) + 0.02
+	var vz1 := float(void_rect[3]) + 0.02
+	var y := float(course) * WALL_H - 0.06
+	var pieces := [
+		[-ix, -iz, ix, vz0], [-ix, vz1, ix, iz],
+		[-ix, vz0, vx0, vz1], [vx1, vz0, ix, vz1]]
+	for rc in pieces:
+		var sx := float(rc[2]) - float(rc[0])
+		var sz := float(rc[3]) - float(rc[1])
+		if sx < 0.03 or sz < 0.03:
+			continue
+		var size := Vector3(sx, 0.12, sz)
+		var pos := Vector3((float(rc[0]) + float(rc[2])) * 0.5, y, (float(rc[1]) + float(rc[3])) * 0.5)
+		_box(self, size, pos, mat)
+		_plan_solids.append([size, pos])
+
+
 # ----------------------------------------------------------------- dressing --
 func _porch() -> void:
 	# serambi kayu tiga papan di depan pintu, atap papan di atas dua tiang
@@ -595,7 +770,9 @@ func _collide() -> void:
 		for side in ["+z", "-z", "+x", "-x"]:
 			var along := _along(side) + DEEP
 			var out := _out(side)
-			if side == door_side and course == 0 and bool(spec.get("player", false)):
+			var open_door: bool = side == door_side and ((course == 0 and bool(spec.get("player", false))) \
+				or (course == 1 and bool(spec.get("balcony", false))))
+			if open_door:
 				# dua tembok di kiri-kanan pintu, ambangnya tetap terbuka - dan
 				# lubangnya di tengah modul tempat kusen kit berdiri (_door_t)
 				var dt := _door_t(side)
@@ -616,10 +793,17 @@ func _collide() -> void:
 					if right > 0.2:
 						_add(body, Vector3(DEEP, WALL_H, right),
 							Vector3(out, cy, dt + 0.85 + right * 0.5))
+				var hy := float(course) * WALL_H + WALL_H - 0.48
 				if side in ["+z", "-z"]:
-					_add(body, Vector3(along, 1.05, DEEP), Vector3(0.0, WALL_H - 0.48, out))
+					_add(body, Vector3(along, 1.05, DEEP), Vector3(0.0, hy, out))
 				else:
-					_add(body, Vector3(DEEP, 1.05, along), Vector3(out, WALL_H - 0.48, 0.0))
+					_add(body, Vector3(DEEP, 1.05, along), Vector3(out, hy, 0.0))
+				if course == 1:
+					# daun balkon tertutup mengisi bukaannya
+					if side in ["+z", "-z"]:
+						_add(body, Vector3(1.24, 2.10, 0.16), Vector3(dt, float(course) * WALL_H + 1.05, out))
+					else:
+						_add(body, Vector3(0.16, 2.10, 1.24), Vector3(out, float(course) * WALL_H + 1.05, dt))
 			elif side in ["+z", "-z"]:
 				_add(body, Vector3(along, WALL_H, DEEP), Vector3(0.0, cy, out))
 			else:
@@ -635,6 +819,9 @@ func _collide() -> void:
 			_add(body, Vector3(flen, 1.0, 0.16), Vector3(fmid.x, 0.5, fmid.y))
 		else:
 			_add(body, Vector3(0.16, 1.0, flen), Vector3(fmid.x, 0.5, fmid.y))
+	# Denah: partisi dalam, anak tangga, dan pelat lantai tingkat dari plan.
+	for entry in _plan_solids:
+		_add(body, entry[0], entry[1])
 	# Pelat lantainya rata dengan muka tanah tapak (0,00 m): ubin papan kit di
 	# atasnya yang terlihat (atasnya kini juga 0,00), jadi kaki tidak
 	# tenggelam ke papan dan tidak ada bibir di ambang pintu. Papan lantai
