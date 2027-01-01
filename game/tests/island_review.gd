@@ -307,7 +307,7 @@ func _pictures(scene: Node) -> void:
 		_teleport(views[label][0], views[label][1])
 		# a settled frame is enough for a picture: the CI
 		# budget is wall-clock, and a heavy view costs a second per frame
-		await _step(24)
+		await _step(12)
 		await _shot(label)
 	# Every village plot from its front, its back and one flank: no wall,
 	# window, gable or roof may hide behind the camera side (0.5.138 HP
@@ -354,7 +354,7 @@ func _pictures(scene: Node) -> void:
 	# Zhao herself at night on the platform beside the lamps: she should sit
 	# in the dark with the rest, readable but not lit like a lamp (0.5.139 HP).
 	_world.weather.call("set_hour", 21.0)
-	_teleport(Vector2(187.0, -24.5), -PI * 0.5)
+	_teleport(Vector2(189.0, -23.2), -PI * 0.5)
 	_player._pitch = 0.05
 	_player._update_camera()
 	_player._pivot.global_position = _player._camera_anchor()
@@ -372,16 +372,16 @@ func _pictures(scene: Node) -> void:
 			_player.request_sword_attack()
 		await _step(20)
 		await _shot(spot[0] + "_a")
-		await _step(50)
+		await _step(25)
 		await _shot(spot[0] + "_b")
-		await _step(90)
+		await _step(25)
 	# Moving through the grass.
 	# the walk-in shots need a moving body, not a loaded world: the
 	# 420 frames here were seven minutes of software GL
 	_teleport(Vector2(10, -2))
 	await _step(40)
-	for part in [["13_lari", Vector2.RIGHT, 40], ["14_sprint", Vector2.RIGHT, 60], ["15_berhenti_a", Vector2.ZERO, 12], ["15_berhenti_b", Vector2.ZERO, 14],
-			["16_lari_lagi", Vector2.RIGHT, 60], ["17_balik_a", Vector2.LEFT, 8], ["17_balik_b", Vector2.LEFT, 14], ["17_balik_c", Vector2.LEFT, 24], ["18_jalan", Vector2(-0.3, 0), 70]]:
+	for part in [["13_lari", Vector2.RIGHT, 40], ["14_sprint", Vector2.RIGHT, 45], ["15_berhenti_a", Vector2.ZERO, 12], ["15_berhenti_b", Vector2.ZERO, 14],
+			["16_lari_lagi", Vector2.RIGHT, 45], ["17_balik_a", Vector2.LEFT, 8], ["17_balik_b", Vector2.LEFT, 14], ["17_balik_c", Vector2.LEFT, 24], ["18_jalan", Vector2(-0.3, 0), 70]]:
 		_player.set_move_input(part[1])
 		await _step(part[2])
 		await _shot(part[0])
