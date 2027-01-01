@@ -1,7 +1,7 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 [GAME] boot_ok ditulis untuk versi 0.1.0
-CONTENT_SMOKE_OK character=true hud=true skills=true artifact=true water=true assist=true
-WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+CONTENT_SMOKE_FAILED: Walking through the coach door failed (pos=(194.9291, 0.016613, -28.05345) coach=(193.6001, 0.115, -29.59997) platform=(195.2044, 0.338451, -27.49309) door=(194.4993, 0.714951, -29.63781))
+WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).
    at: cleanup (core/object/object.cpp:2536)
-SMOKE_EXIT=0
+SMOKE_EXIT=1
