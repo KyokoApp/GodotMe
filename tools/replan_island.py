@@ -127,29 +127,29 @@ BUILDINGS = [
     # to tell the plan where its walls and its door stand
     {"name": "rumah", "at": [26.0, 10.0], "w": 8.0, "d": 8.0, "storeys": 2,
      "roof": "roundtiles_8x8", "wall": "plaster", "door": "+z",
-     "porch": True, "balcony": True, "chimney": True, "player": True},
+     "porch": True, "balcony": True, "chimney": True, "player": True, "paddock": True},
     {"name": "kafe", "at": [37.22, 8.78], "w": 14.44, "d": 10.44, "storeys": 1,
      "roof": "roundtiles_8x14", "wall": "plaster", "door": "+z", "shop": True},
     {"name": "rumah-kecil", "at": [49.0, 10.0], "w": 6.0, "d": 6.0, "storeys": 1,
      "roof": "roundtiles_6x6", "wall": "wood", "door": "+z", "porch": True,
-     "chimney": True},
+     "chimney": True, "paddock": True},
     {"name": "kios", "at": [62.0, 11.0], "w": 8.0, "d": 6.0, "storeys": 1,
      "roof": "roundtiles_6x8", "wall": "brick", "door": "+z", "awning": True,
-     "crates": 2},
+     "crates": 2, "paddock": True},
     {"name": "pandai-besi", "at": [78.0, 10.0], "w": 8.0, "d": 8.0, "storeys": 2,
      "roof": "roundtiles_8x8", "wall": "stone", "door": "+z", "jetty": True,
-     "chimney": True, "crates": 1},
+     "chimney": True, "crates": 1, "paddock": True},
     {"name": "gudang", "at": [95.0, 10.0], "w": 10.0, "d": 6.0, "storeys": 2,
      "roof": "roundtiles_8x8", "wall": "stone", "door": "+z", "crates": 3,
-     "wagon": True},
+     "wagon": True, "paddock": True},
     {"name": "rumah-besar", "at": [56.0, 30.0], "w": 8.0, "d": 8.0, "storeys": 2,
      "roof": "roundtiles_8x8", "wall": "plaster", "door": "-z", "balcony": True,
      "chimney": True, "paddock": True},
     {"name": "menara", "at": [68.0, 31.0], "w": 6.0, "d": 6.0, "storeys": 3,
-     "roof": "tower_roundtiles", "wall": "stone", "door": "-z", "balcony": True},
+     "roof": "tower_roundtiles", "wall": "stone", "door": "-z", "balcony": True, "paddock": True},
     {"name": "rumah-tangga", "at": [80.0, 31.0], "w": 8.0, "d": 6.0, "storeys": 2,
      "roof": "roundtiles_6x8", "wall": "brick", "door": "-z", "jetty": True,
-     "balcony": True, "chimney": True, "crates": 1},
+     "balcony": True, "chimney": True, "crates": 1, "paddock": True},
 ]
 OLD_SHOP = (-102.0, 16.0)
 ARENA = (145.0, 39.0, 26.0)         # right, and low: only slid east from where it was
@@ -159,7 +159,7 @@ OLD_ENEMY_PATCHES = [(70.0, 30.0), (92.0, 34.0), (84.0, 52.0)]
 FOREST = (70.0, -32.0)              # the clearing the wood is built around
 SAND = (188.0, 18.0)                # the south-east beach the orange road runs out to
 STATION = (190.0, -25.0)            # the far right: the deck's centre, 7 m off the water
-PIER = {"x": 203.0, "yard_z": 4.0, "z0": 188.0, "z1": 200.0, "berth": [203.0, 0.3],
+PIER = {"x": 203.0, "yard_z": 4.0, "z0": 188.0, "z1": 200.0, "berth": [203.0, 0.3], "basin": [197.5, -5.5, 208.0, 3.2, -1.8],
         "along": "x"}   # east beach: the deck runs from x 188 inland to x 200 over the sea
 BELT = (40.0, 168.0, -62.0, -8.0)   # forest + rocks, right of the cut, split by the inlet
 OLD_HALF = (122.8, 40.8)             # the shore the island had before it was grown
@@ -216,10 +216,10 @@ RAIL = [ # the coastal circuit the railway lays: x, z and the rail's own height.
     (201.8, 77.3, 1.6),
     (208.9, 67.6, 1.6),
     (213.6, 56.9, 1.6),
-    (216.1, 45.7, 1.6),
-    (216.4, 20.0, 1.6),
-    (216.4, 0.0, 1.35),
-    (216.4, -16.0, 0.2),
+    (216.1, 45.7, 2.2),
+    (216.4, 20.0, 3.8),
+    (216.4, 0.0, 5.2),
+    (216.4, -16.0, 0.45),
     (216.4, -29.6, -0.32),
 ]
 RAIL_BERM = [

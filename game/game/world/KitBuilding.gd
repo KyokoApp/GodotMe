@@ -23,6 +23,7 @@ var door_local := Vector3.ZERO		# tengah pintu, koordinat bangunan
 var span_x := 8.0
 var span_z := 8.0
 var storeys := 1
+var _fence_runs: Array = [] # [Vector2, Vector2] yard fence segments, collided in _collide
 
 
 func build(at: Vector3, what: Dictionary, node_world: Node3D) -> void:
@@ -207,7 +208,7 @@ func _posts_and_floor() -> void:
 	for ix in int(round(span_x / MOD)):
 		for iz in int(round(span_z / MOD)):
 			var tile := _piece("kitmodels/shop_floor_wooddark.glb",
-				   Vector3(-span_x * 0.5 + MOD * (float(ix) + 0.5), 0.04,
+				   Vector3(-span_x * 0.5 + MOD * (float(ix) + 0.5), -0.01,
 						   -span_z * 0.5 + MOD * (float(iz) + 0.5)))
 			if is_player_house and tile != null:
 				tile.name = "HouseWoodTile"
@@ -503,33 +504,81 @@ func _chimney() -> void:
 
 
 func _crate(i: int) -> void:
+	# Peti halaman: di DALAM pagar, 2,0 m dari muka dinding, berjajar menjauh
+	# dari jalur pintu. Dulu di 3,2 m persis di garis pagar depan - peti
+	# menembus pagar dan daun gerbang, dan menutup jalan masuk (poin 4).
 	var side := _front()
 	var rot := _side_rot(side)
-	var off := _at(side, _slot(side, _mid(side)), 0.02) + door_out * 3.2 \
-		+ Vector3(float(i) * 1.25 - 1.9, 0.0, 0.0).rotated(Vector3.UP, rot)
+	var off := _at(side, _slot(side, _mid(side)), 0.02) + door_out * 2.0 \
+		+ Vector3(-1.9 - float(i) * 1.25, 0.0, 0.0).rotated(Vector3.UP, rot)
 	_piece("kitmodels/shop_crate.glb", off, 0.4 * float(i))
 	if i % 3 == 2:
 		_piece("kitmodels/shop_crate.glb", off + Vector3(0.0, 1.08, 0.0), 0.4 * float(i) + 0.7)
 
 
 func _wagon() -> void:
+	# Gerobak barat sejajar dinding (panjangnya ke z): badan 1,95 m muat di
+	# halaman 3,2 m dengan ruang dari dinding dan dari pagar barat. Dulu
+	# berputar 90 derajat: badannya menembus garis pagar (poin 4).
 	_piece("kitmodels/shop_prop_wagon.glb",
-		   Vector3(-span_x * 0.5 - 2.6, 0.02, -span_z * 0.5 + 1.8), PI * 0.5)
+		   Vector3(-span_x * 0.5 - 1.85, 0.02, -span_z * 0.5 + 2.3), 0.0)
 
 
 func _paddock() -> void:
-	# pagar halaman: papan kit 2 m dengan gap di tengah buat jalan setapak
-	var side := _front()
-	var rot := _side_rot(side)
-	var span := _along(side)
-	var n := int(round(span / 2.0)) + 2
-	for i in n:
-		var t := -span * 0.5 - 2.0 + 2.0 * (float(i) + 0.5)
-		if absf(t - _slot(side, _mid(side))) < 1.6:
-			_piece("kitmodels/shop_gate.glb", _at(side, t, 0.0) + door_out * 3.2, rot)
-		else:
-			_piece("kitmodels/shop_fence.glb", _at(side, t, 0.0) + door_out * 3.2, rot)
+	# Pagar halaman penuh: satu pagar menempel mengelilingi halaman rumah
+	# ini sendiri di keempat sisi, gap 2 m di depan pintu buat jalan setapak.
+	# Margin per sisi dari denah (fence_m, dijepit Diorama antar-rumah):
+	# rumah berdempetan tetap berpagar masing-masing, sisi yang menempel
+	# dinding tetangga dilewati (poin 3). Daun gerbang kit tidak dipakai:
+	# gap terbuka yang dilalui jalan, bukan panel pintu di tengah pagar.
+	var fm: Array = spec.get("fence_m", [3.2, 3.2, 3.2, 3.2])
+	var px := float(fm[0]); var nx := float(fm[1]); var pz := float(fm[2]); var nz := float(fm[3])
+	var ex := span_x * 0.5 + px; var wx := -(span_x * 0.5 + nx)
+	var south := span_z * 0.5 + pz; var north := -(span_z * 0.5 + nz)
+	var front := _front(); var t := _door_t(front)
+	match front:
+		"+z":
+			if pz > 0.0: _gap_run(Vector2(wx, south), Vector2(ex, south), t, 0.0)
+			if nz > 0.0: _fence_run(Vector2(wx, north), Vector2(ex, north), PI)
+		"-z":
+			if nz > 0.0: _gap_run(Vector2(wx, north), Vector2(ex, north), t, PI)
+			if pz > 0.0: _fence_run(Vector2(wx, south), Vector2(ex, south), 0.0)
+		"+x":
+			if px > 0.0: _gap_run(Vector2(ex, north), Vector2(ex, south), t, PI * 0.5)
+			if nx > 0.0: _fence_run(Vector2(wx, north), Vector2(wx, south), -PI * 0.5)
+		_:
+			if nx > 0.0: _gap_run(Vector2(wx, north), Vector2(wx, south), t, -PI * 0.5)
+			if px > 0.0: _fence_run(Vector2(ex, north), Vector2(ex, south), PI * 0.5)
+	if px > 0.0 and front != "+x":
+		_fence_run(Vector2(ex, north), Vector2(ex, south), PI * 0.5)
+	if nx > 0.0 and front != "-x":
+		_fence_run(Vector2(wx, north), Vector2(wx, south), -PI * 0.5)
 
+
+## One straight run of fence pieces; the segment is kept for collision.
+func _fence_run(a: Vector2, b: Vector2, rot: float) -> void:
+	var len := a.distance_to(b)
+	if len < 0.4:
+		return
+	var dir := (b - a) / len
+	var n := maxi(1, int(ceil(len / 2.06)))
+	var step := len / float(n)
+	for i in n:
+		var at2 := a + dir * (step * (float(i) + 0.5))
+		_piece("kitmodels/shop_fence.glb", Vector3(at2.x, 0.0, at2.y), rot)
+	_fence_runs.append([a, b])
+
+
+## A front run with the gate gap (2 m centred on the door slot) left open.
+func _gap_run(a: Vector2, b: Vector2, t: float, rot: float) -> void:
+	var along_x := is_equal_approx(a.y, b.y)
+	var door_at := Vector2(t, a.y) if along_x else Vector2(a.x, t)
+	var dir := (b - a) / a.distance_to(b)
+	var d := (door_at - a).length()
+	if d - 1.0 > 0.4:
+		_fence_run(a, a + dir * (d - 1.0), rot)
+	if a.distance_to(b) - (d + 1.0) > 0.4:
+		_fence_run(a + dir * (d + 1.0), b, rot)
 
 # ---------------------------------------------------------------- collision --
 func _collide() -> void:
@@ -575,11 +624,22 @@ func _collide() -> void:
 				_add(body, Vector3(along, WALL_H, DEEP), Vector3(0.0, cy, out))
 			else:
 				_add(body, Vector3(DEEP, WALL_H, along), Vector3(out, cy, 0.0))
-	# pelat lantainya ditenggelamkam: muka tanah di tapak ini 0,00 m, dan bibir
-	# 10 cm di ambang pintu itu tembok bagi CharacterBody3D - di situ dia berhenti
-	# mendadak di depan pintu rumahnya sendiri. Papan lantai kit yang kelihatan itu
-	# memang tidak ber-tumbukan, sama seperti lantainya Kafe Lavender.
-	_add(body, Vector3(span_x, 0.20, span_z), Vector3(0.0, -0.12, 0.0))
+	# Pagar halaman: kotak per segmen lurus; gap di depan pintu tetap terbuka.
+	for run in _fence_runs:
+		var fa: Vector2 = run[0]; var fb: Vector2 = run[1]
+		var flen := fa.distance_to(fb)
+		if flen < 0.3:
+			continue
+		var fmid := (fa + fb) * 0.5
+		if is_equal_approx(fa.y, fb.y):
+			_add(body, Vector3(flen, 1.0, 0.16), Vector3(fmid.x, 0.5, fmid.y))
+		else:
+			_add(body, Vector3(0.16, 1.0, flen), Vector3(fmid.x, 0.5, fmid.y))
+	# Pelat lantainya rata dengan muka tanah tapak (0,00 m): ubin papan kit di
+	# atasnya yang terlihat (atasnya kini juga 0,00), jadi kaki tidak
+	# tenggelam ke papan dan tidak ada bibir di ambang pintu. Papan lantai
+	# itu memang tidak ber-tumbukan, sama seperti lantainya Kafe Lavender.
+	_add(body, Vector3(span_x, 0.20, span_z), Vector3(0.0, -0.10, 0.0))
 
 
 func _add(body: StaticBody3D, size: Vector3, pos: Vector3) -> void:

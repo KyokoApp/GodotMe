@@ -1,6 +1,8 @@
 extends RefCounted
 ## The coastal circuit of the first island. It leaves the platform at the far right
-## (the station leg runs at z -29,60, its ballast clear of the deck edge at -26,85),
+## (the station leg runs at z -29,60, its ballast clear of the deck edge at -26,85;
+## the east leg climbs at points 43-44 so the fishing boat's mast clears the bed
+## where her lane crosses at z 0,3, a clear span with no bent in her water),
 ## of the island, runs west along the forest's southern edge, turns south-west out in
 ## the join field and comes back east along the beach, so the line always returns to
 ## the same platform and the train never meets a canal at a level. Six spans are
@@ -60,10 +62,10 @@ const POINTS: Array[Vector3] = [
 	Vector3(201.80, 1.60, 77.30),
 	Vector3(208.90, 1.60, 67.60),
 	Vector3(213.60, 1.60, 56.90),
-	Vector3(216.10, 1.60, 45.70),
-	Vector3(216.40, 1.60, 20.00),
-	Vector3(216.40, 1.35, 0.00),
-	Vector3(216.40, 0.20, -16.00),
+	Vector3(216.10, 2.20, 45.70),
+	Vector3(216.40, 3.80, 20.00),
+	Vector3(216.40, 5.20, 0.00),
+	Vector3(216.40, 0.45, -16.00),
 	Vector3(216.40, -0.32, -29.60),
 ]
 

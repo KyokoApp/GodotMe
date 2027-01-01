@@ -122,7 +122,7 @@ func _build_shell() -> void:
 	# Floors: dark wood inside, light wood on the terrace.
 	for ix in 5:
 		for iz in 7:
-			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-4.0 + ix * 2.0, 0.03, -6.0 + iz * 2.0))
+			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-4.0 + ix * 2.0, -0.03, -6.0 + iz * 2.0))
 	# South wall (door at centre), windows flanking it.
 	_wall("straight", Vector3(-4, 0, 7))
 	_wall("straight", Vector3(-2, 0, 7))
@@ -197,11 +197,11 @@ func _furn_cyl(name: String, pos: Vector3, radius: float, height: float) -> void
 
 func _sofa_set(x: float, z: float, side: float, with_table := true) -> void:
 	# Bench-sofa against the wall, its table in front of it.
-	_piece("shophouse/bench.glb", Vector3(x, 0.02, z), PI * 0.5)
-	_box(Vector3(0.53, 0.55, 2.78), Vector3(x, 0.3, z), "SofaBench")
+	_piece("shophouse/bench.glb", Vector3(x, -0.02, z), PI * 0.5)
+	_box(Vector3(0.53, 0.55, 2.78), Vector3(x, 0.255, z), "SofaBench")
 	if with_table:
-		_piece("shophouse/table_large.glb", Vector3(x + side * 1.17, 0.02, z), PI * 0.5)
-		_box(Vector3(0.95, 0.82, 2.85), Vector3(x + side * 1.17, 0.43, z), "SofaTable")
+		_piece("shophouse/table_large.glb", Vector3(x + side * 1.17, -0.02, z), PI * 0.5)
+		_box(Vector3(0.95, 0.82, 2.85), Vector3(x + side * 1.17, 0.39, z), "SofaTable")
 
 
 func _build_furniture() -> void:
@@ -211,43 +211,43 @@ func _build_furniture() -> void:
 	_sofa_set(-4.52, -3.6, 1.0, false)
 	for z in [0.0, 3.6]:
 		_sofa_set(-4.52, z, 1.0)
-	_piece("shophouse/table_large.glb", Vector3(-3.35, 0.02, 5.2), PI * 0.5)
-	_box(Vector3(0.95, 0.82, 2.85), Vector3(-3.35, 0.43, 5.2), "SofaTableSW")
+	_piece("shophouse/table_large.glb", Vector3(-3.35, -0.02, 5.2), PI * 0.5)
+	_box(Vector3(0.95, 0.82, 2.85), Vector3(-3.35, 0.39, 5.2), "SofaTableSW")
 	for z in [-3.6, 0.0]:
 		_sofa_set(4.52, z, -1.0)
 	# The L-sofa in the south-east corner with a crate for a side table.
-	_piece("shophouse/bench.glb", Vector3(4.52, 0.02, 5.2), PI * 0.5)
-	_box(Vector3(0.53, 0.55, 2.78), Vector3(4.52, 0.3, 5.2), "LSofaEast")
-	_piece("shophouse/bench.glb", Vector3(3.35, 0.02, 6.42), 0.0)
-	_box(Vector3(2.78, 0.55, 0.53), Vector3(3.35, 0.3, 6.42), "LSofaSouth")
-	_furn("crate_wooden", Vector3(3.3, 0.06, 5.2), 0.3, Vector2(0.84, 0.91), 0.93)
+	_piece("shophouse/bench.glb", Vector3(4.52, -0.02, 5.2), PI * 0.5)
+	_box(Vector3(0.53, 0.55, 2.78), Vector3(4.52, 0.255, 5.2), "LSofaEast")
+	_piece("shophouse/bench.glb", Vector3(3.35, -0.02, 6.42), 0.0)
+	_box(Vector3(2.78, 0.55, 0.53), Vector3(3.35, 0.255, 6.42), "LSofaSouth")
+	_furn("crate_wooden", Vector3(3.3, 0.03, 5.2), 0.3, Vector2(0.84, 0.91), 0.93)
 	# The bar: four cabinets on a shortened counter (west end pulled
 	# east so her gap out is wide), the fifth cabinet joins the back-bar
 	# storage at the north-east corner. Bookcase tucked hard into the
 	# north-west corner so the behind-bar corridor stays clear.
-	_box(Vector3(5.7, 1.0, 0.4), Vector3(0.35, 0.52, -5.35), "BarCounter")
+	_box(Vector3(5.7, 1.0, 0.4), Vector3(0.35, 0.48, -5.35), "BarCounter")
 	for i in 4:
-		_piece("shophouse/cabinet.glb", Vector3(-1.82 + i * 1.36, 0.02, -5.35))
-	_piece("shophouse/cabinet.glb", Vector3(3.5, 0.02, -6.62))
-	_box(Vector3(1.3, 1.1, 0.4), Vector3(3.5, 0.55, -6.62), "BackBarCabinet")
+		_piece("shophouse/cabinet.glb", Vector3(-1.82 + i * 1.36, -0.02, -5.35))
+	_piece("shophouse/cabinet.glb", Vector3(3.5, -0.02, -6.62))
+	_box(Vector3(1.3, 1.1, 0.4), Vector3(3.5, 0.53, -6.62), "BackBarCabinet")
 	for x in [-2.55, -0.85, 0.85, 2.55]:
-		_furn_cyl("stool", Vector3(x, 0.02, -4.55), 0.25, 0.6)
+		_furn_cyl("stool", Vector3(x, -0.02, -4.55), 0.25, 0.6)
 	for x in [-2.3, 0.0, 2.3]:
 		_piece("shophouse/shelf_small_bottles.glb", Vector3(x, 1.62, -6.6))
 	_piece("shophouse/shelf_simple.glb", Vector3(-3.7, 1.95, -6.62))
 	_piece("shophouse/shelf_simple.glb", Vector3(3.7, 1.95, -6.62))
-	_piece("shophouse/bookcase_2.glb", Vector3(-4.62, 0.02, -6.72), 0.0)
-	_box(Vector3(1.46, 2.54, 0.43), Vector3(-4.62, 1.29, -6.72), "Bookcase")
+	_piece("shophouse/bookcase_2.glb", Vector3(-4.62, -0.02, -6.72), 0.0)
+	_box(Vector3(1.46, 2.54, 0.43), Vector3(-4.62, 1.25, -6.72), "Bookcase")
 	# Storage, north-east: two chests, barrels and farm crates.
-	_furn("chest_wood", Vector3(4.1, 0.04, -5.95), -0.5, Vector2(1.28, 0.76), 0.72)
-	_furn("chest_wood", Vector3(4.35, 0.04, -6.5), 0.15, Vector2(1.28, 0.76), 0.72)
-	_furn_cyl("barrel", Vector3(4.45, 0.02, -4.85), 0.36, 0.9)
-	_piece("shophouse/barrel.glb", Vector3(3.75, 0.02, -5.15))
-	_piece("shophouse/farmcrate_carrot.glb", Vector3(4.4, 0.02, -5.5))
-	_furn_cyl("nightstand_shelf", Vector3(-4.35, 0.02, -4.6), 0.32, 1.22)
+	_furn("chest_wood", Vector3(4.1, -0.02, -5.95), -0.5, Vector2(1.28, 0.76), 0.72)
+	_furn("chest_wood", Vector3(4.35, -0.02, -6.5), 0.15, Vector2(1.28, 0.76), 0.72)
+	_furn_cyl("barrel", Vector3(4.45, -0.02, -4.85), 0.36, 0.9)
+	_piece("shophouse/barrel.glb", Vector3(3.75, -0.02, -5.15))
+	_piece("shophouse/farmcrate_carrot.glb", Vector3(4.4, -0.02, -5.5))
+	_furn_cyl("nightstand_shelf", Vector3(-4.35, -0.02, -4.6), 0.32, 1.22)
 	# Candle stands flanking the bar.
-	_piece("shophouse/candlestick_stand.glb", Vector3(-4.55, 0.02, -5.35))
-	_piece("shophouse/candlestick_stand.glb", Vector3(3.55, 0.02, -4.35))
+	_piece("shophouse/candlestick_stand.glb", Vector3(-4.55, -0.02, -5.35))
+	_piece("shophouse/candlestick_stand.glb", Vector3(3.55, -0.02, -4.35))
 
 
 func _build_terrace() -> void:
@@ -257,21 +257,21 @@ func _build_terrace() -> void:
 	# tinggi 0,84 m dan 1,1 m - dan di sanalah dia berhenti dua belas meter dari
 	# alun-alun waktu jalan kaki menyusuri jalan merah.
 	for ix in 5:
-		_piece("kitmodels/shop_floor_woodlight.glb", Vector3(-4.0 + ix * 2.0, 0.03, 7.4))
+		_piece("kitmodels/shop_floor_woodlight.glb", Vector3(-4.0 + ix * 2.0, -0.03, 7.4))
 	# Pagar teras di tepi teras, celahnya di garis jalan masuk.
 	for x in [-3.62, -1.55, 1.55, 3.62]:
-		_piece("kitmodels/shop_fence.glb", Vector3(x, 0.02, 8.2))
-		_box(Vector3(2.06, 0.84, 0.16), Vector3(x, 0.44, 8.2), "TerraceFenceS")
+		_piece("kitmodels/shop_fence.glb", Vector3(x, -0.01, 8.2))
+		_box(Vector3(2.06, 0.84, 0.16), Vector3(x, 0.40, 8.2), "TerraceFenceS")
 	for sx in [-5.0, 5.0]:
-		_piece("kitmodels/shop_fence.glb", Vector3(sx, 0.02, 7.4), PI * 0.5)
-		_box(Vector3(0.16, 0.84, 2.06), Vector3(sx, 0.44, 7.4), "TerraceFenceSide")
+		_piece("kitmodels/shop_fence.glb", Vector3(sx, -0.01, 7.4), PI * 0.5)
+		_box(Vector3(0.16, 0.84, 2.06), Vector3(sx, 0.40, 7.4), "TerraceFenceSide")
 	# The fence gap stays open: no gate leaf to swing across the path.
 	# Barang tunggu tamu: semuanya di atas papan teras, bukan di jalan.
-	_furn_cyl("barrel_apples", Vector3(-3.7, 0.04, 7.2), 0.36, 0.9)
-	_furn_cyl("barrel", Vector3(4.3, 0.04, 7.4), 0.36, 0.9)
-	_piece("shophouse/farmcrate_apple.glb", Vector3(-2.7, 0.04, 7.4), 0.4)
-	_piece("shophouse/bench.glb", Vector3(-4.45, 0.04, 7.4), PI * 0.5)
-	_box(Vector3(0.53, 0.55, 2.78), Vector3(-4.45, 0.32, 7.4), "TerraceBench")
+	_furn_cyl("barrel_apples", Vector3(-3.7, -0.02, 7.2), 0.36, 0.9)
+	_furn_cyl("barrel", Vector3(4.3, -0.02, 7.4), 0.36, 0.9)
+	_piece("shophouse/farmcrate_apple.glb", Vector3(-2.7, -0.02, 7.4), 0.4)
+	_piece("shophouse/bench.glb", Vector3(-4.45, -0.02, 7.4), PI * 0.5)
+	_box(Vector3(0.53, 0.55, 2.78), Vector3(-4.45, 0.255, 7.4), "TerraceBench")
 
 
 func _build_door() -> void:

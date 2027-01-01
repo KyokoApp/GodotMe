@@ -92,6 +92,7 @@ var _island_at := Vector2.ZERO
 var _cuts: Array = [] # The canal that splits the island and the forest inlet.
 var _bridges: Array = [] # The owner's two bridge meshes, laid over those cuts.
 var _berms: Array = [] # The railway's roadbed where its line meets the sea.
+var _basin: Array = [] # The dredged pocket the fishing boat floats in (plan: pier.basin).
 var _house_pos := Vector2(20.0, 15.0)
 var _house_scale := 1.35
 var _house_half := Vector2(4.0, 4.0) # the kit plot's own half width and depth
@@ -114,6 +115,7 @@ func _ready() -> void:
 	_cuts = _plan.cuts if _plan.has("cuts") else []
 	_bridges = _plan.bridges if _plan.has("bridges") else []
 	_berms = _plan.rail_berm if _plan.has("rail_berm") else []
+	_basin = _plan.pier.basin if _plan.has("pier") and _plan.pier.has("basin") else []
 	_house_pos = Vector2(float(_plan.house[0]), float(_plan.house[1]))
 	_house_scale = float(_plan.house[2])
 	home = place("home") + SPAWN_OFFSET
@@ -303,6 +305,14 @@ func bare_ground_at(point: Vector2) -> float:
 	yw *= smoothstep(-5.0, -3.5, point.y) * (1.0 - smoothstep(12.5, 14.0, point.y))
 	if yw > 0.0:
 		base = lerpf(base, 0.10, yw)
+	# The berth basin (plan: pier.basin): the pier end stands in the shallows,
+	# where the shore slope is still above the keel the boat must float on.
+	# The pocket is dug to her floor around the berth and the rowboat mooring.
+	if not _basin.is_empty():
+		var bx := smoothstep(float(_basin[0]), float(_basin[0]) + 1.5, point.x) * (1.0 - smoothstep(float(_basin[2]) - 1.5, float(_basin[2]), point.x))
+		var bz := smoothstep(float(_basin[1]), float(_basin[1]) + 1.5, point.y) * (1.0 - smoothstep(float(_basin[3]) - 1.5, float(_basin[3]), point.y))
+		if bx * bz > 0.0:
+			base = lerpf(base, float(_basin[4]), bx * bz)
 	# The cuts are dug into the ground itself: sand banks, then open water.
 	var chan := channel_distance(point)
 	base = lerpf(base, CANAL_BED, smoothstep(-0.6, 2.0, chan))
@@ -642,11 +652,36 @@ func _build_village() -> void:
 		if bool(what.get("shop", false)):
 			continue # Kafe Lavender builds herself, in ShopHouse.gd
 		var at := Vector3(float(what.at[0]), 0.0, float(what.at[1]))
+		var spec2: Dictionary = what.duplicate()
+		spec2["fence_m"] = _fence_margins(what)
 		var plot := KitHouse.new() as Node3D
 		root.add_child(plot)
-		plot.call("build", at, what, self)
+		plot.call("build", at, spec2, self)
 		if bool(what.get("player", false)):
 			_wire_player_house(plot, what, at)
+
+
+## Yard fence offsets for one plot, from each wall face [east, west, +z, -z]:
+## 3,2 m in the open, halved between neighbours so terraced houses keep a fence
+## of their own on each side, and dropped (0) where the walls touch.
+func _fence_margins(what: Dictionary) -> Array:
+	var cx := float(what.at[0]); var cz := float(what.at[1])
+	var hw := float(what.w) * 0.5; var hd := float(what.d) * 0.5
+	var m := {"+x": 3.2, "-x": 3.2, "+z": 3.2, "-z": 3.2}
+	for o in _plan.buildings:
+		if String(o.get("name", "")) == String(what.get("name", "")):
+			continue
+		var ox0 := float(o.at[0]) - float(o.w) * 0.5; var ox1 := float(o.at[0]) + float(o.w) * 0.5
+		var oz0 := float(o.at[1]) - float(o.d) * 0.5; var oz1 := float(o.at[1]) + float(o.d) * 0.5
+		var zov := oz0 < cz + hd and oz1 > cz - hd
+		var xov := ox0 < cx + hw and ox1 > cx - hw
+		if ox0 >= cx + hw - 0.01 and zov: m["+x"] = minf(m["+x"], (ox0 - (cx + hw)) * 0.5 - 0.08)
+		if ox1 <= cx - hw + 0.01 and zov: m["-x"] = minf(m["-x"], ((cx - hw) - ox1) * 0.5 - 0.08)
+		if oz0 >= cz + hd - 0.01 and xov: m["+z"] = minf(m["+z"], (oz0 - (cz + hd)) * 0.5 - 0.08)
+		if oz1 <= cz - hd + 0.01 and xov: m["-z"] = minf(m["-z"], ((cz - hd) - oz1) * 0.5 - 0.08)
+	for k in m:
+		if float(m[k]) < 0.55: m[k] = 0.0
+	return [m["+x"], m["-x"], m["+z"], m["-z"]]
 
 
 ## The player's own plot, wired to the door this file has always swung: the pivot, the

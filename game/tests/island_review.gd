@@ -361,6 +361,26 @@ func _pictures(scene: Node) -> void:
 	await _step(10)
 	await _shot("zhao_malam")
 	_world.weather.call("set_hour", 10.5) # back to morning for the rest
+	# The fishing boat in her dredged berth and passing under the raised
+	# east span: from the pier end she ties up in deep water, and mid
+	# approach her mast clears the bed where the lane crosses (0.5.140 HP).
+	var ship = _world.get_node("ShopShip")
+	ship.call("debug_docked")
+	_teleport(Vector2(198.0, 4.0), -PI * 0.5)
+	_player._pitch = 0.06
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(8)
+	await _shot("pelabuhan_perahu")
+	ship.set("_off", 13.8)
+	ship.set("_state", "sail_in")
+	ship.call("boat_node").set("visible", true)
+	_teleport(Vector2(198.0, 4.0), -PI * 0.5 + 0.18)
+	_player._pitch = 0.04
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(16)
+	await _shot("pelabuhan_jembatan")
 	# The combat effects in daylight, on grass and on the arena's floor.
 	var foe: Node3D = _world.get_node("ComplexCorrupted")
 	for spot in [["11_combo_rumput", Vector2(20, -2)], ["12_combo_arena", Vector2(48, 24)]]:

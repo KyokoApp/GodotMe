@@ -1826,7 +1826,14 @@
     418.0,
     77.0
    ]
-  }
+  },
+  "basin": [
+   197.5,
+   -5.5,
+   208.0,
+   3.2,
+   -1.8
+  ]
  },
  "cuts": [
   {
@@ -2105,7 +2112,8 @@
    "porch": true,
    "balcony": true,
    "chimney": true,
-   "player": true
+   "player": true,
+   "paddock": true
   },
   {
    "name": "kafe",
@@ -2134,7 +2142,8 @@
    "wall": "wood",
    "door": "+z",
    "porch": true,
-   "chimney": true
+   "chimney": true,
+   "paddock": true
   },
   {
    "name": "kios",
@@ -2149,7 +2158,8 @@
    "wall": "brick",
    "door": "+z",
    "awning": true,
-   "crates": 2
+   "crates": 2,
+   "paddock": true
   },
   {
    "name": "pandai-besi",
@@ -2165,7 +2175,8 @@
    "door": "+z",
    "jetty": true,
    "chimney": true,
-   "crates": 1
+   "crates": 1,
+   "paddock": true
   },
   {
    "name": "gudang",
@@ -2181,7 +2192,8 @@
    "wall": "stone",
    "door": "+z",
    "crates": 3,
-   "wagon": true
+   "wagon": true,
+   "paddock": true
   },
   {
    "name": "rumah-besar",
@@ -2211,7 +2223,8 @@
    "roof": "tower_roundtiles",
    "wall": "stone",
    "door": "-z",
-   "balcony": true
+   "balcony": true,
+   "paddock": true
   },
   {
    "name": "rumah-tangga",
@@ -2228,7 +2241,8 @@
    "jetty": true,
    "balcony": true,
    "chimney": true,
-   "crates": 1
+   "crates": 1,
+   "paddock": true
   }
  ],
  "doors": [
@@ -2510,22 +2524,22 @@
   [
    216.1,
    45.7,
-   1.6
+   2.2
   ],
   [
    216.4,
    20.0,
-   1.6
+   3.8
   ],
   [
    216.4,
    0.0,
-   1.35
+   5.2
   ],
   [
    216.4,
    -16.0,
-   0.2
+   0.45
   ],
   [
    216.4,

@@ -188,6 +188,14 @@ def island_ground(plan, point):
           * _smooth(-5.0, -3.5, point[1]) * (1.0 - _smooth(12.5, 14.0, point[1])))
     if yw > 0.0:
         base = base + (0.10 - base) * yw
+    basin = plan.get("pier", {}).get("basin")
+    if basin:
+        bx = (_smooth(basin[0], basin[0] + 1.5, point[0])
+              * (1.0 - _smooth(basin[2] - 1.5, basin[2], point[0])))
+        bz = (_smooth(basin[1], basin[1] + 1.5, point[1])
+              * (1.0 - _smooth(basin[3] - 1.5, basin[3], point[1])))
+        if bx * bz > 0.0:
+            base = base + (basin[4] - base) * bx * bz
     base = canalise(plan, point, base)
     return max(base, crossing(plan, point))
 
@@ -415,7 +423,9 @@ class IslandShoreTest(unittest.TestCase):
         # Why the shore keeps the old metre and a half: mesh the whole island on
         # an eleven metre grid instead and the waterline is cut a fifth of a metre
         # out of true - a step she would see, and stumble on.
-        point = (self.centre[0] + self.half[0], self.centre[1])  # the waterline
+        # The east waterline point itself now carries the dredged berth basin,
+        # so the pure-shore probe stands 12 m north along the same straight edge.
+        point = (self.centre[0] + self.half[0], self.centre[1] + 12.0)  # the waterline
         fine = mesh_height(self.plan, point)
         coarse = mesh_height(self.plan, point, cell=11.0)
         self.assertLess(abs(fine - bare_ground(self.plan, point)), 0.02)
@@ -744,6 +754,21 @@ class IslandShoreTest(unittest.TestCase):
             if d > 4.0:  # the part out at sea has to stand clear of the floor
                 self.assertGreater(y - 0.30 - max(SEABED, SEA_LEVEL * (1.0 + d / 4.8) ** 1.5),
                                    -0.05, "the rails sink into the floor at (%.0f, %.0f)" % (x, z))
+
+    def test_the_berth_is_dredged_and_every_house_fenced(self):
+        # The boat floats or she does not: the berth pocket is dug below her keel,
+        # every house plot carries its own yard fence in the plan, and the raised
+        # east span clears the ferry's mast where her lane crosses (z 0,3).
+        self.assertLess(island_ground(self.plan, self.plan["pier"]["berth"]), -1.5)
+        for b in self.plan["buildings"]:
+            if not b.get("shop"):
+                self.assertTrue(b.get("paddock"), "%s has no yard fence in the plan" % b["name"])
+        laid = self.plan["rail"]
+        _, z0, y0 = laid[43]
+        _, z1, y1 = laid[44]
+        t = (z0 - 0.3) / (z0 - z1)
+        bed = y0 + (y1 - y0) * t - 0.30
+        self.assertGreaterEqual(bed, 4.4, "the bed over the ferry lane is %.2f m" % bed)
 
     def test_every_door_opens_on_a_way_that_reaches_a_road(self):
         # Nothing stands where it cannot be walked to: each plot's door has to sit at

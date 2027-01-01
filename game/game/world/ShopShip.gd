@@ -29,7 +29,8 @@ const APRON_TOP := 0.10 # Walking height of the yard deck.
 const PIER_Z0 := -73.0 # Apron seaward edge: the ramp starts here.
 const PIER_Z1 := -85.0 # Sea end of the pier, past the waterline.
 const DECK_W := 3.4
-const BOAT_Y := -0.15
+const BOAT_Y := -1.05 # Keel height: the hull sits 0,55 m into the -0,5 waterline (was -0,15 - afloat above the sea and beached in the shallows at the berth).
+const ROW_Y := -0.68 # Rowboat keel: a shallow 0,18 m draft under the same waterline.
 const BERTH2 := Vector2(-233.7, -88.0) # West side of the pier end, deep water.
 const BOAT_YAW := 0.0 # Bow (+Z world) south, toward the pier while arriving.
 const FAR_OFF := 170.0 # How far out to sea (due north) she starts.
@@ -119,7 +120,7 @@ func _build_yard() -> void:
 	_box(self, Vector3(16.2, 0.55, 10.2), Vector3(PIER_X, APRON_TOP - 0.285, -68.0), wood_mat, "YardSlab")
 	for ix in 8:
 		for iz in 5:
-			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-237.0 + float(ix) * 2.0, APRON_TOP, -71.0 + float(iz) * -2.0))
+			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-237.0 + float(ix) * 2.0, APRON_TOP - 0.01, -71.0 + float(iz) * -2.0))
 	# No yard collision slab: the terrain itself is flat at APRON_TOP
 	# under the whole yard (Diorama's yard blend), so she walks the
 	# real ground with no hidden step at the deck edge.
@@ -185,7 +186,7 @@ func _build_pier() -> void:
 	post_mesh.top_radius = 0.09
 	post_mesh.bottom_radius = 0.11
 	post_mesh.radial_segments = 10
-	for z in [38.9, 41.9, 44.9, 46.6]:
+	for z in [-75.5, -78.5, -81.3, -83.6]:
 		for side in [-1.35, 1.35]:
 			var x: float = PIER_X + float(side)
 			var post := MeshInstance3D.new()
@@ -320,7 +321,7 @@ func _fish_shop() -> void:
 	add_child(holder)
 	for ix in 3:
 		for iz in 2:
-			_hut_piece(holder, "kitmodels/shop_floor_wooddark.glb", Vector3(-2.0 + ix * 2.0, 0.03, -1.0 + iz * 2.0))
+			_hut_piece(holder, "kitmodels/shop_floor_wooddark.glb", Vector3(-2.0 + ix * 2.0, -0.01, -1.0 + iz * 2.0))
 	_hut_wall(holder, "straight", Vector3(-2, 0, 2))
 	_hut_wall(holder, "door_flat", Vector3(0, 0, 2))
 	_hut_wall(holder, "straight", Vector3(2, 0, 2))
@@ -484,7 +485,7 @@ func _buoy(at: Vector2, phase: float) -> void:
 
 func _build_harbour() -> void:
 	_fish_shop()
-	_container(Vector2(-235.5, -66.2))
+	_container(Vector2(-234.6, -66.2))
 	# Bench east of the pier lane, facing the water, clear of the
 	# walkway from the fish shop door to the pier.
 	_piece("shophouse/bench.glb", Vector3(-226.7, APRON_TOP, -71.6), 0.0)
@@ -493,7 +494,7 @@ func _build_harbour() -> void:
 		_piece("shophouse/barrel_apples.glb" if bx == -236.2 else "shophouse/barrel.glb", Vector3(float(bx), APRON_TOP, -67.8), 0.0)
 	# Fish crates stacked neatly by the fish shop door.
 	_piece("shophouse/crate_wooden.glb", Vector3(-224.7, APRON_TOP, -69.4), 0.0)
-	_piece("shophouse/farmcrate_apple.glb", Vector3(-224.7, APRON_TOP + 0.55, -69.4), 0.0)
+	_piece("shophouse/farmcrate_apple.glb", Vector3(-224.7, APRON_TOP + 0.90, -69.4), 0.0)
 	_piece("shophouse/farmcrate_carrot.glb", Vector3(-223.6, APRON_TOP, -69.4), 0.0)
 	# Lobster traps stacked square at the yard's south-west corner.
 	var trap_at := Vector2(-236.6, -71.3)
@@ -516,14 +517,15 @@ func _build_harbour() -> void:
 		_lamp(spec)
 	for side in [-1.45, 1.45]:
 		_lamp(Vector3(PIER_X + float(side), _deck_y(-81.4), -81.4))
-	# The Harbour rowboat rides at her mooring on the pier's west side,
-	# length along the pier, in the water off the deck edge.
-	var row := _piece("models/rowboat.glb", Vector3(-233.6, BOAT_Y, -77.0), 0.0)
+	# The Harbour rowboat rides at her mooring off the pier end, length along
+	# the pier, floating in the dredged basin south of the deck edge (she used
+	# to sit sunk into the dry beach sand west of the pier).
+	var row := _piece("models/rowboat.glb", Vector3(-237.6, ROW_Y, -88.5), 0.0)
 	if row != null:
-		_bobbers.append({"node": row, "y": BOAT_Y, "phase": 0.7, "amp": 0.045, "roll": 0.025})
+		_bobbers.append({"node": row, "y": ROW_Y, "phase": 0.7, "amp": 0.045, "roll": 0.025})
 	# Channel buoys in an even row off the pier end, one marking the
 	# ferry's approach lane.
-	for spec in [[Vector2(-234.0, -85.5), 0.0], [Vector2(-230.0, -85.5), 1.3], [Vector2(-226.0, -85.5), 2.6], [Vector2(-226.3, -90.0), 0.7]]:
+	for spec in [[Vector2(-236.2, -85.5), 0.0], [Vector2(-230.0, -85.5), 1.3], [Vector2(-226.0, -85.5), 2.6], [Vector2(-226.3, -90.0), 0.7]]:
 		_buoy(spec[0], float(spec[1]))
 
 

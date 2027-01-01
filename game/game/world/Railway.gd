@@ -11,6 +11,7 @@ const NEAR := 55.0
 const EDGE := 1.05 # From the middle of the track to where she is stopped.
 const SOLID := 8
 const SLEEPER_BOTTOM := 0.30 # The bed of the track piece under its origin.
+const LANE := Rect2(212.0, -2.0, 9.0, 4.6) # The ferry's water where her lane (z 0,3) crosses the raised east span: no bent, no foam ring stands in her way under the bed.
 const TRESTLE_MIN := 2.0 # Clear height over ground where a bent is built.
 
 var line := RailLine.new()
@@ -92,7 +93,10 @@ func _build_rings(world: Node3D) -> void:
 	var places: Array[Transform3D] = []
 	for i in count:
 		var s := (i + 0.5) * line.length / count
-		if world.shore_distance(line.at(s)) > 1.2:
+		var p2: Vector2 = line.at(s)
+		if LANE.has_point(p2):
+			continue # open water for the ferry: no foam ring in her lane
+		if world.shore_distance(p2) > 1.2:
 			places.append(line.frame(s, world.SEA_LEVEL + 0.02))
 	var card := PlaneMesh.new()
 	card.size = Vector2(4.6, 2.8)
@@ -145,6 +149,8 @@ func _build_trestles(world: Node3D, timber: Material) -> void:
 		var p: Vector2 = line.at(s)
 		var top: float = line.height_at(s) - SLEEPER_BOTTOM
 		var ground: float = world.ground_at(p)
+		if LANE.has_point(p):
+			continue # the ferry's clear span: no bent stands in her lane
 		if top - ground > TRESTLE_MIN:
 			places.append(track_transform_at(s, -SLEEPER_BOTTOM).scaled_local(Vector3(1.0, top - ground + 1.2, 1.0)))
 	var many := MultiMesh.new()
