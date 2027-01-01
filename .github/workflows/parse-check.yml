@@ -24,8 +24,8 @@ jobs:
           : > /tmp/out.txt
           for s in game/world/KitBuilding.gd game/world/HouseInterior.gd tests/island_review.gd game/world/Diorama.gd; do
             echo "== $s" >> /tmp/out.txt
-            out=$(timeout 120 godot --headless --path game --check-only --script "res://$s" 2>&1)
-            code=$?
+            code=0
+            out=$(timeout 120 godot --headless --path game --check-only --script "res://$s" 2>&1) || code=$?
             echo "$out" >> /tmp/out.txt
             echo "exit=$code" >> /tmp/out.txt
             if [ $code -ne 0 ]; then fail=1; fi
