@@ -87,8 +87,10 @@ func _logic(scene: Node) -> void:
 		var at := _flat(_player)
 		steps += 1
 		var platform := Rect2(34.4, -38.35, 11.2, 4.82).has_point(at) # The station's house is in the way there.
+		var basin: Array = _world.get("_basin")
+		var rim := not basin.is_empty() and at.x <= float(basin[0]) + 0.5 and at.x > float(basin[0]) - 1.5 and at.y > float(basin[1]) - 1.0 and at.y < float(basin[3]) + 1.0 # stopped at the dredged basin's rim
 		var wet: float = minf(_world.shore_distance(at), -_world.channel_distance(at))
-		_check(_world.shore_distance(at) < 0.75 and (platform or wet > -4.0) and _player.global_position.y > -0.95 and _player.is_on_floor(), "border %d: stops %.2f m from the water, %.2f m above the floor" % [i, wet, _player.global_position.y])
+		_check(_world.shore_distance(at) < 0.75 and (platform or rim or wet > -4.0) and _player.global_position.y > -0.95 and _player.is_on_floor(), "border %d: stops %.2f m from the water, %.2f m above the floor" % [i, wet, _player.global_position.y])
 	_check(steps == 24, "every border was tried")
 	# A dash and a lunge cannot cross it either.
 	_teleport(Vector2(0, 40))

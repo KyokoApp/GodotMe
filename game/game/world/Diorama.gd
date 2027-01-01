@@ -345,6 +345,10 @@ func keep_inside(point: Vector2) -> Vector2:
 	# pier end instead of stopping her ankle-deep at the waterline.
 	if point.x > 187.4 and point.x < 200.6 and point.y > 1.8 and point.y < 6.2:
 		return point # the pier's own corridor, east beach now
+	# The dredged berth basin is deep water off the pier end: she stops at its
+	# rim like at a cut, never wading the pocket the boat floats in.
+	if not _basin.is_empty() and point.x > float(_basin[0]) - 0.3 and point.x < float(_basin[2]) + 0.3 and point.y > float(_basin[1]) - 0.3 and point.y < float(_basin[3]) + 0.3:
+		return Vector2(float(_basin[0]) - 0.3, point.y)
 	if channel_distance(point) > 0.3:
 		for c in _cuts:
 			var dx := point.x - float(c.x)
