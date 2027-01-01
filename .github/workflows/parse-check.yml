@@ -21,14 +21,16 @@ jobs:
           set -uo pipefail
           timeout 240 godot --headless --path game --import > /tmp/import.log 2>&1 || true
           fail=0
+          : > /tmp/out.txt
           for s in game/world/KitBuilding.gd game/world/HouseInterior.gd tests/island_review.gd game/world/Diorama.gd; do
-            echo "== $s"
+            echo "== $s" >> /tmp/out.txt
             out=$(timeout 120 godot --headless --path game --check-only --script "res://$s" 2>&1)
             code=$?
-            echo "$out"
-            echo "exit=$code"
+            echo "$out" >> /tmp/out.txt
+            echo "exit=$code" >> /tmp/out.txt
             if [ $code -ne 0 ]; then fail=1; fi
             echo "$out" | grep -E "Parse Error|SCRIPT ERROR" && fail=1 || true
           done
-          echo "::notice::PARSE_FAIL=$fail"
+          echo "PARSE_FAIL=$fail" >> /tmp/out.txt
+          echo "::notice::$(cat /tmp/out.txt | tr '\n' '|' | head -c 3800)"
           exit $fail
