@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 75
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: demo-v0.5.142
-      VERSION: 0.5.142
+      TAG: demo-v0.5.143
+      VERSION: 0.5.143
     steps:
       - uses: actions/checkout@v4
       # Imported assets are the slow, repeatable part of every build: reuse the
@@ -204,7 +204,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/site
-          gh release download demo-v0.5.141 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
+          gh release download demo-v0.5.142 --repo "$GITHUB_REPOSITORY" --pattern '*_100.pck' --pattern version.json --dir /tmp/site/old
           cp -r /tmp/release /tmp/site/new
           python3 tools/testserver.py --root /tmp/site --port 8765 > /tmp/server.log 2>&1 &
           server=$!
@@ -226,7 +226,7 @@ jobs:
           # The launcher's own measured delta, shipped as a release asset so the
           # update size is readable without the (unavailable) run log.
           with open('/tmp/release/UPDATE_SIZE.txt', 'w', encoding='utf-8') as f:
-              f.write('basis=demo-v0.5.141\n')
+              f.write('basis=demo-v0.5.142\n')
               f.write('packs=%d\n' % len(packs))
               f.write('pack_names=%s\n' % ' '.join(r['path'].rsplit('/', 1)[-1] for r in packs))
               f.write('pack_bytes=%d\n' % sum(r['bytes'] for r in packs))
@@ -272,7 +272,7 @@ jobs:
             exit 1
           fi
           ls -l /tmp/release | head -30 > /tmp/publish.log
-          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.142" --notes "Tahap denah dari penilaian HP atas 0.5.141: aturan denah arsitektur (skill Mhrnqaruni) diterapkan ke builder rumah yang sudah ada tanpa mengganti aset rumah. Semua delapan rumah kini punya denah eksplisit per ruangan - dinding dalam membagi ruang keluarga dan dapur, kamar tidur, kamar mandi dan gudang kecil, ruang belajar dan balkon; tangga lurus di dinding barat menghubungkan lantai atas yang kini berupa pelat lantai sungguhan dengan lubang tangga yang pas di jejak tangganya, dan bisa dinaiki pemain sampai ke landing atas; balkon menara kini bisa dicapai lewat pintu balkonnya sendiri (sebelumnya hanya bisa lewat jendela palsu di dinding padat); jendela ditempatkan per ruangan termasuk jendela servis yang lebih tinggi untuk kamar mandi dan gudang, dan tidak lagi menempati slot pintu; perabot rumah pemain dipindah ke zona denahnya masing-masing sehingga tidak menembus dinding partisi, ambang pintu, atau perabot lain. Pemeriksa otomatis (tools/check_house_plans.py) memverifikasi keterjangkauan semua ruangan dari pintu depan, bentrokan perabot dan jalur pintu, serta ayunan daun pintu untuk semua rumah - hasil akhir 0 error dan 0 peringatan. Pembaruan diferensial dari 0.5.141, byte terukur di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
+          gh release create "$TAG" /tmp/release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Re - Traveller 0.5.143" --notes "Perbaikan lantai dari penilaian HP atas 0.5.142: lantai Kafe Lavender dan rumah-rumah berkedip berbercak saat berjalan karena tanah polos di bawah ubin lantai naik-turun beberapa sentimeter dan segitiganya menembus puncak ubin yang datar. Tanah di bawah setiap petak bangunan (kafé beserta terasnya) kini diturunkan ke apron tetap 8 cm di bawah ubin dengan lereng lembut di luar dinding, ubin kafé dinaikkan 2 cm relatif datumnya, dan kafé mendapat pelat lantai sungguhan sebagai tumbukan sehingga kaki berjalan tepat di puncak ubin. Lantai rumah tidak diubah sama sekali - datum kakinya sudah benar sejak 0.5.141, hanya tanah di bawahnya yang kini tidak lagi menembus. Pembaruan diferensial dari 0.5.142, byte terukur di lampiran UPDATE_SIZE.txt. APK disertakan. Silakan dinilai di HP." 2>&1 || { echo '::error::release create failed'; tail -c 3000 /tmp/publish.log; exit 1; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Hand publish state over
         if: always()
