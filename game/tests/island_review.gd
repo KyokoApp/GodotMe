@@ -418,6 +418,15 @@ func _pictures(scene: Node) -> void:
 	_player._update_camera()
 	_player._pivot.global_position = _player._camera_anchor()
 	await _shot("rumah_tangga_atas")
+	# Inside Kafe Lavender: her floor tiles must read as one flat plane,
+	# with no bare ground showing through in patches (HP, 0.5.143).
+	_teleport(Vector2(37.22, 10.5), PI)
+	_player._pitch = -0.38
+	_player._spring.spring_length = 2.6
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(8)
+	await _shot("kafe_dalam_lantai")
 	# The combat effects in daylight, on grass and on the arena's floor.
 	var foe: Node3D = _world.get_node("ComplexCorrupted")
 	for spot in [["11_combo_rumput", Vector2(20, -2)], ["12_combo_arena", Vector2(48, 24)]]:

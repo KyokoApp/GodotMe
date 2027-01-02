@@ -838,6 +838,34 @@ class IslandShoreTest(unittest.TestCase):
                            "the old harbour's yard is still standing in the meadow")
 
 
+class FloorApronTest(unittest.TestCase):
+    """Lantai tidak ngeglitch (penilaian HP 0.5.143): puncak ubin lantai
+    adalah bidang datar, sedangkan bare_ground_at adalah heightfield
+    1,5 m yang naik-turun beberapa cm di bawah rumah - segitiga terrain
+    menembus ubin berbercak dan berkedip saat kamera bergerak. Tanah di
+    bawah setiap petak (dan kafé beserta terasnya) diturunkan ke apron
+    tetap di Diorama, ubin kafé dinaikkan relatif datumnya, dan kafé
+    mendapat pelat tumbukan lantai seperti rumah. Ubin rumah sendiri
+    tidak diubah: datum kakinya sudah benar sejak 0.5.141."""
+
+    def test_apron_under_plots(self):
+        diorama = open(os.path.join(ROOT, "game/game/world/Diorama.gd")).read()
+        self.assertIn("func _plot_depress", diorama)
+        self.assertIn("base = lerpf(base, -0.08, depress)", diorama)
+        self.assertIn('bool(b.get("shop", false))', diorama)
+
+    def test_cafe_tiles_clear_and_slab(self):
+        shop = open(os.path.join(ROOT, "game/game/world/ShopHouse.gd")).read()
+        self.assertIn('shop_floor_wooddark.glb", Vector3(-4.0 + ix * 2.0, -0.01,', shop)
+        self.assertIn('shop_floor_woodlight.glb", Vector3(-4.0 + ix * 2.0, -0.01, 7.4)', shop)
+        self.assertIn('"CafeFloor"', shop)
+        self.assertNotIn(", -0.03, -6.0 + iz", shop)
+
+    def test_house_tiles_untouched(self):
+        kit = open(os.path.join(ROOT, "game/game/world/KitBuilding.gd")).read()
+        self.assertIn("Vector3(-span_x * 0.5 + MOD * (float(ix) + 0.5), -0.01,", kit)
+
+
 class HousePlanTest(unittest.TestCase):
     """Denah rumah-rumah: aturan arsitektur (keterjangkauan ruangan,
     jendela per ruangan, tangga yang nyaman, perabot tidak menembus)

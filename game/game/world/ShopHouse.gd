@@ -119,10 +119,17 @@ func _wall(kind: String, pos: Vector3, rot_y := 0.0) -> void:
 
 
 func _build_shell() -> void:
-	# Floors: dark wood inside, light wood on the terrace.
+	# Floors: dark wood inside, light wood on the terrace. The tile tops sit
+	# at the node's own datum (local 0.00): the ground under the cafe is
+	# carried down to a fixed apron in Diorama, and these tops stand clear
+	# of it instead of level with the wandering bare ground (0.5.143).
 	for ix in 5:
 		for iz in 7:
-			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-4.0 + ix * 2.0, -0.03, -6.0 + iz * 2.0))
+			_piece("kitmodels/shop_floor_wooddark.glb", Vector3(-4.0 + ix * 2.0, -0.01, -6.0 + iz * 2.0))
+	# Pelat lantai kafé: ubin di atasnya yang terlihat, pelatnya yang dipijak,
+	# rata di puncak ubin - kaki tidak lagi menunggu terrain di bawah ubin
+	# yang naik turun. Menutupi teras juga supaya ambang pintu rata.
+	_box(Vector3(10.4, 0.12, 15.8), Vector3(0, -0.06, 0.6), "CafeFloor")
 	# South wall (door at centre), windows flanking it.
 	_wall("straight", Vector3(-4, 0, 7))
 	_wall("straight", Vector3(-2, 0, 7))
@@ -257,7 +264,7 @@ func _build_terrace() -> void:
 	# tinggi 0,84 m dan 1,1 m - dan di sanalah dia berhenti dua belas meter dari
 	# alun-alun waktu jalan kaki menyusuri jalan merah.
 	for ix in 5:
-		_piece("kitmodels/shop_floor_woodlight.glb", Vector3(-4.0 + ix * 2.0, -0.03, 7.4))
+		_piece("kitmodels/shop_floor_woodlight.glb", Vector3(-4.0 + ix * 2.0, -0.01, 7.4))
 	# Pagar teras di tepi teras, celahnya di garis jalan masuk.
 	for x in [-3.62, -1.55, 1.55, 3.62]:
 		_piece("kitmodels/shop_fence.glb", Vector3(x, -0.01, 8.2))

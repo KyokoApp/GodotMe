@@ -320,7 +320,44 @@ func bare_ground_at(point: Vector2) -> float:
 	base = maxf(base, _crossing_height(point))
 	# the railway's roadbed, where its line comes down across the beach
 	base = maxf(base, _berm_height(point))
+	# Under every building plot (and the cafe with its terrace) the bare
+	# heightfield is carried down to a fixed apron: the kit floor tiles are
+	# flat planes, and the wandering bare ground used to pierce them in
+	# shimmering patches whenever she walked inside (HP, 0.5.143). The
+	# falloff runs outside the walls, so the skirt hides at the wall base.
+	var depress := _plot_depress(point)
+	if depress > 0.0:
+		base = lerpf(base, -0.08, depress)
 	return base
+
+## 0 outside the plots, 1 under the tiles: smooth falloff 1.25 m outside
+## each plot rectangle so the apron skirt stays hidden at the wall base.
+func _plot_depress(point: Vector2) -> float:
+	if not _plan.has("buildings"):
+		return 0.0
+	if point.x < 18.0 or point.x > 104.0 or point.y < -2.0 or point.y > 38.0:
+		return 0.0
+	var w := 0.0
+	for b in _plan.buildings:
+		if bool(b.get("shop", false)):
+			# Kafe Lavender: her shell runs north-south with the terrace on
+			# the street side, so her apron is centred 0.6 m south of the
+			# plan centre and stretched to cover the terrace boards too.
+			var cc := Vector2(float(b.at[0]), float(b.at[1]) + 0.6)
+			w = maxf(w, _rect_depress(point, cc, Vector2(5.3, 7.9)))
+			continue
+		w = maxf(w, _rect_depress(point, Vector2(float(b.at[0]), float(b.at[1])),
+			Vector2(float(b.w), float(b.d)) * 0.5))
+	return w
+
+
+func _rect_depress(point: Vector2, centre: Vector2, half: Vector2) -> float:
+	var out := maxf(absf(point.x - centre.x) - half.x, absf(point.y - centre.y) - half.y)
+	if out >= 1.25:
+		return 0.0
+	var t := clampf(1.0 - out / 1.25, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
 
 ## The nearest place she may stand: ankle-deep at most, in the sea and the lake.
 func keep_inside(point: Vector2) -> Vector2:
