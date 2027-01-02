@@ -215,6 +215,21 @@ func _logic(scene: Node) -> void:
 	await _walk(Vector2(0, -1), 220)
 	_check(_world.is_in_shop(_player.global_position), "the kafe opens on the street")
 
+	# the south lane's new plots (0.5.144): she walks off the lane, up
+	# the board ramp between the benches, through the counter gap of
+	# the open fruit stall; and drives the same line into the garage
+	# mouth up to the car's nose
+	_teleport(Vector2(34.0, 36.5))
+	await _step(20)
+	await _walk(Vector2(0, 1), 220)
+	_check(_flat(_player).y > 41.0,
+		"the fruit stall opens off the south lane (stopped at z %.1f)" % _flat(_player).y)
+	_teleport(Vector2(54.0, 35.5))
+	await _step(20)
+	await _walk(Vector2(0, 1), 220)
+	_check(_flat(_player).y > 39.2,
+		"the garage mouth takes her in off the lane (stopped at z %.1f)" % _flat(_player).y)
+
 	# Teleport by the map, as it is used on the phone: the round map opens the big
 	# one, and on that paper her own medallion carries her back to the diamond.
 	var map: Control = scene.find_child("MiniMap", true, false)
@@ -350,6 +365,27 @@ func _pictures(scene: Node) -> void:
 			_player._pivot.global_position = _player._camera_anchor()
 			await _step(5)
 			await _shot("b_%s_%s" % [who, spot[0]])
+	# The south meadow and its two new plots (0.5.144): the open stall
+	# and the garage off the new lane, plus close looks inside both -
+	# the fruit display on the counters and the little car at rest.
+	_teleport(Vector2(30.0, 30.0), atan2(30.0 - 44.0, 30.0 - 42.0))
+	_player._pitch = 0.12
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(5)
+	await _shot("padang_selatan")
+	_teleport(Vector2(34.0, 38.6), PI)
+	_player._pitch = 0.10
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(5)
+	await _shot("toko_dalam")
+	_teleport(Vector2(54.0, 39.6), PI)
+	_player._pitch = 0.08
+	_player._update_camera()
+	_player._pivot.global_position = _player._camera_anchor()
+	await _step(5)
+	await _shot("garasi_dalam")
 	# The station yard from the platform, the track side and the east end:
 	# no blades on the wood, the ballast clear of the deck edge (0.5.139 HP).
 	for spot in [["stasiun_peron", Vector2(190.0, -14.5), 0.0], ["stasiun_rel", Vector2(190.0, -35.5), PI], ["stasiun_ujung", Vector2(203.0, -24.0), PI * 0.5]]:

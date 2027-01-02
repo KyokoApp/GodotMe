@@ -153,6 +153,13 @@ BUILDINGS = [
     {"name": "rumah-tangga", "at": [80.0, 31.0], "w": 8.0, "d": 6.0, "storeys": 2,
      "roof": "roundtiles_6x8", "wall": "brick", "door": "-z", "jetty": True,
      "balcony": True, "chimney": True, "crates": 1, "paddock": True},
+    # Toko buah terbuka dan garasi mobil (0.5.144): dibangun sendiri oleh
+    # TokoBuah.gd / GarasiMobil.gd dari potongan kit yang sama - di daftar
+    # ini hanya supaya denah, apron tanah dan peta tahu petaknya berdiri.
+    {"name": "toko-buah", "at": [34.0, 42.0], "w": 12.0, "d": 8.0, "stall": True,
+     "door": "-z", "paddock": True},
+    {"name": "garasi", "at": [54.0, 42.0], "w": 8.0, "d": 6.0, "garage": True,
+     "door": "-z", "paddock": True},
 ]
 OLD_SHOP = (-102.0, 16.0)
 ARENA = (145.0, 39.0, 26.0)         # right, and low: only slid east from where it was
@@ -240,6 +247,10 @@ ROADS = {
     # arena, berhenti 2 m di luar pagarnya
     "orange": [(92.0, 20.0), (112.0, 15.0), (140.0, 10.0), (168.0, 6.0), (186.0, 4.0)],
     "orange_branch": [(112.0, 15.0), (124.0, 24.0)],
+    # jalur selatan (0.5.144): cabang dari jalan merah ke selatan menuju
+    # toko buah dan garasi, lalu membelok timur di depan keduanya
+    "south_lane": [(42.0, 20.0), (42.0, 26.0), (44.0, 32.0), (48.0, 36.5),
+                   (54.0, 38.0)],
     # biru: dari alun-alun ke stasiun paling ujung, lewat tepi utara hutan
     "blue": [(92.0, 20.0), (104.0, 8.0), (120.0, -4.0), (150.0, -12.0), (176.0, -18.0),
              (188.0, -23.0)],
@@ -692,11 +703,12 @@ def patch_plan(seats, plan, dry):
                        for b in BRIDGES]
     plan["roads"] = {k: [[round(x, 2), round(z, 2)] for x, z in v] for k, v in ROADS.items()}
     plan["buildings"] = [dict(b, at=[float(b["at"][0]), float(b["at"][1])],
-                              **({} if b.get("shop") else {"plan": house_plan(b)}))
+                              **({} if (b.get("shop") or b.get("stall") or b.get("garage")) else {"plan": house_plan(b)}))
                        for b in BUILDINGS]
     # every door, in world space: the street, the tests and ContentSmoke all walk
     # from these, so a door that is not near a road cannot hide in the plan
-    plan["doors"] = [dict(name=b["name"], at=door_of(b)) for b in BUILDINGS]
+    plan["doors"] = [dict(name=b["name"], at=door_of(b)) for b in BUILDINGS
+                     if not (b.get("stall") or b.get("garage"))]
     # the line and its roadbed, so the world, the paper map and the tests all measure
     # the same railway
     plan["rail"] = [[x, z, y] for x, z, y in RAIL]

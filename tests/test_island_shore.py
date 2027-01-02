@@ -653,6 +653,13 @@ class IslandShoreTest(unittest.TestCase):
             "arena": self.plan["arena"][:2],
             "hutan": self.plan["forest"],
         }
+        # the south lane's destinations (0.5.144): the open fruit stall
+        # and the car garage south of the village, each reached at the
+        # mouth of its own plot
+        for b in self.plan["buildings"]:
+            if b.get("stall") or b.get("garage"):
+                targets["pintu " + b["name"]] = [b["at"][0],
+                                                   b["at"][1] - b["d"] * 0.5 - 1.0]
         for name, points in self.plan["roads"].items():
             others = [q for other, pts in self.plan["roads"].items() if other != name
                       for q in pts]

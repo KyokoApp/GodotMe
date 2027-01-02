@@ -38,7 +38,7 @@ void vertex() {
 	vec3 to_eye = CAMERA_POSITION_WORLD - VERTEX;
 	float away = length(to_eye);
 	vec4 zones = textureLod(ground_mask, (root - island_at) / world_size + 0.5, 2.0);
-	float grow = clamp((reach * (1.0 - pow(tint4.r, 1.0 / thinning)) - away) * 0.45, 0.0, 1.0);
+	float grow = clamp((reach * (1.0 - pow(tint4.r, 1.0 / thinning)) - away) * 0.22, 0.0, 1.0);
 	// Shorter and shorter toward the path, a few blades into its edge.
 	grow *= (1.0 - smoothstep(0.10, 0.40, zones.r)) * (1.0 - smoothstep(0.12, 0.34 + tint4.b * 0.34, zones.g));
 	grow *= smoothstep(1.7, 2.3, distance(root - island_at, home));
@@ -117,7 +117,12 @@ void fragment() {
 
 void light() {
 	// Two flat steps over the tinted shade, plus a glow against the sun.
-	float lit = step(0.22, abs(dot(NORMAL, LIGHT)) * ATTENUATION);
+	// ATTENUATION is deliberately not in lit: shadow-map texels shimmer as
+	// the camera moves, and blades toggled between full light and emission
+	// only - the occasional black flicker (HP, 0.5.144). The painted shade
+	// in the ground mask already grounds the blades statically. The soft
+	// edge keeps the terminator from popping as normals sway in the wind.
+	float lit = smoothstep(0.05, 0.38, abs(dot(NORMAL, LIGHT)));
 	float behind = max(dot(-VIEW, LIGHT), 0.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * lit * (0.72 + 0.20 * v_t + behind * behind * v_t * 0.5);
 }

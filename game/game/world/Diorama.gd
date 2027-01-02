@@ -335,7 +335,7 @@ func bare_ground_at(point: Vector2) -> float:
 func _plot_depress(point: Vector2) -> float:
 	if not _plan.has("buildings"):
 		return 0.0
-	if point.x < 18.0 or point.x > 104.0 or point.y < -2.0 or point.y > 38.0:
+	if point.x < 18.0 or point.x > 104.0 or point.y < -2.0 or point.y > 48.0:
 		return 0.0
 	var w := 0.0
 	for b in _plan.buildings:
@@ -692,6 +692,14 @@ func _build_village() -> void:
 	for what in _plan.buildings:
 		if bool(what.get("shop", false)):
 			continue # Kafe Lavender builds herself, in ShopHouse.gd
+		if bool(what.get("stall", false)) or bool(what.get("garage", false)):
+			# Toko buah terbuka dan garasi mobil membangun diri sendiri dari
+			# potongan kit yang sama (0.5.144).
+			var script_name := "TokoBuah.gd" if bool(what.get("stall", false)) else "GarasiMobil.gd"
+			var extra := load(WORLD_DIR + script_name).new() as Node3D
+			root.add_child(extra)
+			extra.call("build", self, what)
+			continue
 		var at := Vector3(float(what.at[0]), 0.0, float(what.at[1]))
 		var spec2: Dictionary = what.duplicate()
 		spec2["fence_m"] = _fence_margins(what)

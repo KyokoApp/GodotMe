@@ -388,7 +388,7 @@ def check_building(b, f):
 def check_island(plan):
     f = Findings()
     for b in plan.get("buildings", []):
-        if b.get("shop"):
+        if b.get("shop") or b.get("stall") or b.get("garage"):
             continue
         check_building(b, f)
     return f

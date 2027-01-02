@@ -130,8 +130,10 @@ func _build_shell() -> void:
 	# rata di puncak ubin - kaki tidak lagi menunggu terrain di bawah ubin
 	# yang naik turun. Menutupi teras juga supaya ambang pintu rata.
 	_box(Vector3(10.4, 0.12, 15.8), Vector3(0, -0.06, 0.6), "CafeFloor")
-	# South wall (door at centre), windows flanking it.
-	_wall("straight", Vector3(-4, 0, 7))
+	# South wall (door at centre), wide windows flanking it on both sides:
+	# the west end stood plain while the east had the only window, so the
+	# front read lopsided from the street (HP, 0.5.144).
+	_wall("window_wide_flat", Vector3(-4, 0, 7))
 	_wall("straight", Vector3(-2, 0, 7))
 	_wall("door_flat", Vector3(0, 0, 7))
 	_wall("straight", Vector3(2, 0, 7))
@@ -180,9 +182,20 @@ func _build_shell() -> void:
 			bm.size = Vector3(1.9, 0.36, 0.3)
 			strip.mesh = bm
 			strip.material_override = strip_mat
-			strip.position = Vector3(sgn * 3.7, 3.48, gz)
+			strip.position = Vector3(sgn * 4.0, 3.12, gz)
 			strip.rotation.z = -sgn * slope_ang
 			add_child(strip)
+		# Apex fin: the brick8 fronts are 8.5 m wide on a 10 m gable and
+		# their apex stops short of the roof underside, leaving a dark
+		# slot under the ridge and open corners beside the strips.
+		var fin := MeshInstance3D.new()
+		fin.name = "GableFin"
+		var fm := BoxMesh.new()
+		fm.size = Vector3(0.7, 1.9, 0.28)
+		fin.mesh = fm
+		fin.material_override = strip_mat
+		fin.position = Vector3(0, WALL_H + 4.95, gz)
+		add_child(fin)
 	# Wall collision: four runs, the south one split around the doorway.
 	_box(Vector3(10.44, WALL_H, 0.44), Vector3(0, WALL_H * 0.5, -7), "WallNorth")
 	_box(Vector3(0.44, WALL_H, 14.44), Vector3(-5, WALL_H * 0.5, 0), "WallWest")
